@@ -17,8 +17,8 @@
 //
 //   1. IT ENDS THE PREVIOUS PERFORMANCE'S CAMERA HOLD. When the performance (guest 0x80137198)
 //      finishes it drops the companion back to this sub-state, leaves a 30-frame cooldown in the
-//      node's +0x40 timer, and leaves its sequence marker at +0x6A still set — i.e. "[quote removed]"
-. This leaf counts that timer down one per frame and, on the frame it passes below
+//      node's +0x40 timer, and leaves its sequence marker at +0x6A still set — i.e. "the camera is
+//      still mine". This leaf counts that timer down one per frame and, on the frame it passes below
 //      zero, writes the camera mode back to 0 and clears the marker. So the lowered camera outlives
 //      the routine by about half a second rather than snapping back with it.
 //   2. IT RE-ARMS ON THE PARENT'S NEXT STROKE. Once nothing is held, it watches the parent assembly's
@@ -43,7 +43,7 @@
 //   * THE CALLER. Its single caller in A00 is overlay guest 0x80136D9C, already ported as
 //     beh_pure_inner_dispatch (game/ai/beh_pure_inner_dispatch.cpp:65). It reaches this address from
 //     exactly one place: outer state 1, inner sub-state node[5] == 0, node[3] != 3. That is what makes
-//     this "[quote removed]", and why role 3 is never seen here — role 3 goes to 0x8018CDC4 instead.
+//     this "the idle tick", and why role 3 is never seen here — role 3 goes to 0x8018CDC4 instead.
 //   * THE SPAWN CHAIN, which is what names the node itself. The assembly FUN_8012EB54
 //     (game/ai/beh_substate_edge_orchestrator.cpp; the class is identified as the seaside pumps in
 //     game/ai/assembly_node.h) calls SubstateEdgeLeaves::spawnInnerDispatchChild — guest 0x8013892C,
@@ -67,8 +67,8 @@
 //     and to 2 at the second phase (+0x48=-2560, +0x4E=512); 0x8012F5B4 promotes 1 -> 2 at the far
 //     limit and clears it on every path that parks the beam; the init clears it right before spawning
 //     this companion. +0x78 is a bitfield on the same pair (bit1, bit2 and bit15 are tested; bit2 is
-//     cleared with an AND 0xFFFB), so `== 0` here reads as "[quote removed]"
-. Written up on AssemblyNode::strokePhase/strokeFlags.
+//     cleared with an AND 0xFFFB), so `== 0` here reads as "the assembly has no stroke flags
+//     pending". Written up on AssemblyNode::strokePhase/strokeFlags.
 //   * WHAT 0x800BF821 IS. CutsceneCamera::pitch (guest FUN_8006D654) is its consumer and switches its
 //     height target on it — see the constant's comment in assembly_companion.h. The sibling leaf
 //     0x80137198 is the only other A00 writer, and its two writes corroborate the reading directly:
@@ -76,7 +76,7 @@
 //     camera back) and again on the path that returns to this sub-state.
 //
 // TRUE EXTENT: [0x80138A64, 0x80138B04), 0xA0 bytes / 40 instructions. Established three ways, and
-// deliberately NOT by "[quote removed]" — that test is false here, because the
+// deliberately NOT by "the next gen function in the shard" — that test is false here, because the
 // recorded binary evidence's shard split is not address order: the body sits in ov_a00_shard_1.c but the next
 // function BY ADDRESS, 0x80138B04, is emitted in ov_a00_shard_0.c:20730, while the next function in
 // shard_1 is the much later 0x80138C70. So:
@@ -102,6 +102,8 @@
 #include "core/overrides/guest_jal.h"
 #include "core/overrides/native_override_catalog.h"
 #include "guest_abi.h"
+
+namespace tomba {
 
 namespace {
 // The one stroke phase the companion arms on: the assembly's "first half-stroke reached" code.
@@ -258,7 +260,7 @@ void AssemblyCompanion::composeRigAndApplyPartScales(Core *c) {
 
   // (1) Pose the rig: the companion's own world matrix, then every sub-part chained off it at unit
   // scale. buildAxis tail-calls propagateAxis, so this one call does the whole skeleton.
-  tomba::guest::dispatchJalToReturn(*c, kNodeXformBuildAxis, kRaAfterComposeRig);
+  tomba::guest::dispatchJalToReturn(*c, {.target = kNodeXformBuildAxis, .returnAddress = kRaAfterComposeRig});
 
   const AssemblyCompanion companion(c, self);
   GuestReg<17> partIndex(c);
@@ -282,17 +284,17 @@ void AssemblyCompanion::composeRigAndApplyPartScales(Core *c) {
     c->r[6] = (uint32_t)part.scaleY();
     c->r[7] = (uint32_t)part.scaleZ();
     slot += 4; // guest advances the cursor in the jal's delay slot
-    tomba::guest::dispatchJalToReturn(*c, kNodeXformSeedDiag, kRaAfterSeedDiag);
+    tomba::guest::dispatchJalToReturn(*c, {.target = kNodeXformSeedDiag, .returnAddress = kRaAfterSeedDiag});
 
     c->r[4] = part.frameMatrixPtr(); // MulMatrix0(frameMatrix, diag): scale it, in place
     c->r[5] = diagScale;
-    tomba::guest::dispatchJalToReturn(*c, kMulMatrix0, kRaAfterMulMatrix);
+    tomba::guest::dispatchJalToReturn(*c, {.target = kMulMatrix0, .returnAddress = kRaAfterMulMatrix});
 
     partIndex += 1;
   } while ((int32_t)(uint32_t)partIndex < (int32_t)companion.partCount());
 }
 
-void AssemblyCompanion::registerOverrides() {
+void AssemblyCompanion::registerOverrides(native::NativeOverrideCatalog &natives) {
   // Both are A00, from the image: of 23 authenticated MODE images only A00 holds a function at each
   // address (40 and 39 words), each inside A00's loaded text range.
   //
@@ -303,12 +305,14 @@ void AssemblyCompanion::registerOverrides() {
   // function really does restore `$ra` and return at 0x80138A60 (`addiu sp,sp,0x38` in its delay
   // slot), and 0x80138A64 does open a different function, which is what this file's own TRUE EXTENT
   // note above already recorded.
-  tomba::native::declareOverlayOverride("A00",
-                                        0x80138A64u,
-                                        "AssemblyCompanion::endCamHoldAndRearmOnStroke",
-                                        &AssemblyCompanion::endCamHoldAndRearmOnStroke);
-  tomba::native::declareOverlayOverride("A00",
-                                        0x801389C8u,
-                                        "AssemblyCompanion::composeRigAndApplyPartScales",
-                                        &AssemblyCompanion::composeRigAndApplyPartScales);
+  natives.declareOverlay("A00",
+                         0x80138A64u,
+                         "AssemblyCompanion::endCamHoldAndRearmOnStroke",
+                         &AssemblyCompanion::endCamHoldAndRearmOnStroke);
+  natives.declareOverlay("A00",
+                         0x801389C8u,
+                         "AssemblyCompanion::composeRigAndApplyPartScales",
+                         &AssemblyCompanion::composeRigAndApplyPartScales);
 }
+
+} // namespace tomba

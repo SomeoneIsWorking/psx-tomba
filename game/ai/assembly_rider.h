@@ -54,6 +54,12 @@
 // The assembly as the RIDER sees it. AssemblyNode already owns the two fields the rider reads to
 // decide what to do (modeByte +0x5E, angleSelector +0x6C); the only thing missing is the render
 // visibility byte the rider copies, so this view adds exactly that and nothing else.
+namespace tomba::native {
+class NativeOverrideCatalog;
+} // namespace tomba::native
+
+namespace tomba {
+
 class RiddenAssembly : public AssemblyNode {
 public:
   RiddenAssembly(Core *c, uint32_t at) : AssemblyNode(c, at) {}
@@ -184,7 +190,7 @@ public:
   }
 
   // contactState (+0x2B, u8): the shared object CONTACT/interaction byte (Actor::interactState).
-  //   Value 2 is the "[quote removed]" case — the same value the contact producer
+  //   Value 2 is the "player is bearing on this object" case — the same value the contact producer
   //   FUN_80111304 stamps and that SubstateEdgeLeaves::contactWeightApply turns into the pump's
   //   weight (docs/kanban/cards/008-…). This leaf's tail reads it and, on 2, forces the rider
   //   dormant: touch a rider and it stops riding, hopping or flying.
@@ -246,9 +252,11 @@ public:
   // 0x80118B10 — the rider's whole per-frame tick. See the banner in assembly_rider.cpp.
   static void rideSlotAndReactToStroke(Core *c);
 
-  static void registerOverrides();
+  static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
   Core *mCore;
   uint32_t mAt;
 };
+
+} // namespace tomba

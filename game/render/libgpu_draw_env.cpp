@@ -1,9 +1,9 @@
 // game/render/libgpu_draw_env.cpp — libgpu SetDrawEnv (0x80081FB0).
 //
 // WHAT IT IS, IN GAME TERMS
-// Once per buffer flip Tomba!2 hands the GPU a DRAWENV: "[quote removed]"
-
-SetDrawEnv is the COMPILER for that request:
+// Once per buffer flip Tomba!2 hands the GPU a DRAWENV: "this frame draws into this rectangle of the
+// framebuffer, with this origin, this texture page and texture window, and — if the environment asks
+// for it — clear that rectangle to this colour first." SetDrawEnv is the COMPILER for that request:
 // it turns the DRAWENV description into the six-or-nine-word GP0 command packet (a DR_ENV, living at
 // DRAWENV+28) that the DMA sends to the GPU. Everything the player sees is drawn inside the clip
 // rectangle this function encodes, and the background wipe between frames is the optional tail.
@@ -12,7 +12,7 @@ SetDrawEnv is the COMPILER for that request:
 //   * Ghidra headless (scratch/decomp/setdrawenv_81fb0.c, FUN_800815d0 + FUN_80081fb0). The caller
 //     FUN_800815d0 is `SetDrawEnv(env+0x1c, env); env->dr_env.tag |= 0xffffff; dma_send(...);
 //     memcpy(0x800a59b0, env, 0x5c); return env;` — that is libgpu PutDrawEnv verbatim, right down
-//     to returning its own argument and caching the env as "[quote removed]". The second caller
+//     to returning its own argument and caching the env as "the current one". The second caller
 //     (gen_func at authenticated executable/overlay evidence, guest 0x800816A0) is the same shape but links an OT
 //     pointer into the tag instead of the terminator: DrawOTagEnv. Both pass a0 = env+28, a1 = env,
 //     which fixes a0 = DR_ENV destination and a1 = DRAWENV source.
@@ -38,7 +38,7 @@ SetDrawEnv is the COMPILER for that request:
 // THE TWO TRAPS IN THE TAIL
 //  1. The clear primitive is chosen by ALIGNMENT, and the two choices use DIFFERENT COORDINATE
 //     SPACES. If the clip rect's x and its (clamped) width are both multiples of 64, the packet gets
-//     GP0(0x02) "[quote removed]" — the GPU's fast blind fill, which ignores the drawing offset
+//     GP0(0x02) "fill VRAM rectangle" — the GPU's fast blind fill, which ignores the drawing offset
 //     and clip, so it takes ABSOLUTE framebuffer coordinates. Otherwise it gets GP0(0x60) "monochrome
 //     rectangle", an ordinary primitive that is drawn through the offset — so the coordinates must
 //     have the drawing offset SUBTRACTED first. Swapping those two is a silent, alignment-dependent
@@ -57,6 +57,8 @@ SetDrawEnv is the COMPILER for that request:
 #include "core/overrides/native_override_catalog.h"
 #include "game.h"
 #include "guest_abi.h"
+
+namespace tomba {
 
 namespace {
 // libgpu's framebuffer clip limits, read by this function and by the 0xE3/0xE4 word builders.
@@ -90,7 +92,8 @@ constexpr GuestFrameSpill kSpills[3] = {
 };
 } // namespace
 
-uint32_t LibgpuDrawEnv::clampToFrameBuffer(Core *c, int32_t value, uint32_t limitAddr) {
+uint32_t LibgpuDrawEnv::clampToFrameBuffer(Core *c, const ClampToFrameBufferArgs &args) {
+  auto [value, limitAddr] = args;
   if (value < 0) {
     return 0;
   }
@@ -122,29 +125,29 @@ void LibgpuDrawEnv::setDrawEnv(Core *c) {
   // --- the six state commands, in packet order ---------------------------------------------------
   c->r[4] = (uint32_t)env.clipX();
   c->r[5] = (uint32_t)env.clipY();
-  tomba::guest::dispatchJalToReturn(*c, 0x80082240u, kRaClipTopLeft);
+  tomba::guest::dispatchJalToReturn(*c, {.target = 0x80082240u, .returnAddress = kRaClipTopLeft});
   packet.setClipTopLeft(c->r[2]);
 
   // Bottom-right is inclusive: origin + size - 1, truncated back to s16 the way the guest does.
   c->r[4] = (uint32_t)(int32_t)(int16_t)(uint16_t)(env.clipWRaw() + env.clipXRaw() - 1u);
   c->r[5] = (uint32_t)(int32_t)(int16_t)(uint16_t)(env.clipYRaw() + env.clipHRaw() - 1u);
-  tomba::guest::dispatchJalToReturn(*c, 0x800822D8u, kRaClipBottomRight);
+  tomba::guest::dispatchJalToReturn(*c, {.target = 0x800822D8u, .returnAddress = kRaClipBottomRight});
   packet.setClipBottomRight(c->r[2]);
 
   c->r[4] = (uint32_t)env.offsetX();
   c->r[5] = (uint32_t)env.offsetY();
-  tomba::guest::dispatchJalToReturn(*c, 0x80082370u, kRaDrawOffset);
+  tomba::guest::dispatchJalToReturn(*c, {.target = 0x80082370u, .returnAddress = kRaDrawOffset});
   packet.setDrawOffset(c->r[2]);
 
   c->r[4] = env.drawOnDisplay();
   c->r[5] = env.dither();
   c->r[6] = env.texturePage();
-  tomba::guest::dispatchJalToReturn(*c, 0x80082220u, kRaDrawMode);
+  tomba::guest::dispatchJalToReturn(*c, {.target = 0x80082220u, .returnAddress = kRaDrawMode});
   // The guest sets up the next call's argument in the delay slot BEFORE storing the mode word; kept
   // in that order so the store sequence matches the oracle statement for statement.
   c->r[4] = env.texWindowAddr();
   packet.setDrawMode(c->r[2]);
-  tomba::guest::dispatchJalToReturn(*c, 0x8008238Cu, kRaTexWindow);
+  tomba::guest::dispatchJalToReturn(*c, {.target = 0x8008238Cu, .returnAddress = kRaTexWindow});
   packet.setTexWindow(c->r[2]);
 
   packet.setMaskBits(kGp0SetMaskBits);
@@ -159,8 +162,8 @@ void LibgpuDrawEnv::setDrawEnv(Core *c) {
     clear.setClearY((uint16_t)env.clipYRaw());
     clear.setClearW((uint16_t)env.clipWRaw());
     clear.setClearH((uint16_t)env.clipHRaw());
-    clear.setClearW((uint16_t)clampToFrameBuffer(c, env.clipW(), kFrameBufferLimitX));
-    clear.setClearH((uint16_t)clampToFrameBuffer(c, clear.clearHSigned(), kFrameBufferLimitY));
+    clear.setClearW((uint16_t)clampToFrameBuffer(c, {.value = env.clipW(), .limitAddr = kFrameBufferLimitX}));
+    clear.setClearH((uint16_t)clampToFrameBuffer(c, {.value = clear.clearHSigned(), .limitAddr = kFrameBufferLimitY}));
 
     const bool vramFillEligible =
         ((clear.clearX() & kVramFillAlignMask) == 0) && ((clear.clearW() & kVramFillAlignMask) == 0);
@@ -185,6 +188,8 @@ void LibgpuDrawEnv::setDrawEnv(Core *c) {
   c->r[2] = packetWords; // v0 — the guest returns the word count it just stored
 }
 
-void LibgpuDrawEnv::registerOverrides(Game *) {
-  tomba::native::declareOverride(0x80081FB0u, "LibgpuDrawEnv::setDrawEnv", &LibgpuDrawEnv::setDrawEnv);
+void LibgpuDrawEnv::registerOverrides(native::NativeOverrideCatalog &natives) {
+  natives.declare(0x80081FB0u, "LibgpuDrawEnv::setDrawEnv", &LibgpuDrawEnv::setDrawEnv);
 }
+
+} // namespace tomba

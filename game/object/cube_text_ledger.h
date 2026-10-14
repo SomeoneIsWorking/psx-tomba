@@ -1,7 +1,7 @@
 // game/object/cube_text_ledger.h — RE'd leaves that back the "cube-text" popup family
 // (game/ai/beh_cube_text_spawn.cpp, FUN_8003AD48) and its two callers already referenced but NOT
 // independently understood from game/object/actor_sm_reward.cpp (FN_40B48/FN_40C00 there:
-// "[quote removed]"). This file supplies that RE + a faithful
+// "UI/event side-effect (leaf, not independently RE'd)"). This file supplies that RE + a faithful
 // native port.
 //
 // WIRED 2026-07-08 (frontier pass): activateSlot (FN_40B48) and deactivateSlot (FN_40C00) have
@@ -16,13 +16,13 @@
 // walk over the same STR_TABLE_BASE/COST_TABLE addresses — see scene_events.h). This file used to
 // carry a redundant copy (`CubeTextLedger::lookupCost`, deduped 2026-07-08 — dual-ownership found
 // via codemap); activateSlot/deactivateSlot now call `eng(c).sceneEvents.classSize(slot, mode)`
-// directly (mode 0 == nibbleLo=false / "start"[quote removed]"stop" cost). No
+// directly (mode 0 == nibbleLo=false / "start" cost, mode 1 == nibbleLo=true / "stop" cost). No
 // dispatch wiring needed for it here either way — see registerOverrides().
 //
 // FOUR functions, one shared subsystem: a small fixed ledger of "popup slots" keyed by the SAME
 // STRING TABLE that drives beh_cube_text_spawn's node[0x60] index (0x800A33C8, stride 12 bytes/
 // entry — see beh_cube_text_spawn.cpp's tbl_strp()). Each entry's byte at +1 packs two nibbles
-// (hi = "start"[quote removed]"stop"[quote removed]"cost" values
+// (hi = "start" cost index, lo = "stop" cost index) into a 16-entry table of 32-bit "cost" values
 // at 0x800A3B38. Activating/deactivating a slot adds that slot's cost into a running accumulator
 // and appends a (slot, event) pair to a small ring log that game/scene/bg_scene_transition_sm.cpp
 // ALREADY reads (0x800BF849 popup-active-count, 0x800ED06D log index) as its "drain before
@@ -40,7 +40,7 @@
 //   +0x04 (u32)         RUNNING_COST         — accumulator; += a slot's cost table value on both
 //                                              activate (start-index) and deactivate (stop-index).
 //                                              (DAT_800BF874 — same cell game/world/spawn.cpp's
-//                                              Spawn::dropScoreGem documents as "[quote removed]";
+//                                              Spawn::dropScoreGem documents as "running AP total";
 //                                              shared-address reuse, NOT independently reconciled
 //                                              here — flagged for a future cross-check.)
 //   +0x38 (u16)         ACTIVE_COUNT         — DAT_800BF8A8. ++ on a successful activate, and ALSO
@@ -55,7 +55,7 @@
 // own constant folding at each call site):
 //   G_LEDGER_GATE  0x800E7FEE (s16) — same cell as actor_sm_reward.cpp's G_TALLY_CUR ("tally
 //                                     CURRENT/target display value"); read here only as a !=0 gate
-//                                     ("[quote removed]"), never written by this ledger.
+//                                     ("some tally is in flight"), never written by this ledger.
 //   LOG_INDEX      0x800ED06D (u8)  — ring-buffer write cursor, ++ on every activate/deactivate.
 //   LOG_SLOT[]     0x800ED06E (u8)  — LOG_SLOT[LOG_INDEX] = slot, at the time of the event.
 //   LOG_EVENT[]    0x800ED074 (u8)  — LOG_EVENT[LOG_INDEX] = 0 (activate) / 1 (deactivate).
@@ -69,6 +69,12 @@
 #pragma once
 struct Core;
 class Game;
+
+namespace tomba::native {
+class NativeOverrideCatalog;
+} // namespace tomba::native
+
+namespace tomba {
 
 class CubeTextLedger {
 public:
@@ -103,5 +109,7 @@ public:
   // each with a tomba::native::declareOverride setter so the substrate's direct a direct guest-address call calls
   // redirect here too, in addition to ActorReward's typed runtime address dispatch(c, FN_40B48/FN_40C00) calls landing
   // here. lookupCost is deliberately NOT registered — see the file header "WIRED 2026-07-08" note.
-  static void registerOverrides(Game *game);
+  static void registerOverrides(native::NativeOverrideCatalog &natives);
 };
+
+} // namespace tomba

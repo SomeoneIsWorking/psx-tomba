@@ -1,6 +1,6 @@
 // game/ai/melee_proximity.h — class MeleeProximity: FAITHFUL DRAFT port of guest FUN_8001F9DC
 // (authenticated executable/overlay evidence, `guest 0x8001F9DC`), the SIMPLEST member of a ~9-function family of
-// near-duplicate "[quote removed]" tests
+// near-duplicate "is actor A within melee range + facing-cone of actor B's approach anchor" tests
 // living at 0x8001CB00-0x80020000 (this session's assigned WIDE-RE band). See
 // docs/engine_re.md "0x8001Cxxx-0x80020000 — melee-proximity/cone-arbitration family" for the full
 // region survey (which sibling functions exist, what's shared, what's still unmapped).
@@ -24,8 +24,8 @@
 // corroborated by IDENTICAL field offsets: +46/+50/+54 = Z/Y/X position (per that file's own
 // labelling), +128/+132/+134 = hitbox radius / height / vertical half-extent. This function reads a
 // THIRD offset triple, +96/+98/+100, on the "other" actor — an "approach anchor" position OFFSET
-// (relative to other's own +46/+50/+54), i.e. "[quote removed]"
-, embedded on the actor itself rather than passed as a separate anchor argument (unlike
+// (relative to other's own +46/+50/+54), i.e. "the spot next to `other` where `self` should stand to
+// engage it", embedded on the actor itself rather than passed as a separate anchor argument (unlike
 // ActorMeleeEngage's separate anchor param).
 //
 // Field layout used (RAW DECIMAL OFFSETS, copied verbatim from the recorded binary evidence's decimal literals
@@ -58,6 +58,12 @@
 class Core;
 class Game;
 
+namespace tomba::native {
+class NativeOverrideCatalog;
+} // namespace tomba::native
+
+namespace tomba {
+
 class MeleeProximity {
 public:
   Core *core = nullptr;
@@ -76,6 +82,8 @@ public:
   // tomba::native::declareOverride (the recorded binary evidence's global call table — the only real callers found are
   // direct `guest 0x8001F9DC(c)` sites) as the setter so both that call shape and typed runtime address dispatch
   // (native-caller tracing) reach the native. See .cpp.
-  static void registerOverrides(Game *game);
+  static void registerOverrides(native::NativeOverrideCatalog &natives);
 };
+
+} // namespace tomba
 #endif

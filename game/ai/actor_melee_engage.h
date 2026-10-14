@@ -23,11 +23,11 @@
 // +24/+28/+32/+36/+40/+44/+48/+52/+56/+60, one local (+16, the computed XZ distance). Every register
 // spilled here is a pure scratch temporary (no meaning survives past this call), so the C++ locals
 // below don't reproduce them by name — but doItFramed() reproduces the SP descent/ascent and the ra
-// spill byte-for-byte per the CLAUDE.md "[quote removed]" directive, using the
+// spill byte-for-byte per the CLAUDE.md "mirror the guest stack, never revert" directive, using the
 // (currently uncalled) `object_table.cpp`/`cull.cpp` Framed() idiom as the reference shape.
 //
 // Field layout used (RAW DECIMAL OFFSETS, matching the recorded binary evidence's decimal literals verbatim —
-// this is a generic per-object AI record reused differently per object TYPE, same "[quote removed]"
+// this is a generic per-object AI record reused differently per object TYPE, same "no named struct"
 // convention as game/ai/release_trigger_motion.h):
 //   self+3/target+3  kind byte (only target's is read here, to pick a -70 vs 0 anchor-Z bias)
 //   +4/+5/+6/+7      outer state / sub-state / two state bytes cleared together on transition
@@ -43,7 +43,7 @@
 //   +80         timer reset to 0 on arm
 //   +86         s16 passed as the SECOND Trig::angleCmp() probe's "a" argument (turnB, gates the
 //               target[+95] branch below)
-//   +94         target's "[quote removed]" stamp (this actor's engage id, or 0 to clear)
+//   +94         target's "armed BY self" stamp (this actor's engage id, or 0 to clear)
 //   +95         turn-cooldown byte (self and target each read/write their own)
 //   +96         "engaged" latch, set to 1 when a reposition-with-lock-on begins
 //   +98         target's facing-check (s16); ==0 selects the "mirror facing" quick-arm path
@@ -54,7 +54,7 @@
 //   +328        timer reset to 0 on arm
 //   +357        self's "lock owner" id byte; compared against the shared scratch owner slot
 //   anchor+44/+48/+52 — anchor position triple (Z/Y/X)
-//   SCRATCHPAD 0x1F800098 (absolute) — shared "[quote removed]" id slot (compared to 1)
+//   SCRATCHPAD 0x1F800098 (absolute) — shared "current lock owner" id slot (compared to 1)
 //   SCRATCHPAD 0x1F80009C (absolute) — shared "approach angle / stagger" word: written as the
 //               atan2 angle when a reposition begins, later reinterpreted as a 12-bit wrapping
 //               cooldown counter (decremented by 1024, masked to 0xFFF) on the close-range arm path.
@@ -64,12 +64,12 @@
 //   FUN_80084080  a distance/sqrt-shaped leaf (a0 = sum of squares, v0 = magnitude). NOT the same
 //                 address as the already-native `Math::isqrt16` (FUN_80077FB0) — a different
 //                 fixed-point sqrt variant used only by AI code. Left substrate.
-//   FUN_80055844  an opaque "[quote removed]" permission check (RE not attempted this
+//   FUN_80055844  an opaque "may this actor attack now" permission check (RE not attempted this
 //                 session — return value 0 vs nonzero gates the whole arm branch).
-//   FUN_80022C78  a disengage/reset cleanup call (a0 = self) fired on every "[quote removed]" tail.
+//   FUN_80022C78  a disengage/reset cleanup call (a0 = self) fired on every "abort the arm" tail.
 // Callees ALREADY NATIVE — routed through the existing `Trig` class (game/math/trig.h) instead of
 // typed runtime address dispatch, since Trig::rsin/rcos/ratan2/angleCmp are RE'd-correct ports of FUN_80083E80/
-// 80083F50/80085690/80077768 (confirmed via `tools/codemap.py --addr` returning "[quote removed]" —
+// 80083F50/80085690/80077768 (confirmed via `tools/codemap.py --addr` returning "NO native owner" —
 // i.e. Trig exists and is correct but is currently ORPHANED/unwired; using it here doesn't require
 // wiring it, since this whole method is itself unwired dead code this session):
 //   FUN_80083E80 -> Trig::rsin, FUN_80083F50 -> Trig::rcos, FUN_80085690 -> Trig::ratan2,
@@ -80,13 +80,24 @@
 class Core;
 class Game;
 
+namespace tomba::native {
+class NativeOverrideCatalog;
+} // namespace tomba::native
+
+namespace tomba {
+
 class ActorMeleeEngage {
 public:
   Core *core = nullptr;
 
+  struct DoItArgs {
+    uint32_t self;
+    uint32_t target;
+    uint32_t anchor;
+  };
   // doIt (FUN_80112188): native-C-stack call, NOT guest-ABI framed. Use this from any future NATIVE
   // caller (no guest stack frame needed). Returns v0 (0/1/2), see the .h banner above.
-  int32_t doIt(uint32_t self, uint32_t target, uint32_t anchor);
+  int32_t doIt(const DoItArgs &args);
 
   // doItFramed: guest-ABI-facing twin used by the A00 tomba::native::declareOverride trampoline (see .cpp) —
   // mirrors the real 64-byte guest frame (spills s0..s7/s8/ra at their RE'd offsets) around doIt(),
@@ -97,6 +108,8 @@ public:
   // tomba::native::declareOverride (the recorded binary evidence's per-overlay call table — the only real callers found
   // are direct `overlay guest 0x80112188(c)` sites) as the setter so both that call shape and typed runtime address
   // dispatch (native-caller tracing) reach the native. See .cpp.
-  static void registerOverrides(Game *game);
+  static void registerOverrides(native::NativeOverrideCatalog &natives);
 };
+
+} // namespace tomba
 #endif

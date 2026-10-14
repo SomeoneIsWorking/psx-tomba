@@ -39,7 +39,7 @@
 // That reads like bit-twiddling and is actually two ordinary operations:
 //   * ORing 0xF000 into a value in [2049, 4095] produces exactly `value - 4096` in two's complement
 //     (2049 -> 0xF801 = -2047; 4095 -> 0xFFFF = -1). PSX angles are 4096 units per turn, so this is
-//     the standard "[quote removed]" wrap. Values already negative, and values
+//     the standard "past half a turn counts as negative" wrap. Values already negative, and values
 //     at or below 2048, take the branch and are left alone.
 //   * `<< 16` then arithmetic `>> 17` sign-extends the low 16 bits and shifts right one — i.e. halve
 //     the wrapped angle, rounding toward negative infinity as `sra` does.
@@ -49,7 +49,7 @@
 // TRUE EXTENT: [0x80125FE0, 0x80126038). The body's single epilogue is L_80126030 (restore ra from
 // sp+16, sp += 24), and the recorded binary evidence's trailing duplicate `return;` after it is the usual
 // dead-tail artifact, not a second function — authenticated instruction extents agrees and trims
-// nothing here. Deliberately NOT established from "[quote removed]": that test is
+// nothing here. Deliberately NOT established from "the next gen function in the shard": that test is
 // false on this project (the shard split is not address order) and has produced a wrong answer four
 // times in this session.
 //
@@ -57,14 +57,16 @@
 // it registers with A00 tomba::native::declareOverride. Using the main-module tomba::native::declareOverride would
 // leave the direct `overlay guest 0x80125FE0(c)` call site in its caller on the substrate.
 //
-// GUEST STACK: frame 24, one spill (ra at +16) — mirrored via GuestFrame, per "[quote removed]"
-. Nothing else is live across the one call, so no GuestReg proxies are needed here.
+// GUEST STACK: frame 24, one spill (ra at +16) — mirrored via GuestFrame, per "MIRROR THE GUEST
+// STACK". Nothing else is live across the one call, so no GuestReg proxies are needed here.
 #include "tilt_follower.h"
 
 #include "core.h"
 #include "core/overrides/guest_jal.h"
 #include "core/overrides/native_override_catalog.h"
 #include "guest_abi.h"
+
+namespace tomba {
 
 namespace {
 
@@ -106,13 +108,15 @@ void TiltFollower::applyHalvedOwnerPartPitch(Core *c) {
     return;
   }
   c->r[4] = self.mAt;
-  tomba::guest::dispatchJalToReturn(*c, 0x80125C4Cu, kRaAfterContactBehaviour);
+  tomba::guest::dispatchJalToReturn(*c, {.target = 0x80125C4Cu, .returnAddress = kRaAfterContactBehaviour});
 }
 
-void TiltFollower::registerOverrides() {
+void TiltFollower::registerOverrides(native::NativeOverrideCatalog &natives) {
   // A00, from the image: of 23 authenticated MODE images only A00 holds a function at 0x80125FE0
   // (24 words), and the address is inside A00's loaded text range. This is the MODULE note above,
   // applied.
-  tomba::native::declareOverlayOverride(
+  natives.declareOverlay(
       "A00", 0x80125FE0u, "TiltFollower::applyHalvedOwnerPartPitch", &TiltFollower::applyHalvedOwnerPartPitch);
 }
+
+} // namespace tomba
