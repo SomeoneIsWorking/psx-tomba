@@ -42,7 +42,7 @@
 //
 // TRUE EXTENT: [0x8001FAE0, 0x8001FC50). Single epilogue L_8001FC34 (five restores from sp+16..sp+32,
 // then sp += 40); the trailing duplicate `return;` is the recorded binary evidence's dead-tail artifact. NOT taken
-// from "[quote removed]", which is a false test on this project.
+// from "the next gen function in the shard", which is a false test on this project.
 //
 // MODULE: MAIN (authenticated executable/overlay evidence guest 0x8001FAE0), so it registers with
 // tomba::native::declareOverride — not an overlay setter.
@@ -114,10 +114,10 @@ void ActorTargeting::tryAcquireTarget(Core *c) {
   }
 
   deltaX = (uint32_t)(int32_t)(int16_t)(uint16_t)(target.posX() - actor.posX());
-  guest_mult(c, (int32_t)(uint32_t)deltaX, (int32_t)(uint32_t)deltaX);
+  psx::cpu::multiply(c, (int32_t)(uint32_t)deltaX, (int32_t)(uint32_t)deltaX);
   const uint32_t dxSq = c->lo;
   deltaZ = (uint32_t)(int32_t)(int16_t)(uint16_t)(target.posZ() - actor.posZ());
-  guest_mult(c, (int32_t)(uint32_t)deltaZ, (int32_t)(uint32_t)deltaZ);
+  psx::cpu::multiply(c, (int32_t)(uint32_t)deltaZ, (int32_t)(uint32_t)deltaZ);
 
   c->r[4] = dxSq + c->lo;
   tomba::guest::dispatchJalToReturn(*c, {.target = 0x80084080u, .returnAddress = kRaAfterDistance});

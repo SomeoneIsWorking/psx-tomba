@@ -36,8 +36,8 @@
 //
 // TRUE EXTENT: [0x801281B8, 0x80128300). The body's single epilogue is L_801282F8 (restore ra from
 // sp+20 and s0 from sp+16, sp += 24) and the recorded binary evidence's trailing duplicate `return;` after it is
-// its usual dead-tail artifact. Deliberately NOT established from "[quote removed]"
-— that test is false on this project (the shard split is not address order) and has given a
+// its usual dead-tail artifact. Deliberately NOT established from "the next gen function in the
+// shard" — that test is false on this project (the shard split is not address order) and has given a
 // wrong answer four times this session.
 //
 // MODULE: defined only by the A00 overlay (`overlay guest 0x801281B8`, authenticated executable/overlay evidence), so
@@ -160,7 +160,7 @@ void RopeSwing::swingTickAndBendSegments(Core *c) {
   // The bend GROWS with the segment index — the tip travels further than the anchor end.
   const int32_t trim = bendUnit >> kBendTrimShift;
   for (uint32_t i = 0; i < count; i++) {
-    guest_mult(c, bendUnit, (int32_t)(i + 2u));
+    psx::cpu::multiply(c, bendUnit, (int32_t)(i + 2u));
     const RopeSegment seg{c, node.segmentPtr(i)};
     seg.setBendZ((uint16_t)(((int32_t)c->lo >> kSegmentShift) - trim));
     if (!((int32_t)(i + 1u) < (int32_t)node.segmentCount())) {

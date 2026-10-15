@@ -8,14 +8,14 @@
 // substrate dispatches per 6000 frames of replays/bugs/seesaw-weight.pad. Per claim C020 (a banked
 // draft can be confidently wrong in a way its own banner denies) every line was re-diffed against
 // authenticated executable/overlay evidence guest 0x80084250 before wiring: all three vertex input blocks, the
-// pipelined "[quote removed]" ordering, all five output packings
+// pipelined "read the PREVIOUS vertex's IR before writing the next vertex's data" ordering, all five output packings
 // and the v0 = a0 return. This one was FAITHFUL — unlike libgpuSetDrawMode's draft, which the same check caught using
 // the wrong argument register. abi_extract confirms frame_size 0, so there is no guest stack frame to mirror.
 //
 // Shape (MEDIUM confidence — register-flow is exact, source-struct field ROLES are inferred from
 // operand width/shift patterns only, never confirmed against a live dump):
 //   a0 (r4) = a 5-word (20 B) buffer that is BOTH the input rotation matrix (read at entry, loaded
-//     into GTE CR0-4 via gte_write_ctrl, CR-packed layout matching Math::matMul/rotmat's outPtr
+//     into GTE CR0-4 via Gte::writeControl, CR-packed layout matching Math::matMul/rotmat's outPtr
 //     format) AND the output buffer — its own 5 words get OVERWRITTEN in place with the packed
 //     per-vertex transform results before return (same address used for both reads-at-entry and
 //     writes-at-exit; verified from the guest-visible behavior, not a guess).
@@ -28,10 +28,10 @@
 //     (Word @+4 packs X2 low / Y0 high; word @+8 packs Y1 low / Y2 high — confirmed by two DISTINCT
 //     reads of the SAME source word with different mask/shift per vertex, not two separate fields.)
 //
-// Algorithm: gte_write_ctrl(0..4) load the rotation matrix from a0. Then for each of the 3 vertices,
+// Algorithm: Gte::writeControl(0..4) load the rotation matrix from a0. Then for each of the 3 vertices,
 // write GTE data regs 0/1 (VXY/VZ) from the a1 fields above and run RTPS (GTE command 0x4A486012 — the
-// 6-bit COP2 function code for perspective-transform-single, matching the doc's "[quote removed]"
-). BEFORE writing each NEXT vertex's data (not after — this is a genuine
+// 6-bit COP2 function code for perspective-transform-single, matching the doc's "GTE ops actually
+// used: RTPS/RTPT"). BEFORE writing each NEXT vertex's data (not after — this is a genuine
 // pipelining quirk of the guest code, transcribed as-is), the PREVIOUS vertex's transformed IR1/2/3
 // (GTE data regs 9/10/11) are read back and held. After all 3 RTPS calls, the 9 held IR values (3
 // per vertex) are packed pairwise into 4 output words (hi16=one vertex's component, lo16=another's)

@@ -18,8 +18,8 @@
 //      scratchpad slot, stamps the ACTOR's contact byte with angle >> 4, and dispatches the follow-up.
 //
 // The asymmetry is the interesting part: a HIT stamps the OBJECT's contact byte, while mere PROXIMITY
-// stamps the ACTOR's. One says "[quote removed]", the other "[quote removed]"
-.
+// stamps the ACTOR's. One says "this object was struck from there", the other "the player is leaning
+// on something over there".
 //
 // HOW IT WAS IDENTIFIED
 //   * THE SCRATCHPAD SLOT IS ALREADY NAMED. 0x1F80009C is kContactAngleSlot in
@@ -41,7 +41,7 @@
 //
 // TRUE EXTENT: [0x8010E258, 0x8010E400). The single epilogue is L_8010E3E8 (six restores from
 // sp+16..sp+36, then sp += 40) and the trailing duplicate `return;` is the recorded binary evidence's dead-tail
-// artifact. NOT established from "[quote removed]" — that test is false here (the
+// artifact. NOT established from "the next gen function in the shard" — that test is false here (the
 // shard split is not address order) and has produced a wrong answer repeatedly this session.
 //
 // MODULE: defined only by the A00 overlay, so it registers with A00 tomba::native::declareOverride; the main-module
@@ -145,10 +145,10 @@ void ActorObjectContact::resolveHitOrProximity(Core *c) {
     const ContactBody body{c, c->r[17]};
 
     deltaX = (uint32_t)(int32_t)(int16_t)(uint16_t)(actor.posX() - body.posX());
-    guest_mult(c, (int32_t)(uint32_t)deltaX, (int32_t)(uint32_t)deltaX);
+    psx::cpu::multiply(c, (int32_t)(uint32_t)deltaX, (int32_t)(uint32_t)deltaX);
     const uint32_t dxSq = c->lo;
     deltaZ = (uint32_t)(int32_t)(int16_t)(uint16_t)(actor.posZ() - body.posZ());
-    guest_mult(c, (int32_t)(uint32_t)deltaZ, (int32_t)(uint32_t)deltaZ);
+    psx::cpu::multiply(c, (int32_t)(uint32_t)deltaZ, (int32_t)(uint32_t)deltaZ);
 
     c->r[4] = dxSq + c->lo;
     tomba::guest::dispatchJalToReturn(*c, {.target = kSqrtLzc, .returnAddress = kRaAfterDistance});
