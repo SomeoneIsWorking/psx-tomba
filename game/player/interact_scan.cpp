@@ -1,4 +1,4 @@
-// class InteractScan — "[quote removed]"
+// class InteractScan — "is the player activating something right now?"
 //
 // Guest FUN_80024794, RE'd 2026-07-21 (Ghidra headless + guest 0x80024794). Leaf, no guest frame.
 //
@@ -25,7 +25,7 @@
 // 0x84 for the sign/plaque family (types 0x0E/0x0F/0x39), 0x85 for everything else it accepts.
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
-#include "entry/tomba_session.h"
+#include "entry/session.h"
 #include "game.h"
 #include "object/actor.h"
 #include <cstdint>

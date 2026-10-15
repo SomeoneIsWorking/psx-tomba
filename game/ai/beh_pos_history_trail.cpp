@@ -1,7 +1,7 @@
 // game/ai/beh_pos_history_trail.cpp — PC-native per-object BEHAVIOR handler FUN_80029B40.
 //
 // Resident handler (~167-line state machine). Ported from the Ghidra decompile of FUN_80029B40
-// (scratch/decomp/ram_f1000_all.c). A "[quote removed]" actor: it follows a TARGET object
+// (scratch/decomp/ram_f1000_all.c). A "trailing position history" actor: it follows a TARGET object
 // (pointer at node[0x10], here `tgt`) and maintains a 6-slot ring of recorded positions at node+0x38
 // (each slot = 8 bytes: u16 x,y,z,w). Each active frame it shifts the ring forward by one slot and seeds
 // the head (slot 0) from the target's current position (tgt[0x2e]/[0x32]/[0x36]). Outer state machine on
@@ -35,7 +35,7 @@
 // byte-exact A/B gate (full RAM+scratchpad vs original guest-body call) is the safety net.
 
 #include "core.h"
-#include "entry/tomba_session.h"
+#include "entry/session.h"
 #include "guest_abi.h" // GuestFrame — mirror the guest stack frame (CLAUDE.md)
 #include "spawn.h"     // class Spawn (eng(c).spawn.despawn / dispatch / spawnAndInit)
 #include <stdio.h>

@@ -3,7 +3,7 @@
 //
 // STATUS: VERIFIED (line-by-line vs authenticated executable/overlay evidence ground truth — body logic had NO bugs;
 // the one real bug was a missing guest-stack frame, fixed) + WIRED via the shared override registry
-// (RegisterBehActorTombaProximityCombatOverride, called from TombaRuntime::registerOverrides through
+// (RegisterBehActorTombaProximityCombatOverride, called from Runtime::registerOverrides through
 // register_engine_overrides(),
 // `tomba::native::declareOverride`). Reached ONLY via typed runtime address dispatch (an indirect function-pointer
 // table read from a per-object "think" slot) — no static `guest 0x800527C8(c)` call site exists in any generated shard
@@ -13,7 +13,7 @@
 // `ovhit` shows zero hits, the 0-diff gate proves no regression to the frames reached, not correctness of this handler
 // (that rests on the RE verification above).
 //
-// WHAT IT IS: an "[quote removed]" proximity-combat state machine. a0 = the acting object (an
+// WHAT IT IS: an "enemy actor vs Tomba" proximity-combat state machine. a0 = the acting object (an
 // enemy/hostile actor record, generic layout — same field convention as game/ai/actor_melee_engage.h
 // and game/ai/melee_proximity.h: +3 kind, +46/+50/+54 Z/Y/X position triple, +64/+66/+74 timers,
 // +68 rotation, +86/+96/+98/+100/+102/+104 secondary position/turn scratch, +184/+186/+188 a
@@ -71,7 +71,7 @@
 //                             mode==0 init path] plus a still-substrate FUN_800782B0 "random-ish
 //                             offset" leaf.
 //                             substate 1 (0x80052E68) — two still-substrate helper-leaf calls
-//                             (FUN_80052720/FUN_80052694) then a "[quote removed]"
+//                             (FUN_80052720/FUN_80052694) then a "did the approach vector change"
 //                             gate (self+50 vs self+102) advancing self+5 via still-substrate
 //                             FUN_80041768 (a small per-substate counter bump, same leaf table-A's
 //                             substates 0/1 use) if it did change.
@@ -91,7 +91,7 @@
 //                             re-arms obj+4=3 (transition to despawn mode next frame) OR (b) just
 //                             nudges both G+50 and self+50 by +10 each tick (a slow mutual pull-
 //                             together) and clamps G+50 to not exceed self+98; falls into the
-//                             "[quote removed]" common tail.
+//                             "commit self+184 snapshot into self+186/188" common tail.
 //                         COMMON TAIL (both tables, all substates): if self+1 (a "position changed"
 //                         flag several substates set) is nonzero, sync self's position (46/50-with-
 //                         a-clearance-check/54/86) onto G, THEN unconditionally call Engine::
@@ -99,8 +99,8 @@
 //                         [already-native].
 //   mode in {2,3}      -> despawn: Spawn::despawn semantics via still-substrate FUN_8007A624 (the
 //                         SAME address game/world/spawn.h's Spawn::despawn already owns natively —
-//                         this draft still routes through typed runtime address dispatch per the "[quote removed]"
-convention rather than calling Spawn::despawn(self)
+//                         this draft still routes through typed runtime address dispatch per the "prefer typed runtime
+//                         address dispatch for wired addresses" convention rather than calling Spawn::despawn(self)
 //                         directly, since the draft is a mechanical 1:1 transliteration this
 //                         session did not re-verify against Spawn::despawn's exact semantics).
 //   mode>=4            -> no-op (idle).

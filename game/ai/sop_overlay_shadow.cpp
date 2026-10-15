@@ -1,6 +1,6 @@
 // game/ai/sop_overlay_shadow.cpp — SOP intro-cutscene shared helpers FUN_8010AE30 + FUN_8010AB38.
 //
-// FUN_8010AE30 is the "[quote removed]" both `beh_sop_intro_pilot` (state_init) and
+// FUN_8010AE30 is the "one-shot SOP-overlay init helper" both `beh_sop_intro_pilot` (state_init) and
 // `beh_sop_intro_lifted` (state_init) fire once their model attach succeeds (game/ai/beh_sop_intro_pilot.cpp,
 // game/ai/beh_sop_intro_lifted.cpp). It spawns a pool-208 aux node (Spawn::dispatch(cls=0, type=6, list=1) —
 // FUN_8007A980) and wires it up as a per-actor DROP-SHADOW quad:
@@ -36,7 +36,7 @@
 // Ownership: CONTROL FLOW + ALL memory ops owned native, byte-exact to the Ghidra decompile
 // (scratch/decomp/cluster1.c FUN_8010AE30, scratch/decomp/cluster2.c FUN_8010AB38). No sub-behavior
 // calls in either body except the already-native Spawn::dispatch/despawn — this closes the LAST
-// "[quote removed]" pair CLAUDE.md's frontier note called out (0x8010B588, the
+// "FUN_8010AE30/8010B588 SOP helpers" pair CLAUDE.md's frontier note called out (0x8010B588, the
 // "lifted" actor's own multi-state sub-tick, is a SEPARATE deeper state machine — left for its own
 // pass, see docs/port-progress.md).
 //
@@ -46,7 +46,7 @@
 
 #include "core.h"
 #include "core/engine/engine.h" // eng(c).spawn
-#include "entry/tomba_session.h"
+#include "entry/session.h"
 #include "guest_abi.h" // GuestFrame — mirror the guest stack frame (CLAUDE.md)
 #include "spawn.h"     // Spawn::dispatch / despawn (FUN_8007A980 / FUN_8007A624, native)
 

@@ -17,7 +17,7 @@
 // it). Do NOT define fields speculatively — only when a handler's RE actually resolved the semantic.
 #pragma once
 #include "core.h"
-#include "entry/tomba_session.h"
+#include "entry/session.h"
 #include <cstdint>
 
 namespace tomba {
@@ -384,7 +384,7 @@ public:
   // triggerParam (obj+0x60, i16): the signed per-object Y-offset passed into Actor::boundsCullYOffset
   //   (was FUN_800778E4). Adds to posY BEFORE the cull delta subtract, so it asks "is (posX,
   //   posY+triggerParam, posZ) visible?". beh_typed_table_seed_gate seeds it to -200 world units —
-  //   likely a "[quote removed]" probe (test whether the ground the actor stands on would
+  //   likely a "ground beneath the actor" probe (test whether the ground the actor stands on would
   //   render this frame).
   int16_t triggerParam() const {
     return (int16_t)c->mem_r16(obj + 0x60);
@@ -398,8 +398,8 @@ public:
   // stateEcho (obj+0x62, u16 / i16): mirror of the state byte written by beh_typed_table_seed_gate
   //   state-1 non-triggered gate paths. Its READER is FUN_801337E4's section A — when stateEcho is
   //   NON-ZERO on entry, the sub-state machine resets (clear subState, targetDelta, renderRec+0xC,
-  //   and re-seed oscBase from the per-type table). So the semantic is: "[quote removed]"
-.
+  //   and re-seed oscBase from the per-type table). So the semantic is: "parent latched a
+  //   not-in-scene tick; sub-behavior on next call must reset".
   int16_t stateEcho() const {
     return (int16_t)c->mem_r16(obj + 0x62);
   }

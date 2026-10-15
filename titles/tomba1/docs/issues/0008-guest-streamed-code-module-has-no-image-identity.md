@@ -15,7 +15,7 @@ framework_owner: psxport — `runtime/psx/cd/stock_libcd.cpp` (`StockLibcd`) and
 The framework now owns streamed-module residency (`psx::code_module::publishStockReadLanding`, which
 publishes the identity and invalidates). The title's part is choosing which landing is code: the
 load-list walker `0x80021D70` places type-`0xF0` entries at `0x800E7388` and type-`0xF8` data at
-`0x80097FA8`, so `Tomba1Runtime::stockCdReadLanded` publishes only `0x800E7388`.
+`0x80097FA8`, so `tomba1::Runtime::stockCdReadLanded` publishes only `0x800E7388`.
 
 Five further boundaries stood between that fault and a running movie, each fixed at its owner:
 
@@ -114,7 +114,7 @@ gameplay.** One framework change will not finish this title.
 
 The first experiment published the range as the **KSEG** address `{0x800E7388, 0x800EB188}` and
 `resolve` *still* answered `claimed by none` with the image plainly active. That reads exactly like
-"[quote removed]", and it is wrong: `ImageCatalog::resolve` masks the guest address with
+"activation does not work", and it is wrong: `ImageCatalog::resolve` masks the guest address with
 `0x1FFFFFFF` before comparing, so an image range must be **physical**. The same publish with
 `{0x000E7388, 0x000EB188}` resolved immediately. `loadPsxExeImage` passes `image.physicalText`, and
 Tomba! 2's `activateOverlay` callers pass `kSlot`-based physical ranges — neither says so in a way a
@@ -182,7 +182,7 @@ real frames and every one of them is black. That is evidence that the loop works
 not reach a picture; it is not evidence of a picture, and it is certainly not gameplay.
 
 **A diagnostic defect this run exposed, in the driver, recorded because it is the workspace's
-signature failure in miniature.** The driver's first version reported "[quote removed]"
+signature failure in miniature.** The driver's first version reported "the product is still running"
 while the product was in fact dying of `SIGSEGV`, because `Popen.poll()` returning `None` means "not
 reaped yet" and not "running". That is a confident answer about the one thing the reader most needs to
 trust. The wording now states which of the two was observed and names the dropped connection, and it
@@ -213,7 +213,7 @@ reaps before describing.
 - **Whether `0x800E7388`'s module has its own nested modules.** Only one guest module load was
   observed before the fault; how many the title reaches in total is unknown.
 - **Whether the residency owner belongs in the framework or in the title.** I believe the framework,
-  because "[quote removed]" is a framework-level fact and because a
+  because "a CD read that lands in executable RAM" is a framework-level fact and because a
   title-side copy would be a second owner of the invalidation rule. That is a judgement, not a
   measurement, and the framework owner may reasonably decide otherwise.
 
@@ -221,7 +221,7 @@ reaps before describing.
 
 1. **Framework (`psxport`):** make the `CdRead` route report an executable write, and give titles a
    way to publish an image identity for a guest-streamed module. The question a title must be able
-   to answer is "[quote removed]", and the honest discriminator available today is *the guest
+   to answer is "this load is code", and the honest discriminator available today is *the guest
    executed inside the range* — which cannot be asked before the range is published, so the seam
    needs a title-visible residency notification, not a rule the framework guesses.
 2. **This title, once that exists:** recover the guest's own module table so the code/data decision

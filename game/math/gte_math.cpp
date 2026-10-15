@@ -11,7 +11,7 @@
 #include "gte_math.h" // class Math — static entry surface + ov_* free-fn decls for internal reuse
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
-#include "entry/tomba_session.h"
+#include "entry/session.h"
 #include "game.h"
 #include "trig.h" // Trig::vecLen — the single home of FUN_80078240's magnitude approximation
 #include <stdio.h>
@@ -74,7 +74,7 @@ uint32_t eng_isqrt16(uint32_t a0) {
 }
 
 // FUN_80078240 — fast 3-value MAGNITUDE APPROXIMATION (a cheaper substitute for a real sqrt
-// magnitude, matching the classic PSX-era "[quote removed]" estimator).
+// magnitude, matching the classic PSX-era "max - max/16 + (sum of the other two)*3/8" estimator).
 // Takes abs(a0,a1,a2), finds the MAX of the three (via two pairwise max/carry-the-loser compares —
 // transcribed exactly, not a full 3-way sort), and returns max*(15/16) + (other two)*(3/8). Pure
 // integer leaf, no memory/GTE. RE'd via Ghidra headless (scratch/decomp/cluster1.c: FUN_80078240):
@@ -573,7 +573,7 @@ uint32_t Math::rotMatSoftInverse(const AnglesToMatrix &args) { // FUN_80084A80
 // i.e. a vector is YAWED about Y first, then PITCHED about X, then ROLLED about Z — the "YXZ"
 // composition order, hence the name. That is a DIFFERENT matrix from rotmat (0x80085480) and its
 // software twin rotMatSoft (0x800847F0), both of which build Rx(vx)·Ry(vy)·Rz(vz). docs/port-
-// progress.md:1245 calls this one a "[quote removed]"; that is
+// progress.md:1245 calls this one a "CPU RotMatrix twin (non-GTE companion to 80085480)"; that is
 // imprecise and this port corrects it — the non-GTE companion of 0x80085480 is rotMatSoft, which
 // produces the same matrix. This function does not. The tell is the middle row of the output:
 // rotMatSoft stores the RAW sinY at m02, this one stores the RAW sinX at m21, which only happens
@@ -610,7 +610,7 @@ uint32_t Math::rotMatSoftInverse(const AnglesToMatrix &args) { // FUN_80084A80
 //     `or v0,zero,a1`). Established three independent ways: authenticated instruction extents (128 live
 //     body lines, and it TRIMS one folded-sibling tail line, `guest 0x80085480(c)`, that belongs to the
 //     next guest function); the disassembly's own `jr ra`; and the pad before the next entry point.
-//     NOT from "[quote removed]", which is not an address-order test here.
+//     NOT from "the next gen function in shard_2.c", which is not an address-order test here.
 //   * abi_extract --contract (re-run after the 2026-07-30 conditional-branch CFG fix): frame_size = 0,
 //     0 spills, 0 call sites — a pure leaf, so there is NO guest stack frame to mirror. Consistent
 //     with the disassembly, which contains no `jal` anywhere in the body.

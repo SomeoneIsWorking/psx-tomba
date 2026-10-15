@@ -33,7 +33,7 @@
 //                    FUN_8007A5A8 (class-3 list-1 tail-insert allocator) into the same method.
 //                    The per-frame handler FUN_8007DDE0 stays reachable via its address stored at
 //                    node[+0x1C]. Gated `sceneentityverify`. Returns node ptr on success, 0 on
-//                    freelist exhaustion (the earlier "[quote removed]" note in commit 0056101
+//                    freelist exhaustion (the earlier "returns 2 on fail" note in commit 0056101
 //                    was wrong — the fail path's v0=2 in the branch-delay slot is overwritten by
 //                    the j-delay's `addu v0, 0, 0` before reaching ret.)
 //   - 0x800A4C94     area-keyed CULL-RECORD SIZE table (halfword, indexed by area)
@@ -48,7 +48,7 @@
 
 #include "bg_scene_transition_sm.h" // BgSceneTransitionSm::readyForProgress (FUN_80042728 native)
 #include "core.h"
-#include "entry/tomba_session.h"
+#include "entry/session.h"
 #include "graphics_bind.h" // GraphicsBind::recordInit / renderUpdate
 #include "guest_abi.h"     // GuestFrame — mirror the guest stack frame (CLAUDE.md)
 #include "object/actor.h"  // class Actor + named fields
