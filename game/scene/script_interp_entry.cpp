@@ -139,7 +139,7 @@ int ScriptInterp::advanceEntry(uint32_t obj, uint32_t kindArg) {
   // a leaf this class already owns.
   return advanceStep({.obj = obj, .kindArg = kindArg});
 }
-// op05 — FUN_80042090. "[quote removed]": count argA down by one every call.
+// op05 — FUN_80042090. "Wait N frames": count argA down by one every call.
 //
 // The ret-code decision here is subtle and was transcribed wrong once. The guest's `r[2]` is
 // `uint32_t`, so `(decremented << 16) >> 31` is a LOGICAL shift: it extracts bit 15 of the
@@ -154,7 +154,7 @@ int ScriptInterp::op05WaitFrames(uint32_t obj) {
   so.setArgA(decremented);
   return (static_cast<int16_t>(decremented) < 0) ? 1 : 0;
 }
-// op06 — FUN_800420AC. "[quote removed]": the predicate the conditional-arm entries use.
+// op06 — FUN_800420AC. "Test a scene-flag byte": the predicate the conditional-arm entries use.
 // argA selects one of three compares against the byte at `scene_flags::flagAddr(argB)`:
 //   0 — exact match against the FULL sign-extended argC, NOT a byte-truncated compare. A negative
 //       or >255 argC can never equal a byte, so it must not be truncated into one.
@@ -192,7 +192,7 @@ int ScriptInterp::op06TestSceneFlag(uint32_t obj) {
 // THE POST/AWAIT ASYMMETRY, which matters: the post is an unconditional byte STORE, not a
 // compare-and-set. Whichever actor runs its phase 0 last wins the slot outright, so the handshake is
 // only correct while the two actors' step() calls stay in the guest's own per-frame ORDER. A clobbered
-// post is indistinguishable from "[quote removed]" by state alone, which is why this
+// post is indistinguishable from "the partner has not posted yet" by state alone, which is why this
 // handler logs the value it overwrote.
 int ScriptInterp::op04SceneFlagRendezvous(uint32_t obj) {
   Core *c = core;
@@ -323,12 +323,12 @@ int ScriptInterp::loadNextEntry(uint32_t obj, uint32_t kindArg) {
                 result);
   return result;
 }
-// op34 — FUN_80042E10. "[quote removed]" A two-phase
+// op34 — FUN_80042E10. "Claim a shared one-byte gate, then wait for it to clear." A two-phase
 // machine on the object's phase byte:
 //   phase 0 (CLAIM) — argA's low three bits are the claim tag. A tag of 0 jumps STRAIGHT to the
 //     phase-increment tail, skipping both the write and the sign-bit test: the guest gates both on
 //     `tag != 0`, and reproducing that skip matters because it is the difference between "wait" and
-//     "[quote removed]" for a script that asks for no wait. Otherwise: if the gate byte reads 0, claim
+//     "do not wait" for a script that asks for no wait. Otherwise: if the gate byte reads 0, claim
 //     it by writing the tag; then if argA's sign bit is set, return 1 and advance immediately.
 //   phase 1 (POLL)  — advance once the gate byte reads 0 again, else pause and poll next call.
 //   phase >= 2      — unreachable in the guest's own byte shape; 0, for parity.
@@ -361,8 +361,8 @@ int ScriptInterp::op34ClaimGate(uint32_t obj) {
 // index's effect to the object's own bytes.
 //
 // GUEST FRAME MIRROR, and why it is NOT optional: the guest descends sp by 24 and spills s0@+16
-// and ra@+20. An earlier revision of this file asserted the frame was "[quote removed]"
-and skipped it. That was wrong: the still-substrate classifier — and anything IT calls
+// and ra@+20. An earlier revision of this file asserted the frame was "not shared/observable beyond
+// the call" and skipped it. That was wrong: the still-substrate classifier — and anything IT calls
 // — spills relative to this frame's sp, so without the descent every downstream spill landed 24
 // bytes high and carried this core's stale register bytes instead of the reference's (side-by-side
 // watch-cut 153, Charles' anim-install chain, 2026-07-10).
@@ -376,10 +376,7 @@ int ScriptInterp::advanceStep(const AdvanceStepArgs &args) {
   c->r[31] = 0x80040FB4u;
   c->r[4] = obj;
   c->r[5] = kindArg;
-  psx::cpu::dispatchGuestToReturn0(*c,
-                                   0x80040E54u,
-                                   psx::cpu::ExecutionBudget::currentTurn(*c),
-                                   __func__); // still-substrate entry classifier, out of band for this pass
+  psx::cpu::callGuestNow(*c, __func__, 0x80040E54u); // still-substrate entry classifier, out of band for this pass
   const uint32_t ret = c->r[2];
   if (ret >= 7u) {
     return -1; // out of range: the guest's table has 7 arms and index 3 is its literal -1

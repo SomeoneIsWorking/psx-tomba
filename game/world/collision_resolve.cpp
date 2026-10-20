@@ -184,7 +184,7 @@ constexpr uint32_t kActorWalkState = 325;   // 0x145 — the walk/jump state byt
                                             // +0x4A/+0x50/+0x148. Only `== 1` is tested here.
 
 // Two more shared scratchpad words, alongside kContactAngleSlot above.
-constexpr uint32_t kContactLockSlot = 152; // 0x1F800098 — the "[quote removed]" word
+constexpr uint32_t kContactLockSlot = 152; // 0x1F800098 — the "current lock owner" word
                                            // ActorMeleeEngage::doIt compares against 1 and
                                            // ActorTomba::framePreTick republishes every frame
                                            // from the actor's landed flag (+0x29). Non-zero =
@@ -704,7 +704,7 @@ void CollisionResolve::classifyBodyContact(Core *c) {
   }
 
   // ── the underside bump: level-or-below, and Y is the shorter way out ───────────────────────────
-  // Three ways to be told "[quote removed]": he is paused, another interaction holds
+  // Three ways to be told "classify only, don't touch him": he is paused, another interaction holds
   // the lock word this frame, or the caller passed a2 != 0. All three still return the code.
   c->r[2] = kBelowResolveInY;
   if (actor.u16(kActorStateFlags) & kActorPausedBit) {
@@ -995,8 +995,7 @@ void CollisionResolve::resolveByContactPolicy(Core *c) {
     // measured 2026-07-30, deleting this line still gives port_check a PASS, because its
     // op-sequence extractor counts the five `guest_call` sites and drops the switch default on
     // both sides. That blind spot is recorded in docs/re/collision-resolve-23d48.md.
-    psx::cpu::dispatchGuestToReturn0(
-        *c, c->mem_r32(kPolicyTable + policyIndex * 4u), psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+    psx::cpu::callGuestNow(*c, __func__, c->mem_r32(kPolicyTable + policyIndex * 4u));
     return;
   }
 }

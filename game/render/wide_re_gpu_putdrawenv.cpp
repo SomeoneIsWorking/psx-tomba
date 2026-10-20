@@ -22,7 +22,7 @@
 //      `_t = (bootFlag < 2); if (_t) goto <skip>;` — i.e. bootFlag<2 SKIPS the hook; the call
 //      happens on fallthrough, when bootFlag>=2. The drafts called it when <2. PutDrawEnv below has
 //      the same shape (authenticated executable/overlay evidence) and is drafted with the correct >=2 polarity.
-//      Consequence: the hook is a steady-state "[quote removed]" hook, not a boot-time init.
+//      Consequence: the hook is a steady-state "GPU sys is up" hook, not a boot-time init.
 //   2. `guest 0x80081458`'s dummy-tail-packet constants were 0x800A5B20/0x800A5B0C; the gen-C decimals
 //      (+23136/+23116 from 0x800A0000) are 0x800A5A60/0x800A5A4C — a decimal→hex slip, off by 0xC0.
 // Both fixed at the source. This is fleet-workflow.md §9's bug-farm prediction landing in practice —
@@ -54,7 +54,7 @@
 // LibgpuDrawEnv, identified as libgpu SetDrawEnv from this very caller. The map below is accurate
 // EXCEPT for two details it got wrong, corrected there: (a) the no-clear tag length byte is 6, not
 // "6-1 = 5" (the guest tracks count+1 in r8 and stores r8-1 = 6 for the six state words); (b) the
-// "[quote removed]" are NOT different layouts — both arms write the same three
+// "two different word-index layouts" are NOT different layouts — both arms write the same three
 // words at +28/+32/+36; what differs is the GP0 command (0x02 VRAM fill vs 0x60 flat rect) and,
 // with it, the coordinate space (absolute vs drawing-offset-relative).
 //
@@ -290,17 +290,14 @@ static void nativePutDrawEnv(Core *c) {
     uint32_t initFn = c->mem_r32(GPU_SYS_INIT_FN);
     c->r[5] = c->r[17];
     c->r[31] = 0x8008161Cu; // guest call-site return address — callees spill ra to their own frames
-    psx::cpu::dispatchGuestToReturn0(*c, initFn, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+    psx::cpu::callGuestNow(*c, __func__, initFn);
   }
 
   c->r[16] = c->r[17] + 28; // s0 = dstPacket, live across the remaining calls
   c->r[4] = c->r[16];
   c->r[5] = c->r[17];
   c->r[31] = 0x8008162Cu;
-  psx::cpu::dispatchGuestToReturn0(*c,
-                                   FN_PUTDRAWENV_PACK,
-                                   psx::cpu::ExecutionBudget::currentTurn(*c),
-                                   __func__); // guest 0x80081FB0, MAPPED not drafted — see file header
+  psx::cpu::callGuestNow(*c, __func__, FN_PUTDRAWENV_PACK); // guest 0x80081FB0, MAPPED not drafted — see file header
 
   c->mem_w32(c->r[17] + 28, c->mem_r32(c->r[17] + 28) | 0x00FFFFFFu);
 
@@ -317,16 +314,13 @@ static void nativePutDrawEnv(Core *c) {
   c->r[6] = 64u;
   c->r[7] = 0u;
   c->r[31] = 0x80081664u;
-  psx::cpu::dispatchGuestToReturn0(*c, dmaSendFn, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  psx::cpu::callGuestNow(*c, __func__, dmaSendFn);
 
   c->r[4] = c->r[18] + 14; // &bootFlag + 14 = GPU_CURRENT_ENV (0x800A59B0), exactly as the gen computes it
   c->r[5] = c->r[17];
   c->r[6] = 92u;
   c->r[31] = 0x80081674u;
-  psx::cpu::dispatchGuestToReturn0(*c,
-                                   FN_MEMCPY_92,
-                                   psx::cpu::ExecutionBudget::currentTurn(*c),
-                                   __func__); // guest 0x8009A3E0, out-of-band shared primitive, not drafted
+  psx::cpu::callGuestNow(*c, __func__, FN_MEMCPY_92); // guest 0x8009A3E0, out-of-band shared primitive, not drafted
 
   epilogue(c->r[17]);
 }

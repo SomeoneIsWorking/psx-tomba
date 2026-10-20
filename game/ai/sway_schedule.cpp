@@ -17,7 +17,7 @@
 // HOW IT WAS IDENTIFIED
 //   * ITS CALLER NAMES ITS ROLE. The only non-tabular reference to 0x8012D27C is the behaviour
 //     handler FUN_8012D404, already owned as game/ai/beh_cull_tick_render.cpp, whose state 1 is
-//     "[quote removed]". So this runs
+//     "cull; if NOT culled, FUN_8012D27C (per-type tick) then FUN_800517F8 (render)". So this runs
 //     once per visible frame per object, with a0 = the node, between the cull and the render update.
 //   * ITS CALLEES NAME THE FIELD IT WRITES. All three tail calls (0x8012CF4C, 0x8012D05C,
 //     0x8012D16C) have the same measured shape, and it is unambiguous:
@@ -46,8 +46,8 @@
 //     name. The name says what the function DOES to the oscillator, which is measured, not what the
 //     object IS, which is not.
 //
-// TRUE EXTENT: [0x8012D27C, 0x8012D404). Established two ways, neither of them "[quote removed]"
-(a false test on this project — the shard split is not address order):
+// TRUE EXTENT: [0x8012D27C, 0x8012D404). Established two ways, neither of them "the next gen
+// function in the shard" (a false test on this project — the shard split is not address order):
 //   * authenticated instruction extents reports 0x8012D27C as authenticated executable/overlay evidence,
 //     82 live body lines, one epilogue;
 //   * real overlay disassembly (A00.BIN, base
@@ -63,8 +63,8 @@
 // it registers with A00 tomba::native::declareOverride. Using the main-module tomba::native::declareOverride would
 // leave the direct `overlay guest 0x8012D27C(c)` call sites on the substrate.
 //
-// GUEST STACK: frame 24, one spill (ra at +16) — mirrored via GuestFrame, per "[quote removed]"
-. Nothing is live in a callee-saved register across any of the three tail calls (the guest
+// GUEST STACK: frame 24, one spill (ra at +16) — mirrored via GuestFrame, per "MIRROR THE GUEST
+// STACK". Nothing is live in a callee-saved register across any of the three tail calls (the guest
 // keeps the node in a0 and never touches it), so no GuestReg proxies are needed.
 #include "sway_schedule.h"
 #include "guest_call.h"
@@ -106,7 +106,7 @@ constexpr uint16_t kRateMedium = 192;
 constexpr uint16_t kRateIdle = 16;
 
 // Ramp steps, and the guest's own `slti` thresholds. Comparing "< rate + 1" is how the guest says
-// "[quote removed]", so each ramp lands exactly on its target rate.
+// "keep easing while we are still above the target", so each ramp lands exactly on its target rate.
 constexpr uint16_t kEaseMediumStep = 16;
 constexpr int32_t kEaseMediumStop = kRateMedium + 1; // guest: slti 193
 constexpr uint16_t kEaseIdleStep = 8;
@@ -114,7 +114,7 @@ constexpr int32_t kEaseIdleStop = kRateIdle + 1; // guest: slti 17
 
 // Event-sequence gates. The seed step asks whether the sequence is already past the first slowdown;
 // the two hold steps wait for the slowdown points themselves.
-constexpr uint8_t kEventStepPastFirstSlowdown = 8; // guest: sltiu 8, i.e. "[quote removed]"
+constexpr uint8_t kEventStepPastFirstSlowdown = 8; // guest: sltiu 8, i.e. "still below 8"
 constexpr uint8_t kEventStepFirstSlowdown = 7;     // guest: sltiu 7
 constexpr uint8_t kEventStepSecondSlowdown = 17;   // guest: sltiu 17
 
@@ -192,7 +192,7 @@ void SwaySchedule::advanceRateThenSway(Core *c) {
     // set, because a jump is not a call, and on ONE line because that is the construct
     // tools/dynamic differential evidence excludes from the compared call sequence on both sides.
     default:
-      psx::cpu::dispatchGuestToReturn0(*c, phaseBody, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+      psx::cpu::callGuestNow(*c, __func__, phaseBody);
       return;
     }
     if (phaseComplete) {

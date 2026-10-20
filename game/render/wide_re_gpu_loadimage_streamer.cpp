@@ -2,8 +2,8 @@
 // chunked GP0-FIFO pixel streamer, guest address 0x80082734 (~196 free-roam typed runtime address dispatch hits / 600
 // frames). Dedicated deep-RE pass per docs/fleet-workflow.md §6/§9: this address was explicitly left
 // MAPPED-NOT-DRAFTED by two prior wide-RE waves (game/render/wide_re_libgpu_leaves.cpp's header and
-// game/render/wide_re_gpu_dma_queue.cpp's tail note both flag it as "[quote removed]"
-). RE'd this session line-by-line from
+// game/render/wide_re_gpu_dma_queue.cpp's tail note both flag it as "a substantially larger function
+// ... left for a dedicated follow-up pass"). RE'd this session line-by-line from
 // authenticated executable/overlay evidence guest 0x80082734 (140 gen-C lines, 48-byte frame, 6 callee-save spills:
 // ra/s0..s5 == r16..r21) — ground truth, cross-checked twice for every branch polarity and every
 // delay-slot write (MIPS branch-delay-slot instructions execute UNCONDITIONALLY even though the
@@ -34,7 +34,7 @@
 // +4(w)/+6(h) are read/written by this leaf, +0(x|y) is forwarded verbatim as one packed 32-bit
 // word). a1(r5) = srcPtr — pointer to the pixel-word source buffer (16bpp packed, 2px/word). No other
 // args read. Return v0: -1 on a GPU-DMA-ready timeout OR if the clamped rect resolves to <=0 words to
-// send; 0 on success (matches guest 0x80082C68/queue-cluster's void-ish "[quote removed]"
+// send; 0 on success (matches guest 0x80082C68/queue-cluster's void-ish "0 on success, -1 on timeout"
 // convention throughout this GPU_SYS band).
 //
 // STRUCT MAP used by this function (base = 0x800A0000, i.e. `GPU_SYS_BASE = (32778u << 16)`):
@@ -59,7 +59,7 @@
 //                    exact meaning of the low bits not resolved, transcribed literally).
 // The four GPU_DMA_* fields above are the SAME globals game/render/wide_re_gpu_dma_queue.cpp already
 // maps in detail; this leaf writes/reads them directly rather than going through Enqueue/Drain,
-// consistent with that file's note that 0x80082734 "[quote removed]" with the queue
+// consistent with that file's note that 0x80082734 "shares only the busy-wait idiom" with the queue
 // cluster, not its ring. GPU_CLIP_MAXW/MAXH and GPU_GP0_PORT_PTR are NOT used by the queue cluster.
 //
 // CONTROL FLOW SUMMARY (see the function body below for the literal RE):
@@ -77,7 +77,7 @@
 //   5. Busy-wait (timeout-checked, aborts -1 on timeout) for the GP0/DMA ready bit (0x04000000) via
 //      GPU_DMA_FLAGS_PTR's target.
 //   6. Push, via GPU_GP0_PORT_PTR's target (repeated writes = FIFO push): ack-ready word 0x04000000,
-//      GP0(0x01) ClearCache (0x01000000), GP0(0xA0) "[quote removed]" tag (0xA0000000, see
+//      GP0(0x01) ClearCache (0x01000000), GP0(0xA0) "Copy Rectangle CPU->VRAM" tag (0xA0000000, see
 //      dead-code note below), the rect's X|Y word (rectPtr+0, forwarded verbatim), the CLAMPED W|H
 //      word (rectPtr+4, re-read as one 32-bit word after both 16-bit clamped writes landed).
 //   7. PIO-stream `remainder` words one at a time (test-at-bottom loop matching the guest-visible behavior's -1
@@ -159,7 +159,7 @@ void Render::gpuLoadImageStream() {
     c->r[29] += 48;
   };
 
-  psx::cpu::dispatchGuestToReturn0(*c, FN_GPU_TIMEOUT_ARM, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  psx::cpu::callGuestNow(*c, __func__, FN_GPU_TIMEOUT_ARM);
 
   // --- clamp rect.w (rectPtr+4) against GPU_CLIP_MAXW, write back in place ---
   {
@@ -224,7 +224,7 @@ void Render::gpuLoadImageStream() {
     uint32_t readyWord = c->mem_r32(c->mem_r32(GPU_DMA_FLAGS_PTR));
     if ((readyWord & GPU_READY_BIT) == 0) {
       for (;;) {
-        psx::cpu::dispatchGuestToReturn0(*c, FN_GPU_TIMEOUT_CHK, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+        psx::cpu::callGuestNow(*c, __func__, FN_GPU_TIMEOUT_CHK);
         if (c->r[2] != 0) {
           epilogue((uint32_t)-1);
           return;

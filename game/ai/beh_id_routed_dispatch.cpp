@@ -60,7 +60,7 @@ static constexpr GuestFrameSpill kSpills_80121978[3] = {
 //     guest stack it gets spilled to, i.e. under the byte-exact compare. But this function is a
 //     BehaviorDispatch TABLE entry (game/object/behavior_dispatch.cpp:129), and the verification
 //     substrate leg bypasses native dispatch. Same reasoning, and same conclusion, as the earlier
-//     "[quote removed]" alarm recorded in docs/findings/sbs.md.
+//     "native orchestrator spills a stale ra" alarm recorded in docs/findings/sbs.md.
 //
 // So the upgrade is hygiene on a path the gate does not cover, not a correctness fix, and eight edits
 // to a live dispatcher are not worth making blind. Recorded here WITH the verified constants so that
@@ -94,7 +94,7 @@ void beh_id_routed_offset_point(Core *c) {
   c->mem_w16((c->r[5] + (uint32_t)4), (uint16_t)c->r[0]);
   c->r[31] = 0x80122C4Cu;
   c->r[4] = c->r[18] + (uint32_t)24;
-  psx::cpu::dispatchGuestToReturn0(*c, 0x800844C0u, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  psx::cpu::callGuestNow(*c, __func__, 0x800844C0u);
   c->r[2] = (uint32_t)c->mem_r16((c->r[17] + (uint32_t)200));
   c->r[3] = (uint32_t)c->mem_r16((c->r[18] + (uint32_t)44));
   c->r[2] = c->r[2] + c->r[3];

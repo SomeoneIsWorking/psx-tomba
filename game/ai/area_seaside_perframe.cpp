@@ -89,7 +89,7 @@ inline void aux_list_walk(Core *c) {
       }
     } // typ == 0 → dispatch below
     c->r[4] = item;
-    psx::cpu::dispatchGuestToReturn0(*c, LEAF_AUX_ITEM_112A60, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+    psx::cpu::callGuestNow(*c, __func__, LEAF_AUX_ITEM_112A60);
   }
 }
 
@@ -110,7 +110,7 @@ void Behaviors::areaSeasidePerframe(Core *c) {
   // G+0x158 is the RIDE/ATTACH POINTER — the object Tomba is currently holding onto (written by
   // FUN_80057a68 as `player[0x158] = FUN_80024548(player, 0)`), 0 when he is attached to nothing.
   // The guest gate is a 32-bit UNSIGNED test (0x80113CC0: `lw v0,0x158(s1)` + `sltiu v0,v0,2`), so it
-  // asks "[quote removed]" — a real object pointer (0x800Fxxxx) is a huge unsigned value
+  // asks "is the attach slot empty?" — a real object pointer (0x800Fxxxx) is a huge unsigned value
   // and the gate is FALSE.
   //
   // This was ported as a SIGNED 16-BIT read, which inverts the answer exactly when Tomba is attached:
@@ -124,18 +124,15 @@ void Behaviors::areaSeasidePerframe(Core *c) {
   }
 
   // Fixed mid-update trio (fires in every mode 0/2/6 + default's fall-through).
-  psx::cpu::dispatchGuestToReturn0(
-      *c, LEAF_TRIO_22554, psx::cpu::ExecutionBudget::currentTurn(*c), __func__); // no-args engine tick
-  psx::cpu::dispatchGuestToReturn0(
-      *c, LEAF_TRIO_113700, psx::cpu::ExecutionBudget::currentTurn(*c), __func__); // no-args
-  psx::cpu::dispatchGuestToReturn0(
-      *c, LEAF_TRIO_1138E8, psx::cpu::ExecutionBudget::currentTurn(*c), __func__); // no-args
+  psx::cpu::callGuestNow(*c, __func__, LEAF_TRIO_22554); // no-args engine tick
+  psx::cpu::callGuestNow(*c, __func__, LEAF_TRIO_113700); // no-args
+  psx::cpu::callGuestNow(*c, __func__, LEAF_TRIO_1138E8); // no-args
 
   aux_list_walk(c);
 
   // Fixed post-update pair + Tomba post-frame tick.
-  psx::cpu::dispatchGuestToReturn0(*c, LEAF_POST_112C0C, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
-  psx::cpu::dispatchGuestToReturn0(*c, LEAF_POST_112F14, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  psx::cpu::callGuestNow(*c, __func__, LEAF_POST_112C0C);
+  psx::cpu::callGuestNow(*c, __func__, LEAF_POST_112F14);
   eng(c).actorTomba.postFrameWaterCheck(); // native FUN_8010E904 (Tomba post-frame water/sea)
 }
 

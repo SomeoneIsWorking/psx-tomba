@@ -21,8 +21,8 @@
 // time, a frequency leader on motion scenes). a0 (s0) = anim object; field s0+0x0E (h) is the frame
 // COUNTDOWN/duration; field s0+0x38 (cur) is the cursor (word ptr) into an 8-byte-stride keyframe
 // stream; each keyframe holds a tag/payload halfword at +6 and a jump pointer (word) at +8. The
-// control word s0+0x0E is read once at entry as `ctrl`; its bit 0x1000 is the "[quote removed]"
-flag (sequence freeze/loop).
+// control word s0+0x0E is read once at entry as `ctrl`; its bit 0x1000 is the "do NOT advance the
+// cursor this step" flag (sequence freeze/loop).
 //
 // Logic (transcribed 1:1 from the disasm — control flow + memory ops owned native, the 3 sub-fns
 // (0x80075f0c per-frame applier, 0x80076904 frame loader, 0x80075ff8 frame executor) stay PSX,
@@ -90,7 +90,7 @@ static void anim_vm_76d68(Core *c) {
     c->r[4] = s0;
     c->r[5] = a1;
     c->r[6] = (uint32_t)c->mem_r16s(s0 + 14);
-    psx::cpu::dispatchGuestToReturn0(*c, 0x80075ff8u, psx::cpu::ExecutionBudget::currentTurn(*c), "animation");
+    psx::cpu::callGuestNow(*c, "animation", 0x80075ff8u);
     c->r[2] = retval;
   };
 
@@ -507,8 +507,8 @@ void Animation::loadFrame(uint32_t node) { // FUN_80076904
 // FUN_80077B5C — Animation::advanceLinkChain: countdown-tick + one-step 4-byte-stride tag chain
 // walk. Shares node's countdown (+0xE) and cursor (+0x38) fields with loadFrame/step, but a
 // DIFFERENT, coarser chain format (tag halfword at cur+2, jump-pointer word at cur+4 — vs the
-// anim-VM's 8-byte stride / tag at cur+6 / jump at cur+8). Reused as a generic "[quote removed]"
-leaf by ~10 non-animation beh_ handlers (typed runtime address dispatch(c, 0x80077B5Cu) /
+// anim-VM's 8-byte stride / tag at cur+6 / jump at cur+8). Reused as a generic "tick + advance one
+// small event chain" leaf by ~10 non-animation beh_ handlers (typed runtime address dispatch(c, 0x80077B5Cu) /
 // `leaf1(c, nd, 0x80077B5Cu)`).
 uint32_t Animation::advanceLinkChain(uint32_t node) {
   Core *c = this->core;
@@ -563,7 +563,7 @@ uint32_t Animation::advanceLinkChain(uint32_t node) {
 // handler, itself invoked at a specific point in the per-object walk) currently holds is passed
 // through unchanged to attach on both A and B alike. The prior revert's actual bug must therefore
 // have been in the SPILL/RESTORE bookkeeping itself (e.g. wrong offsets or restoring stale values),
-// not "[quote removed]". FUN_80077C40's real 32-byte frame (`addiu sp,-32; sw ra,24
+// not "there is no canonical frame". FUN_80077C40's real 32-byte frame (`addiu sp,-32; sw ra,24
 // (sp); sw r17,20(sp); sw r16,16(sp)`, RE'd from authenticated executable/overlay evidence guest 0x80077C40) is
 // mirrored below with the same LIVE-spill/restore RAII pattern as NodeXform's frames (node_xform.cpp) and
 // Cull::performBaseCullFramed (cull.cpp). isDeadStackScratch's exclusion in sbs.cpp is REMOVED.
@@ -621,7 +621,7 @@ void Animation::attach(const AttachArgs &args) {
   c->r[4] = node;
   c->r[5] = a1;
   c->r[6] = (uint32_t)c->mem_r16s(node + 0xE);
-  psx::cpu::dispatchGuestToReturn0(*c, 0x80075ff8u, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  psx::cpu::callGuestNow(*c, __func__, 0x80075ff8u);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────

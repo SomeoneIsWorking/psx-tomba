@@ -18,7 +18,7 @@
 //
 // STATE-1 TICK sub-behavior (guest FUN_801337E4) IS NOW OWNED NATIVE HERE (state_one_tick, below). RE'd
 // from disas 0x801337E4..0x80133C10 on scratch/bin/field_ram_230.bin. Semantic model documented in
-// docs/findings/sbs.md ("[quote removed]") — a 5-way sub-state machine on subState
+// docs/findings/sbs.md ("FUN_801337E4 RE'd semantic model") — a 5-way sub-state machine on subState
 // (jumptable at 0x80109E58: INIT / MAIN OSCILLATOR / POST-COUNTER-A / TURN-DIRECTION / TURN-EXECUTE)
 // driving a background-actor oscillate + occasionally-turn animation using Trig::rcos(oscPhase) and the
 // PC-native class Rng (rngOf(c).next() implements FUN_8009A450 with seed at 0x80105EE8).
@@ -113,7 +113,7 @@ bool run_turn_setup(Actor &a) {
   int16_t rotY = a.rotY();
   uint8_t facing = c->mem_r8(obj + 0x5F); // per-actor "target facing" byte (angle >> 4)
   a.setSubState(4);
-  // Turn direction: signed-half angle compare — "[quote removed]"
+  // Turn direction: signed-half angle compare — "does target-facing lead current rotY by π/4..3π/4?"
   // Returns 1 for TURN LEFT (+256), 0 for TURN RIGHT (-256). Was typed runtime address dispatch(0x80077768); now native
   // via class Trig (game/math/trig.h — Trig::angleCmp is FUN_80077768 owned static).
   int32_t leadCw = Trig::angleCmp({.a = (int32_t)facing << 4, .b = (int32_t)rotY, .mode = 0});
@@ -344,10 +344,7 @@ void beh_typed_table_seed_gate(Core *c) {
     a.setCounterA(0);
     a.setCounterB(0);
     c->r[4] = a.addr();
-    psx::cpu::dispatchGuestToReturn0(*c,
-                                     SUB_TILE_MOVE_STEP,
-                                     psx::cpu::ExecutionBudget::currentTurn(*c),
-                                     __func__);  // init snap: seed posX/posZ via tile step
+    psx::cpu::callGuestNow(*c, __func__, SUB_TILE_MOVE_STEP);  // init snap: seed posX/posZ via tile step
     a.setOscPhase((int16_t)0);                   // target-#4 accumulator reset
     uint16_t seed = osc_base_table(c, a.type()); // per-type posY seed
     a.setTriggerParam(-0xc8);                    // -200 world units (Y offset?)
@@ -379,7 +376,7 @@ void beh_typed_table_seed_gate(Core *c) {
 
   // ---- render tail: per-frame tile move (integrates posX/posZ) + render-state update ---------------
   c->r[4] = a.addr();
-  psx::cpu::dispatchGuestToReturn0(*c, SUB_TILE_MOVE_STEP, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  psx::cpu::callGuestNow(*c, __func__, SUB_TILE_MOVE_STEP);
   c->r[4] = a.addr();
   eng(c).graphicsBind.renderUpdate();
 }

@@ -27,7 +27,7 @@
 //                 -256/-4, while velY starts at +4096 with gravity 512 — a fast falling spiral out
 //                 to one side. So which way the pump strokes is which way the rider is thrown.
 //   DORMANT (4) — nothing but the visibility test. The tail forces this state whenever the node's
-//                 contact byte +0x2B reads 2 — the "[quote removed]" value the
+//                 contact byte +0x2B reads 2 — the "player is bearing on this object" value the
 //                 contact producer FUN_80111304 stamps and that the pump's own
 //                 SubstateEdgeLeaves::contactWeightApply turns into the beam's weight. Lean on a
 //                 rider and it stops riding, hopping and flying.
@@ -36,7 +36,7 @@
 //   * THE DEPENDENT NAMES THE ROLE. Its one and only caller is the already-owned resident dispatcher
 //     beh_visibility_gate_dispatch (FUN_8004C238, game/ai/beh_visibility_gate_dispatch.cpp:163),
 //     which reaches this address from exactly one place: node sub-type +0x5E == 6, area byte
-//     0x800BF870 == 0. So this is "[quote removed]" — and what the caller
+//     0x800BF870 == 0. So this is "the area-0 body of placed-object class 6" — and what the caller
 //     expects back is nothing: it neither passes a second argument nor reads v0; it falls straight
 //     into its shared tail, which clears +0x29 and +0x2B. Every effect of this leaf therefore has to
 //     be a guest-memory write on the node itself, which is exactly what it is.
@@ -52,11 +52,11 @@
 //     independent facts that had to agree and do.
 //   * WHAT THE PUMP'S +0x5E AND +0x6C ARE was established by the assembly's OWN leaves, not by this
 //     reader — see AssemblyNode::modeByte / angleSelector (game/ai/assembly_node.h), where
-//     angleSelector is already documented as "[quote removed]". This leaf is the second
+//     angleSelector is already documented as "the part being commanded". This leaf is the second
 //     consumer of that publication and reads consistently with the first.
 //
 // TRUE EXTENT: [0x80118B10, 0x80118DB0), 0x2A0 bytes / 168 instructions. Established three ways, and
-// deliberately NOT by "[quote removed]" — that test is false here: the shard split
+// deliberately NOT by "the next gen function in the shard" — that test is false here: the shard split
 // is not address order, and the function immediately PRECEDING this one by address (0x801189B8, the
 // fling body) is emitted in a different file, authenticated executable/overlay evidence, while this one sits in
 // ov_a00_shard_1.c. So:
@@ -80,7 +80,7 @@
 // callee-saved registers are NOT C++ locals — r16/r17/r18 hold the node, the pump and the arm-end
 // anchor and are live across every nested call (0x801189B8 spills r16 into its own frame, so a stale
 // r16 would be written to guest RAM). They are assigned before any call and mirrored through
-// GuestFrame, per CLAUDE.md "[quote removed]".
+// GuestFrame, per CLAUDE.md "MIRROR THE GUEST STACK".
 #include "assembly_rider.h"
 #include "guest_call.h"
 
@@ -139,12 +139,12 @@ constexpr uint8_t kHopPhaseLaunch = 0;
 constexpr uint8_t kHopPhaseFirstBounce = 1;
 constexpr uint8_t kHopPhaseSecondBounce = 2;
 
-// The pump's mode byte value that means "[quote removed]"; modes 2 and 3 are the two
+// The pump's mode byte value that means "the stroke is starting"; modes 2 and 3 are the two
 // commanded-arm modes, which is why the fling test is a 2-wide window rather than two comparisons.
 constexpr uint32_t kModeStrokeStarting = 1;
 constexpr uint32_t kModeCommandedFirst = 2;
 constexpr uint32_t kModeCommandedWindow = 2;
-// The contact byte value that parks the rider (the same "[quote removed]" value the pump's own
+// The contact byte value that parks the rider (the same "player bearing on it" value the pump's own
 // contactWeightApply consumes).
 constexpr uint32_t kContactPlayerBearing = 2;
 
@@ -197,7 +197,7 @@ void AssemblyRider::rideSlotAndReactToStroke(Core *c) {
     // The guest's `jr v0` into an entry outside its own five-word table — unreachable unless that
     // table is corrupt, and modelled by the recorded binary evidence as a tail dispatch with no epilogue.
     default:
-      psx::cpu::dispatchGuestToReturn0(*c, entry, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+      psx::cpu::callGuestNow(*c, __func__, entry);
       return;
     }
   }
