@@ -2,7 +2,7 @@
 //
 // Every camera owner reads and writes the same two things: guest memory, and one camera object's
 // fields at a scene-dependent base. This value type is that view, so the owners share one spelling
-// of "[quote removed]" and one spelling of "[quote removed]" instead of repeating twelve
+// of "read a guest word" and one spelling of "read a camera field" instead of repeating twelve
 // accessors each.
 #pragma once
 
@@ -27,6 +27,8 @@ inline constexpr uint32_t kMasterZ = kCamGlobal + 0x34; // 0x800E7EB4
 // The camera object the resident per-frame driver (0x8006EC44) hardcodes. Other callers pass their
 // own base; the object layout is identical, only the driver hardcodes this one.
 inline constexpr uint32_t kCameraObject = 0x800E8008u;
+// The driver's camera mode byte, cam[0x64]: 0 follows Tomba after a re-place.
+inline constexpr uint32_t kCameraMode = kCameraObject + 0x64u; // 0x800E806C
 
 class CameraState {
 public:
