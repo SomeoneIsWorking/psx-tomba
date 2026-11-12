@@ -7,7 +7,7 @@
 // off the body each arm runs. Four do not, and are named for the ONE store they perform rather than
 // for an effect that would be a guess:
 //   * `kForceModeByte` (13) stores the value 6 into the mode byte and does nothing else this frame.
-//     Mode 6 itself is "[quote removed]", so calling 13 "freeze" would be
+//     Mode 6 itself is "freeze the camera height at the master's", so calling 13 "freeze" would be
 //     reading a consequence into a single store; the store is what is certain.
 //   * `kTailOnly` (16) has no body at all — the camera driver still runs its post-mode tail after it.
 //   * the four overlay modes (9, 10, 17, and the render-mode-keyed prologue) name the OVERLAY they
@@ -123,30 +123,17 @@ constexpr uint32_t guestEntryFor(CameraMode mode) {
   return descriptorFor(mode) != nullptr ? descriptorFor(mode)->guestEntry : 0u;
 }
 
-// The render-mode-keyed PROLOGUE that modes 0 and 1 share: three render modes have a dedicated
-// overlay handler that runs INSTEAD of the mode's own follow, and every other render mode falls
-// through to it. The guest's own dispatch is three equality tests in a fixed order; because the three
-// values are distinct, the order cannot change which one matches, and this table is the single place
-// the addresses live.
-//
-// The four return constants per row are the guest's OWN post-jump addresses, and they are per
-// (mode, render mode) PAIR, not per mode: the guest emits a separate jump for each of the six
-// combinations, and a body that pushes a frame writes its return address into guest stack bytes the
-// reference compares. One constant per mode would therefore be a behaviour change, not a tidy-up —
-// the native path does not need any of them because it reaches these leaves as C++ calls, and the
-// guest-faithful path needs all six.
+// Modes 0 and 1 share this prologue: three render modes run an overlay handler instead of the mode's own follow.
 struct RenderModePrologue {
   uint8_t renderMode;
-  uint32_t forMainFollow;     // the overlay entry mode 0 dispatches into
-  uint32_t forTrackFollow;    // the overlay entry mode 1 dispatches into
-  uint32_t mainFollowReturn;  // the guest's post-jump address for (mode 0, this render mode)
-  uint32_t trackFollowReturn; // ...and for (mode 1, this render mode)
+  uint32_t forMainFollow;  // the overlay entry mode 0 dispatches into
+  uint32_t forTrackFollow; // the overlay entry mode 1 dispatches into
 };
 
 constexpr RenderModePrologue kRenderModePrologues[] = {
-    {2u, 0x80115F58u, 0x80116918u, 0x8006ED38u, 0x8006EE0Cu},
-    {7u, 0x80112DECu, 0x80113660u, 0x8006ED48u, 0x8006EDFCu},
-    {20u, 0x8010AD0Cu, 0x8010B2F0u, 0x8006ED58u, 0x8006EE1Cu},
+    {2u, 0x80115F58u, 0x80116918u},
+    {7u, 0x80112DECu, 0x80113660u},
+    {20u, 0x8010AD0Cu, 0x8010B2F0u},
 };
 inline constexpr size_t kRenderModePrologues_count = std::size(kRenderModePrologues);
 
@@ -206,8 +193,8 @@ inline constexpr int32_t kShoreFloorFar = -9200;
 // ---- the camera SHAKE state machine ---------------------------------------------------------------
 //
 // The post-mode tail runs every frame after every mode. Its state byte is cam[0x76], written by
-// EXTERNAL code and read here; state 0 is idle. Two families, both "[quote removed]"
-, differing in which axes move and whether the jitter repeats or fires once.
+// EXTERNAL code and read here; state 0 is idle. Two families, both "capture an anchor, then jitter
+// around it", differing in which axes move and whether the jitter repeats or fires once.
 enum class CameraShakeState : uint8_t {
   kIdle = 0,                  // nothing to do
   kCaptureAxes = 1,           // snapshot the look position, then jitter on every frame
