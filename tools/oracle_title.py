@@ -76,7 +76,7 @@ declared = (
     # The whole camera object, on the same pattern as player.G above: a named sub-range gives the
     # precise message, the block catches everything else. Measured 2026-09-19 equal on both cores at
     # free_roam and at 30/60/120/180/240 frames along the scripted route, while the picture
-    # differed -- which is what moved the search downstream of it (docs/issues/0019).
+    # differed -- which is what moved the search downstream of it.
     DeclaredRange("camera.object", CAM_OBJ, 0x90, False),
     DeclaredRange("camera.mode", CAM_OBJ + 0x64, 1, False),
     DeclaredRange("camera.angles", CAM_OBJ + 0x6C, 6, False),
@@ -96,7 +96,7 @@ declared = (
 )
 
 # The ranges that must agree before a PIXEL COUNT means anything. Not the same question as the RAM
-# set: `decisive` asks "[quote removed]", and a camera angle or a fade level can leave
+# set: `decisive` asks "may the simulation differ here", and a camera angle or a fade level can leave
 # the game behaving identically while moving every pixel on screen. Without this, compare.py falls
 # back to the RAM set -- which is what produced this title's first picture number, free_roam at
 # 17664/71680 (24.64%) on 2026-09-19, from two frames of the same scene at different fade brightness.
@@ -129,7 +129,7 @@ excluded = {
 # The first segment repeats the released pad the checkpoint parked with (Playback's precondition).
 #
 # A recorded .pad replay CANNOT be used here, which is worth stating because it is the obvious idea.
-# `runtime/psx/pad_input.h` records that replays are "[quote removed]" — they are one mask per
+# `runtime/psx/pad_input.h` records that replays are "only valid from boot" — they are one mask per
 # pad-service frame from reset — while this schedule starts at a checkpoint the driver reached with
 # its own input, and the console reference is stepped by VBlank and realigned to the guest's vblank
 # gate every frame. There is no frame mapping between the two that survives a boot loader running
