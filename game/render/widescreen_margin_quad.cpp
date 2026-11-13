@@ -26,13 +26,13 @@ namespace tomba {
 namespace {
 
 // -------------------------------------------------------------------------------------------
-// Guest addresses / constants (named, not inline hex — CLAUDE.md "[quote removed]").
+// Guest addresses / constants (named, not inline hex — CLAUDE.md "no magic constant offsets").
 constexpr uint32_t kPktWords = 12u;                         // POLY_GT4 data words; kPktWords << 24 is the v1 residue
 constexpr uint32_t kGteFlagScratch = 0x1F800080u;           // scratchpad temp: FLAG readback / OTZ combine
                                                             // (gen uses two aliased registers, r20 and r22,
                                                             // for the exact same address; both mirrored).
-constexpr uint32_t kComposeObjectTransform = 0x800318A0u;   // "[quote removed]"
-(docs/engine_re.md cluster 3) — still
+constexpr uint32_t kComposeObjectTransform = 0x800318A0u;   // "compose object transform into GTE
+                                                            // CR0-8" (docs/engine_re.md cluster 3) — still
                                                             // substrate; called via typed runtime address dispatch
                                                             // exactly as gen does, same as any un-owned leaf callee.
 constexpr uint32_t kComposeObjectTransformRa = 0x8013CE74u; // jal-site return address (gen: r31
@@ -280,6 +280,7 @@ void WidescreenMarginQuad::emit(Core *c) {
     c->gte().writeData(5, c->mem_r32(sp + kVtxScratch_Z2)); // VZ2
     c->gte().execute(0x4A280030u);                          // RTPT
 
+    tomba::render::PacketPool(*c).reserve((uint32_t)pool, (kPktWords + 1u) * 4u);
     // rgb0|code: colorCode0Src masked to 24 bits, re-tagged with the fixed code byte.
     c->mem_w32(poolBase - 44, (rec.colorCode0Src() & 0x00FFFFFFu) | kColorCodeTag);
     // uv0|clut: record's base word plus the node's clut bias.
