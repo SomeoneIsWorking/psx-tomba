@@ -7,7 +7,7 @@
 // (0x80078940/0x80078978), the store order, and the a0=released tail-call argument all match.
 // `Engine::frameUpdate()`'s `typed runtime address dispatch(c, 0x800788ACu)` now routes here via the override.
 //
-// ROLE (already partly documented, see docs/engine_re.md "[quote removed]"):
+// ROLE (already partly documented, see docs/engine_re.md "Per-frame fence FUN_800788ac"):
 // the top-level engine loop's per-frame fence, called exactly once per logic frame
 // (FUN_80050b08 step 2, override `ov_frame_update`). It:
 //   1. stashes the previous frame's "cur" word as "prev" (0x800ECF54 -> 0x800ECF56),
@@ -24,7 +24,7 @@
 // CONFIDENCE — the byte-level control flow below is CONFIRMED (transcribed 1:1 from
 // authenticated executable/overlay evidence guest 0x800788AC, instruction-exact ground truth, cross-checked
 // against tools/disas.py 0x800788AC --all 55). The SEMANTIC label of 0x800ECF54 ("cur") is
-// MEDIUM confidence: docs/engine_re.md's existing summary calls it "[quote removed]", but this RE
+// MEDIUM confidence: docs/engine_re.md's existing summary calls it "cur pad state", but this RE
 // pass shows the SAME word gets overwritten with either a queue-entry's u16 value OR the return
 // of FUN_800524B4(0) (a function an EARLIER RE pass filed under "controller vibration/analog-
 // config subsystem", 0x80052144-0x800527C8 — not independently re-confirmed here). Whatever its
@@ -36,15 +36,16 @@
 #include "core/overrides/native_override_catalog.h"
 #include "entry/session.h"
 #include "guest_call.h"
+#include "input/pad_edges.h"
 
 #define CUR_PREV_BASE 0x800ECF54u   // +0 = cur (u16), +2 = prev (u16)
 #define POLL_FLAG 0x1F80019Au       // scratchpad u8 — gates queue-pop vs FUN_800524B4(0) path
 #define QUEUE_COUNTDOWN 0x800BED8Cu // u16 countdown to next queue pop
 #define QUEUE_CURSOR 0x800BED88u    // u32 pointer into the queue (4 bytes/entry: u16 @+0, u16 tag @+2)
-#define PRESSED_OUT 0x800E7E68u     // u16 — cur & ~prev (newly-set bits)
-#define RELEASED_OUT 0x800F23A4u    // u16 — prev & ~cur (newly-cleared bits)
-#define FN_PAD_SAMPLE 0x800524B4u   // FUN_800524B4 — un-owned (see confidence note above)
-#define FN_CD_SM 0x8005229Cu        // FUN_8005229C — un-owned CD/load sub-state-machine
+#define PRESSED_OUT PadEdges::kPressed
+#define RELEASED_OUT 0x800F23A4u  // u16 — prev & ~cur (newly-cleared bits)
+#define FN_PAD_SAMPLE 0x800524B4u // FUN_800524B4 — un-owned (see confidence note above)
+#define FN_CD_SM 0x8005229Cu      // FUN_8005229C — un-owned CD/load sub-state-machine
 
 // FUN_800788AC — per-frame input-edge fence. See the file header above for the full RE + confidence
 // notes.
