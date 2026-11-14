@@ -27,9 +27,9 @@ inline constexpr std::uint32_t kTaskExitEntry = 0x80017208u;
 inline constexpr std::uint32_t kTaskRestartEntry = 0x800172C4u;
 
 // The record's field offsets, and the state words the scheduler owns. 0 is "ended, free"; 2 is "started, runnable"
-// and is what a fresh start and a budget resume both write; 4 is "[quote removed]" and is only true
-// during a dispatch; 1 is "[quote removed]"; 3 is "[quote removed]"
-. `kTaskRecordStep` is the guest's OWN field, written only at a yield from
+// and is what a fresh start and a budget resume both write; 4 is "running right now" and is only true
+// during a dispatch; 1 is "yielded, waiting to be made runnable again"; 3 is "restart requested, the
+// entry is in the record". `kTaskRecordStep` is the guest's OWN field, written only at a yield from
 // the value the guest passed — the scheduler never reads it and never invents it.
 inline constexpr std::uint32_t kTaskRecordState = 0u;
 inline constexpr std::uint32_t kTaskRecordStep = 2u;
@@ -46,7 +46,7 @@ constexpr std::uint32_t taskRecordAddress(std::size_t slot) {
 }
 
 // HOW MANY DISPLAY FIELDS ONE UNBROKEN GUEST CALL MAY SPAN. This is the bound that makes resuming a
-// budget exit safe, and it is a bound rather than a tolerance because "[quote removed]" is
+// budget exit safe, and it is a bound rather than a tolerance because "resume until it finishes" is
 // indistinguishable, from outside, from a guest spin loop — the one thing the old code caught by
 // aborting.
 //
@@ -79,8 +79,8 @@ psx::cpu::ExecutionResult dispatchGuestTaskUntilExit(Core &core, std::uint32_t a
 class GuestTaskSlots {
 public:
   // The guest's own task create, behind `kTaskStartEntry`: arm slot `slot` to run from `entry` on the
-  // next field. Public because the native leaf is a guard around it — "[quote removed]"
-is the only thing `startOverride` adds, and a test that owns a
+  // next field. Public because the native leaf is a guard around it — "a guest task start reached
+  // outside the native frame owner" is the only thing `startOverride` adds, and a test that owns a
   // Core and a task table has no guest to make that call for it.
   void createTask(Core &core, std::size_t slot, std::uint32_t entry);
 
@@ -119,6 +119,8 @@ private:
     std::size_t slot;
     std::uint16_t state;
     const R3000 &loopContext;
+    // runSlot's caller runs a budget exit again in this frame; the task pass resumes it on the next field.
+    bool resumesThisFrame = false;
   };
   // True when the slot reached its cooperative yield or exit.
   bool runTaskSlot(Core &core, const RunTaskSlotArgs &args);
@@ -134,11 +136,11 @@ private:
   void restartTask(Core &core);
   void exitTask(Core &core);
 
-  // The one budget exit path: records the resume, re-arms the slot for the next field, and either
+  // The one budget exit path: records the resume, re-arms the slot at the exit's pc, and either
   // returns (progress) or reports and stops (no progress). Kept beside `runTaskSlot` rather than
   // inline because the two decisions it makes — is this the same call, and has it gone on too long —
   // are the whole of the policy, and inlining them buries them in the dispatch sequence.
-  bool resumeAcrossField(Core &core, std::size_t slot, const psx::cpu::ExecutionResult &result);
+  bool resumeAcrossField(Core &core, const RunTaskSlotArgs &args, const psx::cpu::ExecutionResult &result);
 
   std::array<TaskSlot, kTaskSlotCount> tasks_{};
   bool restartRequested_ = false;
