@@ -155,6 +155,8 @@ void Render::drawSync() {
 // s17=entryCount).
 void Render::clearOTagR() {
   Core *c = mCore;
+  // The table is rebuilt: packets a title linked into its last build go with it.
+  c->hostPackets.discard(c->r[4] + ((c->r[5] - 1u) * 4u));
   c->r[29] -= 32;
   c->mem_w32(c->r[29] + 16, c->r[16]);
   c->r[16] = c->r[4]; // s16 = OT
@@ -203,7 +205,7 @@ void Render::clearOTagR() {
 // ==================================================================================================
 // Wiring (2026-07-10): promoted DrawSync/ClearOTagR from wide-RE draft to verified ownership per
 // docs/fleet-workflow.md §9. Re-verify found TWO real bugs, both fixed above:
-//   (1) DrawSync had a MISSING STACK FRAME — the draft claimed "[quote removed]"
+//   (1) DrawSync had a MISSING STACK FRAME — the draft claimed "no stack frame, leaf, sp untouched"
 //       but guest 0x80080F6C actually pushes a -24 frame and spills s0/r16+ra; every downstream
 //       guest-stack write from its 2 dispatch targets would have landed 24 bytes off from gen.
 //   (2) BOTH DrawSync and ClearOTagR read `GPU_SYS_TABLE + offset` with only ONE dereference —
@@ -216,8 +218,8 @@ void Render::clearOTagR() {
 // Both are substrate-called leaves (plain intra-shard C calls, not typed runtime address dispatch) — wired via the
 // oracle-gated tomba::native::declareOverride thunk so SBS core B keeps running the pure original guest instructions
 // body. OVHIT (PSXPORT_DEBUG=ovhit, 5-frame REPL run): both FIRE with MATCHING native/oracle counts — `0x80080F6C
-// native=1045 oracle=1045`, `0x80081458 native=1020 oracle=1020` — real gate coverage, not a "[quote removed]"
-false positive. libgpuSetDrawMode (0x80083DE0, SetDrawMode) joined them 2026-07-29, after a line-by-line
+// native=1045 oracle=1045`, `0x80081458 native=1020 oracle=1020` — real gate coverage, not a "0-diff because never
+// called" false positive. libgpuSetDrawMode (0x80083DE0, SetDrawMode) joined them 2026-07-29, after a line-by-line
 // re-verify against its gen body corrected a wrong-argument defect the draft carried (see its banner below), and
 // libgpuDmaStatusReset joined on the same day after a re-verify found its draft already faithful.
 // vertexHeaderRepack remains an unwired, un-re-verified wide-RE draft.
@@ -305,7 +307,7 @@ static void libgpuSetDrawMode(Core *c) {
 // confidence on semantic name: the shape is a fixed 5-word struct copy from a0 to a1 with fields 0/1 swapped and three
 // of the five words additionally overwritten in their LOW 16 bits by a value taken from a DIFFERENT source word — i.e.
 // it repacks a {u32,u32,u32,u32,s16} source into a differently-ordered destination where three fields are (high16 old,
-// low16 new). This is the same "[quote removed]" idiom used throughout the GT3/GT4 packet
+// low16 new). This is the same "pack two logical halfwords into one word" idiom used throughout the GT3/GT4 packet
 // builders (game/render/ overlay_gt3gt4.cpp, overlay_ground_gt3gt4.cpp) — plausibly a shared vertex/UV-pair repacker
 // for that family, but NOT confirmed against a caller this session (no direct caller found in authenticated
 // executable/overlay evidence; reached only via typed runtime address dispatch, consistent with the free-roam dispatch
