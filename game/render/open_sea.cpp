@@ -3,10 +3,12 @@
 
 #include "camera_lattice.h"
 #include "core.h"
+#include "game.h"
 #include "gp0_primitive_decode.h"
 #include "gte_control.h"
 #include "gte_registers.h"
 #include "guest_ordering_table.h"
+#include "sky_shade_words.h"
 #include "view_clip.h"
 #include "wide_window.h"
 
@@ -63,7 +65,18 @@ constexpr double kRingGrowth = 1.5;
 constexpr int kRingSegments = 48;
 // Elevation (radians) at which the sky has shaded fully to the zenith colour: the painted sky's 30 rows at H 350.
 constexpr double kZenithElevation = 0.09;
-constexpr int kSkyBands = 8;
+// The sun, world space (Y down): low over the sea, ahead of the opening shore's camera.
+constexpr std::array<double, 3> kSun{-0.692, -0.07, 0.702};
+constexpr Colour kSunColour{255.0, 236.0, 196.0};
+// The cloud layer's world heights above the sea and the world units one noise cell spans.
+constexpr double kCloudBase = 4000.0;
+constexpr double kCloudTop = 7000.0;
+constexpr double kCloudScale = 2600.0;
+constexpr double kCloudCover = 0.45;
+constexpr double kFieldsPerSecond = 59.94;
+// Screen rows just past the display's top and bottom.
+constexpr double kTopRow = -2.0;
+constexpr double kBottomRow = 242.0;
 
 double smoothstep(double from, double to, double x) {
   const double t = std::clamp((x - from) / (to - from), 0.0, 1.0);
@@ -102,27 +115,51 @@ public:
     }
   }
 
+  // The whole screen shaded per pixel (psx::present::SkyShade), under the sea, when any sky shows above it.
   void sky() {
-    // Rows of the screen's horizon at the window's edges, and bands above it by elevation.
     const double left = columns_.left - 1.0;
     const double right = columns_.right + 1.0;
-    const std::array<double, 2> horizon{horizonRow(left), horizonRow(right)};
-    const double top = std::min({-1.0, horizon[0], horizon[1]}) - 1.0;
-    const double bottom = std::max({241.0, horizon[0], horizon[1]}) + 1.0;
-    const double span = std::max(horizon[0], horizon[1]) - top;
-    for (int band = 0; band < kSkyBands; ++band) {
-      const auto rise = [&](int b) {
-        const double f = static_cast<double>(b) / kSkyBands;
-        return span * f * f;
-      };
-      const double lower = rise(band);
-      const double upper = band + 1 == kSkyBands ? span + 1.0 : rise(band + 1);
-      screenPolygon({{left, horizon[0] - upper},
-                     {right, horizon[1] - upper},
-                     {right, horizon[1] - lower},
-                     {left, horizon[0] - lower}});
+    if (std::max(horizonRow(left), horizonRow(right)) <= kTopRow) {
+      return;
     }
-    screenPolygon({{left, horizon[0]}, {right, horizon[1]}, {right, bottom}, {left, bottom}});
+    std::vector<ClipPoint> polygon;
+    for (const ScreenPoint &p :
+         {ScreenPoint{left, kTopRow}, {right, kTopRow}, {right, kBottomRow}, {left, kBottomRow}}) {
+      polygon.push_back({0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, p.x - ofx_, p.y - ofy_, h_});
+    }
+    const std::vector<ClipPoint> shown = ViewClip::visible(gte_, std::move(polygon), columns_);
+    if (shown.size() < 3) {
+      return;
+    }
+    psx::present::SkyShade shade;
+    for (std::size_t r = 0; r < 3; ++r) {
+      const double up = r == 1 ? -1.0 : 1.0;
+      for (std::size_t c = 0; c < 3; ++c) {
+        shade.view.at(r * 3 + c) = static_cast<float>(up * rotation_[c][r]);
+      }
+    }
+    shade.focal = static_cast<float>(h_);
+    shade.centreX = static_cast<float>(ofx_);
+    shade.centreY = static_cast<float>(ofy_);
+    const double sunLength = std::hypot(kSun[0], kSun[1], kSun[2]);
+    for (std::size_t c = 0; c < 3; ++c) {
+      const double up = c == 1 ? -1.0 : 1.0;
+      shade.eye.at(c) = static_cast<float>(up * (c == 1 ? eye_[c] - kSurface.y : eye_[c]));
+      shade.sun.at(c) = static_cast<float>(up * kSun.at(c) / sunLength);
+    }
+    shade.time = static_cast<float>(static_cast<double>(core_.game->timing.displayField()) / kFieldsPerSecond);
+    shade.horizon = rgb(kHorizon.r, kHorizon.g, kHorizon.b);
+    shade.zenith = rgb(kZenith.r, kZenith.g, kZenith.b);
+    shade.sunColour = rgb(kSunColour.r, kSunColour.g, kSunColour.b);
+    shade.zenithElevation = static_cast<float>(kZenithElevation);
+    shade.cloudBase = static_cast<float>(kCloudBase);
+    shade.cloudTop = static_cast<float>(kCloudTop);
+    shade.cloudScale = static_cast<float>(kCloudScale);
+    shade.cloudCover = static_cast<float>(kCloudCover);
+    shade.polygons = static_cast<std::uint32_t>(shown.size() - 2);
+    const auto words = psx::gpu::SkyShadeWords::gp0(shade);
+    insert(psx::gpu::PacketBuffer<psx::gpu::SkyShadeWords::kGp0Words>(std::span(words)));
+    emitFlat(shown);
   }
 
   void farSea() {
@@ -241,28 +278,6 @@ private:
       return r21 * h_ > 0.0 ? 1e6 : -1e6;
     }
     return ofy_ - (r01 * (x - ofx_) + r21 * h_) / r11;
-  }
-
-  // The sky's colour along the view ray through screen point (x, y).
-  [[nodiscard]] Colour skyColour(double x, double y) const {
-    const std::array<double, 3> v{x - ofx_, y - ofy_, h_};
-    std::array<double, 3> w{};
-    for (std::size_t c = 0; c < 3; ++c) {
-      w[c] = rotation_[0][c] * v[0] + rotation_[1][c] * v[1] + rotation_[2][c] * v[2];
-    }
-    const double elevation = std::atan2(-w[1], std::hypot(w[0], w[2]));
-    return mix(kHorizon, kZenith, smoothstep(0.0, kZenithElevation, elevation));
-  }
-
-  // A screen-space polygon at the projection plane; above the horizon it is sky, below it the horizon's colour.
-  void screenPolygon(std::initializer_list<ScreenPoint> points) {
-    std::vector<ClipPoint> polygon;
-    for (const ScreenPoint &p : points) {
-      const double above = horizonRow(p.x) - p.y;
-      const Colour c = above >= 0.0 ? skyColour(p.x, p.y) : kHorizon;
-      polygon.push_back({0.0, 0.0, 0.0, 0.0, 0.0, c.r, c.g, c.b, (p.x - ofx_), (p.y - ofy_), h_});
-    }
-    emitFlat(ViewClip::visible(gte_, std::move(polygon), columns_));
   }
 
   // A world polygon on the sea plane in its vertex colours.

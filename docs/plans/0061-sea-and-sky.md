@@ -135,3 +135,16 @@ without a band or step.
 User, 2026-12-02 (Fedora): "[quote removed]" The sky gets a sun as well as the 3D
 clouds: a sun disc and its glow in the sky at one world direction, the direction the clouds are lit from and the sea's
 glint path points to. The real shadows are plan 0069, cast from this sun.
+
+## Sun and 3D clouds built (2026-12-02)
+
+`OpenSea::sky` draws one screen quad under a psxport `SkyShade` (psxport `docs/presentation.md`, Sky shade) in place
+of the gradient bands: the same horizon-to-zenith gradient, a sun disc and glow at world direction
+(-0.692, -0.07, 0.702) (Y down), low over the sea ahead of the start entry's camera, and a cloud layer 4000 to 7000
+units above the sea, noise cells 2600 units across, cover 0.45, ray-marched per pixel and lit toward the sun, drifting
+with the display field clock and hazing into the horizon. The quad covers the whole screen under the sea, so no row
+between the far sea's edge and the horizon is left uncovered (a first version stopped two rows below the horizon and
+left a black line at the far left at 16:9). Checked from the start entry and the windmill at 4:3 and 16:9, and over
+consecutive 60 fps presents walking: the sun moves with the camera as the guest's cliff edge does. Still to do: the
+sea's sun-glint path and waves (a per-pixel sea shade), and the sky's GPU cost on the Ally.
+
