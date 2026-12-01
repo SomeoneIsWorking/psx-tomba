@@ -63,7 +63,7 @@ constexpr std::array kTombaFields{
 // The word holding his pan +0x14E in its high half, then the one holding the +0x177 flags.
 constexpr std::array kTombaPanFields{MotionField{.offset = 0x14C}, MotionField{.offset = 0x174}};
 constexpr std::uint32_t kTombaPanned = 1u << 24;
-// The typed node pools of FUN_800798F8, live while +1 is set.
+// The typed node pools of FUN_800798F8, then Tomba's weapon nodes FUN_8007A810 clears with him; live while +1 is set.
 struct NodePool {
   std::uint32_t base = 0;
   std::uint32_t stride = 0;
@@ -73,7 +73,8 @@ constexpr NodePool kEffectNodes{0x800ED8D8u, 0x88u, 0x34u};
 constexpr std::array kNodePools{NodePool{0x800EF478u, 0xC4u, 0x3Au},
                                 NodePool{0x800FE198u, 0xD0u, 0x2Au},
                                 NodePool{0x800FB858u, 0x108u, 0x28u},
-                                NodePool{0x800FB218u, 0x140u, 0x05u}};
+                                NodePool{0x800FB218u, 0x140u, 0x05u},
+                                NodePool{0x80100690u, 0x108u, 0x04u}};
 // Node world MATRIX at +0x98; A03's ride draw 0x80109870 poses Tomba from his cart's.
 constexpr auto kNodeTransform = psx::present::transformFields(0x98);
 constexpr std::array kNodeKeys{MotionKey{.offset = 0x08, .mask = 0xFF00FF00u}};
@@ -119,9 +120,12 @@ constexpr std::uint32_t kA0fScroll = render::UnlitModelEmitter::kA0fScrollU - 2u
 constexpr std::array kWord{MotionField{.offset = 0}};
 
 constexpr std::array<const char *, kNodePools.size()> kNodePoolNames{
-    "nodes 0xC4", "nodes 0xD0", "nodes 0x108", "nodes 0x140"};
-constexpr std::array<const char *, kNodePools.size()> kNodeTransformNames{
-    "node transforms 0xC4", "node transforms 0xD0", "node transforms 0x108", "node transforms 0x140"};
+    "nodes 0xC4", "nodes 0xD0", "nodes 0x108", "nodes 0x140", "weapon nodes"};
+constexpr std::array<const char *, kNodePools.size()> kNodeTransformNames{"node transforms 0xC4",
+                                                                          "node transforms 0xD0",
+                                                                          "node transforms 0x108",
+                                                                          "node transforms 0x140",
+                                                                          "weapon node transforms"};
 
 } // namespace
 

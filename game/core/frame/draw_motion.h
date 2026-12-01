@@ -84,7 +84,7 @@ public:
                                                                    float t) const;
 
 private:
-  static constexpr std::size_t kTracks = 22;
+  static constexpr std::size_t kTracks = 24;
 
   psx::present::TransformRule transform_;
   TombaPan tombaPan_;
