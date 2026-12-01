@@ -1,16 +1,15 @@
 # 0082 — The windmill rotor is culled at the left margin
 
-Status: open (reported 2026-11-29, Ally). Owner: not yet traced.
+Status: fixed 2026-12-01 by the Draw Distance setting (0b46149f). Owner: `game/render/cull.cpp` `Cull::farLimit`.
 
 ## Reported
-"Windmill roter culled" — marked x 1–7 %, y 44–71 %. Report `~/.config/tomba2/bug-reports/20261129-103738-windmill-roter-culled`
-(copied from the Ally; pad frame 17530).
+"Windmill roter culled" — marked x 1–7 %, y 44–71 %. Report `~/.config/tomba2/bug-reports/20261129-103738-windmill-roter-c## Cause
+The windmill on the left tower is a crank object (placement record 41, handler 0x80129C00, gear and crank on the
+tower's right face) and a separate rotor node, 0x800FC7D0 (type 3), whose axle and lattice sails come out of the
+tower's sea side, into the marked strip. The object cull (FUN_8007712C, state 0, "other" class) drops type 3 at 6145
+units; the rotor sits about 6900 from the camera, so retail culls it there (4:3 never shows that strip at this
+framing).
 
-## Findings (2026-12-01)
-The report's state at 16:9 (HEAD with 0080's cone fix) shows no rotor in the marked strip (the sea beside the left
-tower's wall). Keeping every object the cone rejects, and separately turning off the per-primitive screen-edge test
-(`ScreenCull::keepsX`), changes nothing in that frame, so nothing culls a rotor there. Panning from the state does
-not bring one into view, and the pad recording (Ally build) desyncs at a save prompt here.
-
-## Next
-A reproduction: where the windmill is and a frame where its rotor shows, so its owner can be found.
+## Fix
+The Draw Distance setting scales the cull's far limits (default 100 %, doubling them). At the report's state the
+axle and sails draw from the first recomputed frame on; at 0 % they are gone again (`scratch/repro/c0082d/cmp.png`).

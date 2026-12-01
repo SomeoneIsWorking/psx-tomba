@@ -21,10 +21,10 @@ void ActorZonedAttacker::gateCheck(Core *c) {
   const int8_t n66 = (int8_t)c->mem_r8(node + 0x66);
   bool result;
   if (n66 == (int8_t)0x81) {
-    int32_t v = (int32_t)c->mem_r8(kGateTimer) - 0xc;
+    int32_t v = (int32_t)c->mem_r8(kTombaSector) - 0xc;
     result = (0x10 < v);
   } else if (n66 == (int8_t)0x80) {
-    c->r[R_A0] = c->mem_r8(kGateTimer);
+    c->r[R_A0] = c->mem_r8(kTombaSector);
     c->r[R_A1] = kGateScratch;
     psx::cpu::callGuestNow(*c, __func__, kZoneClassify);
     result = (c->r[R_V0] != 0);
@@ -33,9 +33,9 @@ void ActorZonedAttacker::gateCheck(Core *c) {
     int32_t iVar2 = (int32_t)c->mem_r32(typePtr + 0x48);
     if (iVar2 == -1) {
       iVar2 = 0;
-      if ((int32_t)c->mem_r8(kGateTimer) > 2) {
+      if ((int32_t)c->mem_r8(kTombaSector) > 2) {
         iVar2 = 1;
-        if ((int32_t)c->mem_r8(kGateTimer) > 0xb) {
+        if ((int32_t)c->mem_r8(kTombaSector) > 0xb) {
           c->r[R_V0] = 1;
           return;
         }

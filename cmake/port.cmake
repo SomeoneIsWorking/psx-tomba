@@ -94,6 +94,7 @@ set(GAME_SRC
   game/ai/beh_typed_init_scene_trigger.cpp
   game/ai/beh_pickup_collect_trigger.cpp
   game/ai/beh_substate_edge_orchestrator.cpp
+  game/ai/assembly_view_gate.cpp
   game/ai/substate_edge_native.cpp
   game/ai/assembly_companion.cpp         # FUN_80138A64 idle tick (camera hold + re-arm) + FUN_801389C8 rig pose
   game/ai/assembly_rider.cpp             # FUN_80118B10 rider perched on a seaside pump's arm-end (ride/hop/fling)
