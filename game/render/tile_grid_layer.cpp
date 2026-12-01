@@ -343,7 +343,7 @@ void TileGridLayer::drawGrid(Core *c, uint32_t node, uint32_t variant) {
   args.openSea = variant == kA00Grid && ModSettings::seaAndSky();
   const uint32_t header = emitGrid(memory, args);
   if (args.openSea && header != 0) {
-    render::OpenSea::draw(memory, header);
+    render::OpenSea::draw(memory, header, sessionOf(c).shoreWater);
   }
 }
 

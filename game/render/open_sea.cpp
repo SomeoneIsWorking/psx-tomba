@@ -30,6 +30,8 @@ struct Colour {
 constexpr Colour kHorizon{140.0, 206.0, 230.0};
 constexpr Colour kZenith{33.0, 58.0, 160.0};
 constexpr Colour kSea{24.0, 168.0, 232.0};
+// The continued shore water's mean colour, where the flat sea takes over from it.
+constexpr Colour kWater{135.0, 255.0, 255.0};
 
 struct Layer {
   double y; // world Y, down
@@ -37,23 +39,28 @@ struct Layer {
   std::uint16_t clut;
   double u0, v0, u1, v1; // one tile of the texture
 };
-// The shore water's caustic surface, B+F.
+// The shore water's caustic surface, B+F, and the seabed under it, opaque.
 constexpr Layer kSurface{-128.0, 0x002F, 0x3AFF, 0.0, 72.0, 62.0, 135.0};
+constexpr Layer kSeabed{640.0, 0x000E, 0x3A7F, 176.0, 208.0, 222.0, 255.0};
+// The shore records' modulation: the caustics' full strength and the seabed's.
+constexpr double kSurfaceShade = 128.0;
+constexpr double kSeabedShade = 64.0;
+// B+F for the fade layer's untextured triangles.
+constexpr std::uint32_t kAdditiveMode = 0xE100002Fu;
 
 // World units a texture tile spans, about the shore records' own.
 constexpr double kTile = 576.0;
-// The caustics fade out between these distances from the eye.
+// The continued water fades into the flat sea between these distances from the eye.
 constexpr double kDetailStart = 8.0 * kTile;
 constexpr double kDetailEnd = 15.0 * kTile;
+// The flat sea deepens from the water's colour to the panorama's sea by this distance.
+constexpr double kDeepSea = 60.0 * kTile;
 // The flat sea: rings around the eye out to where its colour is the horizon's, the first kFirstRing wide and each
 // next kRingGrowth times wider, in kRingSegments.
 constexpr double kHazeEnd = 320.0 * kTile;
 constexpr double kFirstRing = 2.0 * kTile;
 constexpr double kRingGrowth = 1.5;
 constexpr int kRingSegments = 48;
-// The caustics' modulation (0x80 is the texel's own colour); the shore records vary theirs from 0 to 0x80.
-constexpr double kSurfaceShadeMin = 16.0;
-constexpr double kSurfaceShadeMax = 64.0;
 // Elevation (radians) at which the sky has shaded fully to the zenith colour: the painted sky's 30 rows at H 350.
 constexpr double kZenithElevation = 0.09;
 constexpr int kSkyBands = 8;
@@ -74,20 +81,11 @@ std::uint32_t rgb(double r, double g, double b) {
   return channel(r) | (channel(g) << 8u) | (channel(b) << 16u);
 }
 
-// A lattice corner's surface shade: the shore records vary theirs per corner.
-double surfaceShade(std::int64_t i, std::int64_t k) {
-  std::uint32_t h = static_cast<std::uint32_t>(i * 73856093LL) ^ static_cast<std::uint32_t>(k * 19349663LL);
-  h ^= h >> 13u;
-  h *= 0x5BD1E995u;
-  h ^= h >> 15u;
-  return kSurfaceShadeMin + (kSurfaceShadeMax - kSurfaceShadeMin) * static_cast<double>(h & 0xFFu) / 255.0;
-}
-
 class Painter {
 public:
-  Painter(const psx::present::EmitMemory &memory, std::uint32_t header)
+  Painter(const psx::present::EmitMemory &memory, std::uint32_t header, const ShoreWater &shore)
       : core_(memory.core()), gte_(core_.gte()), root_(OrderingTable::active(memory).slot(kBackdropBucket)),
-        header_(header) {
+        header_(header), shore_(shore) {
     const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core_);
     columns_ = {static_cast<double>(window.left), static_cast<double>(window.right)};
     h_ = static_cast<double>(gte_.readControl(psx::gte::kH) & 0xFFFFu);
@@ -159,31 +157,58 @@ public:
     }
   }
 
+  // The shore water continued past its records: the seabed fading into the flat sea, then the caustics where the
+  // records' own are weaker than full.
   void nearSea() {
-    // The tiles the detail reaches.
     const auto reach = static_cast<std::int64_t>(std::ceil(kDetailEnd / kTile));
     const auto ci = static_cast<std::int64_t>(std::floor(eye_[0] / kTile));
     const auto ck = static_cast<std::int64_t>(std::floor(eye_[2] / kTile));
+    const auto side = static_cast<std::size_t>(2 * reach + 2);
+    // Each lattice corner's detail and the caustics the records leave to it.
+    std::vector<double> details(side * side);
+    std::vector<double> caustic(side * side);
+    for (std::size_t k = 0; k < side; ++k) {
+      for (std::size_t i = 0; i < side; ++i) {
+        const double x = static_cast<double>(ci - reach + static_cast<std::int64_t>(i)) * kTile;
+        const double z = static_cast<double>(ck - reach + static_cast<std::int64_t>(k)) * kTile;
+        const double d = detail(x, z);
+        details[k * side + i] = d;
+        caustic[k * side + i] = d > 0.0 ? d * (1.0 - shore_.strength(x, z)) : 0.0;
+      }
+    }
     std::vector<Tile> tiles;
-    for (std::int64_t k = ck - reach; k <= ck + reach; ++k) {
-      for (std::int64_t i = ci - reach; i <= ci + reach; ++i) {
+    for (std::size_t k = 0; k + 1 < side; ++k) {
+      for (std::size_t i = 0; i + 1 < side; ++i) {
+        const std::array<std::size_t, 4> at{k * side + i, k * side + i + 1, (k + 1) * side + i + 1, (k + 1) * side + i};
+        Tile tile{ci - reach + static_cast<std::int64_t>(i), ck - reach + static_cast<std::int64_t>(k), {}, {}};
         bool detailed = false;
-        for (const auto &[x, z] : tileCorners({i, k})) {
-          detailed = detailed || detail(x, z) > 0.0;
+        for (std::size_t n = 0; n < at.size(); ++n) {
+          tile.detail[n] = details[at[n]];
+          tile.caustic[n] = caustic[at[n]];
+          detailed = detailed || tile.detail[n] > 0.0;
         }
         if (detailed) {
-          tiles.push_back({i, k});
+          tiles.push_back(tile);
         }
       }
     }
     for (const Tile &tile : tiles) {
-      caustics(tile);
+      textured(tile, kSeabed, kSeabedShade, tile.detail, 0x34u);
+    }
+    insert(psx::gpu::PacketBuffer<1>(std::array{kAdditiveMode}));
+    for (const Tile &tile : tiles) {
+      fade(tile);
+    }
+    for (const Tile &tile : tiles) {
+      textured(tile, kSurface, kSurfaceShade, tile.caustic, 0x36u);
     }
   }
 
 private:
   struct Tile {
     std::int64_t i, k;
+    std::array<double, 4> detail;  // per corner, 1 near to 0 at kDetailEnd
+    std::array<double, 4> caustic; // per corner, the caustics' share of full strength
   };
   struct ScreenPoint {
     double x, y;
@@ -197,9 +222,10 @@ private:
     return std::hypot(x - eye_[0], z - eye_[2]);
   }
 
-  // The flat sea's colour at distance `d`: the panorama's sea, hazing toward the horizon.
+  // The flat sea's colour at distance `d`: the continued water's, hazing toward the horizon.
   [[nodiscard]] static Colour seaColour(double d) {
-    return mix(kSea, kHorizon, std::sqrt(std::clamp(d / kHazeEnd, 0.0, 1.0)));
+    const Colour deep = mix(kWater, kSea, smoothstep(kDetailStart, kDeepSea, d));
+    return mix(deep, kHorizon, std::sqrt(std::clamp(d / kHazeEnd, 0.0, 1.0)));
   }
 
   [[nodiscard]] double detail(double x, double z) const {
@@ -248,32 +274,28 @@ private:
     return corners(static_cast<double>(tile.i) * kTile, static_cast<double>(tile.k) * kTile, kTile);
   }
 
-  // The tile's caustics added over the flat sea, fading with distance.
-  void caustics(const Tile &tile) {
-    const Layer &layer = kSurface;
+  // The tile in `layer`'s texture, each corner modulated by `full` times its weight.
+  void
+  textured(const Tile &tile, const Layer &layer, double full, const std::array<double, 4> &weight, std::uint32_t code) {
+    if (std::ranges::all_of(weight, [](double w) {
+          return w <= 0.0;
+        })) {
+      return;
+    }
     const std::array<std::array<double, 2>, 4> uv{
         {{layer.u0, layer.v0}, {layer.u1, layer.v0}, {layer.u1, layer.v1}, {layer.u0, layer.v1}}};
-    const std::array<std::array<std::int64_t, 2>, 4> lattice{
-        {{tile.i, tile.k}, {tile.i + 1, tile.k}, {tile.i + 1, tile.k + 1}, {tile.i, tile.k + 1}}};
     std::vector<ClipPoint> polygon;
-    bool any = false;
     const auto cs = tileCorners(tile);
     for (std::size_t n = 0; n < cs.size(); ++n) {
       const auto [x, z] = cs[n];
-      const double d = detail(x, z);
-      any = any || d > 0.0;
-      const double shade = d * surfaceShade(lattice[n][0], lattice[n][1]);
+      const double shade = full * weight[n];
       polygon.push_back({x, layer.y, z, uv[n][0], uv[n][1], shade, shade, shade, 0.0, 0.0, 0.0});
-    }
-    if (!any) {
-      return;
     }
     const std::vector<ClipPoint> shown =
         ViewClip::visible(gte_, ViewClip::placeExact(gte_, std::move(polygon)), columns_);
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
       psx::gpu::PacketBuffer<9> packet;
-      const std::uint32_t code = 0x36u; // GT3, semi-transparent
       for (std::size_t v = 0; v < tri.size(); ++v) {
         const ClipPoint &p = *tri[v];
         const std::uint32_t colour = rgb(p.r, p.g, p.b) | (v == 0 ? code << 24u : 0u);
@@ -290,14 +312,30 @@ private:
     }
   }
 
+  // The flat sea's colour added over the seabed as its modulation falls, so the two meet at kDetailEnd.
+  void fade(const Tile &tile) {
+    if (std::ranges::all_of(tile.detail, [](double d) {
+          return d >= 1.0;
+        })) {
+      return;
+    }
+    std::vector<ClipPoint> polygon;
+    const auto cs = tileCorners(tile);
+    for (std::size_t n = 0; n < cs.size(); ++n) {
+      const auto [x, z] = cs[n];
+      const Colour c = mix({0.0, 0.0, 0.0}, seaColour(distance(x, z)), 1.0 - tile.detail[n]);
+      polygon.push_back({x, kSeabed.y, z, 0.0, 0.0, c.r, c.g, c.b, 0.0, 0.0, 0.0});
+    }
+    emitFlat(ViewClip::visible(gte_, ViewClip::placeExact(gte_, std::move(polygon)), columns_), 0x32u);
+  }
+
   [[nodiscard]] psx::gte::ProjectedVertex vertex(const ClipPoint &p) const {
     const ViewClip::Screen s = ViewClip::screen(gte_, p);
     return psx::gte::ProjectedVertex::nearest(
         {static_cast<float>(s.x), static_cast<float>(s.y), static_cast<float>(p.viewZ), 0.0f, 0u});
   }
 
-  void emitFlat(const std::vector<ClipPoint> &shown) {
-    const std::uint32_t code = 0x30u; // G3
+  void emitFlat(const std::vector<ClipPoint> &shown, std::uint32_t code = 0x30u) {
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
       psx::gpu::PacketBuffer<6> packet;
@@ -318,6 +356,7 @@ private:
   psx::cpu::Gte &gte_;
   std::uint32_t root_;
   std::uint32_t header_;
+  const ShoreWater &shore_;
   ViewClip::Columns columns_{};
   double h_ = 0.0;
   double ofx_ = 0.0;
@@ -328,7 +367,7 @@ private:
 
 } // namespace
 
-void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header) {
+void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header, const ShoreWater &shore) {
   psx::cpu::Gte &gte = memory.core().gte();
   const psx::present::GteGuard guard(gte);
   psx::gte::RotationWords rotation{};
@@ -341,7 +380,7 @@ void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header)
   }
   gte.loadRotation(rotation);
   gte.loadTranslation(translation);
-  Painter painter(memory, header);
+  Painter painter(memory, header, shore);
   painter.sky();
   painter.farSea();
   painter.nearSea();

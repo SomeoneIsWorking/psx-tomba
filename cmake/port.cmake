@@ -273,6 +273,7 @@ set(GAME_SRC
   game/render/overlay_gt3gt4.cpp
   game/render/overlay_ground_gt3gt4.cpp
   game/render/open_sea.cpp              # the seaside sea and sky mod in place of the backdrop grid
+  game/render/shore_water.cpp           # the shore water records OpenSea continues
   game/render/tile_grid_layer.cpp
   game/render/backdrop_plane.cpp
   game/render/backdrop_sprites.cpp
