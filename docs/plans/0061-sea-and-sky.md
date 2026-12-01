@@ -117,3 +117,8 @@ there?" Check the open sea where it meets the shore records' water, walking left
 Walking left from the start entry (2026-12-01), the open sea now meets the shore water without a seam, but it is
 plainer than the painting: no sun-glint path, no sparkle past the caustics, no clouds. The glint and waves join the
 clouds in the host-shader step.
+
+User, 2026-12-01 (Fedora): "Why don't you expand the water there? Why don't you expand the existing water at the
+beginning?" The sea is the shore's own water continued outward from where its records end, at their strength and in
+their layers, not a flat plane under them: the extension covers only the sea the records leave, so nothing stacks
+under their B+F surface.
