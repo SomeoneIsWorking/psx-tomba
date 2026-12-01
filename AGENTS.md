@@ -64,6 +64,8 @@ The Tomba! 2 entry carries the boot executable `SCUS_944.54`; `tomba::Runtime::r
 loads and authenticates `MAIN.EXE` from the disc (`entry/main_handoff.cpp`) before the host's crt0
 audit. The SCEA card and LOGO movie are stepped frames (`frame/boot_cards.cpp`). The dev `warp`,
 `items` and `flag` commands arrive through `tomba::Runtime::controlCommand`.
+`docs/reaching-screens.md` says how to reach a screen (report states, warps, the title menu and the opening) and
+read what it draws.
 
 ## Tomba! 2 facts
 
