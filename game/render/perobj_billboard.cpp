@@ -15,16 +15,19 @@
 #include "core.h"
 #include "core/overrides/guest_jal.h"
 #include "core/overrides/native_override_catalog.h"
+#include "emit_memory.h"
 #include "entry/session.h"
 #include "game.h"
 #include "guest_abi.h"
 #include "guest_call.h"
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
+#include "overlay_ground_gt3gt4.h"
 #include "render.h"
 
 #include <lucent/log.h>
 
+#include <array>
 #include <cstdlib>
 
 namespace {
@@ -535,6 +538,9 @@ void Render::billboardEmit() {
   int count = (int16_t)c->mem_r16(entry + 0);
   uint32_t particle = listBase + (uint32_t)(int32_t)byteOff;
   int bbIt = 0; // particle index within THIS billboardEmit call (bbord diag: same-call grouping)
+  // OTZ is a quarter of SZ (ZSF4 0x100), so the node's bucket bias is four view units per step.
+  const psx::cpu::DepthUnit unit(c->gte(), 1.0f, -4.0f * (float)(int8_t)c->mem_r8(node + 8));
+  std::array<psx::gte::ProjectedVertex, 4> corners{};
   for (; count != 0; count--, particle += 16u, bbIt++) {
     // 1) Build the quad's 4 corner vectors (still-substrate; writes real guest stack memory).
     c->r[4] = FR(16);
@@ -555,9 +561,10 @@ void Render::billboardEmit() {
     if (ctrl31 < 0) {
       depth = DEFAULT_DEPTH;
     } else {
-      c->mem_w32(BUF + 8, c->gte().projected(0).word());
-      c->mem_w32(BUF + 16, c->gte().projected(1).word());
-      c->mem_w32(BUF + 24, c->gte().projected(2).word());
+      corners = {c->gte().projected(0), c->gte().projected(1), c->gte().projected(2), {}};
+      c->mem_w32(BUF + 8, corners[0].word());
+      c->mem_w32(BUF + 16, corners[1].word());
+      c->mem_w32(BUF + 24, corners[2].word());
       c->gte().execute(0x4B400006u); // AVSZ3
       c->mem_w32(FR(48), c->gte().readData(24));
       c->gte().writeData(0, c->mem_r32(FR(40) + 0));
@@ -566,7 +573,8 @@ void Render::billboardEmit() {
       ctrl31 = (int32_t)c->gte().readControl(31);
       c->mem_w32(FR(48), (uint32_t)ctrl31);
       if (ctrl31 >= 0) {
-        c->mem_w32(BUF + 32, c->gte().projected(2).word());
+        corners[3] = c->gte().projected(2);
+        c->mem_w32(BUF + 32, corners[3].word());
         c->gte().execute(0x4B68002Eu); // AVSZ4 -> OTZ
         c->mem_w32(FR(52), c->gte().readData(7));
         depth = (int32_t)c->mem_r32(FR(52));
@@ -652,11 +660,25 @@ void Render::billboardEmit() {
     const uint32_t bucket = c->mem_r32(FR(56));
     tomba::render::OrderingTable::active(*c).link({.packet = tail, .words = 9u, .bucket = bucket});
     tail += 4;
+    const psx::present::EmitMemory memory(*c);
     for (uint32_t word = 0; word < 9u; ++word) {
-      c->mem_w32(tail, c->mem_r32(BUF + 4u + word * 4u));
+      const uint32_t value = c->mem_r32(BUF + 4u + word * 4u);
+      const bool corner = (word & 1u) != 0 && word < 8u && corners[word / 2u].word() == value;
+      if (corner) {
+        memory.storeVertex(tail, corners[word / 2u]);
+      } else {
+        c->mem_w32(tail, value);
+      }
       tail += 4;
     }
     packets.setCursor(tail);
+  }
+}
+
+void Render::markBillboardDepth(Core &core) {
+  // A slot spans the ground's eight view units at the village's depths, as for the ground it stands on.
+  for (const uint32_t site : {0x8003C2D4u, 0x8003C464u, 0x8003C788u, 0x8003C5F8u, kBillboardEmit}) {
+    core.depthTest.mark(site, psx::present::DepthOrder::Polygon, OverlayGroundGt3Gt4::kBucketDepth);
   }
 }
 
