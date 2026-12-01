@@ -57,6 +57,8 @@ public:
   // FUN_8003C8F4 (a0=node, a1=flag): projects each particle of the node's active sub-list and links a
   // GT4-style packet into the OT.
   void billboardEmit();
+  // Marks every entry whose billboard corners billboardEmit places (itself and the four composes) for depth.
+  static void markBillboardDepth(Core &core);
 
   static void composeTintGate(Core *c);     // FUN_8003EF9C — per-type render gate
   static void subPartWalk(Core *c);         // FUN_8003F174 — articulated sub-part submit
