@@ -191,7 +191,7 @@ psxport's per-pixel depth (`docs/presentation.md` Depth, setting `PSXPORT_DEPTH`
 sites as `Polygon` with an 8-view-unit bin: the A00 ground and scene entity loop FUN_801401B8
 (`OverlayGroundGt3Gt4::markDepth`) and the billboards (`Render::markBillboardDepth`: FUN_8003C8F4 and its composes
 FUN_8003C2D4/C464/C788/C5F8). `Render::billboardEmit` places each corner with its projection's depth, less four view
-units per step of the node's bucket bias (node + 8), so an opaque billboard behind nearer rock is hidden where
+units per step of the node's bucket bias (node + 8) and half its view width nearer (its front, issue 0085), so an opaque billboard behind nearer rock is hidden where
 retail's average-depth sort drew it over (0083). Other opaque world emitters still draw in slot order.
 
 ### S027 — Tomba! 2 pit void-out mod: death-floor falls void out like water (setting, default off)
