@@ -22,7 +22,7 @@ uint32_t eng_isqrt16(uint32_t);
 //   (2) FOV CONE: depth = forward·(dx,dy,dz) [forward = 0x1f8000e8/ea/ec], den = dist*4 (=(dist*4096)>>10);
 //       object is kept iff depth/den >= a per-state threshold (the constants 848/856/868/872/880 seen in
 //       the handlers — depth/(dist*4) ≈ cos·1024, so ~848 ≈ a ±34° half-cone). The cone covers the 4:3
-//       frustum only, so a wide canvas widens it (wideConeThreshold).
+//       frustum only, so a wide canvas widens it by the side edge's ratio (wideConeThreshold).
 
 // ---- PC-native reimplementation of the guest cull body FUN_8007712c ------------------------
 // Owns the per-object visibility decision (the per-object CULL/LOD engine system) PC-native instead
@@ -53,9 +53,9 @@ int Cull::wideConeThreshold(int threshold) const {
   if (margin == 0) {
     return threshold;
   }
+  // The side edge sets the reach; a diagonal ratio falls short of it.
   const double halfWidth = wide_window::kGuestWidth / 2.0;
-  const double halfHeight = core->game->runtime.displayHeight() / 2.0;
-  const double grow = std::hypot(halfWidth + margin, halfHeight) / std::hypot(halfWidth, halfHeight);
+  const double grow = (halfWidth + margin) / halfWidth;
   const double cosine = threshold / 1024.0;
   const double tangent = std::sqrt(1.0 - cosine * cosine) / cosine * grow;
   return static_cast<int>(1024.0 / std::sqrt(1.0 + tangent * tangent));
