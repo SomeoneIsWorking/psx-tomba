@@ -167,6 +167,8 @@ private:
   // The guest's cone threshold (cos x 1024) for a widened canvas: the cone's tangent grows with the frustum's
   // half-width. Unchanged at 4:3.
   int wideConeThreshold(int threshold) const;
+  // The guest's far limit grown by the draw distance setting.
+  static int farLimit(int retail);
 
   // coneCull2b278's body; commit!=0 also sets the node visible flag on keep.
   int coneCullBody(int commit);

@@ -2,6 +2,7 @@
 #include "cull.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
 #include "wide_window.h"
@@ -59,6 +60,10 @@ int Cull::wideConeThreshold(int threshold) const {
   const double cosine = threshold / 1024.0;
   const double tangent = std::sqrt(1.0 - cosine * cosine) / cosine * grow;
   return static_cast<int>(1024.0 / std::sqrt(1.0 + tangent * tangent));
+}
+
+int Cull::farLimit(int retail) {
+  return static_cast<int>(ModSettings::drawDistance().scale(retail));
 }
 
 // Pure (read-only) cull decision — reproduces FUN_8007712c's control flow without committing writes.
@@ -123,7 +128,7 @@ Cull::Decision Cull::decide() {
       thr = 872;
       break; // state 4
     }
-    if ((int)dist < nr || (int)dist >= fr) {
+    if ((int)dist < nr || (int)dist >= farLimit(fr)) {
       R.kept = 0;
     } else {
       int32_t depth = (int32_t)((uint32_t)(fx * dx) + (uint32_t)(fy * dy) + (uint32_t)(fz * dz)); // addu-wrap
@@ -262,7 +267,7 @@ int Cull::coneCullBody(int commit) {
   uint32_t sum = (uint32_t)(dx * dx) + (uint32_t)(dy * dy) + (uint32_t)(dz * dz); // addu-wrap, matches MIPS
   uint32_t dist = eng_isqrt16(sum) & 0xffffu;
   int32_t fx = c->mem_r16s(0x1F8000E8u), fy = c->mem_r16s(0x1F8000EAu), fz = c->mem_r16s(0x1F8000ECu);
-  if (dist < kConeNear || dist >= kConeFar) {
+  if (dist < kConeNear || (int)dist >= farLimit(kConeFar)) {
     return 0;
   }
   int32_t dot = (int32_t)((uint32_t)(fx * dx) + (uint32_t)(fy * dy) + (uint32_t)(fz * dz)); // addu-wrap
