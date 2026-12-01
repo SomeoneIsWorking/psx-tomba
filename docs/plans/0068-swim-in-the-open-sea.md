@@ -25,3 +25,11 @@ game's own swim rules: on a water floor A00's floor tick `0x8010E408` swims with
 From the start entry with the Swimming Pig Suit, Tomba walks into the shore water and swims out past where its records
 end, the camera following; without the suit he is thrown back as in the shore's own water. Setting off: the shore stops
 him as before.
+
+## Step 1 so far (2026-12-01)
+
+A00 has no swimmable sea: its water floors are the cave pools (sectors 22 and 34) and Tomba moves on collision sectors
+that are runs along paths; the beach's sector 1 ends at x 3200, where the cliff holds him (decomp
+`a00-sea-and-water.md`, "Where Tomba can be in the water"). Swimming the open sea therefore needs a new water sector
+past that end, joined to sector 1, with floor lines of water at y -128 and a camera for it. Next: the rest of the
+sector record (cells, lines, vertices, the neighbour links) and where a sector's camera comes from.
