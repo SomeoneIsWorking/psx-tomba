@@ -76,3 +76,6 @@ User, 2026-12-01 (Fedora): "sea&sky first unless it depends on model editor (it 
 not: the clouds are ray-marched in a host shader from procedural density (the no-asset constraint above), and the sea
 extends the game's own water drawing, so neither needs authored models or textures. Sea and sky go before psxport
 plan 0204.
+
+User, 2026-12-01 (Fedora): "The game starts with a fisherman pulling you out of the sea..." The game's own sea is in
+the opening, where the fisherman pulls Tomba out of it: that sea's drawer and texture are the water to extend.
