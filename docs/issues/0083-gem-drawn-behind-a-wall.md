@@ -21,3 +21,6 @@ opaque world mesh sites (0x801401B8 and the overlay GT3/GT4 emitters) as `Polygo
 composer's vertices its node's view depth (`EmitMemory::storeVertex` with a place) under a `Model` mark, so the gem
 tests against the rock drawn before it.
 
+
+## Decision
+User, 2026-12-01 (Fedora session): "[quote removed]" — build native depth for Tomba 2.
