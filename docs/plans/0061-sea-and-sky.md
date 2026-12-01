@@ -131,3 +131,7 @@ it. Between 8 and 15 tiles the seabed's modulation falls while a B+F flat layer 
 flat sea starts at the continued water's mean colour (135,255,255), deepening to the painted sea's by 60 tiles and
 hazing to the horizon colour. Walking left from the start entry, the shore records run into the continued water
 without a band or step.
+
+User, 2026-12-02 (Fedora): "Can you make sun and clouds and real shadows?" The sky gets a sun as well as the 3D
+clouds: a sun disc and its glow in the sky at one world direction, the direction the clouds are lit from and the sea's
+glint path points to. The real shadows are plan 0069, cast from this sun.
