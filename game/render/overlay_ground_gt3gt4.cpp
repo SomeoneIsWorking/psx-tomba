@@ -54,8 +54,11 @@
 // address) around its two call sites. All descend/spill/ascend on the REAL c->r[29], matching
 // game/render/cull.cpp's Cull::wrapFrame idiom.
 #include "overlay_ground_gt3gt4.h"
+
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/mod_settings.h"
+#include "entry/session.h"
 #include "game.h"
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
@@ -510,6 +513,9 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
     uint32_t tableSlot = table + (uint32_t)idx * 4;
     uint32_t counts = c->mem_r32(tableSlot);
     uint32_t recBase = tableSlot + 4;
+    if (ModSettings::seaAndSky()) {
+      sessionOf(c).shoreWater.note(psx::present::EmitMemory(*c), tableSlot);
+    }
 
     c->r[4] = recBase;
     c->r[5] = otBase;
@@ -572,6 +578,35 @@ void OverlayGroundGt3Gt4::registerOverrides(native::NativeOverrideCatalog &nativ
   }
   // Each listed table slot is the drawn object; gt3/gt4 name its records.
   natives.declareOverlay("A00", kEntityLoop, "&OverlayGroundGt3Gt4::entityLoop", &OverlayGroundGt3Gt4::entityLoop);
+}
+
+OverlayGroundGt3Gt4::Record
+OverlayGroundGt3Gt4::record(const psx::present::EmitMemory &memory, uint32_t rec, bool quad) {
+  const auto xy = [&](uint32_t at) {
+    return std::pair{(int16_t)memory.mem_r16(at), (int16_t)memory.mem_r16(at + 2u)};
+  };
+  struct At {
+    uint32_t xy, z, rgb;
+  };
+  const auto corner = [&](const At &at) {
+    const auto [x, y] = xy(at.xy);
+    return RecordCorner{x, y, (int16_t)memory.mem_r16(at.z), at.rgb};
+  };
+  const uint32_t head = memory.mem_r32(rec + 0u);
+  const uint32_t second = memory.mem_r32(rec + 4u);
+  Record out{.clut = memory.mem_r16(rec + 10u), .texPage = memory.mem_r16(rec + 14u), .corners = quad ? 4 : 3};
+  if (quad) {
+    out.corner = {corner({.xy = rec + 20u, .z = rec + 24u, .rgb = head & COL_MASK_GROUND}),
+                  corner({.xy = rec + 28u, .z = rec + 26u, .rgb = (head << 4u) & COL_MASK_GROUND}),
+                  corner({.xy = rec + 32u, .z = rec + 36u, .rgb = second & COL_MASK_GROUND}),
+                  corner({.xy = rec + 40u, .z = rec + 38u, .rgb = (second << 4u) & COL_MASK_GROUND})};
+  } else {
+    out.corner = {corner({.xy = rec + 16u, .z = rec + 20u, .rgb = head & 0x00FFFFFFu}),
+                  corner({.xy = rec + 24u, .z = rec + 22u, .rgb = second & COL_MASK_GROUND}),
+                  corner({.xy = rec + 28u, .z = rec + 32u, .rgb = (second << 4u) & COL_MASK_GROUND}),
+                  {}};
+  }
+  return out;
 }
 
 void OverlayGroundGt3Gt4::markDepth(Core &core) {

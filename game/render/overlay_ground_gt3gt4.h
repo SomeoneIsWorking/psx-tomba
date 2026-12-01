@@ -26,6 +26,7 @@
 #include "emit_memory.h"
 #include "list_job.h"
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -79,6 +80,22 @@ public:
   static void registerOverrides(native::NativeOverrideCatalog &natives);
   // A00's ground cells test depth per pixel: the bucket sort misorders a ladder against the hut wall it leans on.
   static void markDepth(Core &core);
+
+  // A record as the leaves read it: GT3 records are 36 bytes, GT4 records 44.
+  static constexpr std::uint32_t kGt3Bytes = 36u;
+  static constexpr std::uint32_t kGt4Bytes = 44u;
+  struct RecordCorner {
+    std::int16_t x, y, z;
+    std::uint32_t rgb; // the vertex colour, 0x80 a channel's full strength
+  };
+  struct Record {
+    std::uint16_t clut;
+    std::uint16_t texPage;
+    int corners; // 3 or 4, in packet order
+    std::array<RecordCorner, 4> corner;
+  };
+  // The record at `rec`, a GT4 when `quad`.
+  static Record record(const psx::present::EmitMemory &memory, std::uint32_t rec, bool quad);
 
 private:
   // Which winding the backface gate reads: the guest's NCLIP over whole pixels, or the corners' places.

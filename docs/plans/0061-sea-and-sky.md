@@ -122,3 +122,12 @@ User, 2026-12-01 (Fedora): "Why don't you expand the water there? Why don't you 
 beginning?" The sea is the shore's own water continued outward from where its records end, at their strength and in
 their layers, not a flat plane under them: the extension covers only the sea the records leave, so nothing stacks
 under their B+F surface.
+
+Built (2026-12-01): `ShoreWater` (`game/render/shore_water.cpp`) notes the surface records (CLUT 0x3AFF, tpage 0x002F)
+of each ground slot entityLoop lists and answers their strength at a sea point. Near the eye `OpenSea` lays the seabed
+(Y 640, modulation 0x40) and the caustic surface (Y -128, B+F) one texture tile a lattice cell, the caustics at
+0x80 times what the records leave (1 - their strength), so they continue the records' own fade instead of stacking on
+it. Between 8 and 15 tiles the seabed's modulation falls while a B+F flat layer adds the flat sea's colour, and the
+flat sea starts at the continued water's mean colour (135,255,255), deepening to the painted sea's by 60 tiles and
+hazing to the horizon colour. Walking left from the start entry, the shore records run into the continued water
+without a band or step.
