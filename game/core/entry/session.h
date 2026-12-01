@@ -24,6 +24,7 @@
 #include "render.h"
 #include "render/crop_layers.h"
 #include "render/screen_fade.h"
+#include "render/shore_water.h"
 #include "render/subdivided_ground.h"
 #include "ui/items_tab.h"
 
@@ -56,6 +57,7 @@ public:
   MusicList music_list;     // the Sound Test catalogue and the area BGM driver
   std::unique_ptr<Render> render;
   render::GroundClipTally groundClip;
+  render::ShoreWater shoreWater; // the shore water records the entity loop lists, for OpenSea
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for
   BootCards bootCards;        // the publisher cards before the first game frame
