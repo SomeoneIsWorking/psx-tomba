@@ -27,6 +27,7 @@
 
 #include <lucent/log.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 
@@ -501,6 +502,33 @@ void Render::billboardInstances() {
 
 // ==================================================================================================
 // FUN_8003C8F4
+namespace {
+// A billboard stands for a round thing as deep as it is wide: its corners at its front, half its view width nearer.
+std::array<psx::gte::ProjectedVertex, 4> frontFace(const std::array<psx::gte::ProjectedVertex, 4> &corners,
+                                                   std::uint32_t projectionPlane) {
+  float left = corners[0].place().x;
+  float right = left;
+  float top = corners[0].place().y;
+  float bottom = top;
+  for (const psx::gte::ProjectedVertex &corner : corners) {
+    left = std::min(left, corner.place().x);
+    right = std::max(right, corner.place().x);
+    top = std::min(top, corner.place().y);
+    bottom = std::max(bottom, corner.place().y);
+  }
+  const float halfSpan = 0.5f * std::max(right - left, bottom - top) / (float)std::max(projectionPlane, 1u);
+  std::array<psx::gte::ProjectedVertex, 4> front{};
+  for (std::size_t i = 0; i < corners.size(); ++i) {
+    GtePlace place = corners[i].place();
+    if (place.z > 0.0f) {
+      place.z = std::max(place.z - halfSpan * place.z, 1.0f);
+    }
+    front[i] = psx::gte::ProjectedVertex(corners[i].word(), place);
+  }
+  return front;
+}
+} // namespace
+
 void Render::billboardEmit() {
   Core *c = mCore;
   const uint32_t node = c->r[4];
@@ -661,11 +689,12 @@ void Render::billboardEmit() {
     tomba::render::OrderingTable::active(*c).link({.packet = tail, .words = 9u, .bucket = bucket});
     tail += 4;
     const psx::present::EmitMemory memory(*c);
+    const std::array<psx::gte::ProjectedVertex, 4> front = frontFace(corners, c->gte().readControl(26) & 0xFFFFu);
     for (uint32_t word = 0; word < 9u; ++word) {
       const uint32_t value = c->mem_r32(BUF + 4u + word * 4u);
       const bool corner = (word & 1u) != 0 && word < 8u && corners[word / 2u].word() == value;
       if (corner) {
-        memory.storeVertex(tail, corners[word / 2u]);
+        memory.storeVertex(tail, front[word / 2u]);
       } else {
         c->mem_w32(tail, value);
       }
