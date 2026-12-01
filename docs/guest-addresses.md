@@ -28,8 +28,8 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8002423C | LIVE | `CollisionResolve::landOnObjectTop` | game/world/collision_resolve.cpp |  |  |
 | 0x80024794 | LIVE | `interact_scan` | game/player/interact_scan.cpp |  | (player) -> 1 if something was activated this call, else 0. |
 | 0x80025588 | LIVE | `Engine::sceneEventFifo` | game/core/engine/engine_task_machine.cpp |  | Native FUN_80025588 — the field EVENT/COMMAND-QUEUE state machine (str… |
-| 0x80025744 | LIVE | `GuestUiDraws::lifeGauge` | game/ui/guest_ui_draws.cpp | 0x80025744 0x8007E1B8 | HUD life gauge at (32,200); guest body, crop UI scope. |
-| 0x80025934 | LIVE | `GuestUiDraws::pieceTally` | game/ui/guest_ui_draws.cpp | 0x80025934 0x8007E1B8 0x8007E6DC | HUD piece tally (0x800E7FEE of 0x800BF87D); guest body, crop UI scope. |
+| 0x80025744 | LIVE | `GuestUiDraws::footGauge` | game/ui/guest_ui_draws.cpp | 0x80025744 0x8007E1B8 | HUD foot gauge at (32,200); guest body, crop UI scope. |
+| 0x80025934 | LIVE | `GuestUiDraws::vitalityGauge` | game/ui/guest_ui_draws.cpp | 0x80025934 0x8007E1B8 0x8007E6DC | HUD vitality gauge (0x800E7FEE of 0x800BF87D); guest body, crop UI scope; `VitalityGauge` finishes its packets. |
 | 0x80025B78 | LIVE | `GuestUiDraws::itemStrip` | game/ui/guest_ui_draws.cpp | 0x80025B78 0x80081CF8 0x8007E938 | HUD item strip at y 0xD4 between two DR_AREA clips; guest body, crop UI scope. |
 | 0x800263E8 | LIVE | `Pool::seedAreaObjects` | game/world/pool.cpp |  | area object-record seeding. Selects a per-area byte sequence (table 0x… |
 | 0x80026470 | LIVE | `BgSceneTransitionSm::midTransitionGate` | game/scene/bg_scene_transition_sm.cpp |  | Common guard shared by FUN_80026470/80026510/800264BC — three inline a… |

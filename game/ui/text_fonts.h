@@ -8,9 +8,9 @@
 // (DialogGlyphs::emit's wide codes 0x60 on, DialogGlyphs::prompt). The buttons are ringed in several colours, so under
 // a PlayStation pad they keep their bitmaps. Glyphs are CLUT index 1 with indices 3 to 5 at their edges, over a shadow
 // in index 6 one texel right and below; a cell the tables leave out draws its bitmap. The letters are typeset in
-// Fredoka SemiBold at its widest on the bitmaps' cap line and baseline. The letter fonts' symbol cells (the token table's
-// 0x64-0x98, and ASCII 0x2A drawn as the reference mark) come from Noto Sans JP; a cell filled in a second colour
-// keeps its bitmap, as do the diagonal arrows and the nested squares, which the face has no shape for.
+// Fredoka SemiBold at its widest on the bitmaps' cap line and baseline. The letter fonts' symbol cells (the token
+// table's 0x64-0x98, and ASCII 0x2A drawn as the reference mark) come from Noto Sans JP; a cell filled in a second
+// colour keeps its bitmap, as do the diagonal arrows and the nested squares, which the face has no shape for.
 //
 // The title menu's labels (tomba2-decomp `docs/notes/ui-panel-builders.md`) are lettering, not a font: each a sprite
 // definition's one piece on the 4bpp page at (832, 256), DR_TPAGE 0x1D, white shading into the label's colour down
@@ -38,6 +38,11 @@ enum Font : std::uint8_t {
   kSmall,  // 8x8
   kIcons,  // 16x16
   kLabels, // the title menu's labels
+  // The vitality gauge's digits, one font per colour family.
+  kDigitsRed,
+  kDigitsGold,
+  kDigitsCyan,
+  kDigitsPink,
 };
 
 inline constexpr psx::gpu::TexPage kPage{.x = 960, .y = 256, .depth = psx::gpu::TexDepth::Indexed4};
@@ -143,8 +148,54 @@ inline constexpr std::array<OutlineGlyph, 4> kLabelGlyphs{{
     {.u = 168, .v = 1, .width = 72, .height = 16, .text = U"Options"},
 }};
 
+// The vitality gauge's digits (tomba2-decomp `docs/notes/vitality-gauge.md`): 16x16 cells on the 4bpp page at (384, 0), digit
+// n at u 16n, each lettered in Sniglet ExtraBold over its ink in its family's fill run inside a dark rim.
+inline constexpr psx::gpu::TexPage kDigitPage{.x = 384, .y = 0, .depth = psx::gpu::TexDepth::Indexed4};
+inline constexpr std::array<OutlineGlyph, 1> kDigitRedGlyphs{{
+    {.u = 2, .v = 1, .width = 12, .height = 14, .text = U"0"},
+}};
+inline constexpr std::array<OutlineGlyph, 4> kDigitGoldGlyphs{{
+    {.u = 21, .v = 0, .width = 5, .height = 15, .text = U"1"},
+    {.u = 65, .v = 0, .width = 14, .height = 15, .text = U"4"},
+    {.u = 98, .v = 0, .width = 11, .height = 15, .text = U"6"},
+    {.u = 146, .v = 0, .width = 11, .height = 15, .text = U"9"},
+}};
+inline constexpr std::array<OutlineGlyph, 3> kDigitCyanGlyphs{{
+    {.u = 34, .v = 0, .width = 11, .height = 14, .text = U"2"},
+    {.u = 83, .v = 0, .width = 10, .height = 15, .text = U"5"},
+    {.u = 115, .v = 1, .width = 12, .height = 14, .text = U"7"},
+}};
+inline constexpr std::array<OutlineGlyph, 2> kDigitPinkGlyphs{{
+    {.u = 49, .v = 0, .width = 12, .height = 15, .text = U"3"},
+    {.u = 130, .v = 0, .width = 11, .height = 15, .text = U"8"},
+}};
+
+constexpr psx::present::OutlineFont
+digitFont(std::span<const OutlineGlyph> glyphs, int fillFirst, int fillCount, int rim) {
+  return {
+      .page = kDigitPage,
+      .glyphs = glyphs,
+      .textFace = "Sniglet-ExtraBold.ttf",
+      .lettering = {.fillFirst = fillFirst, .fillCount = fillCount, .rimIndex = rim, .rimWidth = 1.0, .gloss = 1.8}};
+}
+
+// The font of the gauge's digit `digit`.
+constexpr Font digitFamily(int digit) {
+  constexpr std::array<Font, 10> kFamily{kDigitsRed,
+                                         kDigitsGold,
+                                         kDigitsCyan,
+                                         kDigitsPink,
+                                         kDigitsGold,
+                                         kDigitsCyan,
+                                         kDigitsGold,
+                                         kDigitsCyan,
+                                         kDigitsPink,
+                                         kDigitsGold};
+  return kFamily.at(static_cast<std::size_t>(digit));
+}
+
 // By Font.
-inline constexpr std::array<psx::present::OutlineFont, 4> kFonts{
+inline constexpr std::array<psx::present::OutlineFont, 8> kFonts{
     font(kTextGlyphs),
     font(kSmallGlyphs),
     font(kIconGlyphs),
@@ -153,6 +204,10 @@ inline constexpr std::array<psx::present::OutlineFont, 4> kFonts{
      .textFace = "Sniglet-ExtraBold.ttf",
      .shadowX = 1,
      .shadowY = 1,
-     .lettering = {.fillFirst = 0xA, .fillCount = 5, .rimIndex = 0xF, .rimWidth = 1.0, .lean = 0.08, .gloss = 1.8}}};
+     .lettering = {.fillFirst = 0xA, .fillCount = 5, .rimIndex = 0xF, .rimWidth = 1.0, .lean = 0.08, .gloss = 1.8}},
+    digitFont(kDigitRedGlyphs, 13, 2, 12),
+    digitFont(kDigitGoldGlyphs, 2, 3, 5),
+    digitFont(kDigitCyanGlyphs, 6, 2, 8),
+    digitFont(kDigitPinkGlyphs, 9, 3, 12)};
 
 } // namespace tomba::text_fonts

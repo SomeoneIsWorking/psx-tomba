@@ -201,6 +201,7 @@ set(GAME_SRC
   game/ui/ui_sprite.cpp
   game/ui/ui_sprite_quads.cpp
   game/ui/dialog_glyphs.cpp
+  game/ui/vitality_gauge.cpp
   game/ui/panel_build.cpp
   game/ui/panel_fill.cpp
   game/ui/dialog_backdrop.cpp
