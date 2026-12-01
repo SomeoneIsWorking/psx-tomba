@@ -108,3 +108,6 @@ From the town's heights (the windmill, 5400 units above the water) every visible
 detail, so it is the flat gradient where the painted panorama showed caustic tiles; the texture cannot reach that far
 without aliasing at 8x. The waves there want a per-pixel procedural sea through the same host-shader op as the
 clouds.
+
+User, 2026-12-01 (Fedora): "[quote removed]"
+Check the open sea where it meets the shore records' water, walking left from the field's start entry.
