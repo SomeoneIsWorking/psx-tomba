@@ -97,12 +97,15 @@ ray-marches the clouds at native resolution into a side target, composited with 
 ## Step 3, sea and gradient sky built (2026-12-01)
 
 `OpenSea` (`game/render/open_sea.cpp`) draws under the setting from A00's grid emitter, which then leads no tiles:
-the map is all sea and sky (rows 0-6 sky with clouds, 7-71 sea). The near sea is the shore records' seabed and
-caustic surface laid one tile per 576 units, its detail fading by distance (8 to 15 tiles) into the backdrop's sea
-colour (CLUT (1008,253) index 4), and that into the sky palette's horizon colour (CLUT (1008,250) index 0) by 320
-tiles on 48-segment rings; the sky shades by view elevation to the palette's zenith colour. About 940 host packets a
-frame. The horizon is the camera's level line, 26 guest rows above the painted one at the windmill; from the beach
-entry the two nearly agree. Still to do: the clouds (the psxport HostShade op), then the 60 fps crops and the
+the map is all sea and sky (rows 0-6 sky with clouds, 7-71 sea). The sea is a flat plane at the shore water's level in
+the painted sea's colour (24,168,232), hazing to its horizon colour (140,206,230) on 48-segment rings out to 320 tiles,
+with the shore water's caustics added lightly (0x10-0x40) one tile per 576 units near the eye, faded out between 8 and
+15 tiles; the sky shades from the horizon colour to the painted sky's (33,58,160) over 0.09 rad of elevation, as the
+panorama does over 30 rows. A first version laid the shore's seabed and caustics at full strength: the shore records'
+own B+F water then added onto an already bright sea and burned a white band along the shore (walking left from the
+start entry, 2026-12-01); under the shore water the sea must be as dark as the panorama it was drawn for. The horizon
+is the camera's level line, 26 guest rows above the painted one at the windmill; from the start entry the two nearly
+agree. Still to do: the clouds (the psxport HostShade op), then the 60 fps crops and the
 4:3/16:9 on/off proof.
 From the town's heights (the windmill, 5400 units above the water) every visible patch of sea lies past the texture
 detail, so it is the flat gradient where the painted panorama showed caustic tiles; the texture cannot reach that far
@@ -111,3 +114,6 @@ clouds.
 
 User, 2026-12-01 (Fedora): "[quote removed]"
 Check the open sea where it meets the shore records' water, walking left from the field's start entry.
+Walking left from the start entry (2026-12-01), the open sea now meets the shore water without a seam, but it is
+plainer than the painting: no sun-glint path, no sparkle past the caustics, no clouds. The glint and waves join the
+clouds in the host-shader step.
