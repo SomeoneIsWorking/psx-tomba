@@ -1,6 +1,6 @@
 # 0084 — Objects in view are unloaded
 
-Status: open, partly built (reported 2026-11-29, Ally). Owner: `game/render/cull.cpp` `Cull::farLimit` for the cull; the marked objects not yet traced.
+Status: fixed 2026-12-01 for the reported screen (reported 2026-11-29, Ally). Owners: `game/render/cull.cpp` `Cull::farLimit`, `game/ai/assembly_view_gate.cpp`.
 
 ## Reported
 "I'm not sure if we should change this but the objects here are unloaded like this, I think we should" (the
@@ -9,13 +9,14 @@ when in view. This also applies to some other things but not everything otherwis
 loaded even when near the end because it is technically in view but it is also very far away" — marked x 12–42 %, y 4–44 %, the upper cliffs past the rope bridge. Report
 `~/.config/tomba2/bug-reports/20261129-104054-i-m-not-sure-if-we-should-change-this-but-the-ob` (copied from the Ally; pad frame 20873).
 
-## Findings (2026-12-01)
-At the report's state the object cull (FUN_8007712C, state 0, "other" class: near 512, far 6145) drops nodes in view
-(cone quotient 812-1012) at distances 8400-12200. A Draw Distance setting now grows the far limits (project-state
-"Draw distance"); at 100 % a chest past the waterfall appears, but nothing changes in the marked cliffs (x 12-42 %,
-y 4-44 %), so those objects go by another owner, likely despawning by distance (Spawn_despawn FUN_8007A624, called
-from each behaviour). The pad recording comes from the Ally build and does not replay here.
+## Cause
+The marked cliffs hold the bucket-and-beam assemblies of FUN_8012EB54 (placement records 13-24). Their visibility gate
+FUN_80130AC4 shows them only while Tomba's collision sector (`0x800E7EAA`) is in a fixed range; at the report Tomba
+is in sector 1, so they are hidden with no view test, though in view at 6500-8000 units. Separately the object cull's
+far limit (6145 for that class) drops a chest past the waterfall.
 
-## Next
-Name the objects the marked cliffs should show (from the user, or by walking there from the state through a warp),
-then find what removes them.
+## Fix
+`AssemblyViewGate` owns FUN_80130AC4 and runs the gate's own part culls (FUN_80077A4C) where retail hides the
+assembly by sector, so it shows when in view and within the draw distance; the Draw Distance setting grows the far
+limits. At the report's state both the assemblies and the chest draw (`scratch/repro/c0084fix/cmp.png`). Other A00 sector
+gates (about thirty sites read the sector byte) still hide their objects by sector; each changes when a screen shows it.

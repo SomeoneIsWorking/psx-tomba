@@ -71,7 +71,7 @@ void ActorZonedAttacker::idleTick(Core *c) {
       if ((int8_t)c->mem_r8(node + 0x66) == (int8_t)0x81) {
         bVar1 = a.posY() < -0x81;
       } else {
-        bVar1 = c->mem_r8(kGateTimer) < 0xc;
+        bVar1 = c->mem_r8(kTombaSector) < 0xc;
       }
       bVar1 = !bVar1;
     } else {
