@@ -15,7 +15,6 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
-#include <span>
 #include <vector>
 
 namespace tomba::render {
@@ -27,11 +26,10 @@ constexpr std::uint32_t kSite = 0x80115598u; // the grid emitter the sea stands 
 struct Colour {
   double r, g, b;
 };
-// The backdrop's sky palette (CLUT (1008,250)): index 0 at the horizon, 15 at the zenith.
-constexpr Colour kHaze{216.0, 224.0, 240.0};
-constexpr Colour kZenith{32.0, 56.0, 152.0};
-// The backdrop's open-sea colour (CLUT (1008,253) index 4).
-constexpr Colour kSea{16.0, 152.0, 224.0};
+// The painted panorama's colours over the town: its horizon, its sky's top and its sea under the shore water.
+constexpr Colour kHorizon{140.0, 206.0, 230.0};
+constexpr Colour kZenith{33.0, 58.0, 160.0};
+constexpr Colour kSea{24.0, 168.0, 232.0};
 
 struct Layer {
   double y; // world Y, down
@@ -39,26 +37,25 @@ struct Layer {
   std::uint16_t clut;
   double u0, v0, u1, v1; // one tile of the texture
 };
-constexpr Layer kSeabed{640.0, 0x000E, 0x3A7F, 176.0, 208.0, 222.0, 255.0};
+// The shore water's caustic surface, B+F.
 constexpr Layer kSurface{-128.0, 0x002F, 0x3AFF, 0.0, 72.0, 62.0, 135.0};
-constexpr std::uint32_t kAdditiveMode = 0xE100002Fu; // draw mode: the surface's page, B+F
 
 // World units a texture tile spans, about the shore records' own.
 constexpr double kTile = 576.0;
-// The textured sea's detail fades between these distances from the eye.
+// The caustics fade out between these distances from the eye.
 constexpr double kDetailStart = 8.0 * kTile;
 constexpr double kDetailEnd = 15.0 * kTile;
-// The flat sea: rings around the eye from inside the detail's end out to where its colour is the haze, each ring
-// kRingGrowth times the last one's radius, in kRingSegments.
+// The flat sea: rings around the eye out to where its colour is the horizon's, the first kFirstRing wide and each
+// next kRingGrowth times wider, in kRingSegments.
 constexpr double kHazeEnd = 320.0 * kTile;
+constexpr double kFirstRing = 2.0 * kTile;
 constexpr double kRingGrowth = 1.5;
 constexpr int kRingSegments = 48;
-// Modulation of a texture as drawn (0x80 is the texel's own colour).
-constexpr double kSeabedShade = 128.0;
-constexpr double kSurfaceShadeMin = 48.0;
-constexpr double kSurfaceShadeMax = 128.0;
-// Elevation (radians) at which the sky has shaded fully to the zenith colour.
-constexpr double kZenithElevation = 0.35;
+// The caustics' modulation (0x80 is the texel's own colour); the shore records vary theirs from 0 to 0x80.
+constexpr double kSurfaceShadeMin = 16.0;
+constexpr double kSurfaceShadeMax = 64.0;
+// Elevation (radians) at which the sky has shaded fully to the zenith colour: the painted sky's 30 rows at H 350.
+constexpr double kZenithElevation = 0.09;
 constexpr int kSkyBands = 8;
 
 double smoothstep(double from, double to, double x) {
@@ -68,10 +65,6 @@ double smoothstep(double from, double to, double x) {
 
 Colour mix(const Colour &a, const Colour &b, double t) {
   return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t};
-}
-
-Colour scaled(const Colour &c, double s) {
-  return {c.r * s, c.g * s, c.b * s};
 }
 
 std::uint32_t rgb(double r, double g, double b) {
@@ -136,11 +129,13 @@ public:
 
   void farSea() {
     const double step = 2.0 * std::numbers::pi / kRingSegments;
-    const double first = kDetailEnd - kTile;
-    const auto rings = static_cast<int>(std::ceil(std::log(kHazeEnd / first) / std::log(kRingGrowth)));
+    const auto radius = [](int ring) {
+      return ring == 0 ? 0.0 : kFirstRing * std::pow(kRingGrowth, ring - 1);
+    };
+    const auto rings = static_cast<int>(std::ceil(std::log(kHazeEnd / kFirstRing) / std::log(kRingGrowth))) + 1;
     for (int ring = 0; ring < rings; ++ring) {
-      const double inner = first * std::pow(kRingGrowth, ring);
-      const double outer = inner * kRingGrowth;
+      const double inner = radius(ring);
+      const double outer = radius(ring + 1);
       const Colour near = seaColour(inner);
       const Colour far = seaColour(outer);
       for (int n = 0; n < kRingSegments; ++n) {
@@ -159,7 +154,7 @@ public:
                            0.0,
                            0.0};
         };
-        flat({at(inner, a0, near), at(outer, a0, far), at(outer, a1, far), at(inner, a1, near)}, false);
+        flat({at(inner, a0, near), at(outer, a0, far), at(outer, a1, far), at(inner, a1, near)});
       }
     }
   }
@@ -182,14 +177,7 @@ public:
       }
     }
     for (const Tile &tile : tiles) {
-      textured(tile, kSeabed);
-    }
-    insert(std::array<std::uint32_t, 1>{kAdditiveMode}, {});
-    for (const Tile &tile : tiles) {
-      fade(tile);
-    }
-    for (const Tile &tile : tiles) {
-      textured(tile, kSurface);
+      caustics(tile);
     }
   }
 
@@ -209,9 +197,9 @@ private:
     return std::hypot(x - eye_[0], z - eye_[2]);
   }
 
-  // The sea's colour with its detail gone: the backdrop's sea, hazing toward the horizon.
+  // The flat sea's colour at distance `d`: the panorama's sea, hazing toward the horizon.
   [[nodiscard]] static Colour seaColour(double d) {
-    return mix(kSea, kHaze, std::sqrt(std::clamp((d - kDetailEnd) / (kHazeEnd - kDetailEnd), 0.0, 1.0)));
+    return mix(kSea, kHorizon, std::sqrt(std::clamp(d / kHazeEnd, 0.0, 1.0)));
   }
 
   [[nodiscard]] double detail(double x, double z) const {
@@ -237,46 +225,32 @@ private:
       w[c] = rotation_[0][c] * v[0] + rotation_[1][c] * v[1] + rotation_[2][c] * v[2];
     }
     const double elevation = std::atan2(-w[1], std::hypot(w[0], w[2]));
-    return mix(kHaze, kZenith, smoothstep(0.0, kZenithElevation, elevation));
+    return mix(kHorizon, kZenith, smoothstep(0.0, kZenithElevation, elevation));
   }
 
-  // A screen-space polygon at the projection plane; above the horizon it is sky, below it the far haze.
+  // A screen-space polygon at the projection plane; above the horizon it is sky, below it the horizon's colour.
   void screenPolygon(std::initializer_list<ScreenPoint> points) {
     std::vector<ClipPoint> polygon;
     for (const ScreenPoint &p : points) {
       const double above = horizonRow(p.x) - p.y;
-      const Colour c = above >= 0.0 ? skyColour(p.x, p.y) : kHaze;
+      const Colour c = above >= 0.0 ? skyColour(p.x, p.y) : kHorizon;
       polygon.push_back({0.0, 0.0, 0.0, 0.0, 0.0, c.r, c.g, c.b, (p.x - ofx_), (p.y - ofy_), h_});
     }
-    emitFlat(ViewClip::visible(gte_, std::move(polygon), columns_), false);
+    emitFlat(ViewClip::visible(gte_, std::move(polygon), columns_));
   }
 
   // A world polygon on the sea plane in its vertex colours.
-  void flat(std::vector<ClipPoint> polygon, bool additive) {
-    emitFlat(ViewClip::visible(gte_, ViewClip::placeExact(gte_, std::move(polygon)), columns_), additive);
-  }
-
-  // The tile's share of the sea colour its detail has faded into, added over the darkened seabed.
-  void fade(const Tile &tile) {
-    std::vector<ClipPoint> polygon;
-    bool any = false;
-    for (const auto &[x, z] : tileCorners(tile)) {
-      const double f = 1.0 - detail(x, z);
-      any = any || f > 0.0;
-      const Colour c = scaled(seaColour(distance(x, z)), f);
-      polygon.push_back({x, kSurface.y, z, 0.0, 0.0, c.r, c.g, c.b, 0.0, 0.0, 0.0});
-    }
-    if (any) {
-      flat(std::move(polygon), true);
-    }
+  void flat(std::vector<ClipPoint> polygon) {
+    emitFlat(ViewClip::visible(gte_, ViewClip::placeExact(gte_, std::move(polygon)), columns_));
   }
 
   [[nodiscard]] static std::array<std::array<double, 2>, 4> tileCorners(const Tile &tile) {
     return corners(static_cast<double>(tile.i) * kTile, static_cast<double>(tile.k) * kTile, kTile);
   }
 
-  void textured(const Tile &tile, const Layer &layer) {
-    const bool surface = &layer == &kSurface;
+  // The tile's caustics added over the flat sea, fading with distance.
+  void caustics(const Tile &tile) {
+    const Layer &layer = kSurface;
     const std::array<std::array<double, 2>, 4> uv{
         {{layer.u0, layer.v0}, {layer.u1, layer.v0}, {layer.u1, layer.v1}, {layer.u0, layer.v1}}};
     const std::array<std::array<std::int64_t, 2>, 4> lattice{
@@ -288,7 +262,7 @@ private:
       const auto [x, z] = cs[n];
       const double d = detail(x, z);
       any = any || d > 0.0;
-      const double shade = d * (surface ? surfaceShade(lattice[n][0], lattice[n][1]) : kSeabedShade);
+      const double shade = d * surfaceShade(lattice[n][0], lattice[n][1]);
       polygon.push_back({x, layer.y, z, uv[n][0], uv[n][1], shade, shade, shade, 0.0, 0.0, 0.0});
     }
     if (!any) {
@@ -299,7 +273,7 @@ private:
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
       psx::gpu::PacketBuffer<9> packet;
-      const std::uint32_t code = surface ? 0x36u : 0x34u;
+      const std::uint32_t code = 0x36u; // GT3, semi-transparent
       for (std::size_t v = 0; v < tri.size(); ++v) {
         const ClipPoint &p = *tri[v];
         const std::uint32_t colour = rgb(p.r, p.g, p.b) | (v == 0 ? code << 24u : 0u);
@@ -322,8 +296,8 @@ private:
         {static_cast<float>(s.x), static_cast<float>(s.y), static_cast<float>(p.viewZ), 0.0f, 0u});
   }
 
-  void emitFlat(const std::vector<ClipPoint> &shown, bool additive) {
-    const std::uint32_t code = additive ? 0x32u : 0x30u;
+  void emitFlat(const std::vector<ClipPoint> &shown) {
+    const std::uint32_t code = 0x30u; // G3
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
       psx::gpu::PacketBuffer<6> packet;
@@ -338,9 +312,6 @@ private:
 
   template <std::size_t Count> void insert(const psx::gpu::PacketBuffer<Count> &packet) {
     core_.hostPackets.insertBefore(core_, root_, header_, packet.view(), kSite);
-  }
-  void insert(std::span<const std::uint32_t> words, std::span<const psx::gte::WordPlace> places) {
-    core_.hostPackets.insertBefore(core_, root_, header_, {words, places}, kSite);
   }
 
   Core &core_;
