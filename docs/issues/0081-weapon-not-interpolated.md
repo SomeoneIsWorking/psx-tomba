@@ -1,4 +1,4 @@
-# 0014 — Tomba's weapon does not look interpolated
+# 0081 — Tomba's weapon does not look interpolated
 
 Status: open (reported 2026-11-27, Fedora). Owner: not yet traced.
 
