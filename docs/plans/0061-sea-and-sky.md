@@ -71,3 +71,8 @@ no sea or sky; A0E's sky is `GradientBackdrop`, a later candidate for the clouds
 User, 2026-12-01 (Fedora): "[quote removed]"
 . Next: step 3 on A00, the sea as the game's own water extended over the backdrop and 3D clouds
 over the gradient sky.
+
+User, 2026-12-01 (Fedora): "[quote removed]". It does
+not: the clouds are ray-marched in a host shader from procedural density (the no-asset constraint above), and the sea
+extends the game's own water drawing, so neither needs authored models or textures. Sea and sky go before psxport
+plan 0204.
