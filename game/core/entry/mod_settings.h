@@ -1,6 +1,7 @@
 // mod_settings.h — Tomba! 2's optional gameplay mods: saved settings, each off by default.
 #pragma once
 
+#include "draw_distance.h"
 #include "title_settings.h"
 
 #include <cstdint>
@@ -30,6 +31,10 @@ enum class SuitEffect : std::uint8_t {
 // The settings menu's mod rows. Each read goes through psx::config::enh_int, so a comparison run sees every mod off.
 class ModSettings {
 public:
+  static constexpr long kDrawDistanceDefaultPercent = 100;
+
+  // PSXPORT_TOMBA2_DRAW_DISTANCE: how much farther than retail an object in view is kept.
+  static psx::game::DrawDistance drawDistance();
   // PSXPORT_TOMBA2_PIT_VOID_OUT: a fall onto a death floor voids out as a water fall does.
   static bool pitVoidOut();
   // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
