@@ -165,7 +165,7 @@ private:
   Decision decide();
 
   // The guest's cone threshold (cos x 1024) for a widened canvas: the cone's tangent grows with the frustum's
-  // half-diagonal. Unchanged at 4:3.
+  // half-width. Unchanged at 4:3.
   int wideConeThreshold(int threshold) const;
 
   // coneCull2b278's body; commit!=0 also sets the node visible flag on keep.

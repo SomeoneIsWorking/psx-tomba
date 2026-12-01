@@ -1,6 +1,6 @@
 # 0080 — An object at the left margin is culled
 
-Status: open (reported 2026-11-27, Fedora). Owner: not yet traced.
+Status: fixed (reported 2026-11-27, Fedora). Owner: `game/render/cull.cpp` `Cull::wideConeThreshold`.
 
 ## Reported
 "object here is culled" — the village path, 16:9, marked x 0–10 %, y 51–77 %. Report
@@ -13,7 +13,13 @@ and a dark hut doorway and a palm trunk appear in the left margin only at the th
 doorway first as a fragment cut off at a vertical edge. Objects that belong in the 16:9 margin are left out until
 they come nearer the 4:3 frame.
 
-## Next
-Find the owner that drops the doorway and trunk: the per-object cull (`Cull`, widened with the canvas) or a
-per-primitive screen test (`horizontal_cull`, the 320-wide corner test). The draw list of a frame with the doorway
-visible names it; a feedback report filed while paused writes no capture, so take it from a running frame.
+## Cause
+`Cull::wideConeThreshold` grew the guest cone's tangent by the frustum's half-diagonal ratio (1.22 at 16:9), short of
+the half-width ratio (1.33) that moves the side edge. The palm (render node 0x800F06D8, the "other" class, guest
+threshold 872) scored q = 798..813 while its trunk sat in the margin, under the widened threshold of about 816, so
+`Render::renderWalk` skipped it; it came back at q 829.
+
+## Fix (2026-12-01)
+The tangent grows by `(160 + margin) / 160`, the side edge's ratio (threshold about 792 for the class at 16:9).
+At the report's state, 16:9, the palm trunk is drawn in the marked left margin; before the change it was missing
+(`scratch/repro/c0080base` vs `c0080fix2`, present 8). 4:3 is untouched (margin 0 returns the guest threshold).
