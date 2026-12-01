@@ -35,6 +35,10 @@ public:
   }
   // The pass that built the next record has ended.
   void notePassEnded(Core &core);
+  // The record the passes just ended built follows passes no present showed.
+  void notePassesSkipped() {
+    cut_ = true;
+  }
   // Whether the most recently ended pass is a cut from the one before it.
   [[nodiscard]] bool isCut() const {
     return cut_;

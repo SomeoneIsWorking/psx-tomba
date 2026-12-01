@@ -55,6 +55,13 @@ public:
   }
 
 private:
+  struct PassRole {
+    bool commits; // presents the record the last drawing pass built
+    bool draws;   // sends its OT to the GPU
+  };
+  // One pass of FUN_80050B08.
+  void runPass(Core &core, uint32_t frame, PassRole role);
+
   Game *game_;
   AutoDrive autoDrive_;
   DevControl devControl_;
