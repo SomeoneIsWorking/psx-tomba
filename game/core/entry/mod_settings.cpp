@@ -1,6 +1,7 @@
 #include "entry/mod_settings.h"
 
 #include "config_var.h"
+#include "draw_distance.h"
 #include "enhancement_gate.h"
 #include "items/suit_items.h"
 
@@ -12,6 +13,8 @@
 namespace tomba {
 namespace {
 
+psx::config::Var<long>
+    cvDrawDistance("PSXPORT_TOMBA2_DRAW_DISTANCE", ModSettings::kDrawDistanceDefaultPercent, psx::config::kSaved);
 psx::config::Var<long> cvPitVoidOut("PSXPORT_TOMBA2_PIT_VOID_OUT", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdFlutter("PSXPORT_TOMBA2_SUIT_BIRD_FLUTTER", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdAirControl("PSXPORT_TOMBA2_SUIT_BIRD_AIR_CONTROL", 0, psx::config::kSaved);
@@ -28,7 +31,8 @@ psx::config::Var<long> cvSnowGrip("PSXPORT_TOMBA2_SUIT_SNOW_GRIP", 0, psx::confi
 psx::config::Var<long> cvFreezeGuard("PSXPORT_TOMBA2_SUIT_FREEZE_GUARD", 0, psx::config::kSaved);
 psx::config::Var<long> cvSquirrelUpdraft("PSXPORT_TOMBA2_SUIT_SQUIRREL_UPDRAFT", 0, psx::config::kSaved);
 psx::config::Var<long> cvFlameRobeFreeze("PSXPORT_TOMBA2_SUIT_FLAME_ROBE_FREEZE", 0, psx::config::kSaved);
-const psx::config::Registration kRegistration{cvPitVoidOut,
+const psx::config::Registration kRegistration{cvDrawDistance,
+                                              cvPitVoidOut,
                                               cvBirdFlutter,
                                               cvBirdAirControl,
                                               cvSquirrelGlide,
@@ -72,7 +76,12 @@ constexpr const char *kSwimmingPigRow = "Swimming Pig Suit";
 constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
 constexpr const char *kHeavierRow = "Any heavier suit";
 // One row per suit, each effect a part of it; an owned suit lends the effects that are on.
-const std::array<psx::game::TitleIntSetting, 16> kTitleIntSettings{{
+const std::array<psx::game::TitleIntSetting, 17> kTitleIntSettings{{
+    {.id = "draw_distance",
+     .label = "Draw Distance",
+     .unit = "%",
+     .var = &cvDrawDistance,
+     .range = psx::game::kDrawDistanceRange},
     {.id = "pit_void_out",
      .label = "Pits void out like water",
      .unit = "",
@@ -209,6 +218,10 @@ std::span<const psx::game::TitleIntSetting> rowNamed(std::string_view row) {
 }
 
 } // namespace
+
+psx::game::DrawDistance ModSettings::drawDistance() {
+  return psx::game::DrawDistance(psx::config::enh_int(cvDrawDistance));
+}
 
 bool ModSettings::pitVoidOut() {
   return psx::config::enh_int(cvPitVoidOut) != 0;
