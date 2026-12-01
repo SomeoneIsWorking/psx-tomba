@@ -66,6 +66,7 @@ set(GAME_SRC
   game/player/actor_targeting.cpp       # FUN_8001FAE0 — acquire a target: reach, band, arc
     game/player/interact_scan.cpp
   game/world/spawn.cpp
+  game/scene/cutscene_fast_forward.cpp
   game/scene/scene_events.cpp
   game/scene/script_interp.cpp
   game/scene/script_interp_entry.cpp

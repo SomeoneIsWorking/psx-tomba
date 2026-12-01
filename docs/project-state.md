@@ -185,6 +185,14 @@ culls there instead, which shows the bucket-and-beam assemblies on the cliffs pa
 state game logic is 28.6 Minsn per logic frame and present 62.4 (19.1 and 49.8 with neither change; `PSXPORT_DEBUG=perf`,
 2026-12-01). The other sector gates are not yet changed.
 
+### Cutscene speed-up (plan 0066)
+
+Holding Circle (the layout's confirm button) while a cutscene has the letterbox open runs four passes of the
+main loop per frame, and its dialog pages complete and turn as taps would (`CutsceneFastForward`). At the 0066
+report's state the village cutscene ends in about 80 frames held, about 240 with taps, with no torn frames at
+60 fps or 30 fps (`scratch/repro/p0066/h60_sheet.png`, 2026-12-01). A yes/no prompt inside a cutscene and sound
+while held are not yet checked.
+
 ### Native depth (issue 0083)
 
 psxport's per-pixel depth (`docs/presentation.md` Depth, setting `PSXPORT_DEPTH`, default on) tests two Tomba 2 draw
