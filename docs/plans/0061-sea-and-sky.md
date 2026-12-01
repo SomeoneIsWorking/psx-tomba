@@ -65,3 +65,9 @@ is row 33 (palette 1), sea is every tile whose palette A00's cycle FUN_80115B88 
 rows 34-35 (palette 2) are the far shore. The other grid areas (A06, A07 and the boss arenas A0A/A0B/A0D/A0F) show
 no sea or sky; A0E's sky is `GradientBackdrop`, a later candidate for the clouds alone.
 
+
+## Started (2026-12-01)
+
+User, 2026-12-01 (Fedora): "[quote removed]"
+. Next: step 3 on A00, the sea as the game's own water extended over the backdrop and 3D clouds
+over the gradient sky.
