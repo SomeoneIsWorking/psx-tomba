@@ -1,6 +1,6 @@
 # 0083 — A gem is drawn behind a wall
 
-Status: open (reported 2026-11-29, Ally). Owner: Tomba 2 has no native depth marks (psxport `docs/presentation.md` Depth).
+Status: fixed 2026-12-01 (reported 2026-11-29, Ally). Owner: `Render::billboardEmit` (game/render/perobj_billboard.cpp).
 
 ## Reported
 "[quote removed]" — marked x 77–90 % and 88–98 %, y 38–63 %, the right margin of the cliff by the
@@ -14,13 +14,14 @@ about 5340), but its average depth sorts it farther, so the gem draws over it. B
 code (the world mesh runs in A00, the composer is a byte-exact transcription), so the original shows the gem
 through the rock too.
 
-## Fix
-psxport's native depth corrects exactly this, but Tomba 2 marks no draw site for it (`Core::depthTest`), and the
-gem's vertices carry no depth (a billboard built on the CPU around one projected centre). The fix: mark Tomba 2's
-opaque world mesh sites (0x801401B8 and the overlay GT3/GT4 emitters) as `Polygon`, and give the billboard
-composer's vertices its node's view depth (`EmitMemory::storeVertex` with a place) under a `Model` mark, so the gem
-tests against the rock drawn before it.
-
+## Fix (2026-12-01)
+The A00 entity loop was already marked `Polygon`; the gem's packet carried no depth because `Render::billboardEmit`
+copied its projected corners into the packet as plain words. It now stores each corner with its projection's place
+(`EmitMemory::storeVertex`, depth less the node's bucket bias at four view units a step), and
+`Render::markBillboardDepth` marks FUN_8003C8F4 and its four composes `Polygon` with the ground's 8-unit bin. At the
+report's state (present 7) the gem in the alcove is hidden behind the rock with depth on and shows with
+`PSXPORT_DEPTH=0` (`scratch/repro/c0083on/cmp.png`); the pineapple, feather, chest, apples and orange gems in the
+frame still draw.
 
 ## Decision
 User, 2026-12-01 (Fedora session): "[quote removed]" — build native depth for Tomba 2.
