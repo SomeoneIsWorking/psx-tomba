@@ -79,3 +79,17 @@ plan 0204.
 
 User, 2026-12-01 (Fedora): "[quote removed]" The game's own sea is in
 the opening, where the fisherman pulls Tomba out of it: that sea's drawer and texture are the water to extend.
+
+User, 2026-12-01 (Fedora): "[quote removed]"
+. The sea's RE is `external/tomba2-decomp/docs/notes/a00-sea-and-water.md`; how to reach the opening and
+read its draws is `docs/reaching-screens.md`.
+
+## Step 3 design (2026-12-01)
+
+The opening's shore sea is the game's water: a seabed at world Y 640 under a caustic water surface at Y -128 (B+F),
+both ground records animated by A00's palette cycle. Under the setting, the backdrop grid's sea tiles (palettes 3-5)
+and sky tiles (palette 0) are skipped and the sea owner draws, from the grid emitter so the replay's blended camera
+moves it, a seabed plane and a water-surface plane to the horizon with those textures, CLUTs and blend, clipped and
+projected in float with vertex places, tiled one texture tile a quad near the camera and faded to the far sea colour
+before tiles shrink to a few pixels. The sky is a record op drawn in the backdrop bucket: a host shader that
+ray-marches the clouds at native resolution into a side target, composited with dither (psxport).
