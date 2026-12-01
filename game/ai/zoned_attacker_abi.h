@@ -63,7 +63,7 @@ inline constexpr uint32_t kGateCheck = 0x8014047Cu;
 inline constexpr uint32_t kPickAttackByRange = 0x801409C0u;
 
 // Globals the bodies read and write.
-inline constexpr uint32_t kGateTimer = 0x800E7EAAu;       // u8
+inline constexpr uint32_t kTombaSector = 0x800E7EAAu;     // u8
 inline constexpr uint32_t kGateScratch = 0x800E7EACu;     // address only, passed as a pointer argument
 inline constexpr uint32_t kGlobal_800ED098 = 0x800ED098u; // i16
 inline constexpr uint32_t kTableBase = 0x800ECFB0u;       // u32, installed per type

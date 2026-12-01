@@ -5,7 +5,7 @@
 // node's state byte node[4] (0 init / 1 active / 2 idle / 3 despawn). It is much larger than the resident ones — most
 // of the work lives in ~14 sub-functions it CALLS, which stay PSX leaves via typed runtime address dispatch:
 //   state 0  -> FUN_8012ed84                          (per-type init: seeds node+0x60 table, node[4]++ etc.)
-//   state 1  -> FUN_80130ac4 (cull-ish gate; if !=0 node[1]=state, FUN_80077ebc), then a node[5]
+//   state 1  -> FUN_80130ac4 (AssemblyViewGate; if !=0 node[1]=state, FUN_80077ebc), then a node[5]
 //               sub-state machine via jump table 0x80109dec (node[5] in [0,5]) calling
 //               FUN_8012f494 / FUN_8012f5b4 / FUN_8012fd88 / FUN_80130524 / FUN_801313c4 / FUN_8018c820,
 //               then a common tail: FUN_80131134, FUN_801316cc, a global-driven node[0x78]/node[5]/node[6]
@@ -22,6 +22,7 @@
 // original guest-body call). The idle/active field path is exercised by the gate; the input/scene-driven sub-states
 // are faithfully transcribed and verify when a scene drives them.
 
+#include "assembly_view_gate.h"
 #include "core.h"
 #include "entry/session.h"
 #include "guest_abi.h" // GuestFrame — mirror the guest stack frame (CLAUDE.md)
@@ -71,7 +72,7 @@ void beh_substate_edge_orchestrator(Core *c) {
 
   // ---- STATE 1 [0x8012EBBC] ----
   c->r[4] = obj;
-  psx::cpu::callGuestNow(*c, __func__, 0x80130AC4u); // FUN_80130ac4
+  c->r[2] = AssemblyViewGate::visible(*c, obj); // FUN_80130ac4
   if (c->r[2] != 0) {                                                         // beqz v0 -> 0x8012EBD8 [0x8012EBC4]
     c->mem_w8(obj + 1, st);                // sb s0,1(s1): node[1] = state (==1) [0x8012EBCC]
     eng(c).cull.enqueueVisibleClass4(obj); // FUN_80077EBC — Cull::enqueueVisibleClass4  [0x8012EBD0]

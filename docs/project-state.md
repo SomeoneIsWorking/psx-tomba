@@ -173,14 +173,17 @@ Gap: Headless REPL `bugreport` at pad frame 2400 saved the presented shot, the P
 
 Gap: Both titles are catalogued. The selector is psxport's static picker: Tomba! 2's panel is its 320x240 title illustration decoded from `TOMBA2.IMG` set 2 (`game/core/assets/title_art.cpp`), Tomba! 1's its title screen composed from the `A0001*.GAM` pages (`titles/tomba1/game/assets/title_art.cpp`), both drawn at one 6x scale on a 3840x2160 sink. Verified headless on 2026-11-25 (`scratch/picker/t2`, `t2b`): selection moves change widths and colour only, `pick tomba2` boots it, `session return` comes back to the selector, and two runs give identical selector frames. Not run in a real window by an agent.
 
-### Draw distance (issue 0084, partial)
+### Draw distance (issues 0082, 0084)
 
 `PSXPORT_TOMBA2_DRAW_DISTANCE` (Settings row "Draw Distance", percent increase, default 100, `ModSettings::drawDistance`
 over psxport's `psx::game::DrawDistance`): `Cull::farLimit` grows the far limits of the object cull FUN_8007712C and
 the cone cull FUN_8002B278, so an object in view stays drawn and running that much farther out; the near limit and
-the cone are the guest's. At the 0084 report's state a chest past the waterfall (distance over 6145) is drawn at 100 %
-and not at 0; game logic there rises from 19.1 to 23.9 Minsn per logic frame and present from 49.8 to 54.5
-(`PSXPORT_DEBUG=perf`, 20 frames, 2026-12-01). The objects the report marked are not yet identified.
+the cone are the guest's. It brings back the windmill rotor (0082) and a chest past the waterfall (0084).
+Sector gates: many A00 behaviours hide an object whenever Tomba stands outside a fixed range of collision sectors
+(tomba2-decomp `docs/notes/sector-visibility-gates.md`). `AssemblyViewGate` (FUN_80130AC4) runs the gate's own part
+culls there instead, which shows the bucket-and-beam assemblies on the cliffs past the rope bridge (0084). At the 0084 report's
+state game logic is 28.6 Minsn per logic frame and present 62.4 (19.1 and 49.8 with neither change; `PSXPORT_DEBUG=perf`,
+2026-12-01). The other sector gates are not yet changed.
 
 ### S027 — Tomba! 2 pit void-out mod: death-floor falls void out like water (setting, default off)
 

@@ -1,7 +1,23 @@
 # 0083 — A gem is drawn behind a wall
 
-Status: open (reported 2026-11-29, Ally). Owner: not yet traced.
+Status: open (reported 2026-11-29, Ally). Owner: Tomba 2 has no native depth marks (psxport `docs/presentation.md` Depth).
 
 ## Reported
 "[quote removed]" — marked x 77–90 % and 88–98 %, y 38–63 %, the right margin of the cliff by the
 waterfall. Report `~/.config/tomba2/bug-reports/20261129-103812` (copied from the Ally; pad frame 17906).
+
+## Cause (2026-12-01)
+Retail's own sort. In the report's draw list the gem is draw 673 (an FT4 from the billboard composer FUN_8003C2D4,
+OT bucket 1210) and the rock face over it is draws 649/650 (A00 world mesh, site 0x801401B8, bucket 1226). The rock's
+vertices lie at 5094-5718 view units and its surface over the gem at about 5300, nearer than the gem (bucket 1210,
+about 5340), but its average depth sorts it farther, so the gem draws over it. Both buckets come from the guest's own
+code (the world mesh runs in A00, the composer is a byte-exact transcription), so the original shows the gem
+through the rock too.
+
+## Fix
+psxport's native depth corrects exactly this, but Tomba 2 marks no draw site for it (`Core::depthTest`), and the
+gem's vertices carry no depth (a billboard built on the CPU around one projected centre). The fix: mark Tomba 2's
+opaque world mesh sites (0x801401B8 and the overlay GT3/GT4 emitters) as `Polygon`, and give the billboard
+composer's vertices its node's view depth (`EmitMemory::storeVertex` with a place) under a `Model` mark, so the gem
+tests against the rock drawn before it.
+
