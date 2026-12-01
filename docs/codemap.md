@@ -18,7 +18,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `tomba::Settings` | `game/core/entry/settings.h` | `PSXPORT_NO_FMV`, `PSXPORT_AUTO_SKIP`, read once from the CVar registry |
 | `tomba::ModSettings` | `game/core/entry/mod_settings.h` | The draw distance (`drawDistance`, the cull's far limits, default +100 %) and the optional gameplay mods' saved settings, each mod off by default and all off in a comparison run, and their settings rows, one per suit (`titleIntSettings`, `suitEffects`), shown by the menu's Mods tab and the Items tab |
 | `Engine`, `StepReturn` | `game/core/engine/` | The stage driver: field run, frame ticks, task machine, object leaves, state dispatch, scene frame |
-| `tomba::FrameDriver` | `game/core/frame/frame_driver.h` | One pass of the retail main loop FUN_80050B08 per frame and exactly one presentation fence (`docs/re/frame-loop.md`) |
+| `tomba::FrameDriver` | `game/core/frame/frame_driver.h` | One pass of the retail main loop FUN_80050B08 per frame (`CutsceneFastForward::passes` while a cutscene is held) and exactly one presentation fence (`docs/re/frame-loop.md`) |
 | `BootCards` | `game/core/frame/boot_cards.h` | The SCEA card and LOGO movie before the first game frame, one step per `stepFrame`; held by `Session` so `TitleState` carries its progress |
 | `decodeSceaSplash` | `game/core/frame/scea_splash.h`, `scea_asset.h` | The SCEA card's texture page and CLUT, decoded to the host picture `BootCards` shows |
 | `FrameCadence` | `game/core/frame/frame_cadence.h` | The frame-rate decision, published into the guest's quota byte |
@@ -70,6 +70,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `loadOverlay`, `stepCardLoadMachine`, `CardCheck` | `game/scene/level_load.h`, `game/scene/card_load_machine.h`, `game/scene/card_check.h` | START/DEMO/GAME into the stage slot; memory-card LOAD/SAVE pages and CRD residency; CRD's check page without its 11-frame hold |
 | `ContinueSave` | `game/scene/continue_save.h` | The title's Continue: the card's Tomba! 2 save written last (`Memcard::writtenAt`, else longest played), loaded through CRD's `CardLoad_openRead`/`CardLoad_verifyApply` |
 | `SceneEvents`, `ParallaxBg`, `ModeStateArm` | `game/scene/` | Scene-event arms, the SOP parallax background, mode-state arms |
+| `CutsceneFastForward` | `game/scene/cutscene_fast_forward.h` | Holding the dialog's confirm button in a cutscene: the frame driver's pass count and the dialog box's page turns (FUN_8007D594, plan 0066) |
 | `Sequencer` | `game/audio/sequencer*.cpp` | libsnd's per-VBlank sequencer and its channel leaves |
 | `Sfx`, `AudioDispatch`, `MusicCoord`, `MusicList`, `SongSwitch` | `game/audio/` | Sound effects, field audio dispatch, music coordination, Sound Test and area BGM, the sequenced-song switcher (a tone under a pause sting resumes where it stopped) |
 | `NativeMusic` | `game/audio/native_music.h`, `game/audio/native_audio.h` | The real-time SEP/VAB music player mixed into the SPU sink |

@@ -67,6 +67,7 @@
 #include "render/scaled_sprites.h"
 #include "render/subdivided_ground.h"
 #include "scene/card_check.h"
+#include "scene/cutscene_fast_forward.h"
 #include "scene/scene_events.h" // class SceneEvents — scene-event ARM (FUN_80040B48 sole owner)
 #include "screen_fade.h"        // class ScreenFade — full-screen fade leaf (0x8007E9C8)
 #include "sop_ground.h"         // class SopGround — SOP intro ground blocks (0x80109FE0)
@@ -146,6 +147,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   tomba::render::SubdividedGround::registerOverrides(natives);  // A03 ground GT4 (0x80110290)
   tomba::render::FogModelEmitter::registerOverrides(natives);   // A04 and A05 fogged GT3/GT4 emitters
   tomba::render::LetterboxBars::registerOverrides(natives);     // cutscene letterbox bars (0x80026864)
+  CutsceneFastForward::registerOverrides(natives);              // held confirm: a cutscene runs faster (0x8007D594)
   ScreenFade::registerOverrides(natives);                       // full-screen fade (0x8007E9C8)
   NodeXform::registerOverrides(natives);                        // child-transform-propagate family
                                          // (0x800517BC/80051300/80051464/80051C8C/80051B34/80051614/80051D90/80051D20)

@@ -9,6 +9,7 @@
 #include "hle/libapi_intr.h"
 #include "render.h"
 #include "render/guest_ordering_table.h"
+#include "scene/cutscene_fast_forward.h"
 
 #include <array>
 #include <cstdlib>
@@ -65,13 +66,16 @@ void rotatePacketPool(Core &core) {
   core.mem_w32(PacketPool::kCursor, PacketPool::kBase & 0xffffffu);
 }
 
-void finishPass(Core &core) {
+// An undrawn pass keeps the OT from the GPU: no present shows its picture.
+void finishPass(Core &core, bool draws) {
   const uint32_t env = currentEnv(core);
   switch (static_cast<PresentState>(core.mem_r8(kPresentStateAddress))) {
   case PresentState::Present:
     putDispEnv(core, env);
     psx::cpu::callGuestNow(core, __func__, kPutDrawEnv, env + kDrawEnvOffset);
-    eng(&core).drawOTag(FrameDriver::otHead(core));
+    if (draws) {
+      eng(&core).drawOTag(FrameDriver::otHead(core));
+    }
     clearOrderingTable(core, flipBuffer(core));
     return;
   case PresentState::Swap:
@@ -127,6 +131,19 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
   }
 
   autoDrive_.beforeFrame(core, frame);
+  // The first pass commits the last record. A pass shows the buffer the pass before drew, so the last two draw.
+  const int passes = CutsceneFastForward::passes(core);
+  for (int pass = 0; pass < passes; ++pass) {
+    runPass(core, frame, {.commits = pass == 0, .draws = pass + 2 >= passes});
+  }
+  if (passes > 1) {
+    eng(&core).frameCut().notePassesSkipped();
+  }
+}
+
+void FrameDriver::runPass(Core &core, uint32_t frame, PassRole role) {
+  Game &game = *game_;
+  Session &session = sessionOf(&core);
   game.timing.logicFrame = frame;
   game.perf.frameBegin();
   game.timing.frameTick();
@@ -152,7 +169,7 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
   // While the opening movie plays its frames are the only presents.
   if (game.fmv.presenting()) {
     game.presentation.commitUnpresented();
-  } else {
+  } else if (role.commits) {
     game.presentation.commit(&core, FrameCadence::kRetailVblanksPerLogicFrame);
   }
   session.cropLayers.beginPass();
@@ -170,7 +187,7 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
   session.cd.audioTrace("coord");
   psx::cpu::callGuestNow(core, __func__, kStockLibgpu.drawSync, 0);
   session.scheduler.tickSleepCountdown();
-  finishPass(core);
+  finishPass(core, role.draws);
   eng(&core).frameCut().notePassEnded(core);
   session.drawReplay.endFrame(eng(&core).frameCut());
   game.perf.frameEnd();
