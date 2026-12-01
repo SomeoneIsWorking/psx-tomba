@@ -16,6 +16,7 @@ namespace {
 psx::config::Var<long>
     cvDrawDistance("PSXPORT_TOMBA2_DRAW_DISTANCE", ModSettings::kDrawDistanceDefaultPercent, psx::config::kSaved);
 psx::config::Var<long> cvPitVoidOut("PSXPORT_TOMBA2_PIT_VOID_OUT", 0, psx::config::kSaved);
+psx::config::Var<long> cvSeaAndSky("PSXPORT_TOMBA2_SEA_AND_SKY", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdFlutter("PSXPORT_TOMBA2_SUIT_BIRD_FLUTTER", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdAirControl("PSXPORT_TOMBA2_SUIT_BIRD_AIR_CONTROL", 0, psx::config::kSaved);
 psx::config::Var<long> cvSquirrelGlide("PSXPORT_TOMBA2_SUIT_SQUIRREL_GLIDE", 0, psx::config::kSaved);
@@ -33,6 +34,7 @@ psx::config::Var<long> cvSquirrelUpdraft("PSXPORT_TOMBA2_SUIT_SQUIRREL_UPDRAFT",
 psx::config::Var<long> cvFlameRobeFreeze("PSXPORT_TOMBA2_SUIT_FLAME_ROBE_FREEZE", 0, psx::config::kSaved);
 const psx::config::Registration kRegistration{cvDrawDistance,
                                               cvPitVoidOut,
+                                              cvSeaAndSky,
                                               cvBirdFlutter,
                                               cvBirdAirControl,
                                               cvSquirrelGlide,
@@ -76,7 +78,7 @@ constexpr const char *kSwimmingPigRow = "Swimming Pig Suit";
 constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
 constexpr const char *kHeavierRow = "Any heavier suit";
 // One row per suit, each effect a part of it; an owned suit lends the effects that are on.
-const std::array<psx::game::TitleIntSetting, 17> kTitleIntSettings{{
+const std::array<psx::game::TitleIntSetting, 18> kTitleIntSettings{{
     {.id = "draw_distance",
      .label = "Draw Distance",
      .unit = "%",
@@ -86,6 +88,12 @@ const std::array<psx::game::TitleIntSetting, 17> kTitleIntSettings{{
      .label = "Pits void out like water",
      .unit = "",
      .var = &cvPitVoidOut,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn},
+    {.id = "sea_and_sky",
+     .label = "Real sea and sky",
+     .unit = "",
+     .var = &cvSeaAndSky,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
     {.id = "suit_bird_flutter",
@@ -225,6 +233,10 @@ psx::game::DrawDistance ModSettings::drawDistance() {
 
 bool ModSettings::pitVoidOut() {
   return psx::config::enh_int(cvPitVoidOut) != 0;
+}
+
+bool ModSettings::seaAndSky() {
+  return psx::config::enh_int(cvSeaAndSky) != 0;
 }
 
 bool ModSettings::suitEffect(SuitEffect effect) {

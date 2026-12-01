@@ -2,6 +2,7 @@
 #include "view_clip.h"
 
 #include "core.h"
+#include "gte_control.h"
 #include "gte_registers.h"
 #include "horizontal_visibility_cull.h"
 
@@ -74,6 +75,22 @@ std::vector<ClipPoint> ViewClip::place(psx::cpu::Gte &gte, std::span<const Model
                        view(psx::gte::kMac3)});
   }
   return polygon;
+}
+
+std::vector<ClipPoint> ViewClip::placeExact(psx::cpu::Gte &gte, std::vector<ClipPoint> points) {
+  const lucent::rotation::Matrix3 r = psx::present::rotationMatrix(gte.storeRotation());
+  const std::array<double, 3> t{signedControl(gte, psx::gte::kTranslationX),
+                                signedControl(gte, psx::gte::kTranslationX + 1),
+                                signedControl(gte, psx::gte::kTranslationX + 2)};
+  for (ClipPoint &p : points) {
+    const auto row = [&](std::size_t i) {
+      return r[i][0] * p.x + r[i][1] * p.y + r[i][2] * p.z + t[i];
+    };
+    p.viewX = row(0);
+    p.viewY = row(1);
+    p.viewZ = row(2);
+  }
+  return points;
 }
 
 ViewClip::Screen ViewClip::screen(psx::cpu::Gte &gte, const ClipPoint &point) {

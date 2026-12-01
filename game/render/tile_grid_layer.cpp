@@ -141,6 +141,7 @@
 #include "tile_grid_layer.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
 #include "guest_abi.h"
@@ -148,6 +149,7 @@
 #include "guest_ordering_table.h"
 #include "libgpu_draw_mode.h"
 #include "list_job.h"
+#include "open_sea.h"
 #include "palette_cycles.h"
 #include "render.h"
 #include "scene/sop.h"
@@ -336,14 +338,20 @@ void TileGridLayer::drawGrid(Core *c, uint32_t node, uint32_t variant) {
   const std::array<float, 2> scrollPast =
       node == kNode ? sessionOf(c).drawReplay.gridScrollPast().value_or(std::array{0.0f, 0.0f})
                     : std::array{0.0f, 0.0f};
-  emitGrid(psx::present::EmitMemory(*c), gridArgs(node, kGridVariants[variant], scrollPast));
+  const psx::present::EmitMemory memory(*c);
+  EmitGridArgs args = gridArgs(node, kGridVariants[variant], scrollPast);
+  args.openSea = variant == kA00Grid && ModSettings::seaAndSky();
+  const uint32_t header = emitGrid(memory, args);
+  if (args.openSea && header != 0) {
+    render::OpenSea::draw(memory, header);
+  }
 }
 
-void TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const EmitGridArgs &args) {
-  const auto [node, tileVBias, rowLead, clampRows, scrollPastX, scrollPastY] = args;
+uint32_t TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const EmitGridArgs &args) {
+  const auto [node, tileVBias, rowLead, clampRows, scrollPastX, scrollPastY, openSea] = args;
   const int W = memory.mem_r8(node + 0x10u), H = memory.mem_r8(node + 0x11u);
   if (W == 0 || H == 0) {
-    return;
+    return 0;
   } // never true in practice (init always sets both), guards the % below
   const int rowstride = W * 2, mapbytes = rowstride * H;
   const int scrollX = memory.mem_r16s(node + 0x28u), scrollY = memory.mem_r16s(node + 0x2Au);
@@ -377,9 +385,10 @@ void TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const EmitG
   const tomba::render::PacketPool packets(memory);
   uint32_t pool = packets.cursor();
   const uint32_t first = pool;
-  uint32_t last;
-
-  for (int t8 = scrollY - cy;;) {
+  const auto ot = tomba::render::OrderingTable::active(memory);
+  // What the header leads: the tiles, or with the open sea the bucket's old head.
+  uint32_t chain = ot.head(kOtBucketBg);
+  for (int t8 = scrollY - cy; !openSea;) {
     const int Y = (int16_t)((t8 & 0xFFF0) + yoff);
     const int t6 = clampRows ? clampedRow(memory, (int16_t)t2, rowstride, mapbytes) : (int16_t)t2;
     int t0 = coloff0;
@@ -409,7 +418,6 @@ void TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const EmitG
       memory.mem_w16(thisAddr + 14u, (uint16_t)(clutBase + ((tile & 0xF00u) >> 2)));
       pool += kTileBytes;
       memory.mem_w32(thisAddr + 0u, pool | 0x03000000u);
-      last = thisAddr;
 
       t0 += 2;
       if (t0 >= rowstride) {
@@ -426,23 +434,23 @@ void TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const EmitG
     }
     t8 += 16;
     if (!((int16_t)t8 < outer_bound)) {
+      // Patch the last tile's tag: keep the length byte, splice in the pre-existing OT[0x7FF] head.
+      ot.chainToHead({.lastPacket = pool - kTileBytes, .bucket = kOtBucketBg});
+      chain = first;
       break;
     }
   }
-
-  // Patch the last tile's tag: keep the length byte, splice in the pre-existing OT[0x7FF] head.
-  const auto ot = tomba::render::OrderingTable::active(memory);
-  ot.chainToHead({.lastPacket = last, .bucket = kOtBucketBg});
 
   // The draw mode packet that sets the sprites' texture page leads the chain.
   const uint32_t header = packets.reserve(pool, kHeaderBytes);
   tomba::render::setDrawMode(memory,
                              {.packet = header, .drawOnDisplay = 0u, .dither = 0u, .texturePage = tpage, .window = 0u});
-  memory.mem_w32(header + 0u, first | 0x02000000u);
+  memory.mem_w32(header + 0u, chain | 0x02000000u);
   ot.setHead(kOtBucketBg, header);
   pool = header + kHeaderBytes;
 
   packets.setCursor(pool);
+  return header;
 }
 
 void TileGridLayer::cycleSopPalettes(Core *c) {

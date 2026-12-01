@@ -93,3 +93,18 @@ moves it, a seabed plane and a water-surface plane to the horizon with those tex
 projected in float with vertex places, tiled one texture tile a quad near the camera and faded to the far sea colour
 before tiles shrink to a few pixels. The sky is a record op drawn in the backdrop bucket: a host shader that
 ray-marches the clouds at native resolution into a side target, composited with dither (psxport).
+
+## Step 3, sea and gradient sky built (2026-12-01)
+
+`OpenSea` (`game/render/open_sea.cpp`) draws under the setting from A00's grid emitter, which then leads no tiles:
+the map is all sea and sky (rows 0-6 sky with clouds, 7-71 sea). The near sea is the shore records' seabed and
+caustic surface laid one tile per 576 units, its detail fading by distance (8 to 15 tiles) into the backdrop's sea
+colour (CLUT (1008,253) index 4), and that into the sky palette's horizon colour (CLUT (1008,250) index 0) by 320
+tiles on 48-segment rings; the sky shades by view elevation to the palette's zenith colour. About 940 host packets a
+frame. The horizon is the camera's level line, 26 guest rows above the painted one at the windmill; from the beach
+entry the two nearly agree. Still to do: the clouds (the psxport HostShade op), then the 60 fps crops and the
+4:3/16:9 on/off proof.
+From the town's heights (the windmill, 5400 units above the water) every visible patch of sea lies past the texture
+detail, so it is the flat gradient where the painted panorama showed caustic tiles; the texture cannot reach that far
+without aliasing at 8x. The waves there want a per-pixel procedural sea through the same host-shader op as the
+clouds.

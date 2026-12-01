@@ -37,6 +37,8 @@ public:
 
   // `corners` placed in view space through the GTE's rotation and translation (RTPS per corner).
   static std::vector<ClipPoint> place(psx::cpu::Gte &gte, std::span<const ModelPoint> corners);
+  // `points` placed in view space through the GTE's rotation and translation in double, past RTPS's 16-bit range.
+  static std::vector<ClipPoint> placeExact(psx::cpu::Gte &gte, std::vector<ClipPoint> points);
   // Where the GTE's projection puts `point` on screen, unrounded.
   struct Screen {
     double x;
