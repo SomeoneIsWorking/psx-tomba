@@ -48,10 +48,12 @@ public:
     // How far past the scroll words the grid is scrolled (an in-between's), in pixels.
     float scrollPastX = 0.0f;
     float scrollPastY = 0.0f;
+    // The seaside's sea and sky are OpenSea's: the header leads no tiles.
+    bool openSea = false;
   };
   // The grid walk both emitters share: the sprites of every tile the draw window shows, chained under a draw mode
-  // packet at the background bucket.
-  static void emitGrid(const psx::present::EmitMemory &memory, const EmitGridArgs &args);
+  // packet at the background bucket. Returns the header, 0 for an empty map.
+  static std::uint32_t emitGrid(const psx::present::EmitMemory &memory, const EmitGridArgs &args);
 
 private:
   // `variant` indexes the emitters' bias and row lead.

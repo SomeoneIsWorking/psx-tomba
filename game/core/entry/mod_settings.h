@@ -37,6 +37,8 @@ public:
   static psx::game::DrawDistance drawDistance();
   // PSXPORT_TOMBA2_PIT_VOID_OUT: a fall onto a death floor voids out as a water fall does.
   static bool pitVoidOut();
+  // PSXPORT_TOMBA2_SEA_AND_SKY: the backdrop's sea is the game's water to the horizon under a sky with 3D clouds.
+  static bool seaAndSky();
   // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
   static bool suitEffect(SuitEffect effect);
 
