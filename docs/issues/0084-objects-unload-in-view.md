@@ -1,6 +1,6 @@
-# 0017 — objects in view are unloaded
+# 0084 — Objects in view are unloaded
 
-Status: open (reported 2026-11-29, Ally). Owner: not yet traced; the object cull and despawn are in 0012.
+Status: open (reported 2026-11-29, Ally). Owner: not yet traced.
 
 ## Reported
 "[quote removed]" (the

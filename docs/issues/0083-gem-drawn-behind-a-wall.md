@@ -1,4 +1,4 @@
-# 0016 — a gem is drawn behind a wall
+# 0083 — A gem is drawn behind a wall
 
 Status: open (reported 2026-11-29, Ally). Owner: not yet traced.
 
