@@ -291,6 +291,7 @@ set(GAME_SRC
   game/render/scaled_sprites.cpp         # FUN_80027A4C — scaled sprite-record writer
   game/render/perobj_dispatch.cpp
   game/render/gem_model.cpp             # gem records as faceted solids (plan 0071)
+  game/render/fence_slab.cpp            # fence records as slabs (plan 0071)
   game/render/perobj_billboard.cpp
   game/render/subpart_walk_shared.cpp
   game/render/subpart_walk.cpp

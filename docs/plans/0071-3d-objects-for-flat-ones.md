@@ -32,3 +32,15 @@ world vertical by a fifth of a turn per 20 clock ticks. Its vertices go through 
 into the sprite's bucket, culled as the sprite is. An in-between replay runs ahead of its tick's real draw, so the
 turn blends from the last real draw's clock to the one in memory. Checked in A00 entry 9: on, the gem turns on every
 present; off, the guest's sprite. The setting is "3D gems and fences" (`PSXPORT_TOMBA2_SOLID_OBJECTS`).
+
+## Fences built (2026-12-02)
+
+A00's rail fences are pairs of back-to-back ground GT4 records with one art (tomba2-decomp `docs/notes/a00-fences.md`).
+Back-to-back pairs also carry foliage, a pole, an oar and a rope ladder, so the fence is chosen by its art (page 9,
+CLUT 0x2FF2, u 216-254 v 232-255), not by the pairing. With the setting on, `FenceSlab` (`game/render/fence_slab.h`)
+takes the record of the pair that the guest draws (the one facing the eye): its packet's corners move half the slab's
+depth toward the eye, and a wall joins each run of edges between opaque and clear texels to the hidden face, textured
+with the opaque side's texels in three quarters of the face's colour. The slab is three texels deep. The edges are
+rebuilt only when the art's texels or CLUT change in VRAM. Everything goes into the record's own bucket, from inside
+the entity loop's depth-tested site. Checked in A00 entry 0: on, both fences have depth and the gem behind the hill
+fence shows through its gaps and hides behind its rails; off, the guest's quads.
