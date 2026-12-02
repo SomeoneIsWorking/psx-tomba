@@ -53,3 +53,11 @@ psxport's shadow pass (`docs/presentation.md` Shadows) with `SunShadows` aiming 
 - **Not covered.** Only area 0, the area the sun belongs to. The windmill check (the proof above) is still to be
   run.
 
+
+## User direction (2026-12-03)
+
+User, 2026-12-03 (device not named): "[quote removed]"
+.
+
+So: the seaside sun (`kSeasideSun`, shared by plan 0061's sky and this plan's shadows) moves high overhead, out of the
+field camera's view, and stays the one light the town's shadows are cast from.
