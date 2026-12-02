@@ -64,3 +64,9 @@ Proof, start entry spotted at x 3400 on the beach (`spot 0 0 1 3400 -704 3968`),
 Swimming close over the water showed the shore records' near surface quads dropped by the guest's near gate while
 `ShoreWater` still counted them, leaving bare seabed under the eye; `ShoreWater` now counts records as the ground
 emitter draws them. The shade seam left at that edge is issue 0087.
+
+## Ground on the sea run (2026-12-03, issue 0095)
+
+The sea run's cells follow the drawn ground (`GroundSurface`) instead of one water line: the grass ledge and cliff
+beyond the beach fence are floors, the sea is water, the fence blocks a walk from either side and the cliff stops a
+swimmer. Issue 0095 has the proof.
