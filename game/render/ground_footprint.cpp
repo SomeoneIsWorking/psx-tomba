@@ -63,6 +63,13 @@ constexpr std::uint32_t kA00CellBits = 0x8014C804u;
 constexpr std::uint32_t kA00RowCells = 0x34u;
 constexpr std::uint32_t kA00ViewGroup = 0x8014C800u;
 static_assert(std::string_view("A00") == kGathers[0].image);
+constexpr std::uint32_t kA00CellTest = 0x8013FAE0u;
+
+// a0 column, a1 row; v0 nonzero for a drawn cell.
+void a00CellTest(Core *c) {
+  const GroundFootprint::Cell cell{.x = static_cast<std::int32_t>(c->r[4]), .z = static_cast<std::int32_t>(c->r[5])};
+  c->r[2] = eng(c).groundFootprint.cellDrawn(c, cell) ? 1u : 0u;
+}
 
 template <std::size_t... I>
 void declareGathers(native::NativeOverrideCatalog &natives, std::index_sequence<I...> /*unused*/) {
@@ -85,6 +92,7 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
     stretch(left, midX, midZ, ratio);
     stretch(right, midX, midZ, ratio);
   }
+  retail_ = {.apex = apex, .left = left, .right = right};
   const psx::game::DrawDistance reach = ModSettings::drawDistance();
   if (reach.increased()) {
     const double ratio = static_cast<double>(100 + reach.percent()) / 100.0;
@@ -94,9 +102,7 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
   a00Gathered_ = a00;
   columns_ = c->mem_r16s(table + 8u);
   rows_ = c->mem_r16s(table + 10u);
-  apex_ = apex;
-  left_ = left;
-  right_ = right;
+  reach_ = {.apex = apex, .left = left, .right = right};
 }
 
 bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const {
@@ -104,27 +110,38 @@ bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) c
     return true;
   }
   const Cell cell{.x = worldX / kCellSize, .z = worldZ / kCellSize};
-  if (cell.x < 0 || cell.z < 0 || cell.x >= columns_ || cell.z >= rows_ || !reaches(cell)) {
+  if (cell.x < 0 || cell.z < 0 || cell.x >= columns_ || cell.z >= rows_) {
     return false;
+  }
+  return cellDrawn(c, cell);
+}
+
+bool GroundFootprint::cellDrawn(Core *c, Cell cell) const {
+  if (!reach_.contains(cell)) {
+    return false;
+  }
+  if (!retail_.contains(cell)) {
+    return true;
   }
   const std::uint8_t bits = c->mem_r8(c->mem_r32(kA00CellBits) + (static_cast<std::uint32_t>(cell.z) * kA00RowCells) +
                                       static_cast<std::uint32_t>(cell.x));
   return (bits & static_cast<std::uint32_t>(c->mem_r8(kA00ViewGroup) << 4u)) != 0u;
 }
 
-bool GroundFootprint::reaches(Cell cell) const {
+bool GroundFootprint::Triangle::contains(Cell cell) const {
   const auto side = [&](Cell from, Cell to) {
     return (static_cast<std::int64_t>(to.x - from.x) * (cell.z - from.z)) -
            (static_cast<std::int64_t>(to.z - from.z) * (cell.x - from.x));
   };
-  const std::int64_t first = side(apex_, left_);
-  const std::int64_t far = side(left_, right_);
-  const std::int64_t last = side(right_, apex_);
+  const std::int64_t first = side(apex, left);
+  const std::int64_t far = side(left, right);
+  const std::int64_t last = side(right, apex);
   return (first >= 0 && far >= 0 && last >= 0) || (first <= 0 && far <= 0 && last <= 0);
 }
 
 void GroundFootprint::registerOverrides(native::NativeOverrideCatalog &natives) {
   declareGathers(natives, std::make_index_sequence<kGathers.size()>{});
+  natives.declareOverlay(kGathers[0].image, kA00CellTest, "GroundFootprint::cellDrawn", &a00CellTest);
 }
 
 } // namespace tomba::render
