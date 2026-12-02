@@ -326,6 +326,11 @@ void Render::billboardCompose2() {
   if (c->mem_r32(node + 56) == 0) {
     return;
   }
+  // A spawned gem (issue 0097).
+  if (ModSettings::solidObjects() && render::GemModel::isGem(*c, node)) {
+    gemModel.draw(*c, node);
+    return;
+  }
   GuestFrame frame(c, 32);
   // Register-faithfulness (guest 0x8003C464 prologue, L5907-5911): spill caller's
   // r16/r17/r18/ra at sp+16/+20/+24/+28. (C464's prologue does NOT spill r19 — it passes through.)

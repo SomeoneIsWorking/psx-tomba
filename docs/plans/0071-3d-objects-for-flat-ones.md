@@ -26,7 +26,7 @@ unchanged.
 
 The gems are tomba2-decomp's gem records (`docs/notes/gem-records.md`): `RecordList_draw` (0x8004CC88) draws kinds
 4-10, one gem in seven CLUT colours, as a sprite turning through six frames. With the setting on, `GemModel`
-(`game/render/gem_model.h`) draws each of those records as a 20-facet solid at the sprite's centre and size: flat
+(`game/render/gem_model.h`) draws each of those records, and each spawned gem actor (issue 0097), as a 20-facet solid at the sprite's centre and size: flat
 facets in the CLUT's own shades sorted by brightness, lit from a light fixed to the view as the art is, turning about
 world vertical by a fifth of a turn per 20 clock ticks. Its vertices go through the GTE with true depth, its packets
 into the sprite's bucket, culled as the sprite is. An in-between replay runs ahead of its tick's real draw, so the

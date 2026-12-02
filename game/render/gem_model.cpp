@@ -29,6 +29,11 @@ constexpr std::uint32_t kNodeBias = 0x08u;   // s8 depth bias, as Render_billboa
 constexpr std::uint32_t kNodeFrames = 0x38u; // the sprite animation's current frame entry
 constexpr std::uint32_t kNodeParticles = 0x3Cu;
 constexpr std::uint32_t kNodeClut = 0x5Cu;
+constexpr std::uint32_t kNodeKind = 0x03u;
+// BillboardKind_apply's 8-byte entries; +2 the CLUT it stores at node+0x5C.
+constexpr std::uint32_t kKinds = 0x800A29CCu;
+constexpr std::uint32_t kKindStride = 8u;
+constexpr std::uint32_t kKindClut = 2u;
 constexpr std::uint32_t kRtpt = 0x4A280030u;
 constexpr std::uint32_t kFlatTriangle = 0x20u;
 constexpr std::uint32_t kTriangleWords = 4u;
@@ -161,6 +166,11 @@ double GemModel::turnTicks(Core &core) {
   }
   const auto step = static_cast<std::uint16_t>(clock - *clock_);
   return static_cast<double>(*clock_) + static_cast<double>(step) * static_cast<double>(*t);
+}
+
+bool GemModel::isGem(Core &core, std::uint32_t node) {
+  const std::uint8_t kind = core.mem_r8(node + kNodeKind);
+  return draws(kind) && core.mem_r16(node + kNodeClut) == core.mem_r16(kKinds + (kind * kKindStride) + kKindClut);
 }
 
 void GemModel::draw(Core &core, std::uint32_t node) {
