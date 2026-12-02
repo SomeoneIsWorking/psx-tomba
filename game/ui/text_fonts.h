@@ -8,7 +8,7 @@
 // (DialogGlyphs::emit's wide codes 0x60 on, DialogGlyphs::prompt, the menus' UiSprite::compose prompt bars). The
 // buttons are ringed in several colours, so under a PlayStation pad they keep their bitmaps. Glyphs are CLUT index 1
 // with indices 3 to 5 at their edges, over a shadow in index 6 one texel right and below; a cell the tables leave out
-// draws its bitmap. The letters are typeset in Fredoka SemiBold at its widest on the bitmaps' cap line and baseline.
+// draws its bitmap. The letters are typeset in Fredoka Regular at its widest on the bitmaps' cap line and baseline.
 // The letter fonts' symbol cells (the token table's 0x64-0x98, and ASCII 0x2A drawn as the reference mark) come from
 // Noto Sans JP; a cell filled in a second colour keeps its bitmap, as do the diagonal arrows and the nested squares,
 // which the face has no shape for.
@@ -144,7 +144,7 @@ constexpr psx::present::OutlineFont font(std::span<const OutlineGlyph> glyphs) {
   return {.page = kPage,
           .glyphs = glyphs,
           .textFace = "Fredoka.ttf",
-          .weight = 600,
+          .weight = 400,
           .stretch = 125,
           .symbolFace = "NotoSansJP-Symbols.ttf",
           .typeset = true,
