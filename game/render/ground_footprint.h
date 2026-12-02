@@ -1,5 +1,5 @@
 // game/render/ground_footprint.h — the ground grid cells each area draws: the view triangle its scene prepass hands to
-// its grid gather, opened to the draw window's width.
+// its grid gather, lengthened by the draw distance and opened to the draw window's width.
 #pragma once
 
 #include <cstdint>
@@ -22,12 +22,30 @@ public:
 
   // Each area's prepass (the scene RUN table, 0x80015A98) casts its two far corners at the camera's yaw -/+ a
   // half-angle sized for the 4:3 frustum (0x800A3F94). A wide canvas widens the frustum's half-width at every depth
-  // by (160 + margin) / 160, so the far corners move apart from their midpoint by that ratio, rounded outward.
-  static void open(Core *c, Cell &left, Cell &right);
+  // by (160 + margin) / 160, so the far corners move apart from their midpoint by that ratio; that triangle is
+  // retail's reach. The draw distance then moves them away from the apex by its increase, as `Cull::farLimit` does
+  // the object culls' far limits. Both round outward; the grid's visibility bits still pick the cells. `table` is the
+  // gather's cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell visibility is known.
+  void open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right);
+
+  // Whether A00's last gather drew the ground cell under a world x, z (inside its triangle and passing its
+  // visibility bits, FUN_8013FAE0); true where no A00 gather is known.
+  [[nodiscard]] bool drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const;
 
   // Every area's grid gather (A00 FUN_8013F4DC and its copies; a0 table, a1 apex, a2/a3 far corners) opens its
   // triangle, then runs.
   static void registerOverrides(native::NativeOverrideCatalog &natives);
+
+private:
+  // Inside the last gather's triangle, edges included.
+  [[nodiscard]] bool reaches(Cell cell) const;
+
+  Cell apex_;
+  Cell left_;
+  Cell right_;
+  bool a00Gathered_ = false;
+  std::int32_t columns_ = 0;
+  std::int32_t rows_ = 0;
 };
 
 } // namespace tomba::render

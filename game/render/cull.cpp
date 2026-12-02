@@ -66,6 +66,11 @@ int Cull::farLimit(int retail) {
   return static_cast<int>(ModSettings::drawDistance().scale(retail));
 }
 
+namespace {
+constexpr uint32_t kCameraX = 0x1F8000D2u;
+constexpr uint32_t kCameraZ = 0x1F8000DAu;
+} // namespace
+
 // Pure (read-only) cull decision — reproduces FUN_8007712c's control flow without committing writes.
 Cull::Decision Cull::decide() {
   Core *c = core;
@@ -135,6 +140,11 @@ Cull::Decision Cull::decide() {
       int32_t den = (int32_t)((dist * 4096u) >> 10); // = dist*4 (>0 since dist>=near>=512)
       int32_t q = depth / den;                       // signed trunc-toward-zero, matches MIPS div
       R.kept = (q >= wideConeThreshold(thr)) ? 1 : 0;
+      // Past retail's reach an object is drawn only over ground the draw distance draws too.
+      if (R.kept != 0 && (int)dist >= fr &&
+          !eng(c).groundFootprint.drawn(c, c->mem_r16s(kCameraX) + dx, c->mem_r16s(kCameraZ) + dz)) {
+        R.kept = 0;
+      }
       R.widened = R.kept != 0 && ((int)dist >= fr || q < thr);
     }
   }
@@ -286,9 +296,9 @@ constexpr int kConeThreshold = 856;
 int Cull::coneCullBody(int commit) {
   Core *c = core;
   uint32_t node = c->r[4];
-  int32_t dx = c->mem_r16s(node + 0x2C) - c->mem_r16s(0x1F8000D2u);
+  int32_t dx = c->mem_r16s(node + 0x2C) - c->mem_r16s(kCameraX);
   int32_t dy = c->mem_r16s(node + 0x2E) - c->mem_r16s(0x1F8000D6u);
-  int32_t dz = c->mem_r16s(node + 0x30) - c->mem_r16s(0x1F8000DAu);
+  int32_t dz = c->mem_r16s(node + 0x30) - c->mem_r16s(kCameraZ);
   uint32_t sum = (uint32_t)(dx * dx) + (uint32_t)(dy * dy) + (uint32_t)(dz * dz); // addu-wrap, matches MIPS
   uint32_t dist = eng_isqrt16(sum) & 0xffffu;
   int32_t fx = c->mem_r16s(0x1F8000E8u), fy = c->mem_r16s(0x1F8000EAu), fz = c->mem_r16s(0x1F8000ECu);
@@ -297,6 +307,10 @@ int Cull::coneCullBody(int commit) {
   }
   int32_t dot = (int32_t)((uint32_t)(fx * dx) + (uint32_t)(fy * dy) + (uint32_t)(fz * dz)); // addu-wrap
   if (dot < (int32_t)(dist * 4u * static_cast<uint32_t>(wideConeThreshold(kConeThreshold)))) {
+    return 0;
+  }
+  if ((int)dist >= (int)kConeFar &&
+      !eng(c).groundFootprint.drawn(c, c->mem_r16s(node + 0x2C), c->mem_r16s(node + 0x30))) {
     return 0;
   }
   if (commit) {
