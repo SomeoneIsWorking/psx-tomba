@@ -17,6 +17,7 @@ namespace tomba {
 class AreaEntries {
 public:
   static constexpr std::uint32_t kTables = 0x800A54A8u;
+  static constexpr std::uint32_t kCurrentArea = 0x800BF870u; // g_GblAreaId, u8
   static constexpr std::uint32_t kRecordBytes = 8u;
   // Areas 0..21: one A0* overlay each on the disc, 22 entries in each of MAIN's per-area handler tables, and
   // GAME.BIN's next-table zeroed at 22. Area load is file `area + 3` of the table at 0x800BE118, so 22 would load
@@ -33,6 +34,10 @@ public:
   static constexpr std::uint32_t kPlaceNames = 0x800A2B84u;
   static constexpr std::uint16_t kPlaceBits = 0x600u;
   static constexpr unsigned kPlaceShift = 9u;
+
+  static std::uint32_t current(Core &core) {
+    return core.mem_r8(kCurrentArea);
+  }
 
   static std::uint32_t record(Core &core, std::uint32_t area, std::uint32_t entry) {
     return core.mem_r32(kTables + area * 4u) + entry * kRecordBytes;
