@@ -33,3 +33,13 @@ that are runs along paths; the beach's sector 1 ends at x 3200, where the cliff 
 `a00-sea-and-water.md`, "Where Tomba can be in the water"). Swimming the open sea therefore needs a new water sector
 past that end, joined to sector 1, with floor lines of water at y -128 and a camera for it. Next: the rest of the
 sector record (cells, lines, vertices, the neighbour links) and where a sector's camera comes from.
+
+## Step 1 done (2026-12-02)
+
+tomba2-decomp cc23bd8, `collision-sectors.md`: Tomba moves along each sector's straight run (`Tomba_snapToRun`
+0x80047778 every tick), swimming included (A00 `TombaSwim_step` 0x8010A7F8); a run's end passes him to the
+neighbour byte at that end (`+0xA`, low at (x0, z0), high at (x1, z1)), and sector 1's are both 0, so x 3200 holds
+him. The camera follows the run heading (`G+0x140`, from the endpoints), so a sea run brings its own camera. Water is a
+line `{0xC101 or 0xD101, y, dy, tangent}`, y -128 at sea level. So the open sea is one more sector: a run out from
+sector 1's x 3200 end, linked both ways, its cells holding a water line at y -128 over the seabed's floor, added to
+the layer table under the setting.
