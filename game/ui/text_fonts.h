@@ -5,12 +5,13 @@
 // 32 cells a row, cell = ASCII - 0x20 (Font::glyphEmit through drawText and drawTextSmall; DialogGlyphs::emit, whose
 // codes are ASCII - 0x20; Font::iconGlyphEmit's full-width codes on the 8x8 font). Each starts its fourth row with
 // the circle, cross, triangle and square buttons. The 16x16 icons from v 120, 16 a row, start with the same four
-// (DialogGlyphs::emit's wide codes 0x60 on, DialogGlyphs::prompt). The buttons are ringed in several colours, so under
-// a PlayStation pad they keep their bitmaps. Glyphs are CLUT index 1 with indices 3 to 5 at their edges, over a shadow
-// in index 6 one texel right and below; a cell the tables leave out draws its bitmap. The letters are typeset in
-// Fredoka SemiBold at its widest on the bitmaps' cap line and baseline. The letter fonts' symbol cells (the token
-// table's 0x64-0x98, and ASCII 0x2A drawn as the reference mark) come from Noto Sans JP; a cell filled in a second
-// colour keeps its bitmap, as do the diagonal arrows and the nested squares, which the face has no shape for.
+// (DialogGlyphs::emit's wide codes 0x60 on, DialogGlyphs::prompt, the menus' UiSprite::compose prompt bars). The
+// buttons are ringed in several colours, so under a PlayStation pad they keep their bitmaps. Glyphs are CLUT index 1
+// with indices 3 to 5 at their edges, over a shadow in index 6 one texel right and below; a cell the tables leave out
+// draws its bitmap. The letters are typeset in Fredoka SemiBold at its widest on the bitmaps' cap line and baseline.
+// The letter fonts' symbol cells (the token table's 0x64-0x98, and ASCII 0x2A drawn as the reference mark) come from
+// Noto Sans JP; a cell filled in a second colour keeps its bitmap, as do the diagonal arrows and the nested squares,
+// which the face has no shape for.
 //
 // The title menu's labels (tomba2-decomp `docs/notes/ui-panel-builders.md`) are lettering, not a font: each a sprite
 // definition's one piece on the 4bpp page at (832, 256), DR_TPAGE 0x1D, white shading into the label's colour down
@@ -123,6 +124,19 @@ inline constexpr auto kTextGlyphs = letterGlyphs<0>(kTextGrid);
 inline constexpr auto kSmallGlyphs = letterGlyphs<kHollowSymbols.size()>(kSmallGrid);
 inline constexpr auto kIconGlyphs = iconGlyphs();
 
+// Whether a sprite at (u, v) of `page` samples one of the icon font's glyphs (UiSprite::compose's prompts).
+constexpr bool iconGlyphAt(const psx::gpu::TexPage &page, int u, int v) {
+  if (page.x != kPage.x || page.y != kPage.y || page.depth != kPage.depth) {
+    return false;
+  }
+  for (const OutlineGlyph &glyph : kIconGlyphs) {
+    if (u >= glyph.u && u < glyph.u + glyph.width && v >= glyph.v && v < glyph.v + glyph.height) {
+      return true;
+    }
+  }
+  return false;
+}
+
 inline constexpr std::array<int, 1> kShadowIndices{6};
 inline constexpr std::array<int, 3> kEdgeIndices{3, 4, 5};
 
@@ -148,8 +162,8 @@ inline constexpr std::array<OutlineGlyph, 4> kLabelGlyphs{{
     {.u = 168, .v = 1, .width = 72, .height = 16, .text = U"Options"},
 }};
 
-// The vitality gauge's digits (tomba2-decomp `docs/notes/vitality-gauge.md`): 16x16 cells on the 4bpp page at (384, 0), digit
-// n at u 16n, each lettered in Sniglet ExtraBold over its ink in its family's fill run inside a dark rim.
+// The vitality gauge's digits (tomba2-decomp `docs/notes/vitality-gauge.md`): 16x16 cells on the 4bpp page at (384, 0),
+// digit n at u 16n, each lettered in Sniglet ExtraBold over its ink in its family's fill run inside a dark rim.
 inline constexpr psx::gpu::TexPage kDigitPage{.x = 384, .y = 0, .depth = psx::gpu::TexDepth::Indexed4};
 inline constexpr std::array<OutlineGlyph, 1> kDigitRedGlyphs{{
     {.u = 2, .v = 1, .width = 12, .height = 14, .text = U"0"},
