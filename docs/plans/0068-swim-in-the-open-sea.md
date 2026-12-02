@@ -43,3 +43,24 @@ him. The camera follows the run heading (`G+0x140`, from the endpoints), so a se
 line `{0xC101 or 0xD101, y, dy, tangent}`, y -128 at sea level. So the open sea is one more sector: a run out from
 sector 1's x 3200 end, linked both ways, its cells holding a water line at y -128 over the seabed's floor, added to
 the layer table under the setting.
+
+## Built (2026-12-02)
+
+`SeaSector` (`game/world/sea_sector.cpp`), setting "Swim in the open sea" (`PSXPORT_TOMBA2_SEA_SWIM`, saved, default
+off; it turns the plan 0061 sea on with it). Before `Collision_areaInit` reads A00's sector table (tomba2-decomp
+c21392e), it copies the table into RAM A00 leaves unused (0x8014E944) and appends two water runs, joined low end to
+high end as the area's own chains are: sector 51 from the beach's cliff end at x 3199 out to x 0 along z 3968, and
+sector 52 from there along x 0 to z 0, past the shore records' edge at z 1800. Runs cannot go below 0: the guest
+orders run ends unsigned. Each cell is a leaf on one water line, 0xC101 at y -128. The beach's fence (its first cell's
+0x48 line) still stands; Tomba jumps it and drops off the cliff into the sea.
+
+Proof, start entry spotted at x 3400 on the beach (`spot 0 0 1 3400 -704 3968`), holding left and jumping the fence:
+
+- With the Swimming Pig Suit (`G+0x17E` bit 0x100) he enters mode 0x1D in sector 51, swims to x 0, turns into sector
+  52 and swims to z 0, the camera following side-on (`scratch/p68/on/s6.png`, `s12.png`, `s24.png`).
+- Without it the hazard state (modes 2/4) puts him back on the beach at x 3940 in sector 1.
+- Setting off: retail table and backdrop; he stays at the fence, x 3322.
+
+Swimming close over the water showed the shore records' near surface quads dropped by the guest's near gate while
+`ShoreWater` still counted them, leaving bare seabed under the eye; `ShoreWater` now counts records as the ground
+emitter draws them. The shade seam left at that edge is issue 0087.

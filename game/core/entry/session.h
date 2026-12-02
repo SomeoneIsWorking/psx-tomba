@@ -58,7 +58,7 @@ public:
   MusicList music_list;     // the Sound Test catalogue and the area BGM driver
   std::unique_ptr<Render> render;
   render::GroundClipTally groundClip;
-  render::ShoreWater shoreWater; // the shore water records the entity loop lists, for OpenSea
+  render::ShoreWater shoreWater; // the shore water records the ground emitter draws, for OpenSea
   render::FenceSlab fenceSlab;   // the entity loop's fence records as slabs, under ModSettings::solidObjects
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for

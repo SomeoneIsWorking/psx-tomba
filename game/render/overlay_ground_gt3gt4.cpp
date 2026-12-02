@@ -154,6 +154,9 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
     } else if (emitted.sliver) {
       drawSliver(memory, call, rec, pool, depth, false);
     }
+    if ((emitted.bucket || emitted.sliver) && ModSettings::seaAndSky()) {
+      sessionOf(&memory.core()).shoreWater.note(memory, rec, false);
+    }
   }
 
   packets.setCursor(pool);
@@ -215,6 +218,9 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
       }
     } else if (emitted.sliver) {
       drawSliver(memory, call, rec, pool, depth, true);
+    }
+    if ((emitted.bucket || emitted.sliver) && ModSettings::seaAndSky()) {
+      sessionOf(&memory.core()).shoreWater.note(memory, rec, true);
     }
   }
 
@@ -522,9 +528,6 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
     uint32_t tableSlot = table + (uint32_t)idx * 4;
     uint32_t counts = c->mem_r32(tableSlot);
     uint32_t recBase = tableSlot + 4;
-    if (ModSettings::seaAndSky()) {
-      sessionOf(c).shoreWater.note(psx::present::EmitMemory(*c), tableSlot);
-    }
 
     c->r[4] = recBase;
     c->r[5] = otBase;
