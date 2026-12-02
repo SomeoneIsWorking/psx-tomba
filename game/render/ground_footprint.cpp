@@ -3,6 +3,9 @@
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/mod_settings.h"
+#include "entry/session.h"
+#include "frame/frame_cut.h"
 #include "native_dispatch.h"
 #include "wide_window.h"
 
@@ -30,6 +33,8 @@ constexpr std::array<Gather, 21> kGathers{{
     {"A0L", 0x8010B61Cu},
 }};
 
+constexpr std::int32_t kCellSize = 0x280;
+
 std::int32_t away(double from, double to) {
   return static_cast<std::int32_t>(to >= from ? std::ceil(to) : std::floor(to));
 }
@@ -46,11 +51,18 @@ void writeCell(Core *c, std::uint32_t at, GroundFootprint::Cell cell) {
 template <std::size_t I> void gather(Core *c) {
   GroundFootprint::Cell left = readCell(c, c->r[6]);
   GroundFootprint::Cell right = readCell(c, c->r[7]);
-  GroundFootprint::open(c, left, right);
+  eng(c).groundFootprint.open(c, c->r[4], I == 0, readCell(c, c->r[5]), left, right);
   writeCell(c, c->r[6], left);
   writeCell(c, c->r[7], right);
   psx::cpu::callOriginalToReturn(*c, kGathers[I].address, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
 }
+
+// A00's grid visibility bytes (FUN_8013FAE0): view groups in bits 4-7, one row of 0x34 cells per z, tested
+// against the current view group's bit.
+constexpr std::uint32_t kA00CellBits = 0x8014C804u;
+constexpr std::uint32_t kA00RowCells = 0x34u;
+constexpr std::uint32_t kA00ViewGroup = 0x8014C800u;
+static_assert(std::string_view("A00") == kGathers[0].image);
 
 template <std::size_t... I>
 void declareGathers(native::NativeOverrideCatalog &natives, std::index_sequence<I...> /*unused*/) {
@@ -59,20 +71,56 @@ void declareGathers(native::NativeOverrideCatalog &natives, std::index_sequence<
 
 } // namespace
 
-void GroundFootprint::open(Core *c, Cell &left, Cell &right) {
-  const int margin = wide_window::marginColumns(c);
-  if (margin == 0) {
-    return;
-  }
-  const double half = wide_window::kGuestWidth / 2.0;
-  const double ratio = (half + margin) / half;
-  const double midX = (left.x + right.x) / 2.0;
-  const double midZ = (left.z + right.z) / 2.0;
-  const auto widen = [&](Cell &cell) {
-    cell = {.x = away(cell.x, midX + ((cell.x - midX) * ratio)), .z = away(cell.z, midZ + ((cell.z - midZ) * ratio))};
+void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right) {
+  const auto stretch = [](Cell &cell, double fromX, double fromZ, double ratio) {
+    cell = {.x = away(cell.x, fromX + ((cell.x - fromX) * ratio)),
+            .z = away(cell.z, fromZ + ((cell.z - fromZ) * ratio))};
   };
-  widen(left);
-  widen(right);
+  const int margin = wide_window::marginColumns(c);
+  if (margin != 0) {
+    const double half = wide_window::kGuestWidth / 2.0;
+    const double ratio = (half + margin) / half;
+    const double midX = (left.x + right.x) / 2.0;
+    const double midZ = (left.z + right.z) / 2.0;
+    stretch(left, midX, midZ, ratio);
+    stretch(right, midX, midZ, ratio);
+  }
+  const psx::game::DrawDistance reach = ModSettings::drawDistance();
+  if (reach.increased()) {
+    const double ratio = static_cast<double>(100 + reach.percent()) / 100.0;
+    stretch(left, apex.x, apex.z, ratio);
+    stretch(right, apex.x, apex.z, ratio);
+  }
+  a00Gathered_ = a00;
+  columns_ = c->mem_r16s(table + 8u);
+  rows_ = c->mem_r16s(table + 10u);
+  apex_ = apex;
+  left_ = left;
+  right_ = right;
+}
+
+bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const {
+  if (!a00Gathered_ || c->mem_r8(FrameCut::kAreaByte) != 0) {
+    return true;
+  }
+  const Cell cell{.x = worldX / kCellSize, .z = worldZ / kCellSize};
+  if (cell.x < 0 || cell.z < 0 || cell.x >= columns_ || cell.z >= rows_ || !reaches(cell)) {
+    return false;
+  }
+  const std::uint8_t bits = c->mem_r8(c->mem_r32(kA00CellBits) + (static_cast<std::uint32_t>(cell.z) * kA00RowCells) +
+                                      static_cast<std::uint32_t>(cell.x));
+  return (bits & static_cast<std::uint32_t>(c->mem_r8(kA00ViewGroup) << 4u)) != 0u;
+}
+
+bool GroundFootprint::reaches(Cell cell) const {
+  const auto side = [&](Cell from, Cell to) {
+    return (static_cast<std::int64_t>(to.x - from.x) * (cell.z - from.z)) -
+           (static_cast<std::int64_t>(to.z - from.z) * (cell.x - from.x));
+  };
+  const std::int64_t first = side(apex_, left_);
+  const std::int64_t far = side(left_, right_);
+  const std::int64_t last = side(right_, apex_);
+  return (first >= 0 && far >= 0 && last >= 0) || (first <= 0 && far <= 0 && last <= 0);
 }
 
 void GroundFootprint::registerOverrides(native::NativeOverrideCatalog &natives) {

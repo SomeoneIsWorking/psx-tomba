@@ -38,24 +38,25 @@
 #include "object_list.h"              // Engine owns the ObjectList entity-list walkers
 #include "object_table.h"             // Engine owns the ObjectTable 40-slot dispatcher
 #include "overrides/native_override_catalog.h"
-#include "parallax_bg.h"            // Engine owns the SOP parallax-BG state machine
-#include "player/actor_tomba.h"     // Engine owns Tomba's per-frame logic + growth/movement
-#include "player/collision.h"       // Engine owns the Collision grid-family subsystem
-#include "render/cull.h"            // Engine owns the Cull visibility subsystem
-#include "scene/ending.h"           // Engine owns the Ending, GAME sub-mode 3
-#include "scene/field_transition.h" // Engine owns the FieldTransition sub-scene/door/area FADE machine
-#include "scene/mode_state_arm.h"   // Engine owns the ModeStateArm arm-primitive pair
-#include "scene/scene_events.h"     // Engine owns the SceneEvents arm subsystem (FUN_80040B48)
-#include "scene/script_interp.h"    // Engine owns the ScriptInterp cutscene-script dispatcher
-#include "scene_transition.h"       // Engine owns the SceneTransition subsystem instance
-#include "sop.h"                    // Engine owns the Sop intro-cutscene field stage machine
-#include "transition_state3.h"      // Engine owns the TransitionState3 walker instance
-#include "ui/font.h"                // Engine owns the Font boot-time init subsystem
-#include "world/area_slots.h"       // Engine owns the AreaSlots slot-table state machine
-#include "world/graphics_bind.h"    // Engine owns the GraphicsBind object render-bind subsystem
-#include "world/placement.h"        // Engine owns the Placement field-object driver
-#include "world/pool.h"             // Engine owns the Pool per-area init subsystem
-#include "world/spawn.h"            // Engine owns the Spawn entity-spawn/despawn subsystem
+#include "parallax_bg.h"             // Engine owns the SOP parallax-BG state machine
+#include "player/actor_tomba.h"      // Engine owns Tomba's per-frame logic + growth/movement
+#include "player/collision.h"        // Engine owns the Collision grid-family subsystem
+#include "render/cull.h"             // Engine owns the Cull visibility subsystem
+#include "render/ground_footprint.h" // Engine owns the GroundFootprint ground-cell reach
+#include "scene/ending.h"            // Engine owns the Ending, GAME sub-mode 3
+#include "scene/field_transition.h"  // Engine owns the FieldTransition sub-scene/door/area FADE machine
+#include "scene/mode_state_arm.h"    // Engine owns the ModeStateArm arm-primitive pair
+#include "scene/scene_events.h"      // Engine owns the SceneEvents arm subsystem (FUN_80040B48)
+#include "scene/script_interp.h"     // Engine owns the ScriptInterp cutscene-script dispatcher
+#include "scene_transition.h"        // Engine owns the SceneTransition subsystem instance
+#include "sop.h"                     // Engine owns the Sop intro-cutscene field stage machine
+#include "transition_state3.h"       // Engine owns the TransitionState3 walker instance
+#include "ui/font.h"                 // Engine owns the Font boot-time init subsystem
+#include "world/area_slots.h"        // Engine owns the AreaSlots slot-table state machine
+#include "world/graphics_bind.h"     // Engine owns the GraphicsBind object render-bind subsystem
+#include "world/placement.h"         // Engine owns the Placement field-object driver
+#include "world/pool.h"              // Engine owns the Pool per-area init subsystem
+#include "world/spawn.h"             // Engine owns the Spawn entity-spawn/despawn subsystem
 #include <optional>
 class Core;
 
@@ -176,6 +177,7 @@ public:
   Spawn spawn;                               // entity spawn/despawn dispatcher (FUN_8007A980 / A624 / 3116C)
   BehaviorDispatch behaviors;                // per-object handler dispatch registry (50 native behaviors)
   Cull cull;                                 // per-object visibility cull
+  render::GroundFootprint groundFootprint;   // the ground grid cells each area draws
   SceneEvents sceneEvents;                   // field-wide scene-event arm primitive (FUN_80040B48)
   Sfx sfx;                                   // sound-FX trigger dispatcher (FUN_80074590)
   SongSwitch songSwitch;                     // sequenced-song switcher (FUN_80074BF8 / E48)
