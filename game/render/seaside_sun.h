@@ -5,7 +5,7 @@
 
 namespace tomba::render {
 
-// Toward the sun, world space (Y down): low over the sea, ahead of the opening shore's camera.
-inline constexpr std::array<double, 3> kSeasideSun{-0.692, -0.07, 0.702};
+// Toward the sun, world space (Y down): 60 degrees up over the sea, above the field camera's view.
+inline constexpr std::array<double, 3> kSeasideSun{-0.351, -0.866, 0.356};
 
 } // namespace tomba::render
