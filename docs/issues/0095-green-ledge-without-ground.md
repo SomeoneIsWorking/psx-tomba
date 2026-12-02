@@ -19,3 +19,7 @@ still blocks and Tomba jumps over it.
 
 So: the fence keeps blocking a walk, the invisible wall above it stays gone, Tomba can jump over the fence, and the
 green ledge beyond it gets ground to land and walk on.
+
+User, 2026-12-03 (device not named), on "Making it walkable would be a design change; say if you want it": visible
+geometry there must behave as geometry if that part is made
+reachable. So the ledge's drawn ground is its floor: Tomba lands and walks on it where it is drawn.
