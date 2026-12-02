@@ -31,3 +31,16 @@ any PSX or game limitations".
 So: from the cliff the town is drawn, its ground as well as its objects (the drawn-ground option measured above, 268
 Minsn and 895 draws), and the limits that would cut it short (the ground gather's 254-cell list, the 520-record
 render pool) are raised rather than respected.
+
+## Town drawn (2026-12-03)
+
+`GroundFootprint::cellDrawn` takes over A00's cell test (FUN_8013FAE0): inside retail's reach (the widened triangle)
+the view-group bits still pick the cells; past it, in the part the draw distance adds, every cell is drawn. From the
+report state at draw distance 100 the town's ground, catapult, barrels, tower and huts show where only sky was
+(`scratch/i0089/town/town_s.png`); the drawn-ground object rule follows the same test. Cost there: 266 Minsn per
+logic frame and 903 draws per present (216 and 395 before 0089). The gather lists 234 of its 254 cells there and the
+render-record pool keeps 65 of 520 free, so neither cap cuts this view.
+
+Next: the 254-cell list (count u8 at table+6, entries from +0x10) is filled at a draw distance much past 100 or a
+wider window; lifting it means owning the gather and its consumer (`OverlayGroundGt3Gt4_entityLoop` 0x801401B8)
+with a host-side list.
