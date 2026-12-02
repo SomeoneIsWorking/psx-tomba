@@ -178,7 +178,9 @@ Gap: Both titles are catalogued. The selector is psxport's static picker: Tomba!
 `PSXPORT_TOMBA2_DRAW_DISTANCE` (Settings row "Draw Distance", percent increase, default 100, `ModSettings::drawDistance`
 over psxport's `psx::game::DrawDistance`): `Cull::farLimit` grows the far limits of the object cull FUN_8007712C and
 the cone cull FUN_8002B278, so an object in view stays drawn and running that much farther out; the near limit and
-the cone are the guest's. It brings back the windmill rotor (0082) and a chest past the waterfall (0084).
+the cone are the guest's. An object only the longer reach or the wider cone keeps joins its render queue when the draw
+takes it (`Cull::appendWidened`), so the areas' object collision pass, which pairs the same queues, sees exactly what
+retail queues (0093; tomba2-decomp `docs/notes/object-collision-pairs.md`). It brings back the windmill rotor (0082) and a chest past the waterfall (0084).
 Sector gates: many A00 behaviours hide an object whenever Tomba stands outside a fixed range of collision sectors
 (tomba2-decomp `docs/notes/sector-visibility-gates.md`). `AssemblyViewGate` (FUN_80130AC4) runs the gate's own part
 culls there instead, which shows the bucket-and-beam assemblies on the cliffs past the rope bridge (0084). At the 0084 report's

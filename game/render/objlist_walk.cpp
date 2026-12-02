@@ -108,6 +108,7 @@ void Render::objListWalk1() {
   c->mem_w32(c->r[29] + 16, s16);
 
   if (c->mem_r8(FRAME_FRESH_FLAG) == 0) {
+    eng(c).cull.appendWidened(0);
     const uint16_t oldCnt = c->mem_r16(W1_CNT_A);
     const uint32_t oldPtr = c->mem_r32(W1_PTR_A);
     c->mem_w16(W1_CNT_A, 0);
@@ -256,6 +257,7 @@ void Render::objListWalk2() {
   c->mem_w32(c->r[29] + 16, s16);
 
   if (c->mem_r8(FRAME_FRESH_FLAG) == 0) {
+    eng(c).cull.appendWidened(1);
     const uint16_t oldCnt = c->mem_r16(W2_CNT_A);
     const uint32_t oldPtr = c->mem_r32(W2_PTR_A);
     c->mem_w16(W2_CNT_A, 0);
@@ -410,6 +412,7 @@ void Render::objListWalk3() {
   c->mem_w32(c->r[29] + 16, s16);
 
   if (c->mem_r8(FRAME_FRESH_FLAG) == 0) {
+    eng(c).cull.appendWidened(2);
     const uint16_t oldCnt = c->mem_r16(W3_CNT_A);
     const uint32_t oldPtr = c->mem_r32(W3_PTR_A);
     c->mem_w16(W3_CNT_A, 0);

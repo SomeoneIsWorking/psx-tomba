@@ -74,7 +74,7 @@ Cull::Decision Cull::decide() {
   uint32_t sum = (uint32_t)(dx * dx) + (uint32_t)(dy * dy) + (uint32_t)(dz * dz); // addu-wrap, matches MIPS
   uint32_t dist = eng_isqrt16(sum) & 0xffffu;
   int32_t fx = c->mem_r16s(0x1F8000E8u), fy = c->mem_r16s(0x1F8000EAu), fz = c->mem_r16s(0x1F8000ECu);
-  Decision R = {0, 0, 0};
+  Decision R = {0, 0, 0, false};
   uint32_t state;
   if (c->mem_r8(0x800BF870u) == 4) {
     R.wrote_state2 = 1;
@@ -135,6 +135,7 @@ Cull::Decision Cull::decide() {
       int32_t den = (int32_t)((dist * 4096u) >> 10); // = dist*4 (>0 since dist>=near>=512)
       int32_t q = depth / den;                       // signed trunc-toward-zero, matches MIPS div
       R.kept = (q >= wideConeThreshold(thr)) ? 1 : 0;
+      R.widened = R.kept != 0 && ((int)dist >= fr || q < thr);
     }
   }
   if (R.kept && c->mem_r32(0x1F800080u) == 0) {
@@ -159,6 +160,12 @@ void Cull::performBaseCull() {
   uint32_t obj = c->r[4];
   Decision R = decide();
   submitLogRoll(); // kanban #77 census, host-side only
+  if (mWidenedTaken) {
+    for (std::vector<uint32_t> &queue : mWidened) {
+      queue.clear();
+    }
+    mWidenedTaken = false;
+  }
   mSubmit.culled++;
   c->mem_w8(obj + 1, 0); // prologue `sb zero,1(s3)`
   if (R.wrote_state2) {
@@ -171,7 +178,9 @@ void Cull::performBaseCull() {
   c->mem_w8(obj + 1, 1);
   c->r[2] = 1;
   mSubmit.kept++;
-  if (R.queue) {
+  if (R.queue && R.widened) {
+    mWidened.at(R.queue - 1).push_back(obj);
+  } else if (R.queue) {
     int qi = R.queue - 1;
     int32_t cnt = c->mem_r16s(CULL_QCNT[qi]);
     const bool accepted = cnt < CULL_QCAP[qi];
@@ -198,6 +207,22 @@ void Cull::noteQueuePush(uint32_t obj, int queue, bool accepted) {
   }
   mSubmit.entry[mSubmit.n++] =
       QueueSubmission{obj, (uint8_t)queue, c->mem_r8(obj + 0xC), c->mem_r8(obj + 0xB), accepted};
+}
+
+void Cull::appendWidened(int queue) {
+  Core *c = core;
+  mWidenedTaken = true;
+  for (const uint32_t obj : mWidened.at(queue)) {
+    const int32_t cnt = c->mem_r16s(CULL_QCNT[queue]);
+    const bool accepted = cnt < CULL_QCAP[queue];
+    if (accepted) {
+      const uint32_t ptr = c->mem_r32(CULL_QPTR[queue]);
+      c->mem_w32(CULL_QPTR[queue], ptr - 4);
+      c->mem_w32(ptr - 4, obj);
+      c->mem_w16(CULL_QCNT[queue], (uint16_t)(cnt + 1));
+    }
+    noteQueuePush(obj, queue + 1, accepted);
+  }
 }
 
 void Cull::submitLogRoll() {
