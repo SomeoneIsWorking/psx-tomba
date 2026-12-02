@@ -3,3 +3,10 @@
 User, 2026-12-02, Ally (report `20261202-142045`, pad frame 21545): "this green part has no ground collision".
 
 Marked: the grass ledge at the cliff edge left of Tomba, by the sea (the same place as 0091).
+
+## Finding (2026-12-03)
+
+Retail. Walking left from the report state stops Tomba at the fence end (x 3336) with `SOLID_OBJECTS` on and off,
+so the stop is A00's own path end, not a port mod. The grass beyond is scenery off the path, and the 4:3 device
+render of the same frame shows it too. Making it walkable means extending the area's path: a design change that
+waits on the user.
