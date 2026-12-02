@@ -148,3 +148,15 @@ left a black line at the far left at 16:9). Checked from the start entry and the
 consecutive 60 fps presents walking: the sun moves with the camera as the guest's cliff edge does. Still to do: the
 sea's sun-glint path and waves (a per-pixel sea shade), and the sky's GPU cost on the Ally.
 
+
+## User direction (2026-12-03)
+
+User, 2026-12-03 (device not named): "Btw in sea&sky when I said "3D clouds" I was more thinking of clouds like this
+to replace the atlas ones but you added like an entire layer of dark clouds in the sky instead". The reference picture
+is a single soft white cartoon cumulus: a cluster of overlapping smooth spheres, a big one in front, smaller ones
+trailing to each side, a flat-ish underside, matte grey-white shading from one light, no texture.
+
+So the clouds are not a ray-marched cover layer: each of the game's own atlas cloud sprites in the sky band is
+replaced by a 3D puffy cloud of that look, standing where the sprite stood and drawn as solid shaded geometry lit from
+the sky's sun. The ray-marched layer built on 2026-12-02 is removed. The gradient sky, the sun and the no-asset
+constraint stand (the cloud shape is built from spheres, not an authored model).
