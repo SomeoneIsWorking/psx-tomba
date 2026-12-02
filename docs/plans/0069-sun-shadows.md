@@ -32,3 +32,24 @@ re-runs the title's draw section in the replay sandbox with the camera inputs se
 along it at the field around the camera's view: the guest's own culls then keep what the light sees, and that run's
 polygons, at their places and view depth from the light, are the shadow map's depth. Receivers look a pixel's view
 position up in it through the two cameras. Casters are never taken from the camera's draw.
+
+## Built (2026-12-02)
+
+psxport's shadow pass (`docs/presentation.md` Shadows) with `SunShadows` aiming it, under the `sun_shadows` setting
+(default off), in area 0 with `sea_and_sky` on.
+
+- **Light camera.** Each light draw puts the camera's eye at the target plus the sun direction times three
+  eye-to-target distances, writes it into the 16.16 eye words and re-runs the look-at (`redraw.run`). It then reads
+  the view matrix, translation, H and the screen offset the draw uses. The light camera follows the camera every
+  tick, so the shadowed field is the one in view.
+- **Look.** The sun sits about 4 degrees above the horizon, so shadows are long and terrain shades itself.
+  Strength 0.45. The game's blob shadow (`DropShadow`, FUN_8002AB5C) is not drawn while the pass is on. The sea and
+  sky stay out of the light draw.
+- **Proof.** At the seaside start at 8x (ires 0, fps60, 3840x2160): the boat, the fences and Tomba cast shadows,
+  with no shimmer across 8 consecutive presents. Off is byte-identical to the shipped build over two runs, and Spyro is
+  byte-identical too.
+- **Cost.** Replay CPU p50 21.8 to 40.9 Minsn per logic frame, whole frame +17%. GPU: one more render pass per
+  present.
+- **Not covered.** Only area 0, the area the sun belongs to. The windmill check (the proof above) is still to be
+  run.
+

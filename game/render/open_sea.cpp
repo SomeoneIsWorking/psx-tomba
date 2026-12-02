@@ -1,6 +1,8 @@
 // game/render/open_sea.cpp — OpenSea. See open_sea.h.
 #include "open_sea.h"
 
+#include "seaside_sun.h"
+
 #include "camera_lattice.h"
 #include "core.h"
 #include "game.h"
@@ -8,6 +10,7 @@
 #include "gte_control.h"
 #include "gte_registers.h"
 #include "guest_ordering_table.h"
+#include "host_entry_words.h"
 #include "sky_shade_words.h"
 #include "view_clip.h"
 #include "wide_window.h"
@@ -17,6 +20,7 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <optional>
 #include <vector>
 
 namespace tomba::render {
@@ -65,8 +69,6 @@ constexpr double kRingGrowth = 1.5;
 constexpr int kRingSegments = 48;
 // Elevation (radians) at which the sky has shaded fully to the zenith colour: the painted sky's 30 rows at H 350.
 constexpr double kZenithElevation = 0.09;
-// The sun, world space (Y down): low over the sea, ahead of the opening shore's camera.
-constexpr std::array<double, 3> kSun{-0.692, -0.07, 0.702};
 constexpr Colour kSunColour{255.0, 236.0, 196.0};
 // The cloud layer's world heights above the sea and the world units one noise cell spans.
 constexpr double kCloudBase = 4000.0;
@@ -105,7 +107,7 @@ public:
     ofx_ = static_cast<double>(static_cast<std::int32_t>(gte_.readControl(psx::gte::kOfx))) / 65536.0;
     ofy_ = static_cast<double>(static_cast<std::int32_t>(gte_.readControl(psx::gte::kOfy))) / 65536.0;
     rotation_ = psx::present::rotationMatrix(gte_.storeRotation());
-    std::array<double, 3> t{};
+    std::array<double, 3> &t = translation_;
     for (std::size_t i = 0; i < t.size(); ++i) {
       t[i] = static_cast<double>(static_cast<std::int32_t>(gte_.readControl(psx::gte::kTranslationX + i)));
     }
@@ -113,6 +115,26 @@ public:
     for (std::size_t c = 0; c < 3; ++c) {
       eye_[c] = -(rotation_[0][c] * t[0] + rotation_[1][c] * t[1] + rotation_[2][c] * t[2]);
     }
+  }
+
+  // The world polygons after this shade against the scene drawn from the sun for this draw (SunShadows).
+  void shadowScene() {
+    const std::optional<std::uint32_t> id = core_.shadowScenes.current();
+    if (!id) {
+      return;
+    }
+    psx::present::ShadowSceneRef scene{.id = *id};
+    for (std::size_t r = 0; r < 3; ++r) {
+      for (std::size_t c = 0; c < 3; ++c) {
+        scene.view.rotation.at(r * 3 + c) = static_cast<float>(rotation_[r][c]);
+      }
+      scene.view.translation.at(r) = static_cast<float>(translation_.at(r));
+    }
+    scene.view.focal = static_cast<float>(h_);
+    scene.view.centreX = static_cast<float>(ofx_);
+    scene.view.centreY = static_cast<float>(ofy_);
+    const auto words = psx::gpu::HostEntryWords::shadowScene(scene);
+    insert(psx::gpu::PacketBuffer<psx::gpu::HostEntryWords::kShadowSceneWords>(std::span(words)));
   }
 
   // The whole screen shaded per pixel (psx::present::SkyShade), under the sea, when any sky shows above it.
@@ -141,11 +163,11 @@ public:
     shade.focal = static_cast<float>(h_);
     shade.centreX = static_cast<float>(ofx_);
     shade.centreY = static_cast<float>(ofy_);
-    const double sunLength = std::hypot(kSun[0], kSun[1], kSun[2]);
+    const double sunLength = std::hypot(kSeasideSun[0], kSeasideSun[1], kSeasideSun[2]);
     for (std::size_t c = 0; c < 3; ++c) {
       const double up = c == 1 ? -1.0 : 1.0;
       shade.eye.at(c) = static_cast<float>(up * (c == 1 ? eye_[c] - kSurface.y : eye_[c]));
-      shade.sun.at(c) = static_cast<float>(up * kSun.at(c) / sunLength);
+      shade.sun.at(c) = static_cast<float>(up * kSeasideSun.at(c) / sunLength);
     }
     shade.time = static_cast<float>(static_cast<double>(core_.game->timing.displayField()) / kFieldsPerSecond);
     shade.horizon = rgb(kHorizon.r, kHorizon.g, kHorizon.b);
@@ -377,12 +399,17 @@ private:
   double ofx_ = 0.0;
   double ofy_ = 0.0;
   lucent::rotation::Matrix3 rotation_{};
+  std::array<double, 3> translation_{};
   std::array<double, 3> eye_{};
 };
 
 } // namespace
 
 void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header, const ShoreWater &shore) {
+  // The sun sees only what stands in the field.
+  if (memory.core().shadowScenes.lighting()) {
+    return;
+  }
   psx::cpu::Gte &gte = memory.core().gte();
   const psx::present::GteGuard guard(gte);
   psx::gte::RotationWords rotation{};
@@ -396,6 +423,7 @@ void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header,
   gte.loadRotation(rotation);
   gte.loadTranslation(translation);
   Painter painter(memory, header, shore);
+  painter.shadowScene();
   painter.sky();
   painter.farSea();
   painter.nearSea();
