@@ -1,6 +1,6 @@
 // objlist_walk.cpp — SUBSTRATE MIRROR for the 4 still-substrate OBJECT-LIST WALKERS reached from the
-// field draw dispatcher FUN_8003F9A8 (docs/findings/render.md "[quote removed]"
-): FUN_8003BB50, FUN_8003BCF4, FUN_8003BF00,
+// field draw dispatcher FUN_8003F9A8 (docs/findings/render.md "0x8003F9A8 474-prim attribution
+// resolved"): FUN_8003BB50, FUN_8003BCF4, FUN_8003BF00,
 // FUN_8003EEC0. Everything BELOW them (FUN_8003CCA4/C2D4/C464 = Render::perObjRenderDispatch/
 // billboardCompose1/billboardCompose2) is already native — these 4 are the last unowned hop between
 // the field dispatcher and that already-owned chain, so the 474 prims the otattr shadow stack was
@@ -23,7 +23,7 @@
 //   the cited guest address(c) call, exactly as gen does); an unrecognized target hits the recorded binary evidence's
 //   defensive fallback (`typed runtime address dispatch(c, target); return;` — a full return bypassing the frame
 //   epilogue, never hit by live game data since the live table only ever holds the enumerated case
-//   values). BB50/BCF4 additionally maintain a per-field-frame "[quote removed]" cursor
+//   values). BB50/BCF4 additionally maintain a per-field-frame "already refreshed this frame" cursor
 //   pair in scratchpad (flag @0x1F800136, shared by all list walkers) that snapshots the list's
 //   current head/count into a scratchpad working pair on the FIRST walker call each field frame and
 //   leaves it alone on subsequent calls within the same frame — reproduced verbatim below (mem_r16/
@@ -108,6 +108,7 @@ void Render::objListWalk1() {
   c->mem_w32(c->r[29] + 16, s16);
 
   if (c->mem_r8(FRAME_FRESH_FLAG) == 0) {
+    eng(c).cull.appendWidened(0);
     const uint16_t oldCnt = c->mem_r16(W1_CNT_A);
     const uint32_t oldPtr = c->mem_r32(W1_PTR_A);
     c->mem_w16(W1_CNT_A, 0);
@@ -115,8 +116,8 @@ void Render::objListWalk1() {
     c->mem_w16(W1_CNT_B, oldCnt);
     c->mem_w32(W1_PTR_B, oldPtr);
   }
-  // Live loop state lives in c->r[] itself (register-faithfulness — see CLAUDE.md "[quote removed]"
-): r17=remaining count, r18=list cursor pointer, r16=current object ptr, r19=table base
+  // Live loop state lives in c->r[] itself (register-faithfulness — see CLAUDE.md "MIRROR THE GUEST
+  // STACK"): r17=remaining count, r18=list cursor pointer, r16=current object ptr, r19=table base
   // (loop-invariant, set once). gen keeps all four LIVE in the real callee-saved registers across every
   // nested dispatch; the still-substrate leaves this loop reaches (guest 0x8002AE0C, and the typed runtime address
   // dispatch vtable targets) SPILL them to their own guest-stack frames as "caller state". Keeping them only in C++
@@ -256,6 +257,7 @@ void Render::objListWalk2() {
   c->mem_w32(c->r[29] + 16, s16);
 
   if (c->mem_r8(FRAME_FRESH_FLAG) == 0) {
+    eng(c).cull.appendWidened(1);
     const uint16_t oldCnt = c->mem_r16(W2_CNT_A);
     const uint32_t oldPtr = c->mem_r32(W2_PTR_A);
     c->mem_w16(W2_CNT_A, 0);
@@ -410,6 +412,7 @@ void Render::objListWalk3() {
   c->mem_w32(c->r[29] + 16, s16);
 
   if (c->mem_r8(FRAME_FRESH_FLAG) == 0) {
+    eng(c).cull.appendWidened(2);
     const uint16_t oldCnt = c->mem_r16(W3_CNT_A);
     const uint32_t oldPtr = c->mem_r32(W3_PTR_A);
     c->mem_w16(W3_CNT_A, 0);
