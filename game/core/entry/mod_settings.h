@@ -39,6 +39,8 @@ public:
   static bool pitVoidOut();
   // PSXPORT_TOMBA2_SEA_AND_SKY: the backdrop's sea is the game's water to the horizon under a sky with 3D clouds.
   static bool seaAndSky();
+  // PSXPORT_TOMBA2_SEA_SWIM: Tomba can swim out into that sea (plan 0068); it brings the sea with it.
+  static bool seaSwim();
   // PSXPORT_TOMBA2_VECTOR_HUD: the vitality gauge drawn as shapes and lettering at the output's resolution.
   static bool vectorHud();
   // PSXPORT_TOMBA2_SUN_SHADOWS: under the real sky, the field casts shadows from its sun (plan 0069).
