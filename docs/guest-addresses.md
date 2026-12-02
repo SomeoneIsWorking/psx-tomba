@@ -692,6 +692,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80133C14 | LIVE | `beh_typed_table_seed_gate` | game/ai/beh_typed_table_seed_gate.cpp |  |  |
 | 0x80133D6C | LIVE | `beh_twin_record_steer` | game/ai/beh_twin_record_steer.cpp |  |  |
 | 0x80134FD8 | LIVE | `beh_multi_record_phase_machine` | game/ai/beh_multi_record_phase_machine.cpp |  |  |
+| 0x801341E8 | LIVE | `RopeBridgeDraw::draw` | game/render/rope_bridge_draw.cpp | 0x8003CCA4 0x80134064 | the mesh drawn natively where the body's sector gate skips it |
 | 0x801353C8 | LIVE | `common_tail` | game/ai/beh_multi_record_phase_machine.cpp |  | COMMON TAIL (0x801353C8): node[8]++ / FUN_800517F8(node) / node[8]--. |
 | 0x8013544C | LIVE | `LitModelEmitter::gt3` (A05) | game/render/lit_model_emitter.cpp |  | A08's lit GT3 body. |
 | 0x8013590C | LIVE | `LitModelEmitter::gt4` (A05) | game/render/lit_model_emitter.cpp |  | A08's lit GT4 body. |

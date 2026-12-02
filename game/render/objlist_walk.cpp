@@ -49,6 +49,7 @@
 #include "game.h"
 #include "guest_call.h"
 #include "render.h"
+#include "rope_bridge_draw.h"
 #include <cstdint>
 // original guest instructions fallbacks for the oracle-gated thunk — SBS core B (the pure oracle) must keep running the
 // real guest body; see render_walk_dispatch.cpp's identical banner for the full rationale.
@@ -292,9 +293,7 @@ void Render::objListWalk2() {
     case 0x8003BDBCu: { // area-overlay renderer chosen by the mode byte
       const uint32_t mode = c->mem_r8(c->r[19] - 0x790u);
       if (mode == 0u) {
-        c->r[31] = 0x8003BDD4u;
-        c->r[4] = cmd;
-        psx::cpu::callGuestNow(*c, __func__, 0x801341E8u);
+        RopeBridgeDraw::draw(*c, *this, cmd);
       } else if (mode == 6u) {
         c->r[31] = 0x8003BDECu;
         c->r[4] = cmd;
