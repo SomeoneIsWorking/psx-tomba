@@ -26,8 +26,11 @@
 //   +2 u16 attr      — bit 15 selects the semi-transparent sprite opcode; low 15 bits, if any,
 //                      override the CLUT half of the uv word
 #include "core.h"
+#include "entry/session.h"
 #include "guest_call.h"
+#include "render/crop_layers.h"
 #include "render/guest_ordering_table.h"
+#include "ui/text_fonts.h"
 #include "ui/ui_sprite.h"
 
 namespace tomba {
@@ -73,6 +76,7 @@ void UiSprite::compose(Core *c) {
   uint32_t piece = defBase + (uint32_t)(int32_t)(int16_t)c->mem_r16(entry + 2);
   uint32_t cursor = piece + 11;
   const uint16_t tpage = c->mem_r16(piece + 6);
+  const psx::gpu::TexPage page = psx::gpu::decodeTexPage(tpage);
 
   do {
     // position: the caller's x/y pair, nudged by this piece's signed offsets
@@ -104,6 +108,9 @@ void UiSprite::compose(Core *c) {
     const uint32_t packet = packets.reserve(UiSprite::kSpriteBytes);
     tomba::render::OrderingTable::active(*c).link(
         {.packet = packet, .words = SPRITE_TAG_WORDS, .bucket = c->mem_r8(attrs + 1)});
+    if (text_fonts::iconGlyphAt(page, c->mem_r8(piece), c->mem_r8(piece + 1))) {
+      sessionOf(c).cropLayers.glyph(packet, text_fonts::kIcons);
+    }
 
     cursor += 16;
     piece += 16;
