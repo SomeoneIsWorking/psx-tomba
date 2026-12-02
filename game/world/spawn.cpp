@@ -295,7 +295,7 @@ uint32_t Spawn::spawnAndInitBody(Core *c) {
 //       only matters when the freed node is AT a list end (interior removal uses the prev/next pointers only).
 //   (2) node[+0x28] &= 0x7f  (clear the high bit)
 //   (3) cls = node[+0x28] & 0xff; if (cls < 5): push node onto pool[cls] free-list (node->next = *head;
-//       *head = node; cnt++); class 4 also calls the cleanup FUN_8007ADDC(node) (kept content via dispatch).
+//       *head = node; cnt++); classes 1-4 then call FUN_8007ADDC(node) to free its records (0x8007A7C8).
 //   (4) EPILOGUE (all classes incl. cls>=5): node[+0] = 0; node[+4] = 0  (deactivate).
 // The 5 pool descriptors are exactly the spawn-side free-lists (pool0/2 + the three variants).
 static const PoolDesc DESPAWN_POOL[5] = {
@@ -303,7 +303,7 @@ static const PoolDesc DESPAWN_POOL[5] = {
     {0x800E80A0u, 0x800E7E7Du}, // class 1 (FUN_80079DDC pool-2)
     {0x800F2398u, 0x800ED8CCu}, // class 2 (FUN_80079F90)
     {0x800ED8D4u, 0x800ED8C5u}, // class 3 (FUN_8007A12C)
-    {0x800ED8D0u, 0x800ED8C4u}, // class 4 (FUN_8007A2C8) + cleanup 0x8007ADDC
+    {0x800ED8D0u, 0x800ED8C4u}, // class 4 (FUN_8007A2C8)
 };
 void Spawn::despawn(uint32_t node) {
   Core *c = this->core;
@@ -350,12 +350,8 @@ void Spawn::despawn(uint32_t node) {
     c->mem_w32(node + 36, c->mem_r32(p.free_head));    // node->next = *free_head
     c->mem_w32(p.free_head, node);                     // *free_head = node
     c->mem_w8(p.cnt, (uint8_t)(c->mem_r8(p.cnt) + 1)); // cnt++
-    if (cls == 4) {
-      // FUN_8007ADDC — pool-4 child-record cleanup, inlined (disas 0x8007ADDC..0x8007AE2C).
-      // Class-4 nodes own N child GraphicsBind records at node[+0xC0..+0xC0+4*(N-1)]; on despawn
-      // those records are pushed back onto the shared record freelist (ptr @0x800E7E74 grows down,
-      // count @0x800ED098). The guest instruction path loops i from N-1 to 0, so the LAST child is freed first —
-      // matches the freelist's LIFO reuse. Tail zeroes node[+9] (the child count).
+    if (cls != 0) {
+      // FUN_8007ADDC, inlined: classes 1-4 push their node[+9] records at node+0xC0 back, last first.
       uint8_t n = c->mem_r8(node + 9);
       while (n != 0) {
         uint16_t freeCnt = c->mem_r16(0x800ED098u);
@@ -504,8 +500,8 @@ uint32_t Spawn::spawnLiftPlatformChild(uint32_t owner) { // FUN_8013A730
                           .sub = 0});
 }
 
-// FUN_80031558 — Spawn::spawnEffectChild. One of the near-identical MAIN.EXE "[quote removed]"
-leaves (siblings 0x800310F4/8003116C/800312D4/800313A0/80031470, engine_re.md band 2):
+// FUN_80031558 — Spawn::spawnEffectChild. One of the near-identical MAIN.EXE "spawn a child effect
+// object" leaves (siblings 0x800310F4/8003116C/800312D4/800313A0/80031470, engine_re.md band 2):
 // allocate an effect node via the per-type dispatcher FUN_8007A980 with (cls=0, type=6, list=1), then
 // on success stamp the fresh node — per-frame handler 0x80029B40 at [+0x1C], list/state byte 32 at
 // [+0x0B], owner back-pointer (arg0) at [+0x10], effect data-table ptr 0x80029F6C at [+0x18], caller
