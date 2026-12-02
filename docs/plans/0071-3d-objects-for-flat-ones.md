@@ -21,3 +21,14 @@ with the world. Starting with fences and gems.
 
 A fence and a gem in A00, on and off, camera turning around them: on, they have depth and turn with the world; off,
 unchanged.
+
+## Gems built (2026-12-02)
+
+The gems are tomba2-decomp's gem records (`docs/notes/gem-records.md`): `RecordList_draw` (0x8004CC88) draws kinds
+4-10, one gem in seven CLUT colours, as a sprite turning through six frames. With the setting on, `GemModel`
+(`game/render/gem_model.h`) draws each of those records as a 20-facet solid at the sprite's centre and size: flat
+facets in the CLUT's own shades sorted by brightness, lit from a light fixed to the view as the art is, turning about
+world vertical by a fifth of a turn per 20 clock ticks. Its vertices go through the GTE with true depth, its packets
+into the sprite's bucket, culled as the sprite is. An in-between replay runs ahead of its tick's real draw, so the
+turn blends from the last real draw's clock to the one in memory. Checked in A00 entry 9: on, the gem turns on every
+present; off, the guest's sprite. The setting is "3D gems and fences" (`PSXPORT_TOMBA2_SOLID_OBJECTS`).

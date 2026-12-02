@@ -16,6 +16,7 @@
 #include "core/overrides/guest_jal.h"
 #include "core/overrides/native_override_catalog.h"
 #include "emit_memory.h"
+#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
 #include "guest_abi.h"
@@ -485,6 +486,11 @@ void Render::billboardInstances() {
           c->mem_w32(node + 0x38, c->mem_r32(node + 0x38) + c->r[20] * 2u);
         }
         c->mem_w8(node + 0xD, c->mem_r8(node + 0xD) & 0xDFu);
+        if (render::GemModel::draws(static_cast<std::uint8_t>(kind)) && ModSettings::solidObjects()) {
+          gemModel.draw(*c, node);
+          entryReg = entry + kInstanceStride;
+          continue;
+        }
         c->r[4] = node;
         tomba::guest::dispatchJalToReturn(
             *c, {.target = 0x8003C2D4u, .returnAddress = kind < 2u ? 0x8004CD84u : 0x8004CDC0u});
@@ -706,7 +712,8 @@ void Render::billboardEmit() {
 
 void Render::markBillboardDepth(Core &core) {
   // A slot spans the ground's eight view units at the village's depths, as for the ground it stands on.
-  for (const uint32_t site : {0x8003C2D4u, 0x8003C464u, 0x8003C788u, 0x8003C5F8u, kBillboardEmit}) {
+  for (const uint32_t site :
+       {0x8003C2D4u, 0x8003C464u, 0x8003C788u, 0x8003C5F8u, kBillboardEmit, kBillboardInstances}) {
     core.depthTest.mark(site, psx::present::DepthOrder::Polygon, OverlayGroundGt3Gt4::kBucketDepth);
   }
 }
