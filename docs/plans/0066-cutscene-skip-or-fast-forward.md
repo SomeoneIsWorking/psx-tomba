@@ -26,3 +26,11 @@ report's cutscene (`scratch/repro/p0066/h60_sheet.png`) ends in about 80 frames 
 
 ## Not yet checked
 A yes/no question inside a cutscene, and audio while held, in a paced run with sound.
+
+## User direction (2026-12-03)
+
+User, 2026-12-03 (device not named): speeding up a cutscene should not affect music, and since B both
+confirms and speeds up, speed-up can move to X.
+
+So: the speed-up is held on its own button, the layout's X (not the confirm button), and the music plays at its
+normal speed while scenes run faster.
