@@ -86,7 +86,7 @@
 // measured frame transaction. NOT an override anymore; not static so the driver can call it top-down.
 namespace tomba {
 
-void Engine::frameUpdate() {
+void Engine::frameUpdate(bool audible) {
   Core *c = this->core;
   devTeleportApply(); // dev `tp X Y Z`, before the frame's state update. HERE and not in a stage/
                       // camera body because this is the ONE per-frame body every exec path runs
@@ -125,6 +125,14 @@ void Engine::frameUpdate() {
     // body is what performs `DAT_800e809c += 1`. The port does not write the counter — see
     // game/core/frame_cadence.h, which records why a revision that did was wrong.
     cadence().consumeVblank();
+    if (!audible) {
+      // The user callback alone: the dwell counter moves, the sequencer and SPU wait for real time.
+      const uint32_t callback = c->mem_r32(tomba::audio::libsnd::kUserCallback);
+      if (seq_ok && callback != 0u) {
+        psx::cpu::callGuestNow(*c, __func__, callback);
+      }
+      continue;
+    }
     if (seq_ok) {
       psx::cpu::callGuestNow(*c, __func__, SEQ_TICK_WRAPPER); // libsnd per-vblank tick (user cb + SsSeqCalled)
     }
