@@ -10,3 +10,12 @@ Retail. Walking left from the report state stops Tomba at the fence end (x 3336)
 so the stop is A00's own path end, not a port mod. The grass beyond is scenery off the path, and the 4:3 device
 render of the same frame shows it too. Making it walkable means extending the area's path: a design change that
 waits on the user.
+
+## User direction (2026-12-03)
+
+User, 2026-12-03 (device not named): "[quote removed]"
+
+.
+
+So: the fence keeps blocking a walk, the invisible wall above it stays gone, Tomba can jump over the fence, and the
+green ledge beyond it gets ground to land and walk on.
