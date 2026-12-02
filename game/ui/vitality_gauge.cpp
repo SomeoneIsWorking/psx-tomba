@@ -65,10 +65,12 @@ constexpr std::array<Stop, 8> kFullStops{{{11.0, {240, 192, 232}},
                                           {21.15, {240, 0, 0}},
                                           {22.0, {240, 0, 0}}}};
 constexpr Colour kEmpty{0, 0, 8};
-// The dividers between segments: degrees each sector leaves at an axis, a diagonal and the horizontal.
+// The dividers between segments are straight bars: degrees each sector leaves at an axis, a diagonal and the
+// horizontal, measured at the segments' middle radius.
 constexpr double kVerticalGap = 3.0;
 constexpr double kDiagonalGap = 5.0;
 constexpr double kHorizontalGap = 4.0;
+constexpr double kGapRadius = (kSegmentInner + kSegmentOuter) / 2.0;
 constexpr double kSector = 45.0;
 // The arcs' finest step, degrees.
 constexpr double kArcStep = 3.75;
@@ -198,12 +200,21 @@ Point polar(Point centre, Polar at) {
   return {centre.x + (at.radius * std::cos(a)), centre.y + (at.radius * std::sin(a))};
 }
 
+// Half the divider's width at `boundary` degrees, in native pixels.
 double gapAt(double boundary) {
   const double folded = std::fmod(std::abs(boundary), 180.0);
+  double degrees = kDiagonalGap;
   if (folded == 0.0) {
-    return kHorizontalGap;
+    degrees = kHorizontalGap;
+  } else if (folded == 90.0) {
+    degrees = kVerticalGap;
   }
-  return folded == 90.0 ? kVerticalGap : kDiagonalGap;
+  return kGapRadius * std::sin(degrees * std::numbers::pi / 180.0);
+}
+
+// Degrees a divider of half-width `gap` takes from its boundary at `radius`.
+double gapDegrees(double gap, double radius) {
+  return std::asin(gap / radius) * 180.0 / std::numbers::pi;
 }
 
 class Painter {
@@ -247,10 +258,16 @@ public:
 
   // The segment of the sector from `start` degrees, full or empty.
   void segment(Point centre, double start, bool full) {
-    const double from = start + gapAt(start);
-    const double to = start + kSector - gapAt(start + kSector);
-    const int steps = static_cast<int>(std::ceil((to - from) / kArcStep));
-    const double step = (to - from) / steps;
+    const double fromGap = gapAt(start);
+    const double toGap = gapAt(start + kSector);
+    const int steps = static_cast<int>(
+        std::ceil((kSector - gapDegrees(fromGap, kGapRadius) - gapDegrees(toGap, kGapRadius)) / kArcStep));
+    // The arc at `radius` between the dividers' parallel edges, at `n` of `steps`.
+    const auto at = [start, fromGap, toGap, steps](double radius, int n) {
+      const double from = start + gapDegrees(fromGap, radius);
+      const double to = start + kSector - gapDegrees(toGap, radius);
+      return Polar{radius, from + ((to - from) * n / steps)};
+    };
     const auto colour = [centre, full](Point p) {
       return full ? fullAt(std::hypot(p.x - centre.x, p.y - centre.y)) : kEmpty;
     };
@@ -261,11 +278,10 @@ public:
         continue;
       }
       for (int n = 0; n < steps; ++n) {
-        const double a = from + (step * n);
-        fan({polar(centre, {inner, a}),
-             polar(centre, {outer, a}),
-             polar(centre, {outer, a + step}),
-             polar(centre, {inner, a + step})},
+        fan({polar(centre, at(inner, n)),
+             polar(centre, at(outer, n)),
+             polar(centre, at(outer, n + 1)),
+             polar(centre, at(inner, n + 1))},
             0x30u,
             colour);
       }
