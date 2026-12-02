@@ -43,6 +43,8 @@ public:
   static bool vectorHud();
   // PSXPORT_TOMBA2_SUN_SHADOWS: under the real sky, the field casts shadows from its sun (plan 0069).
   static bool sunShadows();
+  // PSXPORT_TOMBA2_SOLID_OBJECTS: gems and fences drawn as solids in place of their flat art (plan 0071).
+  static bool solidObjects();
   // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
   static bool suitEffect(SuitEffect effect);
 

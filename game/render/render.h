@@ -1,6 +1,7 @@
 // game/render/render.h — class Render, Tomba! 2's guest-time render ports, reached as `rend(c)->...`.
 // Each method is a native body of a guest render function writing the same GTE/scratchpad/pool/OT state.
 #pragma once
+#include "gem_model.h"
 #include "node_xform.h"
 #include "object_effect.h"
 #include <cstdint>
@@ -18,6 +19,7 @@ public:
 
   NodeXform mNodeXform;              // scene-node world-transform builder (guest FUN_80051844)
   render::ObjectEffect objectEffect; // the dispatching node's effect leaf, applied to the packets now emitted
+  render::GemModel gemModel;         // billboardInstances' gems as solids, under ModSettings::solidObjects
 
   static constexpr std::uint32_t kFieldDraw = 0x8003F9A8u; // the field draw
   static constexpr std::uint32_t kRoomDraw = 0x8003FA44u;  // the mid-transition twin
@@ -57,7 +59,8 @@ public:
   // FUN_8003C8F4 (a0=node, a1=flag): projects each particle of the node's active sub-list and links a
   // GT4-style packet into the OT.
   void billboardEmit();
-  // Marks every entry whose billboard corners billboardEmit places (itself and the four composes) for depth.
+  // Marks for depth every entry whose billboard corners billboardEmit places (itself and the four composes) and
+  // billboardInstances, which places the solid gems.
   static void markBillboardDepth(Core &core);
 
   static void composeTintGate(Core *c);     // FUN_8003EF9C — per-type render gate
