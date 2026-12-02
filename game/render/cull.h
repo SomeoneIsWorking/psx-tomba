@@ -3,9 +3,13 @@
 // class Cull — instance subsystem owned by Engine. Holds the per-object cull body (FUN_8007712C), its
 // camera-relative wrappers, and the standalone view-cone cull (FUN_8002B278). Visibility is the
 // guest's own decision with its near/far limits and its cone widened with a wide canvas: obj+1 drives
-// simulation as well as drawing, so margin objects simulate.
+// simulation as well as drawing, so margin objects simulate. An object only the wider cone or the draw distance
+// keeps joins its render queue when the draw takes it (appendWidened), so the area's collision pass, which walks
+// the same queues, pairs exactly the objects retail queues.
 #pragma once
+#include <array>
 #include <cstdint>
+#include <vector>
 class Core;
 
 namespace tomba::native {
@@ -103,6 +107,10 @@ public:
   // themselves; this method only manipulates the queue. Was typed runtime address dispatch(0x80077EBCu) in 5+ handlers.
   uint32_t enqueueVisibleClass4(uint32_t obj); // returns v0 (new count on push, 0 on cap-hit)
 
+  // Pushes this frame's enhancement-only objects of queue `queue` (0 A, 1 B, 2 C) onto it; a walker calls it as it
+  // takes the queue, a replayed draw included.
+  void appendWidened(int queue);
+
   // cullWrapperFlag1 (FUN_80077870): CULL WRAPPER variant of cullWrapper — same taxi shape (obj in
   // c->r[4], camera-relative delta computed from obj+0x2E/0x32/0x36 vs cam@0x1F8000D2/D6/DA), but
   // writes MODE flag *(u32)0x1F800084 = 1 (vs cullWrapper's 0 and cullWrapperFlag2's 2) before
@@ -161,6 +169,7 @@ private:
     int kept;
     int wrote_state2;
     int queue;
+    bool widened; // kept only by the wider cone or the draw distance
   };
   Decision decide();
 
@@ -179,6 +188,9 @@ private:
   void submitLogRoll(); // frame boundary: flush the census, reset the log
   void submitLogFlush(const SubmitLog &log) const;
   SubmitLog mSubmit;
+  // The enhancement-only objects of the frame's culls, by queue; cleared by the first cull after a draw took them.
+  std::array<std::vector<uint32_t>, 3> mWidened;
+  bool mWidenedTaken = false;
 };
 
 } // namespace tomba
