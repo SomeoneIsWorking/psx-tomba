@@ -4,7 +4,7 @@
 // node carries a fade (+0x4E, 0..0x80), a size ramp (+0x50, 0..0x100), the authored x and z extents (+0x40,
 // +0x42), its world position (+0x48) and angles (+0x54). The draw scales the shadow mesh 0x8009FAE8 by the
 // ramp, composes it with the camera like FUN_800318A0 and writes it through the packed-mesh writer, faded
-// toward black by IR0.
+// toward black by IR0. While the field casts shadows from its sun (SunShadows) it is not drawn.
 #pragma once
 
 #include <cstdint>

@@ -41,6 +41,8 @@ public:
   static bool seaAndSky();
   // PSXPORT_TOMBA2_VECTOR_HUD: the vitality gauge drawn as shapes and lettering at the output's resolution.
   static bool vectorHud();
+  // PSXPORT_TOMBA2_SUN_SHADOWS: under the real sky, the field casts shadows from its sun (plan 0069).
+  static bool sunShadows();
   // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
   static bool suitEffect(SuitEffect effect);
 
