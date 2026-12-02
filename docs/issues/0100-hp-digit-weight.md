@@ -14,3 +14,9 @@ User, 2026-12-03 (device not named): "[quote removed]"
 . The text meant is most likely the HP gauge's digit (vector HP, plan
 0070), which was in the same proof picture. The digit is to be made lighter; the prompt bar's Regular weight stays
 unless the user asks it back.
+
+## Fixed (HP digit, 2026-12-03)
+
+The gauge's digit is lettered in Fredoka Medium (500) instead of Sniglet ExtraBold (`game/ui/text_fonts.h:digitFont`).
+From the 0099 report's state the "3" is visibly lighter, with its rim and fill unchanged (`scratch/i0100/hp/cmp.png`:
+the report's screen left, this build right).

@@ -163,7 +163,7 @@ inline constexpr std::array<OutlineGlyph, 4> kLabelGlyphs{{
 }};
 
 // The vitality gauge's digits (tomba2-decomp `docs/notes/vitality-gauge.md`): 16x16 cells on the 4bpp page at (384, 0),
-// digit n at u 16n, each lettered in Sniglet ExtraBold over its ink in its family's fill run inside a dark rim.
+// digit n at u 16n, each lettered in Fredoka Medium over its ink in its family's fill run inside a dark rim.
 inline constexpr psx::gpu::TexPage kDigitPage{.x = 384, .y = 0, .depth = psx::gpu::TexDepth::Indexed4};
 inline constexpr std::array<OutlineGlyph, 1> kDigitRedGlyphs{{
     {.u = 2, .v = 1, .width = 12, .height = 14, .text = U"0"},
@@ -189,7 +189,8 @@ digitFont(std::span<const OutlineGlyph> glyphs, int fillFirst, int fillCount, in
   return {
       .page = kDigitPage,
       .glyphs = glyphs,
-      .textFace = "Sniglet-ExtraBold.ttf",
+      .textFace = "Fredoka.ttf",
+      .weight = 500,
       .lettering = {.fillFirst = fillFirst, .fillCount = fillCount, .rimIndex = rim, .rimWidth = 1.0, .gloss = 1.8}};
 }
 
