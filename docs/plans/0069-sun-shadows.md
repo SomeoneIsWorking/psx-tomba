@@ -23,3 +23,12 @@ characters, buildings, trees and the windmill darken the ground, walls and water
 At the windmill and the start beach, 4:3 and 16:9, on and off: shadows fall away from the sun, follow Tomba and the
 windmill's sails across consecutive presents, and nothing else in the frame changes; off is unchanged. Cost counted
 against the off run (`perf-units`).
+## Casters decided (2026-12-02)
+
+Asked whether casters come from the geometry the camera already drew (cheap, but back faces and off-screen objects
+are culled for the camera, so a shadow changes shape as the camera turns and an object just off screen casts nothing)
+or from a second draw for the light, the user chose the second draw only ("B only", Fedora). So each present also
+re-runs the title's draw section in the replay sandbox with the camera inputs set to a camera at the light, looking
+along it at the field around the camera's view: the guest's own culls then keep what the light sees, and that run's
+polygons, at their places and view depth from the light, are the shadow map's depth. Receivers look a pixel's view
+position up in it through the two cameras. Casters are never taken from the camera's draw.
