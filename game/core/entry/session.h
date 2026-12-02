@@ -23,6 +23,7 @@
 #include "math/trig.h"
 #include "render.h"
 #include "render/crop_layers.h"
+#include "render/fence_slab.h"
 #include "render/screen_fade.h"
 #include "render/shore_water.h"
 #include "render/subdivided_ground.h"
@@ -58,6 +59,7 @@ public:
   std::unique_ptr<Render> render;
   render::GroundClipTally groundClip;
   render::ShoreWater shoreWater; // the shore water records the entity loop lists, for OpenSea
+  render::FenceSlab fenceSlab;   // the entity loop's fence records as slabs, under ModSettings::solidObjects
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for
   BootCards bootCards;        // the publisher cards before the first game frame

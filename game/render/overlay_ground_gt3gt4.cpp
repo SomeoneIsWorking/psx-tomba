@@ -55,6 +55,8 @@
 // game/render/cull.cpp's Cull::wrapFrame idiom.
 #include "overlay_ground_gt3gt4.h"
 
+#include "fence_slab.h"
+
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
 #include "entry/mod_settings.h"
@@ -203,7 +205,14 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
     if (emitted.bucket) {
       tomba::render::OrderingTable(memory, call.ot)
           .link({.packet = pool, .words = TAG_WORDS_GT4, .bucket = *emitted.bucket});
+      const uint32_t packet = pool;
       pool += 52;
+      if (!memory.hosted() && ModSettings::solidObjects() && tomba::render::FenceSlab::isFence(memory, rec)) {
+        pool =
+            sessionOf(&memory.core())
+                .fenceSlab.draw(
+                    memory, {.record = rec, .packet = packet, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
+      }
     } else if (emitted.sliver) {
       drawSliver(memory, call, rec, pool, depth, true);
     }
