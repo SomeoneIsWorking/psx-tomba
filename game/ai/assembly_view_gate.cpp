@@ -5,12 +5,12 @@
 #include "core.h"
 #include "guest_abi.h"
 #include "guest_call.h"
+#include "world/tomba_sector.h"
 
 namespace tomba {
 
 namespace {
 
-constexpr uint32_t kTombaSector = 0x800E7EAAu;
 constexpr uint32_t kCullAtOffset = 0x80077A4Cu; // Cull::cullWrapperOffsetFlag1
 constexpr uint32_t kPartPos = 0x2Cu;            // three s16 at a 4-byte stride
 constexpr uint32_t kOffsets = 0x10u;            // sp-relative, 8 bytes per tested part

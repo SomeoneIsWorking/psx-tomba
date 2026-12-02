@@ -303,7 +303,8 @@ set(GAME_SRC
   game/render/text_label.cpp
   game/render/render_walk_dispatch.cpp
   game/render/overlay_type_dispatch.cpp
-  game/render/objlist_walk.cpp)
+  game/render/objlist_walk.cpp
+  game/render/rope_bridge_draw.cpp)
 
 # The title's objects, compiled once for the product and the tests that drive its owners.
 add_library(tomba2_game OBJECT ${GAME_SRC})
