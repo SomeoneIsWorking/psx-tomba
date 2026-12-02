@@ -21,3 +21,13 @@ draw distance 100 the floating barrels, signs, gems and catapult are gone, and t
 (rope bridge view) stay. Perf on the report view: 182 Minsn per logic frame and 327 draws per present, against 216 and
 395 before. Drawing the town's ground as well was tried and works, at 268 Minsn and 895 draws; not taken. The other
 areas' cell tests are not RE'd, so `drawn` passes there.
+
+## User direction (2026-12-03)
+
+User, 2026-12-03 (device not named): "So vanilla game culls the whole town from that stand point? I wish they added
+some LoD town there instead. I think we can render the town and increase the object cap, we shouldn't be limited by
+any PSX or game limitations".
+
+So: from the cliff the town is drawn, its ground as well as its objects (the drawn-ground option measured above, 268
+Minsn and 895 draws), and the limits that would cut it short (the ground gather's 254-cell list, the 520-record
+render pool) are raised rather than respected.
