@@ -42,7 +42,8 @@ psxport's shadow pass (`docs/presentation.md` Shadows) with `SunShadows` aiming 
   eye-to-target distances, writes it into the 16.16 eye words and re-runs the look-at (`redraw.run`). It then reads
   the view matrix, translation, H and the screen offset the draw uses. The light camera follows the camera every
   tick, so the shadowed field is the one in view.
-- **Look.** The sun sits about 4 degrees above the horizon, so shadows are long and terrain shades itself.
+- **Look.** The sun stands 60 degrees up over the sea, above the field camera's view, so shadows fall short and
+  close under what casts them.
   Strength 0.45. The game's blob shadow (`DropShadow`, FUN_8002AB5C) is not drawn while the pass is on. The sea and
   sky stay out of the light draw.
 - **Proof.** At the seaside start at 8x (ires 0, fps60, 3840x2160): the boat, the fences and Tomba cast shadows,
@@ -61,3 +62,7 @@ User, 2026-12-03 (device not named): "[quote removed]"
 
 So: the seaside sun (`kSeasideSun`, shared by plan 0061's sky and this plan's shadows) moves high overhead, out of the
 field camera's view, and stays the one light the town's shadows are cast from.
+
+Built (2026-12-03): `kSeasideSun` keeps its bearing and rises to 60 degrees. At the seaside start and in the town
+(`warp 0/0`), ires 0, fps60, 3840x2160: no sun disc in the sky, and Tomba, the sign and the house cast short shadows
+under themselves.
