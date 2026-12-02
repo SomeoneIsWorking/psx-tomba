@@ -15,6 +15,7 @@
 #include "placement.h" // Placement::spawnWithParent (FUN_80072DDC)
 #include "world/area_entries.h"
 #include "world/render_record_pool.h"
+#include "world/sea_sector.h"
 #include <stdint.h>
 
 // 0x800796DC — zero the 104-byte control block at 0x800BF808, seed two bytes, clear ~30 scratchpad
@@ -219,6 +220,7 @@ void Pool::setupViewScroll() {
   const uint32_t S0 = 0x800E7E80u;
   const uint32_t A = 0x800BF870u;
 
+  SeaSector::extend(*c);
   psx::cpu::callGuestNowResult(*c, "pool", 0x80048D3Cu);
 
   c->mem_w8(S0, 3);

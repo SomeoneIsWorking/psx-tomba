@@ -37,44 +37,35 @@ ShoreWater::Triangle triangle(const OverlayGroundGt3Gt4::Record &record, int a, 
 
 } // namespace
 
-void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t slot) {
+void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t record, bool quad) {
   const std::uint32_t ot = OrderingTable::active(memory).base();
   if (ot != ot_) {
     ot_ = ot;
     ++generation_;
-    std::erase_if(slots_, [this](const auto &entry) {
+    std::erase_if(records_, [this](const auto &entry) {
       return entry.second.generation + 1 < generation_;
     });
   }
-  const auto found = slots_.find(slot);
-  if (found != slots_.end()) {
+  const auto found = records_.find(record);
+  if (found != records_.end()) {
     found->second.generation = generation_;
     return;
   }
-  Slot noted{.generation = generation_, .triangles = {}};
-  const std::uint32_t counts = memory.mem_r32(slot);
-  std::uint32_t rec = slot + 4u;
-  for (const bool quad : {false, true}) {
-    const std::uint32_t count = quad ? (counts >> 16u) & 0xFFu : counts & 0xFFu;
-    for (std::uint32_t n = 0; n < count; ++n) {
-      const OverlayGroundGt3Gt4::Record record = OverlayGroundGt3Gt4::record(memory, rec, quad);
-      rec += quad ? OverlayGroundGt3Gt4::kGt4Bytes : OverlayGroundGt3Gt4::kGt3Bytes;
-      if (record.clut != kSurfaceClut || record.texPage != kSurfacePage) {
-        continue;
-      }
-      noted.triangles.push_back(triangle(record, 0, 1, 2));
-      if (quad) {
-        noted.triangles.push_back(triangle(record, 1, 3, 2));
-      }
-    }
+  const OverlayGroundGt3Gt4::Record read = OverlayGroundGt3Gt4::record(memory, record, quad);
+  if (read.clut != kSurfaceClut || read.texPage != kSurfacePage) {
+    return;
   }
-  slots_.emplace(slot, std::move(noted));
+  Drawn drawn{.generation = generation_, .triangles = {triangle(read, 0, 1, 2)}};
+  if (quad) {
+    drawn.triangles.push_back(triangle(read, 1, 3, 2));
+  }
+  records_.emplace(record, std::move(drawn));
 }
 
 double ShoreWater::strength(double x, double z) const {
   double strongest = 0.0;
-  for (const auto &[address, slot] : slots_) {
-    for (const Triangle &t : slot.triangles) {
+  for (const auto &[address, drawn] : records_) {
+    for (const Triangle &t : drawn.triangles) {
       if (x < t.minX || x > t.maxX || z < t.minZ || z > t.maxZ) {
         continue;
       }

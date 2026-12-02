@@ -1,0 +1,19 @@
+// game/world/sea_sector.h — SeaSector: A00's open sea as one more collision sector (plan 0068).
+#pragma once
+
+#include <cstdint>
+
+class Core;
+
+namespace tomba {
+
+// The seaside field's sector table (tomba2-decomp docs/notes/collision-sectors.md) copied to RAM A00 leaves unused,
+// with a water run appended past the beach's x 3200 end and joined to it, so Tomba drops off the beach into the sea and
+// swims along it under the game's own floor and swim code.
+class SeaSector {
+public:
+  // Before Collision_areaInit (0x80048D3C) reads the area's table pointer.
+  static void extend(Core &core);
+};
+
+} // namespace tomba

@@ -2,8 +2,9 @@
 //
 // The shore water is ground records on the sea plane: the caustic surface (tpage 0x002F, CLUT 0x3AFF, world Y -128)
 // at full strength (vertex colour 0x80) inside, fading to 0 at its outer corners into the backdrop behind it
-// (tomba2-decomp `docs/notes/a00-sea-and-water.md`). The entity loop notes each table slot it lists; a slot listed in
-// this ordering table's frame or the one before counts as drawn.
+// (tomba2-decomp `docs/notes/a00-sea-and-water.md`). The ground emitter notes each record it draws; one drawn in this
+// ordering table's frame or the one before counts, so a record its gates drop (too near the eye) leaves the sea to
+// OpenSea.
 #pragma once
 
 #include "emit_memory.h"
@@ -25,18 +26,17 @@ public:
     double minX, maxX, minZ, maxZ;
   };
 
-  // The entity loop lists the table slot at `slot` (its counts word, then its GT3 and GT4 records) into the active
-  // ordering table.
-  void note(const psx::present::EmitMemory &memory, std::uint32_t slot);
+  // The ground emitter drew the GT3 or GT4 record at `record` into the active ordering table.
+  void note(const psx::present::EmitMemory &memory, std::uint32_t record, bool quad);
   // The surface's strength at (x, z) where the drawn records cover it, 0 off them.
   [[nodiscard]] double strength(double x, double z) const;
 
 private:
-  struct Slot {
+  struct Drawn {
     std::uint64_t generation;
     std::vector<Triangle> triangles;
   };
-  std::unordered_map<std::uint32_t, Slot> slots_;
+  std::unordered_map<std::uint32_t, Drawn> records_;
   std::uint32_t ot_ = 0;
   std::uint64_t generation_ = 0;
 };

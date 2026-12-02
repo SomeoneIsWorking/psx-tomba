@@ -89,6 +89,7 @@ set(GAME_SRC
   game/world/render_record_pool.cpp
   game/world/pool.cpp
   game/world/collision_resolve.cpp
+  game/world/sea_sector.cpp
   game/object/actor_sm_reward.cpp
   game/object/cube_text_ledger.cpp
   game/ai/beh_scene_ui_trigger.cpp
