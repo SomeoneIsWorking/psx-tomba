@@ -58,6 +58,7 @@ private:
   struct PassRole {
     bool commits; // presents the record the last drawing pass built
     bool draws;   // sends its OT to the GPU
+    bool audible; // ticks the sequencer and the SPU: one pass a presented frame
   };
   // One pass of FUN_80050B08.
   void runPass(Core &core, uint32_t frame, PassRole role);

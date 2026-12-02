@@ -269,9 +269,10 @@ public:
 
   // frameUpdate: FrameDriver's update/audio phase. Runs the still-PSX per-frame update leaf,
   // then owns the per-vblank audio (sequencer tick + SPU field advance) and returns. Presentation,
-  // pacing, scheduler, and render submission remain FrameDriver responsibilities. Was the free
-  // function `ov_frame_update` in resident_natives.cpp.
-  void frameUpdate();
+  // pacing, scheduler, and render submission remain FrameDriver responsibilities. A pass that is not
+  // `audible` (a fast-forward pass past the frame's first) runs only libsnd's user callback per field,
+  // so music and the SPU keep real time.
+  void frameUpdate(bool audible);
 
   // padEdgeFence: FUN_800788AC — the per-frame INPUT-EDGE FENCE
   // (docs/engine_re.md "Per-frame

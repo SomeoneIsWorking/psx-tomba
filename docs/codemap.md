@@ -71,7 +71,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `loadOverlay`, `stepCardLoadMachine`, `CardCheck` | `game/scene/level_load.h`, `game/scene/card_load_machine.h`, `game/scene/card_check.h` | START/DEMO/GAME into the stage slot; memory-card LOAD/SAVE pages and CRD residency; CRD's check page without its 11-frame hold |
 | `ContinueSave` | `game/scene/continue_save.h` | The title's Continue: the card's Tomba! 2 save written last (`Memcard::writtenAt`, else longest played), loaded through CRD's `CardLoad_openRead`/`CardLoad_verifyApply` |
 | `SceneEvents`, `ParallaxBg`, `ModeStateArm` | `game/scene/` | Scene-event arms, the SOP parallax background, mode-state arms |
-| `CutsceneFastForward` | `game/scene/cutscene_fast_forward.h` | Holding the dialog's confirm button in a cutscene: the frame driver's pass count and the dialog box's page turns (FUN_8007D594, plan 0066) |
+| `CutsceneFastForward` | `game/scene/cutscene_fast_forward.h` | Holding Square in a cutscene: the frame driver's pass count and the dialog box's page turns (FUN_8007D594, plan 0066) |
 | `Sequencer` | `game/audio/sequencer*.cpp` | libsnd's per-VBlank sequencer and its channel leaves |
 | `Sfx`, `AudioDispatch`, `MusicCoord`, `MusicList`, `SongSwitch` | `game/audio/` | Sound effects, field audio dispatch, music coordination, Sound Test and area BGM, the sequenced-song switcher (a tone under a pause sting resumes where it stopped) |
 | `NativeMusic` | `game/audio/native_music.h`, `game/audio/native_audio.h` | The real-time SEP/VAB music player mixed into the SPU sink |

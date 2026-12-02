@@ -32,7 +32,7 @@ void dialogBoxStep(Core *core) {
 } // namespace
 
 bool CutsceneFastForward::held(Core &core) {
-  return core.mem_r8(render::LetterboxBars::kCue) == 1u && PadEdges::confirmHeld(core);
+  return core.mem_r8(render::LetterboxBars::kCue) == 1u && (core.mem_r16(PadEdges::kCurrent) & PadEdges::kSquare) != 0;
 }
 
 int CutsceneFastForward::passes(Core &core) {

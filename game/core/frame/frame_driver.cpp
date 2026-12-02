@@ -134,7 +134,7 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
   // The first pass commits the last record. A pass shows the buffer the pass before drew, so the last two draw.
   const int passes = CutsceneFastForward::passes(core);
   for (int pass = 0; pass < passes; ++pass) {
-    runPass(core, frame, {.commits = pass == 0, .draws = pass + 2 >= passes});
+    runPass(core, frame, {.commits = pass == 0, .draws = pass + 2 >= passes, .audible = pass == 0});
   }
   if (passes > 1) {
     eng(&core).frameCut().notePassesSkipped();
@@ -164,7 +164,7 @@ void FrameDriver::runPass(Core &core, uint32_t frame, PassRole role) {
 
   // The pending capture is consumed before any producer begins this frame. Engine::frameUpdate owns
   // Tomba's pad-edge and per-VBlank audio work; this driver owns the one presentation fence.
-  eng(&core).frameUpdate();
+  eng(&core).frameUpdate(role.audible);
   game.perf.phaseBegin(GpuPerf::Phase::Present);
   // While the opening movie plays its frames are the only presents.
   if (game.fmv.presenting()) {

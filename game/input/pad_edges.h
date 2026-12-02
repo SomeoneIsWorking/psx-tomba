@@ -21,10 +21,8 @@ public:
   inline static constexpr std::uint16_t kLeft = 0x0080u;
   inline static constexpr std::uint16_t kCircle = 0x2000u;
   inline static constexpr std::uint16_t kCross = 0x4000u;
+  inline static constexpr std::uint16_t kSquare = 0x8000u;
 
-  static bool confirmHeld(Core &core) {
-    return (core.mem_r16(kCurrent) & core.mem_r16(kConfirmMask)) != 0;
-  }
   static bool startPressed(Core &core) {
     return (core.mem_r16(kPressed) & kStart) != 0;
   }
