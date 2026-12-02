@@ -21,7 +21,10 @@ public:
   [[nodiscard]] static bool draws(std::uint8_t kind) {
     return kind >= kFirstKind && kind <= kLastKind;
   }
-  // The record RecordList_draw placed on `node`, in place of Render_billboardCompose1's sprite.
+  // Whether `node`'s sprite is a gem: a spawned one (an item actor) carries its kind at +3 and the CLUT
+  // BillboardKind_apply set for it.
+  [[nodiscard]] static bool isGem(Core &core, std::uint32_t node);
+  // The gem on `node`, in place of Render_billboardCompose1's or Render_billboardCompose2's sprite.
   void draw(Core &core, std::uint32_t node);
 
 private:
