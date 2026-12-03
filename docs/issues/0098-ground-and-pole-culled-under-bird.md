@@ -35,6 +35,9 @@ two faces from an edge at z -30 out to x ±35 at z +30, plus a top triangle. The
 camera (+z, about 30 degrees right of the pole) both faces point away, so the pole draws nothing. Retail never frames
 the pole from this side, because it shows only in the 16:9 margin.
 
-Open: showing it needs a decision about drawing what retail never modelled. Drawing the back faces of open models,
-where the wide margin shows them, would draw this pole's inner sides with its own texture.
+User, 2026-12-03, Fedora, choosing between back faces only in the margin, everywhere, or retail: "[quote removed]"
+.
+
+Decision: the back faces of every open model are drawn at every aspect. The village's gaps from afar with the extended
+draw distance are checked against the same cause.
 
