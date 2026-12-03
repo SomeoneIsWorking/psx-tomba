@@ -24,9 +24,11 @@ constexpr std::uint32_t kSeasideArea = 0;
 // The look-at's eye then target, X Y Z, 16.16.
 constexpr std::uint32_t kEye = camera::kCamScratch;
 constexpr std::uint32_t kTarget = camera::kCamScratch + 12u;
-// The sun stands this many times the camera's distance from what it looks at.
+// The light's camera stands this many times the camera's distance from what it looks at, so its draw keeps the field.
 constexpr double kSunDistance = 3.0;
 constexpr float kStrength = 0.45F;
+// Half the shadow map's width across the sun, in world units: the field in view and its draw distance.
+constexpr float kReach = 6144.0F;
 constexpr double kFixed = 65536.0;
 constexpr double kRotationOne = 4096.0;
 
@@ -59,7 +61,7 @@ std::optional<psx::present::ShadowLight> SunShadows::aim(Core &core, psx::presen
     lucent::warn("shadow", "the look-at from the sun refused");
     return std::nullopt;
   }
-  psx::present::ShadowLight light{.strength = kStrength};
+  psx::present::ShadowLight light{.strength = kStrength, .reach = kReach};
   for (std::uint32_t i = 0; i < 9; ++i) {
     const std::uint32_t address = CameraLattice::kCameraMatrix + 2u * i;
     light.camera.rotation.at(i) = static_cast<float>(static_cast<std::int16_t>(core.mem_r16(address)) / kRotationOne);
