@@ -39,7 +39,7 @@ public:
   // game (127,275 typed runtime address dispatch hits over 6000 frames of the seesaw-weight replay, 4x the runner-up).
   static void submitBlock(Core *c);
 
-  // A leaf's texture scroll word, and the guest entries its part's added draws are attributed to.
+  // A leaf's texture scroll word, and the guest entries a part's caps are attributed to.
   struct Leaf {
     std::uint32_t uvScroll;
     std::uint32_t site;
@@ -64,7 +64,6 @@ public:
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
-  enum class Sides : std::uint8_t { Front, Both };
   // A record's packet at `pool`: the bucket it links into, none when a gate drops it; `facedAway` when only the
   // backface test did.
   struct Emitted {
@@ -76,11 +75,9 @@ private:
     std::uint32_t pool;
     std::uint32_t uvScroll;
   };
-  static Emitted gt3Record(const psx::present::EmitMemory &memory,
-                           const RecordCall &record,
-                           const psx::present::ScreenCull &visible,
-                           Sides sides);
-  static Emitted gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record, Sides sides);
+  static Emitted
+  gt3Record(const psx::present::EmitMemory &memory, const RecordCall &record, const psx::present::ScreenCull &visible);
+  static Emitted gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record);
   // A GT4 run and the GT3 run held before it; classified once.
   struct Part {
     const tomba::render::ListCall &call;
@@ -88,7 +85,7 @@ private:
     mutable std::optional<tomba::render::OpenParts::Part> shape;
   };
   static const tomba::render::OpenParts::Part &partShape(const psx::present::EmitMemory &memory, const Part &part);
-  // Once a face of the part faced away: a flat part's held GT3 back faces, or a convex part's caps.
+  // Once a face of the part faced away: a convex part's caps.
   static void closePart(const psx::present::EmitMemory &memory,
                         const Part &part,
                         const Leaf &leaf,

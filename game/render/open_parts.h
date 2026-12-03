@@ -1,6 +1,6 @@
 // game/render/open_parts.h — model parts retail left open (plan 0072). A part whose faces all lie on its convex hull
-// is closed: each missing hull face is covered by the part's faces behind it, projected onto it. A flat part draws the
-// faces its backface test dropped. A concave part stays as retail drew it.
+// is closed: each missing hull face is covered by the part's faces behind it, projected onto it. No part draws back
+// faces; an open part with no closing rule yet stays as retail drew it.
 #pragma once
 
 #include "core.h"
@@ -36,7 +36,7 @@ public:
     std::array<Point, 4> corners;
     bool swapped; // corners 1 and 2 trade places, and their u, v with them
   };
-  enum class Kind : std::uint8_t { Closed, Convex, Flat, Concave };
+  enum class Kind : std::uint8_t { Closed, Convex, Open };
   struct Part {
     Kind kind;
     std::span<const Cap> caps;
@@ -48,20 +48,19 @@ public:
   // A cap's record: the source record's bytes with the cap's corners.
   static void capRecord(const psx::present::EmitMemory &memory, const Cap &cap, std::span<std::byte> out);
 
-  // A part's first run, kept until its second run decides about the part: the run and the records of it the
-  // backface test dropped.
+  // A part's first run, kept until its second run decides about the part: the run and whether the backface test
+  // dropped one of its records.
   struct Held {
     Run run;
-    std::vector<std::uint32_t> dropped;
+    bool dropped;
   };
   // Starts holding `run`, dropping whatever was held.
   void hold(const Run &run) {
-    held_.run = run;
-    held_.dropped.clear();
+    held_ = {.run = run, .dropped = false};
     holding_ = true;
   }
-  void holdDropped(std::uint32_t record) {
-    held_.dropped.push_back(record);
+  void holdDropped() {
+    held_.dropped = true;
   }
   // The held run when `list` continues it, else none; release() ends the hold.
   [[nodiscard]] const Held *heldBefore(std::uint32_t list) const {
@@ -72,7 +71,6 @@ public:
   }
   void release() {
     holding_ = false;
-    held_.dropped.clear();
   }
 
   // A guest range the rerun writes besides its packet.

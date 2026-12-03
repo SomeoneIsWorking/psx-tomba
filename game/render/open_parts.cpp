@@ -147,7 +147,7 @@ OpenParts::Kind OpenParts::hullKind() {
     }
   }
   if (!solid) {
-    return Kind::Flat;
+    return Kind::Open;
   }
   facePlane_.clear();
   for (const Face &face : faces_) {
@@ -157,7 +157,7 @@ OpenParts::Kind OpenParts::hullKind() {
       });
     });
     if (on == planes_.end()) {
-      return Kind::Concave;
+      return Kind::Open;
     }
     facePlane_.push_back(static_cast<std::size_t>(on - planes_.begin()));
   }

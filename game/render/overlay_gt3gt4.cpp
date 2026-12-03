@@ -154,8 +154,7 @@ void OverlayGt3Gt4::submitBlock(Core *c) {
 //   +12 uv0|clut, +16 rgb1&MASK, +20 SXY1, +24 uv1|tpage, +28 rgb2&MASK, +32 SXY2, +36 uv2hi}.
 OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &memory,
                                                 const RecordCall &record,
-                                                const psx::present::ScreenCull &visible,
-                                                Sides sides) {
+                                                const psx::present::ScreenCull &visible) {
   Core *const c = &memory.core();
   const uint32_t rec = record.rec;
   const uint32_t pool = record.pool;
@@ -220,7 +219,7 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
   uint32_t rgb2 = (rgb1_src << 4) & COL_MASK;
   int32_t mac0 = (int32_t)c->gte().readData(24);
   memory.mem_w32(pool + 28, rgb2);
-  if (mac0 <= 0 && sides == Sides::Front) {
+  if (mac0 <= 0) {
     return {.facedAway = true}; // backface cull
   }
 
@@ -262,12 +261,12 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
   for (uint32_t count = call.count; count != 0; count--, rec += tomba::render::kModelGt3.recordBytes) {
     packets.reserve(pool, tomba::render::kModelGt3.packetBytes);
     const RecordCall record{.rec = rec, .pool = pool, .uvScroll = uvScroll};
-    const Emitted emitted = gt3Record(memory, record, visible, Sides::Front);
+    const Emitted emitted = gt3Record(memory, record, visible);
     if (emitted.bucket) {
       tomba::render::OrderingTable(memory, call.ot).link({.packet = pool, .words = 9u, .bucket = *emitted.bucket});
       pool += tomba::render::kModelGt3.packetBytes;
     } else if (emitted.facedAway) {
-      openParts.holdDropped(rec);
+      openParts.holdDropped();
     }
   }
   packets.setCursor(pool);
@@ -282,8 +281,7 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
 //   +12 uv0|clut, +16 rgb1&MASK, +20 SXY1, +24 uv1|tpage, +28 rgb2&MASK, +32 SXY2, +36 uv2,
 //   +40 rgb3&MASK, +44 SXY3, +48 uv3}. Unlike the GT3 leaf above, rgb0 here IS masked — verified
 // against the guest instruction path, not "fixed" to match GT3 (the asymmetry is faithful, not a bug).
-OverlayGt3Gt4::Emitted
-OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record, Sides sides) {
+OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record) {
   Core *const c = &memory.core();
   const uint32_t rec = record.rec;
   const uint32_t pool = record.pool;
@@ -304,7 +302,7 @@ OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const RecordCal
   }
   c->gte().execute(0x4B400006u); // NCLIP (backface / MAC0)
   int32_t mac0 = (int32_t)c->gte().readData(24);
-  if (mac0 <= 0 && sides == Sides::Front) {
+  if (mac0 <= 0) {
     return {.facedAway = true}; // backface cull
   }
 
@@ -389,7 +387,7 @@ uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
   uint32_t rec = call.list;
   tomba::render::OpenParts &openParts = eng(&memory.core()).openParts;
   const Part part{.call = call, .held = openParts.heldBefore(call.list), .shape = {}};
-  bool dropped = part.held != nullptr && !part.held->dropped.empty();
+  bool dropped = part.held != nullptr && part.held->dropped;
   if (call.count == 0) {
     if (dropped) {
       closePart(memory, part, leaf, visible, tomba::render::PacketPool(memory).cursor());
@@ -402,19 +400,12 @@ uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
   for (uint32_t count = call.count; count != 0; count--, rec += tomba::render::kModelGt4.recordBytes) {
     packets.reserve(pool, tomba::render::kModelGt4.packetBytes);
     const RecordCall record{.rec = rec, .pool = pool, .uvScroll = uvScroll};
-    const Emitted emitted = gt4Record(memory, record, Sides::Front);
+    const Emitted emitted = gt4Record(memory, record);
     if (emitted.bucket) {
       tomba::render::OrderingTable(memory, call.ot).link({.packet = pool, .words = 12u, .bucket = *emitted.bucket});
       pool += tomba::render::kModelGt4.packetBytes;
     } else if (emitted.facedAway) {
       dropped = true;
-      if (partShape(memory, part).kind == tomba::render::OpenParts::Kind::Flat) {
-        tomba::render::OpenParts::draw(memory,
-                                       {.ot = call.ot, .pool = pool, .words = 12u, .site = leaf.site, .scratch = {}},
-                                       [&](const psx::present::EmitMemory &hosted) {
-                                         return gt4Record(hosted, record, Sides::Both).bucket;
-                                       });
-      }
     }
   }
   if (dropped) {
@@ -445,17 +436,6 @@ void OverlayGt3Gt4::closePart(const psx::present::EmitMemory &memory,
                               const psx::present::ScreenCull &visible,
                               uint32_t pool) {
   const tomba::render::OpenParts::Part &shape = partShape(memory, part);
-  if (shape.kind == tomba::render::OpenParts::Kind::Flat && part.held != nullptr) {
-    for (const uint32_t rec : part.held->dropped) {
-      const RecordCall record{.rec = rec, .pool = pool, .uvScroll = leaf.uvScroll};
-      tomba::render::OpenParts::draw(
-          memory,
-          {.ot = part.call.ot, .pool = pool, .words = 9u, .site = leaf.gt3Site, .scratch = {}},
-          [&](const psx::present::EmitMemory &hosted) {
-            return gt3Record(hosted, record, visible, Sides::Both).bucket;
-          });
-    }
-  }
   for (const tomba::render::OpenParts::Cap &cap : shape.caps) {
     std::array<std::byte, tomba::render::OpenParts::kMaxRecordBytes> bytes{};
     const std::span<std::byte> body = std::span(bytes).first(cap.shape->recordBytes);
@@ -471,8 +451,8 @@ void OverlayGt3Gt4::closePart(const psx::present::EmitMemory &memory,
                                     .recordAt = cap.record,
                                     .record = body},
                                    [&](const psx::present::EmitMemory &hosted) {
-                                     return quad ? gt4Record(hosted, record, Sides::Front).bucket
-                                                 : gt3Record(hosted, record, visible, Sides::Front).bucket;
+                                     return quad ? gt4Record(hosted, record).bucket
+                                                 : gt3Record(hosted, record, visible).bucket;
                                    });
   }
 }

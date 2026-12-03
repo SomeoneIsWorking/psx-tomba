@@ -14,16 +14,15 @@ part open on its back gets its geometry closed.
 ## What it draws
 A model part is a GT3 run and the GT4 run after it (A00's `FUN_80146478` and A08's walker `FUN_8012A7CC` both call the
 two leaves back to back on one block). A part is open when some edge of its polygons, by corner position, belongs to
-only one of them. Retail modelled only the sides its 4:3 camera sees. An open part is one of three kinds:
+only one of them. Retail modelled only the sides its 4:3 camera sees. An open part is one of two kinds:
 
 - Convex: every face lies on the part's convex hull. It is a solid with faces missing, and it is drawn closed. Each
   missing hull face is covered by the part's faces behind it, projected onto it, with their own texture and colours.
   On a convex solid each point of a missing face has exactly one face behind it, so the projections tile it once. The
   bird's pole (0098) is this: a V of two faces whose open side shows only in the wide margin.
-- Flat: all corners in one plane, like a card. Its back is its other side, so the faces the backface test drops are
-  drawn.
-- Concave: anything else. Neither drawing its back faces nor closing its hull looks right (the back faces of a trough
-  show its inside), so it stays as retail drew it.
+- Anything else (a flat card, a concave shell) has no closing rule yet and stays as retail drew it. Back faces are
+  never drawn: they show an open shell's inside (the trough the pole first was). Each such part that shows open in
+  play gets its own closing rule here.
 
 Closed parts are unchanged.
 
@@ -31,19 +30,19 @@ Closed parts are unchanged.
 - `OpenParts` (`game/render/open_parts.h`) owns both rules. It reads a part's faces, classifies the part once per
   geometry (cached by list address, keyed on a hash of the corners), and builds the caps of a convex part: the source
   record with its corners moved, corners 1 and 2 swapped with their u, v and colour nibbles where the projection
-  reversed the winding. It draws a record by rerunning the leaf's own record body over host memory, with the record
-  bytes provided there for a cap, and links the packet as a host packet first in its OT bucket
+  reversed the winding. It draws a cap by rerunning the leaf's own record body over host memory, with the cap's
+  record bytes provided there, and links the packet as a host packet first in its OT bucket
   (`HostPackets::insertAfter`). Guest RAM, the GTE and the guest's OT stay as the guest left them.
-- The GT3 leaf holds its run and the records it dropped. The GT4 leaf classifies the part when either run dropped a
-  face, then draws the caps or the flat back faces. A cap that faces away is dropped by the body's own backface test.
-- Each record body takes a sides parameter (front only, or both) instead of a second copy.
+- The GT3 leaf holds its run and whether it dropped a face. The GT4 leaf classifies the part when either run dropped
+  a face and draws its caps. A cap that faces away is dropped by the body's own backface test.
 
 ## Phases
 1. `OpenParts` and A00's object pair `OverlayGt3Gt4` (A00, A07, A0L, A08). Done 2026-12-03. Proof: the pole under the
    bird at report `20261202-142501`'s state, solid with a straight foot (`scratch/i0098/cap3/pole.png`); 4:3 unchanged.
    Cost at that state, two runs per build: 157.13 → 159.25 Minsn per logic frame, draws 357.3 → 358.3 and triangles
-   3.08k → 3.11k per present. Drawing every open part's back faces instead cost 169.8.
-2. A00's ground `OverlayGroundGt3Gt4`, and moving 0075's sliver draw onto `OpenParts::draw`. Proof: the town from the
-   cliff top at report `20261202-140946`'s state, draw distance 100: no sea through the town's ground.
+   3.08k → 3.11k per present. Drawing every open part's back faces instead cost 169.8 and showed the pole hollow.
+2. The village seen from afar with the extended draw (A00's ground `OverlayGroundGt3Gt4` and the town's objects):
+   trace what leaves the gaps, then close that geometry. Proof: the town from the cliff top at report
+   `20261202-140946`'s state, draw distance 100: no sea through the town.
 3. The `ModelPacket` emitters (`UnlitModelEmitter`, `LitModelEmitter`, `SwayModelEmitter`, `FogModelEmitter`,
    `SubdividedGround`), for the other areas.
