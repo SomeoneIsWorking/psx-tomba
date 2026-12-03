@@ -23,3 +23,6 @@ Two ways to make it right:
   into the sea; falling from the ledge edge he passes through the sloped rock below it.
 - Slide: run area 5's slide routine (`0x8010F948`, 374 instructions) natively in area 0 for mode 0x33, and give
   the steep cells the slide floor. Tomba slides down the face into the sea with retail's slide animation.
+
+User, 2026-12-03, choosing between the two: "Slide". Area 5's slide routine runs in area 0 for mode 0x33, and the
+steep cells of the sea run get the slide floor.
