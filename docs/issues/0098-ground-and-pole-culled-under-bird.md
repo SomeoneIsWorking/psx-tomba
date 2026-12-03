@@ -4,13 +4,14 @@ User, 2026-12-02, Ally (report `20261202-142501`, pad frame 26158): "bird shows 
 
 Marked: the right edge of the screen: the bird is drawn, the ground below it and the pole between are not.
 
-Status: fixed (2026-12-03). Owner: `game/render/ground_footprint.cpp` `GroundFootprint::cellDrawn`.
+User, 2026-12-03, Fedora (after the ground fix): "The bird is on a pole".
+
+Status: ground fixed (2026-12-03); the pole is open. Owner: `game/render/ground_footprint.cpp` `GroundFootprint::cellDrawn`.
 
 ## Reproduction (2026-12-03)
 The report's `state.bin` at 16:9 and 21:9: below the bird, at the bottom right, a sky-coloured wedge cuts the far
 island's ground between its path and a thin green rim (`scratch/i0098/edge_s.png`). The bird (node `0x800FC9E0`,
-behaviour `0x80121978`, at 14592, -2698, 576) is flying over open sea. Nothing in the node pools stands under it, so
-there is no pole to draw. The vertical strip the report marks is that sea.
+behaviour `0x80121978`, at 14592, -2698, 576) perches on a pole that is not drawn.
 
 ## Cause
 `GroundFootprint::cellDrawn` let A00's visibility bits decide every cell inside the gather's margin-widened triangle.
