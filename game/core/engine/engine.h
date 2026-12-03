@@ -43,6 +43,7 @@
 #include "player/collision.h"        // Engine owns the Collision grid-family subsystem
 #include "render/cull.h"             // Engine owns the Cull visibility subsystem
 #include "render/ground_footprint.h" // Engine owns the GroundFootprint ground-cell reach
+#include "render/open_parts.h"       // Engine owns the OpenParts model closure
 #include "scene/ending.h"            // Engine owns the Ending, GAME sub-mode 3
 #include "scene/field_transition.h"  // Engine owns the FieldTransition sub-scene/door/area FADE machine
 #include "scene/mode_state_arm.h"    // Engine owns the ModeStateArm arm-primitive pair
@@ -178,6 +179,7 @@ public:
   BehaviorDispatch behaviors;                // per-object handler dispatch registry (50 native behaviors)
   Cull cull;                                 // per-object visibility cull
   render::GroundFootprint groundFootprint;   // the ground grid cells each area draws
+  render::OpenParts openParts;               // model parts retail left open
   SceneEvents sceneEvents;                   // field-wide scene-event arm primitive (FUN_80040B48)
   Sfx sfx;                                   // sound-FX trigger dispatcher (FUN_80074590)
   SongSwitch songSwitch;                     // sequenced-song switcher (FUN_80074BF8 / E48)
