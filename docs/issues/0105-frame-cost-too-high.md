@@ -3,6 +3,10 @@
 User, 2026-12-03 (device not named; the Ally install was updated just before): "[quote removed]"
 . Reported after plan 0073 (sun shadows from GPU-resident meshes, psx-tomba 3e8d6eb7) landed.
 
+User, 2026-12-04, on Fedora (this desktop): "[quote removed]"
+. The device is the Fedora
+desktop, idle. The port's per-frame overhead is the defect, not the host.
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
