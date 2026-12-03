@@ -120,16 +120,16 @@ std::uint32_t fixed(double v) {
 
 // The CLUT's colours as flat-polygon words, darkest first, its transparent entry left out.
 std::vector<std::uint32_t> shades(Core &core, std::uint16_t clut) {
-  const std::span<const std::uint16_t> vram = core.gpuDevice().vram().all();
-  const std::size_t x = static_cast<std::size_t>(clut & 0x3Fu) * 16u;
-  const std::size_t y = static_cast<std::size_t>(clut >> 6u) & 0x1FFu;
+  // The CLUT row alone: a pending palette upload answers it without making the device draw.
+  std::array<std::uint16_t, 16> row{};
+  core.gpuDevice().vram().read({static_cast<int>(clut & 0x3Fu) * 16, static_cast<int>(clut >> 6u) & 0x1FF, 16, 1}, row);
   struct Shade {
     double luminance;
     std::uint32_t word;
   };
   std::vector<Shade> out;
   for (std::size_t i = 0; i < 16u; ++i) {
-    const std::uint32_t colour = vram[y * 1024u + x + i];
+    const std::uint32_t colour = row.at(i);
     if ((colour & 0x7FFFu) == 0u) {
       continue;
     }
