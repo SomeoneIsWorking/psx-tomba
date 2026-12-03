@@ -10,8 +10,8 @@ Status: ground fixed (2026-12-03); the pole is open. Owner: `game/render/ground_
 
 ## Reproduction (2026-12-03)
 The report's `state.bin` at 16:9 and 21:9: below the bird, at the bottom right, a sky-coloured wedge cuts the far
-island's ground between its path and a thin green rim (`scratch/i0098/edge_s.png`). The bird (node `0x800FC9E0`,
-behaviour `0x80121978`, at 14592, -2698, 576) perches on a pole that is not drawn.
+island's ground between its path and a thin green rim (`scratch/i0098/edge_s.png`). The bird (A00 node `0x800FE268`, behaviour `0x80131D08`, part 1,
+at 12806, -2635, 3968) perches on a pole that is not drawn.
 
 ## Cause
 `GroundFootprint::cellDrawn` let A00's visibility bits decide every cell inside the gather's margin-widened triangle.
@@ -26,3 +26,15 @@ is drawn, as past the draw distance (0089). At the report's state the path and g
 21:9, and 4:3 is unchanged (`scratch/i0098/cmp_fix3.png`, `fix43.png`). Cost at that state, 16:9, two runs per
 build (identical within each build): game logic 31.46 → 32.24 and replay 30.15 → 30.93 Minsn per logic frame. Draws
 and triangles per present did not move.
+
+## The pole (2026-12-03)
+Node `0x800FE268` has two parts. Part 0 is the pole, model `0x801E28B0`, with its foot at (12800, -1235, 3968) and an
+identity matrix. Part 1 is the bird, 1400 units higher. Both parts go through A00's `FUN_80146478`, and the pole's
+polygons in view pass the GTE flag and fail only the backface test (`OverlayGt3Gt4::emitGt4`). The pole model is a V:
+two faces from an edge at z -30 out to x ±35 at z +30, plus a top triangle. The +z side is open. From the report's
+camera (+z, about 30 degrees right of the pole) both faces point away, so the pole draws nothing. Retail never frames
+the pole from this side, because it shows only in the 16:9 margin.
+
+Open: showing it needs a decision about drawing what retail never modelled. Drawing the back faces of open models,
+where the wide margin shows them, would draw this pole's inner sides with its own texture.
+
