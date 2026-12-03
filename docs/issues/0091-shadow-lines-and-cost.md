@@ -5,3 +5,29 @@ lines also shadows have huge perf hit and overall perf is bad even without shado
 
 Marked: the grass slope at the cliff edge left of Tomba, where the shadow shows line artifacts. Three parts: the
 lines, the cost of shadows on the Ally, and the Ally's frame rate with shadows off.
+
+## Lines — fixed
+
+The lines on the marked slope were the terrain shading itself under the 4° sun (0101). With the sun at 60°
+(cb7cb8ad) and the world-fixed map (psxport 8fe120d1, 0092), the report state's slope has no shadow at all
+(`scratch/i0091/head/slope.png`). Consecutive presents with a still camera change only where the windmill's
+rotor shadow sweeps the hut roof, once per logic tick.
+
+## Cost — measured, open
+
+Town from `scratch/i0092/stops/s2.state`, `ires=0 fps60=1`, 3840x2160 sink, unpaced, two runs each way
+(`PSXPORT_DEBUG=perf`):
+
+| | cpu frame p50 | cpu replay p50 | gpu passes | gpu ktri/present |
+|---|---|---|---|---|
+| shadows off | 319 Minsn | 57 | 4 | 4.8 |
+| shadows on | 415 Minsn | 147 | 5 | 6.4 |
+
+The rise is in `ReplayFrame::castShadows`: the guest draw section runs from the sun twice more per logic tick
+(at t=1 and at the in-between), about 45 Minsn each. Its profile is the guest's own draw work (GTE math, memory
+access) and the write rollback's journal of every store. The journal had zero-filled its byte log before copying
+into it on every store; psxport `WriteRollback::note` now appends instead (419 → 415).
+
+The remaining cost is the draw section itself. The proper cut is to run only the sub-draws that cast from the
+sun (terrain, models, fences), not sky, sea, HUD or sprites; that needs the draw section's dispatch read in the
+decomp first. The Ally's frame rate with shadows off is not measured yet.
