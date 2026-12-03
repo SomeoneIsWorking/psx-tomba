@@ -41,3 +41,8 @@ User, 2026-12-03, Fedora, choosing between back faces only in the margin, everyw
 Decision: the back faces of every open model are drawn at every aspect. The village's gaps from afar with the extended
 draw distance are checked against the same cause.
 
+
+User, 2026-12-03, Fedora, on the back-face build at the report's state, with a crop of the pole's foot: "[quote removed]"
+. It is not. Drawn from the open side, the V is a trough: its inner faces show, and the
+ground inside the V lies in front of the apex, so the foot reads as a notch (`scratch/i0098/backface_base.png`). Back
+faces show an open model's inside, not a solid one.
