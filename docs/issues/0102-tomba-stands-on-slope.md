@@ -5,4 +5,21 @@ User, 2026-12-03, device not stated (photo of the screen): "I think tomba is sup
 Photo: the village island, Tomba standing on the steep stone cliff face below the grass rim, facing it, the blackjack
 icon at the bottom. Kept as `scratch/i0102/report.jpg` (game picture, not committed).
 
-Status: open. Next: compare against retail on the same spot, then trace the ground/slope response if it differs.
+Status: open, waiting on a decision (below).
+
+## Finding (2026-12-03)
+The spot is the cliff below the grass ledge by the beach fence, x 2432..2751 at z 3968: ground we added in 0095
+(`SeaSector`), which makes every cell of the drawn ground over the sea a floor of the beach's kind (0x301). The cliff
+falls about 560 units over 320, about 60 degrees. Retail area 0 has no floor steeper than 45 degrees (|dy| <= 63 per
+64-unit cell over all 50 sectors) and no slide: its ledges end and Tomba falls.
+
+Retail's slide (tomba2-decomp `collision-sectors.md`, `Tomba_surfaceMode` 0x800532A0): a type 0, surface 3 floor
+(0x3001) puts Tomba in mode 0x33 once his pitch reaches 0xF0 (about 21 degrees). Mode 0x33's handler in
+`0x80058918` exists only in area 5 (`0x8010F948`, A05.BIN) and area 18; in area 0 the mode does nothing. Giving the
+cliff cells 0x3001 froze Tomba on it in mode 0x33 (tried and reverted).
+
+Two ways to make it right:
+- Drop: cells too steep to stand on carry no floor, as at every retail ledge. Tomba walks off the ledge and falls
+  into the sea; falling from the ledge edge he passes through the sloped rock below it.
+- Slide: run area 5's slide routine (`0x8010F948`, 374 instructions) natively in area 0 for mode 0x33, and give
+  the steep cells the slide floor. Tomba slides down the face into the sea with retail's slide animation.
