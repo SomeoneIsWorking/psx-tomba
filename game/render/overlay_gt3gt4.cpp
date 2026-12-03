@@ -22,16 +22,20 @@
 #include "overlay_gt3gt4.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/session.h"
 #include "game.h"
 #include "guest_call.h"
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
 #include "list_job.h"
 #include "model_packet.h"
+#include <array>
 #include <cstddef>
 #include <lucent/log.h>
+#include <optional>
 #include <stdio.h>
 #include <string_view>
+#include <utility>
 
 #define COL_MASK                                                                                                       \
   0xFFF0F0F0u // low-nibble-per-byte clear on RGB889 words (matches the GPU;
@@ -148,105 +152,123 @@ void OverlayGt3Gt4::submitBlock(Core *c) {
 //   (unmasked — a real asymmetry vs the GT4 leaf below and vs submit.cpp's own GT3, verified by
 //   the guest instruction path: this record's colour0 word never passes through COL_MASK), +8 SXY0,
 //   +12 uv0|clut, +16 rgb1&MASK, +20 SXY1, +24 uv1|tpage, +28 rgb2&MASK, +32 SXY2, +36 uv2hi}.
+OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &memory,
+                                                const RecordCall &record,
+                                                const psx::present::ScreenCull &visible,
+                                                Sides sides) {
+  Core *const c = &memory.core();
+  const uint32_t rec = record.rec;
+  const uint32_t pool = record.pool;
+  const uint32_t uvScroll = record.uvScroll;
+  c->gte().writeData(0, memory.mem_r32(rec + 16)); // VXY0
+  uint32_t vz01 = memory.mem_r32(rec + 20);
+  c->gte().writeData(2, memory.mem_r32(rec + 24)); // VXY1
+  c->gte().writeData(1, vz01);                     // VZ0
+  c->gte().writeData(4, memory.mem_r32(rec + 28)); // VXY2
+  uint32_t vz23 = memory.mem_r32(rec + 32);
+  c->gte().writeData(3, vz01 >> 16);     // VZ1
+  c->gte().writeData(5, vz23);           // VZ2
+  memory.mem_w32(pool + 36, vz23 >> 16); // uv2hi staged (pre-RTPT scratch write)
+  c->gte().execute(0x4A280030u);         // RTPT (triple perspective transform)
+
+  uint32_t uv0 = memory.mem_r32(rec + 8), uv1 = memory.mem_r32(rec + 12);
+  uint32_t rgb0_code = memory.mem_r32(rec + 0), rgb1_src = memory.mem_r32(rec + 4);
+  uint32_t flagreg = c->gte().readControl(31);
+  memory.mem_w32(pool + 12, uv0);
+  memory.mem_w32(pool + 24, uv1); // both writes happen regardless of flag
+  if ((int32_t)flagreg < 0) {
+    return {}; // GTE FLAG error -> drop this record
+  }
+
+  memory.storeVertex(pool + 8, c->gte().projected(0));  // SXY0
+  memory.storeVertex(pool + 20, c->gte().projected(1)); // SXY1
+  memory.storeVertex(pool + 32, c->gte().projected(2)); // SXY2
+  int32_t sxy0 = (int32_t)c->gte().projected(0).word(), sxy1 = (int32_t)c->gte().projected(1).word(),
+          sxy2 = (int32_t)c->gte().projected(2).word();
+
+  // Frustum reject, the recovered predicate: unsigned-compare the packed SXY words against the
+  // frame HEIGHT, then (after <<16 each) against the draw WIDTH — an OR over corners on each axis,
+  // the two axes AND-ed. The guest instruction path's own screen-bound test, at 0x8003B438 for the
+  // quad form.
+  //
+  // WHAT CHANGED. The horizontal bound was a literal 320. A scan of all 29 authenticated images
+  // found 70 structurally distinct culling owners and NOT ONE derives its bound from the guest's
+  // own draw environment, so a
+  // literal is narrow by construction the moment the frustum is widened, and this site was dropping
+  // the ground in the new right band. The bound now comes from the window the port draws into; at
+  // 4:3 that is 320 and the decision is bit-identical to the literal it replaces.
+  //
+  // The vertical bound STAYS kGuestFrameHeight, and that is a fact about the projection rather than
+  // a leftover: the publication is guest 0x800509B4, which sets OFX/OFY = 160/120 and H = 350, and
+  // widening OFX at unchanged OFY and H leaves the vertical field of view alone. The frame is 2*OFY
+  // tall at every canvas width, so 240 is the height and only the width moves.
+  const std::uint32_t height16 = static_cast<std::uint32_t>(tomba::horizontal_cull::kGuestFrameHeight) << 16;
+  if (!((static_cast<std::uint32_t>(sxy0) < height16) || (static_cast<std::uint32_t>(sxy1) < height16) ||
+        (static_cast<std::uint32_t>(sxy2) < height16))) {
+    return {};
+  }
+  const std::uint32_t xs[3] = {static_cast<std::uint32_t>(sxy0) << 16,
+                               static_cast<std::uint32_t>(sxy1) << 16,
+                               static_cast<std::uint32_t>(sxy2) << 16};
+  if (!visible.keepsX(xs, 3, psx::present::CornerDomain::Fixed16_16)) {
+    return {};
+  }
+
+  c->gte().execute(0x4B400006u);                  // NCLIP (backface / MAC0)
+  memory.mem_w32(pool + 16, rgb1_src & COL_MASK); // rgb1
+  memory.mem_w32(pool + 4, rgb0_code);            // rgb0|code, UNMASKED (faithful)
+  uint32_t rgb2 = (rgb1_src << 4) & COL_MASK;
+  int32_t mac0 = (int32_t)c->gte().readData(24);
+  memory.mem_w32(pool + 28, rgb2);
+  if (mac0 <= 0 && sides == Sides::Front) {
+    return {.facedAway = true}; // backface cull
+  }
+
+  uint32_t flagbyte = rgb1_src >> 24;
+  if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
+    scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt3ScrolledUv);
+  }
+  int32_t z;
+  if (flagbyte == 0) {
+    c->gte().execute(0x4B58002Du); // AVSZ3 (straight OTZ average)
+    z = (int32_t)c->gte().readData(7);
+  } else {
+    int32_t sz1 = (int32_t)c->gte().readData(17), sz2 = (int32_t)c->gte().readData(18),
+            sz3 = (int32_t)c->gte().readData(19);
+    // flag bit 1 picks the nearest SZ (additive blend), else the farthest.
+    z = tomba::render::OrderingTable::extremeDepth((flagbyte & 2u) == 0, std::array{sz1, sz2, sz3});
+  }
+
+  int32_t idx = overlay_gt_otz_index(z);
+  if (idx < 0) {
+    return {};
+  }
+  return {.bucket = static_cast<uint32_t>(idx)};
+}
+
 uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
                                 const tomba::render::ListCall &call,
-                                uint32_t uvScroll,
+                                const Leaf &leaf,
                                 const psx::present::ScreenCull &visible) {
-  Core *const c = &memory.core();
-  uint32_t rec = call.list, count = call.count;
-  if (count == 0) {
+  const uint32_t uvScroll = leaf.uvScroll;
+  uint32_t rec = call.list;
+  tomba::render::OpenParts &openParts = eng(&memory.core()).openParts;
+  openParts.hold({.shape = &tomba::render::kModelGt3, .list = call.list, .count = call.count});
+  if (call.count == 0) {
     return rec;
   }
   const tomba::render::PacketPool packets(memory);
   uint32_t pool = packets.cursor();
-  for (; count != 0; count--, rec += 36) {
+  for (uint32_t count = call.count; count != 0; count--, rec += tomba::render::kModelGt3.recordBytes) {
     packets.reserve(pool, tomba::render::kModelGt3.packetBytes);
-    c->gte().writeData(0, memory.mem_r32(rec + 16)); // VXY0
-    uint32_t vz01 = memory.mem_r32(rec + 20);
-    c->gte().writeData(2, memory.mem_r32(rec + 24)); // VXY1
-    c->gte().writeData(1, vz01);                     // VZ0
-    c->gte().writeData(4, memory.mem_r32(rec + 28)); // VXY2
-    uint32_t vz23 = memory.mem_r32(rec + 32);
-    c->gte().writeData(3, vz01 >> 16);     // VZ1
-    c->gte().writeData(5, vz23);           // VZ2
-    memory.mem_w32(pool + 36, vz23 >> 16); // uv2hi staged (pre-RTPT scratch write)
-    c->gte().execute(0x4A280030u);         // RTPT (triple perspective transform)
-
-    uint32_t uv0 = memory.mem_r32(rec + 8), uv1 = memory.mem_r32(rec + 12);
-    uint32_t rgb0_code = memory.mem_r32(rec + 0), rgb1_src = memory.mem_r32(rec + 4);
-    uint32_t flagreg = c->gte().readControl(31);
-    memory.mem_w32(pool + 12, uv0);
-    memory.mem_w32(pool + 24, uv1); // both writes happen regardless of flag
-    if ((int32_t)flagreg < 0) {
-      continue; // GTE FLAG error -> drop this record
+    const RecordCall record{.rec = rec, .pool = pool, .uvScroll = uvScroll};
+    const Emitted emitted = gt3Record(memory, record, visible, Sides::Front);
+    if (emitted.bucket) {
+      tomba::render::OrderingTable(memory, call.ot).link({.packet = pool, .words = 9u, .bucket = *emitted.bucket});
+      pool += tomba::render::kModelGt3.packetBytes;
+    } else if (emitted.facedAway) {
+      openParts.holdDropped(rec);
     }
-
-    memory.storeVertex(pool + 8, c->gte().projected(0));  // SXY0
-    memory.storeVertex(pool + 20, c->gte().projected(1)); // SXY1
-    memory.storeVertex(pool + 32, c->gte().projected(2)); // SXY2
-    int32_t sxy0 = (int32_t)c->gte().projected(0).word(), sxy1 = (int32_t)c->gte().projected(1).word(),
-            sxy2 = (int32_t)c->gte().projected(2).word();
-
-    // Frustum reject, the recovered predicate: unsigned-compare the packed SXY words against the
-    // frame HEIGHT, then (after <<16 each) against the draw WIDTH — an OR over corners on each axis,
-    // the two axes AND-ed. The guest instruction path's own screen-bound test, at 0x8003B438 for the
-    // quad form.
-    //
-    // WHAT CHANGED. The horizontal bound was a literal 320. A scan of all 29 authenticated images
-    // found 70 structurally distinct culling owners and NOT ONE derives its bound from the guest's
-    // own draw environment, so a
-    // literal is narrow by construction the moment the frustum is widened, and this site was dropping
-    // the ground in the new right band. The bound now comes from the window the port draws into; at
-    // 4:3 that is 320 and the decision is bit-identical to the literal it replaces.
-    //
-    // The vertical bound STAYS kGuestFrameHeight, and that is a fact about the projection rather than
-    // a leftover: the publication is guest 0x800509B4, which sets OFX/OFY = 160/120 and H = 350, and
-    // widening OFX at unchanged OFY and H leaves the vertical field of view alone. The frame is 2*OFY
-    // tall at every canvas width, so 240 is the height and only the width moves.
-    const std::uint32_t height16 = static_cast<std::uint32_t>(tomba::horizontal_cull::kGuestFrameHeight) << 16;
-    if (!((static_cast<std::uint32_t>(sxy0) < height16) || (static_cast<std::uint32_t>(sxy1) < height16) ||
-          (static_cast<std::uint32_t>(sxy2) < height16))) {
-      continue;
-    }
-    const std::uint32_t xs[3] = {static_cast<std::uint32_t>(sxy0) << 16,
-                                 static_cast<std::uint32_t>(sxy1) << 16,
-                                 static_cast<std::uint32_t>(sxy2) << 16};
-    if (!visible.keepsX(xs, 3, psx::present::CornerDomain::Fixed16_16)) {
-      continue;
-    }
-
-    c->gte().execute(0x4B400006u);                  // NCLIP (backface / MAC0)
-    memory.mem_w32(pool + 16, rgb1_src & COL_MASK); // rgb1
-    memory.mem_w32(pool + 4, rgb0_code);            // rgb0|code, UNMASKED (faithful)
-    uint32_t rgb2 = (rgb1_src << 4) & COL_MASK;
-    int32_t mac0 = (int32_t)c->gte().readData(24);
-    memory.mem_w32(pool + 28, rgb2);
-    if (mac0 <= 0) {
-      continue; // backface cull
-    }
-
-    uint32_t flagbyte = rgb1_src >> 24;
-    if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
-      scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt3ScrolledUv);
-    }
-    int32_t z;
-    if (flagbyte == 0) {
-      c->gte().execute(0x4B58002Du); // AVSZ3 (straight OTZ average)
-      z = (int32_t)c->gte().readData(7);
-    } else {
-      int32_t sz1 = (int32_t)c->gte().readData(17), sz2 = (int32_t)c->gte().readData(18),
-              sz3 = (int32_t)c->gte().readData(19);
-      // flag bit 1 picks the nearest SZ (additive blend), else the farthest.
-      z = tomba::render::OrderingTable::extremeDepth((flagbyte & 2u) == 0, std::array{sz1, sz2, sz3});
-    }
-
-    int32_t idx = overlay_gt_otz_index(z);
-    if (idx < 0) {
-      continue;
-    }
-
-    tomba::render::OrderingTable(memory, call.ot).link({.packet = pool, .words = 9u, .bucket = (uint32_t)idx});
-    pool += 40;
   }
   packets.setCursor(pool);
   return rec;
@@ -260,121 +282,199 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
 //   +12 uv0|clut, +16 rgb1&MASK, +20 SXY1, +24 uv1|tpage, +28 rgb2&MASK, +32 SXY2, +36 uv2,
 //   +40 rgb3&MASK, +44 SXY3, +48 uv3}. Unlike the GT3 leaf above, rgb0 here IS masked — verified
 // against the guest instruction path, not "fixed" to match GT3 (the asymmetry is faithful, not a bug).
-uint32_t
-OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory, const tomba::render::ListCall &call, uint32_t uvScroll) {
+OverlayGt3Gt4::Emitted
+OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record, Sides sides) {
   Core *const c = &memory.core();
-  uint32_t rec = call.list, count = call.count;
-  if (count == 0) {
+  const uint32_t rec = record.rec;
+  const uint32_t pool = record.pool;
+  const uint32_t uvScroll = record.uvScroll;
+  c->gte().writeData(0, memory.mem_r32(rec + 20)); // VXY0
+  uint32_t vz01 = memory.mem_r32(rec + 24);
+  c->gte().writeData(2, memory.mem_r32(rec + 28)); // VXY1
+  c->gte().writeData(1, vz01);                     // VZ0
+  c->gte().writeData(4, memory.mem_r32(rec + 32)); // VXY2
+  uint32_t vz23 = memory.mem_r32(rec + 36);
+  c->gte().writeData(3, vz01 >> 16); // VZ1
+  c->gte().writeData(5, vz23);       // VZ2
+  c->gte().execute(0x4A280030u);     // RTPT (verts 0..2)
+
+  uint32_t flagreg = c->gte().readControl(31);
+  if ((int32_t)flagreg < 0) {
+    return {};
+  }
+  c->gte().execute(0x4B400006u); // NCLIP (backface / MAC0)
+  int32_t mac0 = (int32_t)c->gte().readData(24);
+  if (mac0 <= 0 && sides == Sides::Front) {
+    return {.facedAway = true}; // backface cull
+  }
+
+  memory.storeVertex(pool + 8, c->gte().projected(0));  // SXY0
+  memory.storeVertex(pool + 20, c->gte().projected(1)); // SXY1
+  memory.storeVertex(pool + 32, c->gte().projected(2)); // SXY2
+
+  uint32_t uv0 = memory.mem_r32(rec + 8), uv1 = memory.mem_r32(rec + 12);
+  uint32_t rgb0_code = memory.mem_r32(rec + 0), rgb2_src = memory.mem_r32(rec + 4);
+  uint32_t uv23 = memory.mem_r32(rec + 16);
+  memory.mem_w32(pool + 12, uv0);
+  memory.mem_w32(pool + 24, uv1);
+  memory.mem_w32(pool + 4, rgb0_code & COL_MASK);         // rgb0, MASKED (differs from GT3 leaf)
+  memory.mem_w32(pool + 16, (rgb0_code << 4) & COL_MASK); // rgb1
+  memory.mem_w32(pool + 28, rgb2_src & COL_MASK);         // rgb2
+  memory.mem_w32(pool + 40, (rgb2_src << 4) & COL_MASK);  // rgb3
+  memory.mem_w32(pool + 36, uv23);                        // uv2 (lo half)
+  memory.mem_w32(pool + 48, uv23 >> 16);                  // uv3 (hi half)
+
+  c->gte().writeData(0, memory.mem_r32(rec + 40)); // VXY3
+  c->gte().writeData(1, vz23 >> 16);               // VZ3
+  c->gte().execute(0x4A180001u);                   // RTPS (4th point, single transform)
+  uint32_t flagreg2 = c->gte().readControl(31);
+  if ((int32_t)flagreg2 < 0) {
+    return {};
+  }
+  memory.storeVertex(pool + 44, c->gte().projected(2)); // SXY3
+
+  uint32_t flagbyte = rgb2_src >> 24;
+  if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
+    scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt4ScrolledUv);
+  }
+  int32_t z;
+  if (flagbyte == 0) {
+    c->gte().execute(0x4B68002Eu); // AVSZ4 (straight OTZ average, 4 pts)
+    z = (int32_t)c->gte().readData(7);
+  } else {
+    int32_t sz1 = (int32_t)c->gte().readData(16), sz2 = (int32_t)c->gte().readData(17),
+            sz3 = (int32_t)c->gte().readData(18), sz4 = (int32_t)c->gte().readData(19);
+    // 4-point variant: clamp sz1 vs sz2 and sz3 vs sz4 pairwise first, then combine — the
+    // guest instruction path's exact widened form of the 3-point blend above (see FUN_801467bc decomp).
+    int32_t a = sz1, b = sz2, e = sz3, f = sz4;
+    if (flagbyte & 2u) {
+      if (a - b >= 0) {
+        a = b;
+      }
+      if (e - f >= 0) {
+        e = f;
+      }
+      int32_t r = a >> 2;
+      if (a - e >= 0) {
+        r = e >> 2;
+      }
+      z = r;
+    } else {
+      if (a - b <= 0) {
+        a = b;
+      }
+      if (e - f <= 0) {
+        e = f;
+      }
+      int32_t r = a >> 2;
+      if (a - e <= 0) {
+        r = e >> 2;
+      }
+      z = r;
+    }
+  }
+
+  int32_t idx = overlay_gt_otz_index(z);
+  if (idx < 0) {
+    return {};
+  }
+  return {.bucket = static_cast<uint32_t>(idx)};
+}
+
+uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
+                                const tomba::render::ListCall &call,
+                                const Leaf &leaf,
+                                const psx::present::ScreenCull &visible) {
+  const uint32_t uvScroll = leaf.uvScroll;
+  uint32_t rec = call.list;
+  tomba::render::OpenParts &openParts = eng(&memory.core()).openParts;
+  const Part part{.call = call, .held = openParts.heldBefore(call.list), .shape = {}};
+  bool dropped = part.held != nullptr && !part.held->dropped.empty();
+  if (call.count == 0) {
+    if (dropped) {
+      closePart(memory, part, leaf, visible, tomba::render::PacketPool(memory).cursor());
+    }
+    openParts.release();
     return rec;
   }
   const tomba::render::PacketPool packets(memory);
   uint32_t pool = packets.cursor();
-  for (; count != 0; count--, rec += 44) {
+  for (uint32_t count = call.count; count != 0; count--, rec += tomba::render::kModelGt4.recordBytes) {
     packets.reserve(pool, tomba::render::kModelGt4.packetBytes);
-    c->gte().writeData(0, memory.mem_r32(rec + 20)); // VXY0
-    uint32_t vz01 = memory.mem_r32(rec + 24);
-    c->gte().writeData(2, memory.mem_r32(rec + 28)); // VXY1
-    c->gte().writeData(1, vz01);                     // VZ0
-    c->gte().writeData(4, memory.mem_r32(rec + 32)); // VXY2
-    uint32_t vz23 = memory.mem_r32(rec + 36);
-    c->gte().writeData(3, vz01 >> 16); // VZ1
-    c->gte().writeData(5, vz23);       // VZ2
-    c->gte().execute(0x4A280030u);     // RTPT (verts 0..2)
-
-    uint32_t flagreg = c->gte().readControl(31);
-    if ((int32_t)flagreg < 0) {
-      continue;
-    }
-    c->gte().execute(0x4B400006u); // NCLIP (backface / MAC0)
-    int32_t mac0 = (int32_t)c->gte().readData(24);
-    if (mac0 <= 0) {
-      continue; // backface cull
-    }
-
-    memory.storeVertex(pool + 8, c->gte().projected(0));  // SXY0
-    memory.storeVertex(pool + 20, c->gte().projected(1)); // SXY1
-    memory.storeVertex(pool + 32, c->gte().projected(2)); // SXY2
-
-    uint32_t uv0 = memory.mem_r32(rec + 8), uv1 = memory.mem_r32(rec + 12);
-    uint32_t rgb0_code = memory.mem_r32(rec + 0), rgb2_src = memory.mem_r32(rec + 4);
-    uint32_t uv23 = memory.mem_r32(rec + 16);
-    memory.mem_w32(pool + 12, uv0);
-    memory.mem_w32(pool + 24, uv1);
-    memory.mem_w32(pool + 4, rgb0_code & COL_MASK);         // rgb0, MASKED (differs from GT3 leaf)
-    memory.mem_w32(pool + 16, (rgb0_code << 4) & COL_MASK); // rgb1
-    memory.mem_w32(pool + 28, rgb2_src & COL_MASK);         // rgb2
-    memory.mem_w32(pool + 40, (rgb2_src << 4) & COL_MASK);  // rgb3
-    memory.mem_w32(pool + 36, uv23);                        // uv2 (lo half)
-    memory.mem_w32(pool + 48, uv23 >> 16);                  // uv3 (hi half)
-
-    c->gte().writeData(0, memory.mem_r32(rec + 40)); // VXY3
-    c->gte().writeData(1, vz23 >> 16);               // VZ3
-    c->gte().execute(0x4A180001u);                   // RTPS (4th point, single transform)
-    uint32_t flagreg2 = c->gte().readControl(31);
-    if ((int32_t)flagreg2 < 0) {
-      continue;
-    }
-    memory.storeVertex(pool + 44, c->gte().projected(2)); // SXY3
-
-    uint32_t flagbyte = rgb2_src >> 24;
-    if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
-      scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt4ScrolledUv);
-    }
-    int32_t z;
-    if (flagbyte == 0) {
-      c->gte().execute(0x4B68002Eu); // AVSZ4 (straight OTZ average, 4 pts)
-      z = (int32_t)c->gte().readData(7);
-    } else {
-      int32_t sz1 = (int32_t)c->gte().readData(16), sz2 = (int32_t)c->gte().readData(17),
-              sz3 = (int32_t)c->gte().readData(18), sz4 = (int32_t)c->gte().readData(19);
-      // 4-point variant: clamp sz1 vs sz2 and sz3 vs sz4 pairwise first, then combine — the
-      // guest instruction path's exact widened form of the 3-point blend above (see FUN_801467bc decomp).
-      int32_t a = sz1, b = sz2, e = sz3, f = sz4;
-      if (flagbyte & 2u) {
-        if (a - b >= 0) {
-          a = b;
-        }
-        if (e - f >= 0) {
-          e = f;
-        }
-        int32_t r = a >> 2;
-        if (a - e >= 0) {
-          r = e >> 2;
-        }
-        z = r;
-      } else {
-        if (a - b <= 0) {
-          a = b;
-        }
-        if (e - f <= 0) {
-          e = f;
-        }
-        int32_t r = a >> 2;
-        if (a - e <= 0) {
-          r = e >> 2;
-        }
-        z = r;
+    const RecordCall record{.rec = rec, .pool = pool, .uvScroll = uvScroll};
+    const Emitted emitted = gt4Record(memory, record, Sides::Front);
+    if (emitted.bucket) {
+      tomba::render::OrderingTable(memory, call.ot).link({.packet = pool, .words = 12u, .bucket = *emitted.bucket});
+      pool += tomba::render::kModelGt4.packetBytes;
+    } else if (emitted.facedAway) {
+      dropped = true;
+      if (partShape(memory, part).kind == tomba::render::OpenParts::Kind::Flat) {
+        tomba::render::OpenParts::draw(memory,
+                                       {.ot = call.ot, .pool = pool, .words = 12u, .site = leaf.site, .scratch = {}},
+                                       [&](const psx::present::EmitMemory &hosted) {
+                                         return gt4Record(hosted, record, Sides::Both).bucket;
+                                       });
       }
     }
-
-    int32_t idx = overlay_gt_otz_index(z);
-    if (idx < 0) {
-      continue;
-    }
-
-    tomba::render::OrderingTable(memory, call.ot).link({.packet = pool, .words = 12u, .bucket = (uint32_t)idx});
-    pool += 52;
   }
+  if (dropped) {
+    closePart(memory, part, leaf, visible, pool);
+  }
+  openParts.release();
   packets.setCursor(pool);
   return rec;
 }
 
-void OverlayGt3Gt4::gt3(Core &core, uint32_t uvScroll, const psx::present::ScreenCull &visible) {
-  core.r[2] = emitGt3(core, tomba::render::ListCall::fromRegisters(core), uvScroll, visible);
+const tomba::render::OpenParts::Part &OverlayGt3Gt4::partShape(const psx::present::EmitMemory &memory,
+                                                               const Part &part) {
+  if (!part.shape) {
+    std::array<tomba::render::OpenParts::Run, 2> runs{};
+    std::size_t count = 0;
+    if (part.held != nullptr) {
+      runs.at(count++) = part.held->run;
+    }
+    runs.at(count++) = {.shape = &tomba::render::kModelGt4, .list = part.call.list, .count = part.call.count};
+    part.shape = eng(&memory.core()).openParts.classify(memory, std::span(runs).first(count));
+  }
+  return *part.shape;
 }
 
-void OverlayGt3Gt4::gt4(Core &core, uint32_t uvScroll) {
-  core.r[2] = emitGt4(core, tomba::render::ListCall::fromRegisters(core), uvScroll);
+void OverlayGt3Gt4::closePart(const psx::present::EmitMemory &memory,
+                              const Part &part,
+                              const Leaf &leaf,
+                              const psx::present::ScreenCull &visible,
+                              uint32_t pool) {
+  const tomba::render::OpenParts::Part &shape = partShape(memory, part);
+  if (shape.kind == tomba::render::OpenParts::Kind::Flat && part.held != nullptr) {
+    for (const uint32_t rec : part.held->dropped) {
+      const RecordCall record{.rec = rec, .pool = pool, .uvScroll = leaf.uvScroll};
+      tomba::render::OpenParts::draw(
+          memory,
+          {.ot = part.call.ot, .pool = pool, .words = 9u, .site = leaf.gt3Site, .scratch = {}},
+          [&](const psx::present::EmitMemory &hosted) {
+            return gt3Record(hosted, record, visible, Sides::Both).bucket;
+          });
+    }
+  }
+  for (const tomba::render::OpenParts::Cap &cap : shape.caps) {
+    std::array<std::byte, tomba::render::OpenParts::kMaxRecordBytes> bytes{};
+    const std::span<std::byte> body = std::span(bytes).first(cap.shape->recordBytes);
+    tomba::render::OpenParts::capRecord(memory, cap, body);
+    const RecordCall record{.rec = cap.record, .pool = pool, .uvScroll = leaf.uvScroll};
+    const bool quad = cap.shape->cornerCount == 4;
+    tomba::render::OpenParts::draw(memory,
+                                   {.ot = part.call.ot,
+                                    .pool = pool,
+                                    .words = cap.shape->packetWords,
+                                    .site = quad ? leaf.site : leaf.gt3Site,
+                                    .scratch = {},
+                                    .recordAt = cap.record,
+                                    .record = body},
+                                   [&](const psx::present::EmitMemory &hosted) {
+                                     return quad ? gt4Record(hosted, record, Sides::Front).bucket
+                                                 : gt3Record(hosted, record, visible, Sides::Front).bucket;
+                                   });
+  }
 }
 
 namespace {
@@ -385,44 +485,48 @@ using tomba::render::ListCall;
 constexpr uint32_t kA08Gt3 = 0x80140FBCu;
 constexpr uint32_t kA08Gt4 = 0x801411D8u;
 
-template <bool Quad, uint32_t Scroll> void emitAt(Core *c) {
-  const ListCall call = ListCall::fromRegisters(*c);
-  if constexpr (Quad) {
-    c->r[2] = OverlayGt3Gt4::emitGt4(*c, call, Scroll);
-  } else {
-    c->r[2] = OverlayGt3Gt4::emitGt3(*c, call, Scroll, tomba::horizontal_cull::forDrawWindow(c));
-  }
-}
-
-struct Leaf {
+struct LeafEntry {
   std::string_view image;
   uint32_t entry;
   bool quad;
-  psx::cpu::NativeFunction body;
+  uint32_t uvScroll;
+  uint32_t gt3; // the image's GT3 leaf, whose held back faces a GT4 leaf draws
 };
-
-constexpr uint32_t kNoScroll = OverlayGt3Gt4::kNoScroll;
-constexpr uint32_t kA08Scroll = OverlayGt3Gt4::kA08Scroll;
 
 // A00's leaves, copied unchanged into A07 and A0L; A08's pair adds the texture scroll.
-constexpr Leaf kLeaves[] = {
-    {"A00", 0x801465ECu, false, &emitAt<false, kNoScroll>},
-    {"A00", 0x801467BCu, true, &emitAt<true, kNoScroll>},
-    {"A07", 0x801311D0u, false, &emitAt<false, kNoScroll>},
-    {"A07", 0x801313A0u, true, &emitAt<true, kNoScroll>},
-    {"A0L", 0x80112DECu, false, &emitAt<false, kNoScroll>},
-    {"A0L", 0x80112FBCu, true, &emitAt<true, kNoScroll>},
-    {"A08", kA08Gt3, false, &emitAt<false, kA08Scroll>},
-    {"A08", kA08Gt4, true, &emitAt<true, kA08Scroll>},
-};
+constexpr std::array<LeafEntry, 8> kLeaves{{
+    {"A00", 0x801465ECu, false, OverlayGt3Gt4::kNoScroll, 0x801465ECu},
+    {"A00", 0x801467BCu, true, OverlayGt3Gt4::kNoScroll, 0x801465ECu},
+    {"A07", 0x801311D0u, false, OverlayGt3Gt4::kNoScroll, 0x801311D0u},
+    {"A07", 0x801313A0u, true, OverlayGt3Gt4::kNoScroll, 0x801311D0u},
+    {"A0L", 0x80112DECu, false, OverlayGt3Gt4::kNoScroll, 0x80112DECu},
+    {"A0L", 0x80112FBCu, true, OverlayGt3Gt4::kNoScroll, 0x80112DECu},
+    {"A08", kA08Gt3, false, OverlayGt3Gt4::kA08Scroll, kA08Gt3},
+    {"A08", kA08Gt4, true, OverlayGt3Gt4::kA08Scroll, kA08Gt3},
+}};
+
+template <std::size_t I> void emitAt(Core *c) {
+  const ListCall call = ListCall::fromRegisters(*c);
+  const OverlayGt3Gt4::Leaf leaf{.uvScroll = kLeaves[I].uvScroll, .site = kLeaves[I].entry, .gt3Site = kLeaves[I].gt3};
+  if constexpr (kLeaves[I].quad) {
+    c->r[2] = OverlayGt3Gt4::emitGt4(*c, call, leaf, tomba::horizontal_cull::forDrawWindow(c));
+  } else {
+    c->r[2] = OverlayGt3Gt4::emitGt3(*c, call, leaf, tomba::horizontal_cull::forDrawWindow(c));
+  }
+}
+
+template <std::size_t... I>
+void declareLeaves(native::NativeOverrideCatalog &natives, std::index_sequence<I...> /*unused*/) {
+  (natives.declareOverlay(
+       kLeaves[I].image, kLeaves[I].entry, kLeaves[I].quad ? "OverlayGt3Gt4::gt4" : "OverlayGt3Gt4::gt3", &emitAt<I>),
+   ...);
+}
 
 } // namespace
 
 void OverlayGt3Gt4::registerOverrides(native::NativeOverrideCatalog &natives) {
   natives.declareOverlay("A00", 0x80146478u, "&OverlayGt3Gt4::submitBlock", &OverlayGt3Gt4::submitBlock);
-  for (const Leaf &leaf : kLeaves) {
-    natives.declareOverlay(leaf.image, leaf.entry, leaf.quad ? "OverlayGt3Gt4::gt4" : "OverlayGt3Gt4::gt3", leaf.body);
-  }
+  declareLeaves(natives, std::make_index_sequence<kLeaves.size()>{});
 }
 
 } // namespace tomba

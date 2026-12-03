@@ -9,8 +9,10 @@
 
 #include "emit_memory.h"
 #include "list_job.h"
+#include "open_parts.h"
 
 #include <cstdint>
+#include <optional>
 
 struct Core;
 class Game;
@@ -37,16 +39,22 @@ public:
   // game (127,275 typed runtime address dispatch hits over 6000 frames of the seesaw-weight replay, 4x the runner-up).
   static void submitBlock(Core *c);
 
-  // (rec=a0, ot_base=a1, count=a2) -> advanced rec ptr in v0. `uvScroll` names the overlay's scroll word.
-  static void gt3(Core &c, std::uint32_t uvScroll, const psx::present::ScreenCull &visible);
-  static void gt4(Core &c, std::uint32_t uvScroll);
-  // The leaf bodies over any memory; each returns the address past its list.
+  // A leaf's texture scroll word, and the guest entries its part's added draws are attributed to.
+  struct Leaf {
+    std::uint32_t uvScroll;
+    std::uint32_t site;
+    std::uint32_t gt3Site;
+  };
+  // (rec=a0, ot_base=a1, count=a2) -> the address past the list, in v0. A part is a GT3 run then the GT4 run after
+  // it; the GT4 leaf closes the part when it is open (OpenParts, plan 0072).
   static std::uint32_t emitGt3(const psx::present::EmitMemory &memory,
                                const tomba::render::ListCall &call,
-                               std::uint32_t uvScroll,
+                               const Leaf &leaf,
                                const psx::present::ScreenCull &visible);
-  static std::uint32_t
-  emitGt4(const psx::present::EmitMemory &memory, const tomba::render::ListCall &call, std::uint32_t uvScroll);
+  static std::uint32_t emitGt4(const psx::present::EmitMemory &memory,
+                               const tomba::render::ListCall &call,
+                               const Leaf &leaf,
+                               const psx::present::ScreenCull &visible);
 
   // All addresses go into the ONE process-global registry via tomba::native::declareOverlayOverride, which
   // also lands the shared thunk in that overlay's image-qualified runtime dispatcher table, so direct
@@ -54,6 +62,38 @@ public:
   // by direct call from this cluster's own dispatcher and from a tail-shared copy of the same call sequence
   // folded into FUN_80147FC4; A08's from the scenery walker FUN_8012A7CC.
   static void registerOverrides(native::NativeOverrideCatalog &natives);
+
+private:
+  enum class Sides : std::uint8_t { Front, Both };
+  // A record's packet at `pool`: the bucket it links into, none when a gate drops it; `facedAway` when only the
+  // backface test did.
+  struct Emitted {
+    std::optional<std::uint32_t> bucket;
+    bool facedAway = false;
+  };
+  struct RecordCall {
+    std::uint32_t rec;
+    std::uint32_t pool;
+    std::uint32_t uvScroll;
+  };
+  static Emitted gt3Record(const psx::present::EmitMemory &memory,
+                           const RecordCall &record,
+                           const psx::present::ScreenCull &visible,
+                           Sides sides);
+  static Emitted gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record, Sides sides);
+  // A GT4 run and the GT3 run held before it; classified once.
+  struct Part {
+    const tomba::render::ListCall &call;
+    const tomba::render::OpenParts::Held *held;
+    mutable std::optional<tomba::render::OpenParts::Part> shape;
+  };
+  static const tomba::render::OpenParts::Part &partShape(const psx::present::EmitMemory &memory, const Part &part);
+  // Once a face of the part faced away: a flat part's held GT3 back faces, or a convex part's caps.
+  static void closePart(const psx::present::EmitMemory &memory,
+                        const Part &part,
+                        const Leaf &leaf,
+                        const psx::present::ScreenCull &visible,
+                        std::uint32_t pool);
 };
 
 } // namespace tomba

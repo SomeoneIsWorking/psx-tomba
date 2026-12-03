@@ -29,9 +29,10 @@ namespace tomba::render {
 // A model block's record lists: its GT3 records, then its GT4 records (FUN_800803DC, FUN_80146478, FUN_801401B8).
 enum class ModelList : std::uint8_t { Gt3, Gt4 };
 
-// Record offsets of one corner's s16 model coordinates.
+// Record offsets of one corner's s16 model coordinates and of its u, v bytes.
 struct ModelCorner {
   std::uint32_t x, y, z;
+  std::uint32_t uv;
 };
 
 // A GT3 or GT4 record and its packet.
@@ -47,25 +48,28 @@ struct ModelShape {
   std::uint32_t triangle;   // record offset of corner 0's VXY
 };
 
-inline constexpr ModelShape kModelGt3{ModelList::Gt3,
-                                      0x24u,
-                                      0x28u,
-                                      9u,
-                                      {{{0x10u, 0x12u, 0x14u}, {0x18u, 0x1Au, 0x16u}, {0x1Cu, 0x1Eu, 0x20u}, {}}},
-                                      3,
-                                      psx::gte::kSz1,
-                                      psx::gte::kAvsz3,
-                                      0x10u};
-inline constexpr ModelShape kModelGt4{
-    ModelList::Gt4,
-    0x2Cu,
-    0x34u,
-    12u,
-    {{{0x14u, 0x16u, 0x18u}, {0x1Cu, 0x1Eu, 0x1Au}, {0x20u, 0x22u, 0x24u}, {0x28u, 0x2Au, 0x26u}}},
-    4,
-    psx::gte::kSz0,
-    psx::gte::kAvsz4,
-    0x14u};
+inline constexpr ModelShape kModelGt3{
+    ModelList::Gt3,
+    0x24u,
+    0x28u,
+    9u,
+    {{{0x10u, 0x12u, 0x14u, 0x08u}, {0x18u, 0x1Au, 0x16u, 0x0Cu}, {0x1Cu, 0x1Eu, 0x20u, 0x22u}, {}}},
+    3,
+    psx::gte::kSz1,
+    psx::gte::kAvsz3,
+    0x10u};
+inline constexpr ModelShape kModelGt4{ModelList::Gt4,
+                                      0x2Cu,
+                                      0x34u,
+                                      12u,
+                                      {{{0x14u, 0x16u, 0x18u, 0x08u},
+                                        {0x1Cu, 0x1Eu, 0x1Au, 0x0Cu},
+                                        {0x20u, 0x22u, 0x24u, 0x10u},
+                                        {0x28u, 0x2Au, 0x26u, 0x12u}}},
+                                      4,
+                                      psx::gte::kSz0,
+                                      psx::gte::kAvsz4,
+                                      0x14u};
 
 // Scratch words the GTE flag/MAC0 and the OT bucket are staged through.
 struct ModelStage {
