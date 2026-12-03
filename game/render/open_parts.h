@@ -29,6 +29,7 @@ public:
   };
 
   using Point = std::array<std::int16_t, 3>;
+  using Vector = std::array<std::int64_t, 3>;
   // `record` with its corners moved onto a missing hull face, wound to face out of the hull.
   struct Cap {
     const ModelShape *shape;
@@ -126,8 +127,8 @@ private:
     std::array<Point, 4> corners;
   };
   struct Plane {
-    std::array<std::int64_t, 3> normal; // outward
-    std::int64_t offset;                // normal . p for p on the plane, more outside
+    Vector normal;       // outward
+    std::int64_t offset; // normal . p for p on the plane, more outside
   };
   struct Entry {
     std::uint64_t geometry;
@@ -136,7 +137,10 @@ private:
   };
   void readFaces(const psx::present::EmitMemory &memory, std::span<const Run> runs);
   [[nodiscard]] bool hasOpenEdge();
-  // An open part's kind from its convex hull, whose face planes it leaves in planes_ and facePlane_ when convex.
+  // Adds the plane through `on` with `normal` when every corner lies on one side of it, facing away from them.
+  bool addSupporting(Vector normal, const Point &on);
+  // An open part's kind: convex when each face lies on a plane every corner is behind. Leaves the hull planes the
+  // faces lie on and those through each open edge in planes_, and each face's plane in facePlane_.
   [[nodiscard]] Kind hullKind();
   void closeHull(std::vector<Cap> &caps) const;
 
