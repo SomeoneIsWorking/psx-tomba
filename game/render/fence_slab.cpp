@@ -175,26 +175,17 @@ bool FenceSlab::isFence(const psx::present::EmitMemory &memory, std::uint32_t re
 }
 
 const std::vector<FenceSlab::Edge> &FenceSlab::edges(Core &core, const Art &art) {
-  const std::span<const std::uint16_t> vram = core.gpuDevice().vram().all();
-  const std::size_t pageX = (static_cast<std::size_t>(art.page) & 0xFu) * 64u;
-  const std::size_t pageY = ((static_cast<std::size_t>(art.page) >> 4u) & 1u) * 256u;
-  const std::size_t clutX = (static_cast<std::size_t>(art.clut) & 0x3Fu) * 16u;
-  const std::size_t clutY = static_cast<std::size_t>(art.clut >> 6u) & 0x1FFu;
+  const int pageX = (art.page & 0xF) * 64;
+  const int pageY = ((art.page >> 4) & 1) * 256;
   const int width = art.u1 - art.u0;
   const int height = art.v1 - art.v0;
-  const std::size_t rowWords = static_cast<std::size_t>(width) / 4u + 2u;
+  const int rowWords = width / 4 + 2;
 
-  std::vector<std::uint16_t> texels;
-  texels.reserve(16u + rowWords * static_cast<std::size_t>(height));
-  texels.insert(texels.end(),
-                vram.begin() + static_cast<std::ptrdiff_t>(clutY * kVramWidth + clutX),
-                vram.begin() + static_cast<std::ptrdiff_t>(clutY * kVramWidth + clutX + 16u));
-  for (int row = 0; row < height; ++row) {
-    const std::size_t at = (pageY + art.v0 + static_cast<std::size_t>(row)) * kVramWidth + pageX + art.u0 / 4u;
-    texels.insert(texels.end(),
-                  vram.begin() + static_cast<std::ptrdiff_t>(at),
-                  vram.begin() + static_cast<std::ptrdiff_t>(at + rowWords));
-  }
+  // The CLUT row, then the art's rows of 4-bit texels: read, not settled, so the device draws nothing for them.
+  const psx::gpu::DeviceVram vram = core.gpuDevice().vram();
+  std::vector<std::uint16_t> texels(16u + static_cast<std::size_t>(rowWords * height));
+  vram.read({(art.clut & 0x3F) * 16, (art.clut >> 6) & 0x1FF, 16, 1}, std::span(texels).first(16u));
+  vram.read({pageX + art.u0 / 4, pageY + art.v0, rowWords, height}, std::span(texels).subspan(16u));
   if (texels == texels_) {
     return edges_;
   }
@@ -205,10 +196,10 @@ const std::vector<FenceSlab::Edge> &FenceSlab::edges(Core &core, const Art &art)
     if (s < 0 || t < 0 || s >= width || t >= height) {
       return false;
     }
-    const std::size_t u = art.u0 + static_cast<std::size_t>(s);
-    const std::uint32_t word = vram[(pageY + art.v0 + static_cast<std::size_t>(t)) * kVramWidth + pageX + u / 4u];
-    const std::uint32_t index = (word >> ((u % 4u) * 4u)) & 0xFu;
-    return vram[clutY * kVramWidth + clutX + index] != 0u;
+    const int u = (art.u0 % 4) + s;
+    const std::uint32_t word = texels_.at(16u + static_cast<std::size_t>((t * rowWords) + (u / 4)));
+    const std::uint32_t index = (word >> ((u % 4) * 4)) & 0xFu;
+    return texels_.at(index) != 0u;
   };
   const auto u8 = [](int v) {
     return static_cast<std::uint8_t>(v);
