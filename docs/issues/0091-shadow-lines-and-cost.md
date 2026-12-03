@@ -34,3 +34,20 @@ town: `Render_overlayTypeDispatch` (0x8003D0BC, the ground) 52%, `Render_objList
 steps saves nothing. A cut has to make the ground draw itself cheaper from the sun, or reuse it across ticks when
 the sun's camera has not moved; either needs the ground draw's inputs read in the decomp first. The Ally's frame
 rate with shadows off is not measured yet.
+
+## Frame rate on the Ally (2026-12-03)
+
+The same state on the Ally's installed build, hidden window paced at 60 fps, 1920x1080 sink, `ires=0 fps60=1`,
+25 s, two runs each way. The present interval p99 before → after psxport 5a89c7bc:
+
+| | before | after |
+|---|---|---|
+| shadows off | 24.75–28.5 ms | 19.5–20 ms |
+| shadows on | 47.5–49.5 ms | 25.5–25.75 ms |
+
+Shadows off fell from 319 to 294 Minsn per logic frame here, and to 298 on the Ally. The outline text
+(`OutlineText::Builder::drew`) settled all of VRAM on every present that showed text, which made the
+software GPU draw every pending command each frame. It now settles only its font page. Each palette read
+the record takes from the deferred log (`DeferPeek`, beetle-psx fork 1136f17d) then rejects pending
+commands by their VRAM rows before the rectangle test. That scan is still linear in the log, about 10% of
+the frame; an index by row would cut it further.
