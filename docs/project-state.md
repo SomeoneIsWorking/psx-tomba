@@ -180,7 +180,7 @@ over psxport's `psx::game::DrawDistance`): `Cull::farLimit` grows the far limits
 the cone cull FUN_8002B278, so an object in view stays drawn and running that much farther out; the near limit and
 the cone are the guest's. An object only the longer reach or the wider cone keeps joins its render queue when the draw
 takes it (`Cull::appendWidened`), so the areas' object collision pass, which pairs the same queues, sees exactly what
-retail queues (0093; tomba2-decomp `docs/notes/object-collision-pairs.md`). In A00 the lengthened gather triangle draws every ground cell past retail's reach, whatever view group the camera is in, so the town shows from the cliff top, and an object past retail's reach is drawn only over a drawn cell (`GroundFootprint`, 0089). It brings back the windmill rotor (0082) and a chest past the waterfall (0084).
+retail queues (0093; tomba2-decomp `docs/notes/object-collision-pairs.md`). In A00 the lengthened gather triangle draws every ground cell past retail's reach, whatever view group the camera is in, so the town shows from the cliff top, and an object past retail's reach is drawn only over a drawn cell (`GroundFootprint`, 0089). The view group's bits decide only cells that the 4:3 frame's wedge touches, so the wide margins show the ground the 4:3 frame never framed (0098). It brings back the windmill rotor (0082) and a chest past the waterfall (0084).
 Sector gates: many A00 behaviours hide an object whenever Tomba stands outside a fixed range of collision sectors
 (tomba2-decomp `docs/notes/sector-visibility-gates.md`). `AssemblyViewGate` (FUN_80130AC4) runs the gate's own part
 culls there instead, which shows the bucket-and-beam assemblies on the cliffs past the rope bridge (0084). At the 0084 report's
