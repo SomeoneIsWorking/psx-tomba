@@ -41,7 +41,8 @@ psxport's shadow pass (`docs/presentation.md` Shadows) with `SunShadows` aiming 
 - **Light camera.** Each light draw puts the camera's eye at the target plus the sun direction times three
   eye-to-target distances, writes it into the 16.16 eye words and re-runs the look-at (`redraw.run`). It then reads
   the view matrix, translation, H and the screen offset the draw uses. The light camera follows the camera every
-  tick, so the shadowed field is the one in view.
+  tick, so the shadowed field is the one in view; the map is drawn along its axis with parallel rays on a world-fixed
+  grid (6144 world units across half the map), so a still shadow stays put (issue 0092).
 - **Look.** The sun stands 60 degrees up over the sea, above the field camera's view, so shadows fall short and
   close under what casts them.
   Strength 0.45. The game's blob shadow (`DropShadow`, FUN_8002AB5C) is not drawn while the pass is on. The sea and
