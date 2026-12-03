@@ -14,12 +14,18 @@ namespace {
 constexpr std::array<std::array<int, 2>, 3> kTriangleEdges{{{0, 1}, {1, 2}, {2, 0}}};
 constexpr std::array<std::array<int, 2>, 4> kQuadEdges{{{0, 1}, {1, 3}, {3, 2}, {2, 0}}};
 
-using Vector = std::array<std::int64_t, 3>;
+using Vector = OpenParts::Vector;
 
 std::uint64_t pointKey(const OpenParts::Point &point) {
   return (static_cast<std::uint64_t>(static_cast<std::uint16_t>(point[0])) << 32u) |
          (static_cast<std::uint64_t>(static_cast<std::uint16_t>(point[1])) << 16u) |
          static_cast<std::uint64_t>(static_cast<std::uint16_t>(point[2]));
+}
+
+OpenParts::Point pointOf(std::uint64_t key) {
+  return {static_cast<std::int16_t>(static_cast<std::uint16_t>(key >> 32u)),
+          static_cast<std::int16_t>(static_cast<std::uint16_t>(key >> 16u)),
+          static_cast<std::int16_t>(static_cast<std::uint16_t>(key))};
 }
 
 Vector minus(const OpenParts::Point &a, const OpenParts::Point &b) {
@@ -104,6 +110,35 @@ bool OpenParts::hasOpenEdge() {
   return false;
 }
 
+bool OpenParts::addSupporting(Vector normal, const Point &on) {
+  if (normal == Vector{}) {
+    return false;
+  }
+  std::int64_t offset = dot(normal, on);
+  bool above = false;
+  bool below = false;
+  for (const Point &point : points_) {
+    const std::int64_t side = dot(normal, point) - offset;
+    above = above || side > 0;
+    below = below || side < 0;
+    if (above && below) {
+      return false;
+    }
+  }
+  if (above) {
+    normal = {-normal[0], -normal[1], -normal[2]};
+  }
+  const std::int64_t divisor = std::gcd(std::gcd(normal[0], normal[1]), normal[2]);
+  normal = {normal[0] / divisor, normal[1] / divisor, normal[2] / divisor};
+  offset = dot(normal, on);
+  if (std::none_of(planes_.begin(), planes_.end(), [&](const Plane &known) {
+        return known.normal == normal && known.offset == offset;
+      })) {
+    planes_.push_back({.normal = normal, .offset = offset});
+  }
+  return true;
+}
+
 OpenParts::Kind OpenParts::hullKind() {
   points_.clear();
   for (const Face &face : faces_) {
@@ -112,45 +147,13 @@ OpenParts::Kind OpenParts::hullKind() {
   std::sort(points_.begin(), points_.end());
   points_.erase(std::unique(points_.begin(), points_.end()), points_.end());
   planes_.clear();
-  bool solid = false;
-  for (std::size_t i = 0; i < points_.size(); ++i) {
-    for (std::size_t j = i + 1; j < points_.size(); ++j) {
-      for (std::size_t k = j + 1; k < points_.size(); ++k) {
-        Vector normal = cross(minus(points_[j], points_[i]), minus(points_[k], points_[i]));
-        if (normal == Vector{}) {
-          continue;
-        }
-        const std::int64_t offset = dot(normal, points_[i]);
-        bool above = false;
-        bool below = false;
-        for (const Point &point : points_) {
-          const std::int64_t side = dot(normal, point) - offset;
-          above = above || side > 0;
-          below = below || side < 0;
-        }
-        solid = solid || above || below;
-        if (above && below) {
-          continue;
-        }
-        if (above) {
-          normal = {-normal[0], -normal[1], -normal[2]};
-        }
-        const std::int64_t divisor = std::gcd(std::gcd(normal[0], normal[1]), normal[2]);
-        normal = {normal[0] / divisor, normal[1] / divisor, normal[2] / divisor};
-        const Plane plane{.normal = normal, .offset = dot(normal, points_[i])};
-        if (std::none_of(planes_.begin(), planes_.end(), [&](const Plane &known) {
-              return known.normal == plane.normal && known.offset == plane.offset;
-            })) {
-          planes_.push_back(plane);
-        }
-      }
-    }
-  }
-  if (!solid) {
-    return Kind::Open;
-  }
   facePlane_.clear();
+  // A convex part's faces each lie on a hull plane: one that has every corner on one side.
   for (const Face &face : faces_) {
+    const Vector normal = winding(face.corners);
+    if (!addSupporting(normal, face.corners[0])) {
+      return Kind::Open;
+    }
     const auto on = std::find_if(planes_.begin(), planes_.end(), [&](const Plane &plane) {
       return std::all_of(face.corners.begin(), face.corners.begin() + face.shape->cornerCount, [&](const Point &p) {
         return dot(plane.normal, p) == plane.offset;
@@ -160,6 +163,26 @@ OpenParts::Kind OpenParts::hullKind() {
       return Kind::Open;
     }
     facePlane_.push_back(static_cast<std::size_t>(on - planes_.begin()));
+  }
+  if (std::all_of(points_.begin(), points_.end(), [&](const Point &p) {
+        return dot(planes_.front().normal, p) == planes_.front().offset;
+      })) {
+    return Kind::Open;
+  }
+  // A missing hull face borders the part's faces along their open edges.
+  for (std::size_t at = 0; at < edges_.size();) {
+    std::size_t next = at + 1;
+    while (next < edges_.size() && edges_[next] == edges_[at]) {
+      ++next;
+    }
+    if (next - at == 1) {
+      const Point from = pointOf(edges_[at][0]);
+      const Point to = pointOf(edges_[at][1]);
+      for (const Point &third : points_) {
+        static_cast<void>(addSupporting(cross(minus(to, from), minus(third, from)), from));
+      }
+    }
+    at = next;
   }
   return Kind::Convex;
 }
