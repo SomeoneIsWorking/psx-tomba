@@ -3,9 +3,11 @@
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "engine_types.h"
 #include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "frame/frame_cut.h"
+#include "gte_registers.h"
 #include "native_dispatch.h"
 #include "wide_window.h"
 
@@ -48,6 +50,28 @@ void writeCell(Core *c, std::uint32_t at, GroundFootprint::Cell cell) {
   c->mem_w32(at + 4u, static_cast<std::uint32_t>(cell.z));
 }
 
+GroundFootprint::Point point(GroundFootprint::Cell cell) {
+  return {.x = static_cast<double>(cell.x), .z = static_cast<double>(cell.z)};
+}
+
+// The prepass's triangle narrowed to what the 4:3 frame shows: moved from its apex cell to the camera's own place,
+// its far corners pulled to their midpoint by the frame's half-width tangent (160 / H) over the triangle's own.
+GroundFootprint::Triangle
+frameWedge(Core *c, GroundFootprint::Cell apex, GroundFootprint::Cell left, GroundFootprint::Cell right) {
+  const GroundFootprint::Point eye{.x = static_cast<double>(c->mem_r16s(T2_CAM_POS_X)) / kCellSize,
+                                   .z = static_cast<double>(c->mem_r16s(T2_CAM_POS_Z)) / kCellSize};
+  const double midX = ((left.x + right.x) / 2.0) - apex.x;
+  const double midZ = ((left.z + right.z) / 2.0) - apex.z;
+  const double halfX = (left.x - right.x) / 2.0;
+  const double halfZ = (left.z - right.z) / 2.0;
+  const double projectionPlane = static_cast<double>(c->gte().readControl(psx::gte::kH) & 0xFFFFu);
+  const double ratio =
+      (wide_window::kGuestWidth / 2.0 / projectionPlane) / (std::hypot(halfX, halfZ) / std::hypot(midX, midZ));
+  return {.apex = eye,
+          .left = {.x = eye.x + midX + (halfX * ratio), .z = eye.z + midZ + (halfZ * ratio)},
+          .right = {.x = eye.x + midX - (halfX * ratio), .z = eye.z + midZ - (halfZ * ratio)}};
+}
+
 template <std::size_t I> void gather(Core *c) {
   GroundFootprint::Cell left = readCell(c, c->r[6]);
   GroundFootprint::Cell right = readCell(c, c->r[7]);
@@ -83,6 +107,7 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
     cell = {.x = away(cell.x, fromX + ((cell.x - fromX) * ratio)),
             .z = away(cell.z, fromZ + ((cell.z - fromZ) * ratio))};
   };
+  frame_ = frameWedge(c, apex, left, right);
   const int margin = wide_window::marginColumns(c);
   if (margin != 0) {
     const double half = wide_window::kGuestWidth / 2.0;
@@ -92,7 +117,6 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
     stretch(left, midX, midZ, ratio);
     stretch(right, midX, midZ, ratio);
   }
-  retail_ = {.apex = apex, .left = left, .right = right};
   const psx::game::DrawDistance reach = ModSettings::drawDistance();
   if (reach.increased()) {
     const double ratio = static_cast<double>(100 + reach.percent()) / 100.0;
@@ -102,7 +126,7 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
   a00Gathered_ = a00;
   columns_ = c->mem_r16s(table + 8u);
   rows_ = c->mem_r16s(table + 10u);
-  reach_ = {.apex = apex, .left = left, .right = right};
+  reach_ = {.apex = point(apex), .left = point(left), .right = point(right)};
 }
 
 bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const {
@@ -117,10 +141,13 @@ bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) c
 }
 
 bool GroundFootprint::cellDrawn(Core *c, Cell cell) const {
-  if (!reach_.contains(cell)) {
+  if (!reach_.contains(point(cell))) {
     return false;
   }
-  if (!retail_.contains(cell)) {
+  const Point corner = point(cell);
+  if (!frame_.contains(corner) && !frame_.contains({.x = corner.x + 1.0, .z = corner.z}) &&
+      !frame_.contains({.x = corner.x, .z = corner.z + 1.0}) &&
+      !frame_.contains({.x = corner.x + 1.0, .z = corner.z + 1.0})) {
     return true;
   }
   const std::uint8_t bits = c->mem_r8(c->mem_r32(kA00CellBits) + (static_cast<std::uint32_t>(cell.z) * kA00RowCells) +
@@ -128,14 +155,13 @@ bool GroundFootprint::cellDrawn(Core *c, Cell cell) const {
   return (bits & static_cast<std::uint32_t>(c->mem_r8(kA00ViewGroup) << 4u)) != 0u;
 }
 
-bool GroundFootprint::Triangle::contains(Cell cell) const {
-  const auto side = [&](Cell from, Cell to) {
-    return (static_cast<std::int64_t>(to.x - from.x) * (cell.z - from.z)) -
-           (static_cast<std::int64_t>(to.z - from.z) * (cell.x - from.x));
+bool GroundFootprint::Triangle::contains(Point at) const {
+  const auto side = [&](Point from, Point to) {
+    return ((to.x - from.x) * (at.z - from.z)) - ((to.z - from.z) * (at.x - from.x));
   };
-  const std::int64_t first = side(apex, left);
-  const std::int64_t far = side(left, right);
-  const std::int64_t last = side(right, apex);
+  const double first = side(apex, left);
+  const double far = side(left, right);
+  const double last = side(right, apex);
   return (first >= 0 && far >= 0 && last >= 0) || (first <= 0 && far <= 0 && last <= 0);
 }
 
