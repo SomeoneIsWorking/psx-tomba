@@ -51,6 +51,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `RunSpeed` | `game/player/run_speed.h` | Tomba's x speed step FUN_80055FBC: the winged air steer (0x60) and the no-suit snow slide (0x30) gates |
 | `ColdField` | `game/player/cold_field.h` | Area 5's cold field: the A05 Tomba tick FUN_8010A854 and the ice crust actor FUN_8012E454, their cold-immunity gate (0x640) |
 | `ActionModes` | `game/player/action_modes.h` | Tomba's action modes 3, 6 and 0x10 (FUN_8005B63C, FUN_8005D16C, FUN_8005C26C) and their glide gates |
+| `SlopeSlide` | `game/player/slope_slide.h` | the mode dispatch FUN_80058918: area 5's slide (mode 0x33, FUN_8010F948) where no area overlay owns it |
 | `WaterEntry` | `game/player/water_entry.h`, `water_area_ticks.cpp` | The water landing FUN_800665F4, A00's floor tick FUN_8010E408 and the overlay areas' floor ticks (A06 FUN_8010B334, A08 FUN_8010B328, A0E FUN_8010967C) and A08's waterfall contact FUN_8010D334: swim with bit 0x100, else the hazard fall |
 | `FreezeTouch` | `game/player/freeze_touch.h` | A04's Tomba contact loop FUN_8010F1CC; the ice monster's freeze in light clothes, lifted by an owned heavier suit (`FREEZE_GUARD`) |
 | `SnowFieldTick` | `game/player/snow_field_tick.h` | A04's Tomba tick FUN_8010B024: entry 7's exit floor, the death floor, the winged-suit angle-wrap countdown |
