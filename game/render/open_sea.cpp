@@ -406,10 +406,6 @@ private:
 } // namespace
 
 void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header, const ShoreWater &shore) {
-  // The sun sees only what stands in the field.
-  if (memory.core().shadowScenes.lighting()) {
-    return;
-  }
   psx::cpu::Gte &gte = memory.core().gte();
   const psx::present::GteGuard guard(gte);
   psx::gte::RotationWords rotation{};
