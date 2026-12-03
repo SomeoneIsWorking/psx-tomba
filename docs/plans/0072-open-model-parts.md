@@ -7,6 +7,10 @@ choice it answered: draw the back faces of every open model, at every aspect.
 User, 2026-12-03, Fedora, on the first build (back faces drawn, the pole a hollow trough with a notch at its foot):
 "[quote removed]", then "Fix it".
 
+User, 2026-12-03, Fedora, after the convex closure landed: "[quote removed]"
+. No part draws back faces; a
+part open on its back gets its geometry closed.
+
 ## What it draws
 A model part is a GT3 run and the GT4 run after it (A00's `FUN_80146478` and A08's walker `FUN_8012A7CC` both call the
 two leaves back to back on one block). A part is open when some edge of its polygons, by corner position, belongs to
