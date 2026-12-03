@@ -38,8 +38,9 @@ the pole from this side, because it shows only in the 16:9 margin.
 User, 2026-12-03, Fedora, choosing between back faces only in the margin, everywhere, or retail: "[quote removed]"
 .
 
-Decision: the back faces of every open model are drawn at every aspect. The village's gaps from afar with the extended
-draw distance are checked against the same cause.
+User, later the same day: "[quote removed]"
+. Decision: no back faces; open geometry is closed (plan 0072). The
+village's gaps from afar with the extended draw distance are traced next.
 
 
 User, 2026-12-03, Fedora, on the back-face build at the report's state, with a crop of the pole's foot: "[quote removed]"
