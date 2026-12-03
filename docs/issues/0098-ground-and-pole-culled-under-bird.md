@@ -6,7 +6,7 @@ Marked: the right edge of the screen: the bird is drawn, the ground below it and
 
 User, 2026-12-03, Fedora (after the ground fix): "The bird is on a pole".
 
-Status: ground fixed (2026-12-03); the pole is open. Owner: `game/render/ground_footprint.cpp` `GroundFootprint::cellDrawn`.
+Status: fixed (2026-12-03). Owners: `game/render/ground_footprint.cpp` `GroundFootprint::cellDrawn` (ground), `game/render/open_parts.cpp` `OpenParts` (pole).
 
 ## Reproduction (2026-12-03)
 The report's `state.bin` at 16:9 and 21:9: below the bird, at the bottom right, a sky-coloured wedge cuts the far
@@ -46,3 +46,8 @@ User, 2026-12-03, Fedora, on the back-face build at the report's state, with a c
 right right? (pole/ground)". It is not. Drawn from the open side, the V is a trough: its inner faces show, and the
 ground inside the V lies in front of the apex, so the foot reads as a notch (`scratch/i0098/backface_base.png`). Back
 faces show an open model's inside, not a solid one.
+
+## Pole fix
+`OpenParts` (plan 0072) closes the pole: its faces all lie on its convex hull, so the open side is covered by the two
+faces behind it projected onto it, each with its own bark. At the report's state the pole stands solid on the path
+with a straight foot and the bird on top, at 16:9 and 21:9 (`scratch/i0098/cap3/pole.png`); 4:3 is unchanged.
