@@ -187,6 +187,7 @@ set(GAME_SRC
   game/player/pipe_area_tick.cpp
   game/player/climb_step.cpp
   game/player/action_modes.cpp
+  game/player/slope_slide.cpp
   game/player/water_entry.cpp
   game/player/water_area_ticks.cpp
   game/scene/area_fade_sequencer.cpp

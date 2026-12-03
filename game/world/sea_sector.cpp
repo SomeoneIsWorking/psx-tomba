@@ -9,6 +9,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <optional>
 #include <stdexcept>
 #include <vector>
@@ -27,6 +28,11 @@ constexpr std::uint32_t kCellUnits = 64;
 constexpr std::uint16_t kWaterLine = 0xC101;
 constexpr std::int32_t kSeaLevel = -128;
 constexpr std::uint16_t kFloorBit = 0x1;
+// Type 0, surface 3: Tomba_surfaceMode (0x800532A0) slides Tomba down it (SlopeSlide) once its pitch reaches
+// kSlidePitch.
+constexpr std::uint16_t kSlideFloor = 0x3001;
+constexpr double kSlidePitch = 0xF0;
+constexpr double kAngleUnitsPerTurn = 4096.0;
 // A wall line (0x800462E4) stands on its cell's low (0x20) or high (0x40) edge and blocks a walk whose direction
 // against the run picks its bit (0x80045CAC, 0x800468AC): 4 toward the run's high end, 8 toward its low end.
 constexpr std::uint16_t kWallDirections = 0xC;
@@ -136,8 +142,9 @@ BeachEnd beachEnd(Core &core, std::uint32_t beach) {
 }
 
 // The run's cells: the drawn ground where it stands above the sea, as a floor of the beach's kind from the cell's
-// entry edge to its exit, and water elsewhere. Where the ground rises out of the sea, its first cell carries a wall
-// from the sea up to the ground on the sea's side, facing a swimmer, as the fence does a walker.
+// entry edge to its exit (retail's slide floor where it is too steep to stand on), and water elsewhere. Where the
+// ground rises out of the sea, its first cell carries a wall from the sea up to the ground on the sea's side, facing a
+// swimmer, as the fence does a walker.
 CellLines planCells(const Run &run, const GroundSurface &ground, std::uint16_t floor) {
   const bool alongZ = span(run.z0, run.z1) > 1;
   const std::uint32_t count = span(run.x0, run.x1) * span(run.z0, run.z1);
@@ -155,7 +162,10 @@ CellLines planCells(const Run &run, const GroundSurface &ground, std::uint16_t f
     land[i] = entry || exit;
     const std::int32_t y = entry.value_or(kSeaLevel);
     const std::int32_t dy = land[i] ? exit.value_or(kSeaLevel) - y : 0;
-    cells[i].push_back({.attribute = land[i] ? floor : kWaterLine,
+    // Pitch as Tomba_floorTangent derives it from the cell's tangent.
+    const double pitch = std::atan2(std::abs(dy), kCellUnits) * kAngleUnitsPerTurn / (2.0 * std::numbers::pi);
+    const std::uint16_t ground = pitch >= kSlidePitch ? kSlideFloor : floor;
+    cells[i].push_back({.attribute = land[i] ? ground : kWaterLine,
                         .y = static_cast<std::int16_t>(y),
                         .dy = static_cast<std::int16_t>(dy)});
   }

@@ -18,7 +18,6 @@ constexpr std::uint32_t kMode16 = 0x8005C26Cu;
 constexpr std::uint32_t kFrameSize = 0x20u;
 
 constexpr std::uint32_t kFun80053670 = 0x80053670u;
-constexpr std::uint32_t kFun800532A0 = 0x800532A0u;
 constexpr std::uint32_t kFun8005376C = 0x8005376Cu;
 constexpr std::uint32_t kFun800537B8 = 0x800537B8u;
 constexpr std::uint32_t kFun80053BF8 = 0x80053BF8u;
@@ -28,7 +27,6 @@ constexpr std::uint32_t kFun8005490C = 0x8005490Cu;
 constexpr std::uint32_t kFun800551C4 = 0x800551C4u;
 constexpr std::uint32_t kFun80055284 = 0x80055284u;
 constexpr std::uint32_t kFun80055704 = 0x80055704u;
-constexpr std::uint32_t kFun80055D5C = 0x80055D5Cu;
 constexpr std::uint32_t kFun80055E28 = 0x80055E28u;
 constexpr std::uint32_t kFun80055FBC = 0x80055FBCu;
 constexpr std::uint32_t kFun80057C08 = 0x80057C08u;
@@ -70,7 +68,7 @@ protected:
     call(kFun80055E28, tomba_, edge);
     call(kFun80055FBC, tomba_, floor);
     call(tomba_call::kVelocityIntegrate, tomba_, 1u);
-    call(kFun80055D5C, tomba_);
+    call(kSnapToRun, tomba_);
   }
   std::uint32_t animate() {
     return result(kAnimationStep, tomba_);
@@ -231,7 +229,7 @@ public:
     case 8:
       if (animate() == 1u || targetU8(2u) == 0x1Bu) {
         if (result(kFun80053BF8, tomba_, 0u) != 0u) {
-          call(kFun80055D5C, tomba_);
+          call(kSnapToRun, tomba_);
           call(kFun80053BF8, tomba_, 1u);
         }
         setU8(kApexLatch, 0);
@@ -347,7 +345,7 @@ private:
       call(kFun80055E28, tomba_, 1u);
       call(kFun80055FBC, tomba_, u8(kFloor) | 2u);
       call(tomba_call::kVelocityIntegrate, tomba_, 1u);
-      call(kFun80055D5C, tomba_);
+      call(kSnapToRun, tomba_);
       setU16(kY + 2u, u16(kY + 2u) + 8u);
       call(kGroundCheck, tomba_);
       if (u8(kHold) == 6u) {
@@ -511,7 +509,7 @@ public:
       jumpWithTarget();
       break;
     case 5:
-      call(kFun80055D5C, tomba_);
+      call(kSnapToRun, tomba_);
       animate();
       rampToFall();
       airborne(8u);
@@ -526,7 +524,7 @@ public:
       throwTarget({.releaseFrame = 6u, .dropBelow = 0u});
       break;
     case 8:
-      call(kFun80055D5C, tomba_);
+      call(kSnapToRun, tomba_);
       animate();
       if (frameOfAnimation() >= 2u) {
         rampToFall();
@@ -535,7 +533,7 @@ public:
       call(kFun80057C08, tomba_, 0u);
       return;
     case 9:
-      call(kFun80055D5C, tomba_);
+      call(kSnapToRun, tomba_);
       animate();
       setU16(kGroundSpeed, u16(kGroundSpeed) + 0x200u);
       if (s16(kGroundSpeed) >= 0x1000) {
@@ -575,7 +573,7 @@ private:
   }
 
   void approach() {
-    call(kFun80055D5C, tomba_);
+    call(kSnapToRun, tomba_);
     airborne(6u);
     glideKeepsApexClear();
     if (result(kFun80053BF8, tomba_, 0u) == 0u) {
@@ -610,7 +608,7 @@ private:
       return;
     }
     call(kFun80055E28, tomba_, 1u);
-    call(kFun80055D5C, tomba_);
+    call(kSnapToRun, tomba_);
     if (u8(kHold) == 4u) {
       call(kFun8005B370, tomba_, 0u);
       call(kFun800551C4, tomba_);
@@ -635,7 +633,7 @@ private:
       call(kFun80055FBC, tomba_, u8(kFloor));
       call(tomba_call::kVelocityIntegrate, tomba_, 1u);
     }
-    call(kFun80055D5C, tomba_);
+    call(kSnapToRun, tomba_);
     airborne(2u);
     if (u8(kHold) == 8u) {
       call(kFun8005B20C, tomba_, 0u);
@@ -677,7 +675,7 @@ public:
       call(kFun80055FBC, tomba_, u8(kFloor));
       call(tomba_call::kVelocityIntegrate, tomba_, 1u);
     }
-    call(kFun80055D5C, tomba_);
+    call(kSnapToRun, tomba_);
     switch (u8(kSubstate)) {
     case 0:
       takeOff();
@@ -734,7 +732,7 @@ private:
       airborne(0u);
     }
     if (landed()) {
-      if (result(kFun800532A0, tomba_) != 0u) {
+      if (result(kSurfaceModeStep, tomba_) != 0u) {
         setU8(0x146u, 0);
         return;
       }
@@ -766,7 +764,7 @@ private:
     call(kFun8005490C, tomba_, 1u, 1u);
     call(kFun800551C4, tomba_);
     if (landed()) {
-      if (result(kFun800532A0, tomba_) != 0u) {
+      if (result(kSurfaceModeStep, tomba_) != 0u) {
         setU8(0x146u, 0);
         return;
       }
