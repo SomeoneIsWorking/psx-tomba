@@ -7,6 +7,10 @@ User, 2026-12-04, on Fedora (this desktop): "It was here with nothing else runni
 me that this system is too weak for a 30 year old game with slightly uplifted graphics". The device is the Fedora
 desktop, idle. The port's per-frame overhead is the defect, not the host.
 
+User, 2026-12-04, Fedora: "You can do whatever it takes to solve these problems. Take all the time you need. Port
+the entire game if you need to." The fix is not bounded to small cuts: any layer the cost needs removed is in scope,
+up to native ports of the guest code.
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
