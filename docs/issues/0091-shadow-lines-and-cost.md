@@ -38,16 +38,19 @@ rate with shadows off is not measured yet.
 ## Frame rate on the Ally (2026-12-03)
 
 The same state on the Ally's installed build, hidden window paced at 60 fps, 1920x1080 sink, `ires=0 fps60=1`,
-25 s, two runs each way. The present interval p99 before → after psxport 5a89c7bc:
+25 s, two runs each way. Present interval p99, and CPU per logic frame on the Ally:
 
-| | before | after |
-|---|---|---|
-| shadows off | 24.75–28.5 ms | 19.5–20 ms |
-| shadows on | 47.5–49.5 ms | 25.5–25.75 ms |
+| | start | psxport 5a89c7bc | psxport bd0e3608 |
+|---|---|---|---|
+| shadows off | 24.75–28.5 ms, 323 Minsn | 19.5–20 ms, 298 | 17.25 ms, 273 |
+| shadows on | 47.5–49.5 ms, 419 Minsn | 25.5–25.75 ms, 394 | 17.75–24 ms, 361 |
 
-Shadows off fell from 319 to 294 Minsn per logic frame here, and to 298 on the Ally. The outline text
-(`OutlineText::Builder::drew`) settled all of VRAM on every present that showed text, which made the
-software GPU draw every pending command each frame. It now settles only its font page. Each palette read
-the record takes from the deferred log (`DeferPeek`, beetle-psx fork 1136f17d) then rejects pending
-commands by their VRAM rows before the rectangle test. That scan is still linear in the log, about 10% of
-the frame; an index by row would cut it further.
+The outline text (`OutlineText::Builder::drew`) settled all of VRAM on every present that showed text, which
+made the software GPU draw every pending command each frame; it now settles only its font page. The record
+then reads each palette from the deferred log (`DeferPeek`), which scanned every pending command per read.
+Each pending entry now carries its own upload offset and mask state and is indexed by the VRAM rows it
+writes (beetle-psx fork a523f078), so a one-row read visits only that row's entries. Checked by running the
+committed scan beside the indexed one on every read: 0 differences in 270k reads (Tomba 2 town, shadows on
+and off) and 183 reads (Spyro 1 Artisans walk).
+
+Shadows still cost about 90 Minsn per logic frame: the field draw run twice more from the sun.
