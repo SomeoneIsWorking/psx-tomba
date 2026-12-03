@@ -11,9 +11,11 @@
 #include "native_dispatch.h"
 #include "wide_window.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <string_view>
 #include <utility>
 
@@ -141,7 +143,7 @@ bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) c
 }
 
 bool GroundFootprint::cellDrawn(Core *c, Cell cell) const {
-  if (!reach_.contains(point(cell))) {
+  if (!reach_.touches(cell)) {
     return false;
   }
   const Point corner = point(cell);
@@ -163,6 +165,41 @@ bool GroundFootprint::Triangle::contains(Point at) const {
   const double far = side(left, right);
   const double last = side(right, apex);
   return (first >= 0 && far >= 0 && last >= 0) || (first <= 0 && far <= 0 && last <= 0);
+}
+
+bool GroundFootprint::Triangle::touches(Cell cell) const {
+  const std::array<Point, 3> corners{apex, left, right};
+  const std::array<Point, 4> square{{{.x = static_cast<double>(cell.x), .z = static_cast<double>(cell.z)},
+                                     {.x = cell.x + 1.0, .z = static_cast<double>(cell.z)},
+                                     {.x = static_cast<double>(cell.x), .z = cell.z + 1.0},
+                                     {.x = cell.x + 1.0, .z = cell.z + 1.0}}};
+  // Separated when one of the two shapes' edge normals puts them on opposite sides.
+  const auto apart = [&](double axisX, double axisZ) {
+    double low = std::numeric_limits<double>::infinity();
+    double high = -std::numeric_limits<double>::infinity();
+    for (const Point &p : corners) {
+      low = std::min(low, (p.x * axisX) + (p.z * axisZ));
+      high = std::max(high, (p.x * axisX) + (p.z * axisZ));
+    }
+    double squareLow = std::numeric_limits<double>::infinity();
+    double squareHigh = -std::numeric_limits<double>::infinity();
+    for (const Point &p : square) {
+      squareLow = std::min(squareLow, (p.x * axisX) + (p.z * axisZ));
+      squareHigh = std::max(squareHigh, (p.x * axisX) + (p.z * axisZ));
+    }
+    return high < squareLow || squareHigh < low;
+  };
+  if (apart(1.0, 0.0) || apart(0.0, 1.0)) {
+    return false;
+  }
+  for (std::size_t edge = 0; edge != corners.size(); ++edge) {
+    const Point &from = corners.at(edge);
+    const Point &to = corners.at((edge + 1) % corners.size());
+    if (apart(-(to.z - from.z), to.x - from.x)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 void GroundFootprint::registerOverrides(native::NativeOverrideCatalog &natives) {

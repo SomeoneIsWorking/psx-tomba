@@ -33,6 +33,8 @@ public:
     Point right;
     // Inside, edges included.
     [[nodiscard]] bool contains(Point at) const;
+    // Whether it overlaps `cell`'s square, edges included.
+    [[nodiscard]] bool touches(Cell cell) const;
   };
 
   // Each area's prepass (the scene RUN table, 0x80015A98) casts its two far corners at the camera's yaw -/+ a
@@ -46,9 +48,9 @@ public:
   // Whether A00's last gather drew the ground cell under a world x, z; true where no A00 gather is known.
   [[nodiscard]] bool drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const;
 
-  // A00's cell test (FUN_8013FAE0): a cell the 4:3 frame's wedge touches is drawn where its visibility bits name the
-  // current view group; the rest of the opened triangle (the wide margins, the draw distance) no view group was drawn
-  // for, so it is drawn (issues 0089, 0098).
+  // A00's cell test (FUN_8013FAE0): a cell of the opened triangle with a corner in the 4:3 frame's wedge is drawn
+  // where its visibility bits name the current view group; the rest of the opened triangle (the wide margins, the draw
+  // distance) no view group was drawn for, so it is drawn (issues 0089, 0098, 0103).
   [[nodiscard]] bool cellDrawn(Core *c, Cell cell) const;
 
   // Every area's grid gather (A00 FUN_8013F4DC and its copies; a0 table, a1 apex, a2/a3 far corners) opens its
