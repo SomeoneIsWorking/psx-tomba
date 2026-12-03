@@ -5,7 +5,7 @@ User, 2026-12-03, device not stated (photo of the screen): "I think tomba is sup
 Photo: the village island, Tomba standing on the steep stone cliff face below the grass rim, facing it, the blackjack
 icon at the bottom. Kept as `scratch/i0102/report.jpg` (game picture, not committed).
 
-Status: open, waiting on a decision (below).
+Status: fixed (2026-12-03). Owners: `game/world/sea_sector.cpp` (`planCells`), `game/player/slope_slide.cpp` (`SlopeSlide`).
 
 ## Finding (2026-12-03)
 The spot is the cliff below the grass ledge by the beach fence, x 2432..2751 at z 3968: ground we added in 0095
@@ -26,3 +26,14 @@ Two ways to make it right:
 
 User, 2026-12-03, choosing between the two: "Slide". Area 5's slide routine runs in area 0 for mode 0x33, and the
 steep cells of the sea run get the slide floor.
+
+## Fix
+`SeaSector::planCells` gives a cell of the sea run whose pitch (as `Tomba_floorTangent` derives it from the cell's
+tangent) reaches 0xF0 retail's slide floor, 0x3001; flatter ground keeps the beach's kind. `SlopeSlide` overrides the
+mode dispatch `0x80058918`: mode 0x33 in an area other than 5 and 18 runs area 5's slide `0x8010F948`, ported, and
+everything else runs the original. Area 5's routine calls only MAIN.
+
+Shown from report 142045's state, `door 1 0`, `spot 0 0 1 2900 -704 3968`, Left held 30 frames: Tomba walks the
+ledge, slides down the cliff face seated, feet first, and splashes into the sea (`scratch/i0102/walk_sheet.png`,
+`walk_zoom.png`). Placed on the face (`spot 0 0 1 2600 -460 3968`) he slides to its foot at x 2371 within 30 frames;
+before, he stood at (2600, -577).

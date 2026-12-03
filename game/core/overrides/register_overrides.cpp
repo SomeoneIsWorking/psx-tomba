@@ -20,6 +20,7 @@
 #include "player/hazard_fall.h"     // class HazardFall — the death floor substate and the pit void-out mod (0x800678E8)
 #include "player/pipe_area_tick.h"  // class PipeAreaTick — area 1's floor tick and the fluttering Bird's column sink
 #include "player/run_speed.h"       // class RunSpeed — the x speed step and its winged and snow-grip gates
+#include "player/slope_slide.h"     // class SlopeSlide — mode 0x33 where no area overlay owns it
 #include "player/snow_field_tick.h" // class SnowFieldTick — area 4's floor tick and its winged-suit gate
 #include "player/updraft_contact.h" // class UpdraftContact — A01 steam vents and A0B updraft lifts, the Squirrel reach
 #include "player/water_entry.h"     // class WaterEntry — water landing and the area 0 floor tick, the swim gates
@@ -180,6 +181,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   HazardFall::registerOverrides(natives);     // death floor substate; pit void-out mod (0x800678E8)
   Airborne::registerOverrides(natives);       // airborne step and ledge drop; suit gates (0x800574E0, 0x80056C00)
   ActionModes::registerOverrides(natives);    // action modes 3, 6, 0x10; glide gates
+  SlopeSlide::registerOverrides(natives);     // mode 0x33 where no area overlay owns it
   WaterEntry::registerOverrides(natives);     // water landing, A00 floor tick; swim gates
   RunSpeed::registerOverrides(natives);       // x speed step; winged steer and snow grip gates (0x80055FBC)
   ColdField::registerOverrides(natives);      // A05 cold field tick and ice crust; cold gates (0x8010A854, 0x8012E454)

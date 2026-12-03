@@ -22,6 +22,7 @@ inline constexpr std::uint32_t kX = 0x2Cu;
 inline constexpr std::uint32_t kY = 0x30u;
 inline constexpr std::uint32_t kZ = 0x34u;
 inline constexpr std::uint32_t kAnimationData = 0x38u;
+inline constexpr std::uint32_t kRunSpeed = 0x44u; // s16: speed along the run, its sign the direction
 inline constexpr std::uint32_t kAnimation = 0x46u;
 inline constexpr std::uint32_t kVelocityY = 0x4Au;
 inline constexpr std::uint32_t kDropVelocity = 0x50u;
@@ -29,10 +30,12 @@ inline constexpr std::uint32_t kGroundSpeed = 0x58u;
 inline constexpr std::uint32_t kLean = 0x62u;
 inline constexpr std::uint32_t kFloorAttribute = 0x6Au;
 inline constexpr std::uint32_t kHold = 0x78u;
+inline constexpr std::uint32_t kPitch = 0x142u; // s16: the floor's pitch, Tomba_floorTangent's 0x1F8001A2
 inline constexpr std::uint32_t kApexLatch = 0x144u;
 inline constexpr std::uint32_t kAirState = 0x145u;
 inline constexpr std::uint32_t kSide = 0x147u;
 inline constexpr std::uint32_t kFloor = 0x14Au;
+inline constexpr std::uint32_t kSurfaceMode = 0x16Au; // Tomba_surfaceMode's pick
 inline constexpr std::uint32_t kAirFrames = 0x178u;
 } // namespace tomba_field
 
@@ -48,9 +51,11 @@ inline constexpr std::uint32_t kSetAnimation = 0x80054D14u;  // Engine_walkStart
 inline constexpr std::uint32_t kAnimationStep = 0x80076D68u; // Animation_stepFramed: 1 on the last frame
 inline constexpr std::uint32_t kVelocityIntegrate = 0x80056B48u;
 inline constexpr std::uint32_t kSfxTrigger = 0x80074590u;
-inline constexpr std::uint32_t kJumpPressed = 0x80055824u; // the jump button's press edge
-inline constexpr std::uint32_t kFloorProbe = 0x80049280u;  // (actor, 0, lean): nonzero on a floor
-inline constexpr std::uint32_t kDamage = 0x80022C0Cu;      // Tomba_damage (Tomba, points)
+inline constexpr std::uint32_t kJumpPressed = 0x80055824u;     // the jump button's press edge
+inline constexpr std::uint32_t kFloorProbe = 0x80049280u;      // (actor, 0, lean): nonzero on a floor
+inline constexpr std::uint32_t kDamage = 0x80022C0Cu;          // Tomba_damage (Tomba, points)
+inline constexpr std::uint32_t kSnapToRun = 0x80055D5Cu;       // Tomba_snapToRun
+inline constexpr std::uint32_t kSurfaceModeStep = 0x800532A0u; // Tomba_surfaceMode: 1 while a surface mode holds
 } // namespace tomba_call
 
 // One native call on Tomba: a0 is G. The guest stack frame of the replaced function is entered so its locals sit
