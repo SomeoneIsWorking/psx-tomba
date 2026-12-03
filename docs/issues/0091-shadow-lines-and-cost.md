@@ -28,6 +28,9 @@ The rise is in `ReplayFrame::castShadows`: the guest draw section runs from the 
 access) and the write rollback's journal of every store. The journal had zero-filled its byte log before copying
 into it on every store; psxport `WriteRollback::note` now appends instead (419 → 415).
 
-The remaining cost is the draw section itself. The proper cut is to run only the sub-draws that cast from the
-sun (terrain, models, fences), not sky, sea, HUD or sprites; that needs the draw section's dispatch read in the
-decomp first. The Ally's frame rate with shadows off is not measured yet.
+The remaining cost is the field draw itself (`Render::frame`, 0x8003F9A8). Timed step by step from the sun in the
+town: `Render_overlayTypeDispatch` (0x8003D0BC, the ground) 52%, `Render_objListWalk2` 19%, `Render_objListWalk1`
+12%, `Tomba_draw` 7%, `Render_renderWalk` 7%, the HUD steps 1%. Every costly step draws casters, so skipping
+steps saves nothing. A cut has to make the ground draw itself cheaper from the sun, or reuse it across ticks when
+the sun's camera has not moved; either needs the ground draw's inputs read in the decomp first. The Ally's frame
+rate with shadows off is not measured yet.
