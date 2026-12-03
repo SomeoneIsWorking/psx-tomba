@@ -221,6 +221,7 @@ void Pool::setupViewScroll() {
   const uint32_t A = 0x800BF870u;
 
   SeaSector::extend(*c);
+  sessionOf(c).drawReplay.sunShadows().casters().forgetArea();
   psx::cpu::callGuestNowResult(*c, "pool", 0x80048D3Cu);
 
   c->mem_w8(S0, 3);

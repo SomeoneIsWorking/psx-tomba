@@ -35,8 +35,8 @@ void drawEntry(Core *core) {
 } // namespace
 
 void DropShadow::draw(Core &core) {
-  // Real shadows replace it (SunShadows), and the sun draws no shadow of its own.
-  if (core.shadowScenes.current() || core.shadowScenes.lighting()) {
+  // Real shadows replace it (SunShadows).
+  if (core.shadowScenes.current()) {
     return;
   }
   const std::uint32_t node = core.r[4];

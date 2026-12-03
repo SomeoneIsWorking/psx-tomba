@@ -48,6 +48,10 @@ public:
   [[nodiscard]] ShakenView &shakenView() {
     return motion_.shakenView();
   }
+  // The sun the seaside field casts its shadows from, and its casters.
+  [[nodiscard]] render::SunShadows &sunShadows() {
+    return sunShadows_;
+  }
   // While a replay runs: how far past its scroll words it scrolls the tile grid, X and Y.
   [[nodiscard]] std::optional<std::array<float, 2>> gridScrollPast() const;
 

@@ -145,6 +145,7 @@ void Render::cmdListDispatch() {
     const uint32_t cmd = c->mem_r32(node + 0xC0u + (uint32_t)i * 4);
     const uint32_t geomblk = c->mem_r32(cmd + 0x40u);
     if (geomblk != 0) {
+      sessionOf(c).drawReplay.sunShadows().casters().place(*c, cmd);
 
       // Stash the object's world position (cmd+0x2C/0x30/0x34) for the translate MVMVA below.
       c->mem_w16(WORLD_POS + 0, c->mem_r16(cmd + 0x2Cu));
