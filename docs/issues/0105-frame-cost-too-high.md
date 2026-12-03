@@ -41,7 +41,17 @@ vblank paced (0 missed, GPU 0.7-3.1 ms per present); the installed copy was rebu
 
 ## Open
 
-The screen and power mode the user saw it on are not known; it was not reproduced on HEAD. What remains per logic
-frame in the town, by owner: the record planner about 25% (per-triangle setup and per-row written and depth-group
-marks), guest memory bookkeeping (owner ledger, write rollback, vertex places) about 13%, the GP0 record tap about
-10%, Beetle's GTE about 10%.
+Not reproduced paced here: the host was busy, and the user's run log was truncated by the 2026-12-04 Ally install
+(the launcher resets `last-run.log`). The GPU is not the limit: 4.6 ms per present at ires 8x on the 4K sink. The CPU
+is: the town costs 250 Minsn per logic frame, and this host ran it at about 47 logic fps unpaced, so each 16.7 ms
+present gets about 10 ms of serial work and any spike misses a vblank. The guest's own code is under 5% of that.
+
+Town, fps60 on: game-logic 61, replay 57, present 92, other 37. With fps60 off: 145 (present 44), so interpolation
+costs 105 (the sandboxed rerun of the draw section, its write journal, and a second full plan). Cuts, largest owner
+first, each measured on the town and checked on Spyro:
+
+1. Record planner, about 25% across both plans: in addTriangle the per-row loop is 30% and placeTriangle 15%.
+2. Per-store bookkeeping on every guest store (`Core::bookStore`, `writeGuestMemory`, `notifyExecutableWrite`,
+   `VertexPlaces`, `OwnerLedger`), about 9%.
+3. The GP0 submit feeding Beetle's deferred device and the record tap for every command, about 10%.
+4. GTE through Beetle (`GTE_BindState`/`ReadCR`/`WriteDR` per op), about 10%.
