@@ -18,6 +18,9 @@ User, 2026-12-04, Fedora: "[quote removed]"
 . No more trims and remeasures: the work is removing the layers that make a PS1 frame cost
 235 Minsn when the guest's own code is under 5% of it.
 
+User, 2026-12-04, Fedora, after plan 0219 was written: "[quote removed]". Plans and reports are not
+work; code lands.
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
