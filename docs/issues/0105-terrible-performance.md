@@ -91,6 +91,8 @@ per logic frame, game-logic 59.8 to 54.5, replay 56.6 to 53.5; pictures byte-ide
 
 2026-12-04: a replay puts the packet pools back as one copy rather than journaling each store (plan 0219 step 1,
 first piece): replay 53.5 to 50.9 Minsn per logic frame, pictures identical.
+2026-12-05: the scratchpad and the stack below sp go back as one copy each (they took about two thirds of the
+stores a replay still logged): replay 50.9 to 49.8, Spyro 3 boot 45.1 to 44.6; pictures identical on both.
 
 1. Record planner, about 20% across both plans: addTriangle's per-triangle setup and placement now outweigh its
    row loop.
