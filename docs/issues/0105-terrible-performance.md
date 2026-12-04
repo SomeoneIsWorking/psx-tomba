@@ -24,6 +24,9 @@ work; code lands.
 User, 2026-12-04, Fedora, after the planner walk was removed: "Go on". The next layer is plan 0219 step 1, the one
 emit path.
 
+User, 2026-12-05 (device not named), after the replay's packet pools stopped being journaled: "Continue". Next:
+Beetle fed only when its pixels are needed, the record decoding the draw state itself (plan 0219 step 1).
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
