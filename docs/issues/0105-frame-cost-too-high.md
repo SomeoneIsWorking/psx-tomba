@@ -82,6 +82,9 @@ noted, not yet a cause. The player's own run on this desktop has not been captur
 Measured on the Ally, judgement settings, unpaced, two runs a build: the town's present phase 96.5 to 68.2 Minsn
 per logic frame, game-logic 59.8 to 54.5, replay 56.6 to 53.5; pictures byte-identical to the build before.
 
+2026-12-04: a replay puts the packet pools back as one copy rather than journaling each store (plan 0219 step 1,
+first piece): replay 53.5 to 50.9 Minsn per logic frame, pictures identical.
+
 1. Record planner, about 20% across both plans: addTriangle's per-triangle setup and placement now outweigh its
    row loop.
 2. Per-store bookkeeping on every guest store (`Core::bookStore`, `writeGuestMemory`, `notifyExecutableWrite`,
