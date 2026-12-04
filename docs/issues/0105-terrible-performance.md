@@ -75,6 +75,10 @@ time p50 10 ms per present (record draw 8.6 ms for 2.4k triangles, 31 Mpx shaded
 itself about 1 ms; GPU milliseconds on an unloaded, clock-managed GPU are not a load-independent unit, so this is
 noted, not yet a cause. The player's own run on this desktop has not been captured since the log was reset.
 
+2026-12-04: the planner no longer walks triangles row by row (psxport 70fa5a54, b8a9bb37, plan 0219 step 2).
+Measured on the Ally, judgement settings, unpaced, two runs a build: the town's present phase 96.5 to 68.2 Minsn
+per logic frame, game-logic 59.8 to 54.5, replay 56.6 to 53.5; pictures byte-identical to the build before.
+
 1. Record planner, about 20% across both plans: addTriangle's per-triangle setup and placement now outweigh its
    row loop.
 2. Per-store bookkeeping on every guest store (`Core::bookStore`, `writeGuestMemory`, `notifyExecutableWrite`,
