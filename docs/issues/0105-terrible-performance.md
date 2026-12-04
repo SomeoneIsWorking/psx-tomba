@@ -21,6 +21,9 @@ the fundamental issue". No more trims and remeasures: the work is removing the l
 User, 2026-12-04, Fedora, after plan 0219 was written: "You still aren't doing anything". Plans and reports are not
 work; code lands.
 
+User, 2026-12-04, Fedora, after the planner walk was removed: "Go on". The next layer is plan 0219 step 1, the one
+emit path.
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
