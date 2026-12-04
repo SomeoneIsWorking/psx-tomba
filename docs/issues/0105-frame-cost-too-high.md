@@ -54,8 +54,24 @@ Town, fps60 on: game-logic 61, replay 57, present 92, other 37. With fps60 off: 
 costs 105 (the sandboxed rerun of the draw section, its write journal, and a second full plan). Cuts, largest owner
 first, each measured on the town and checked on Spyro:
 
-1. Record planner, about 25% across both plans: in addTriangle the per-row loop is 30% and placeTriangle 15%.
+2026-12-04: the write journal keeps word-sized stores inline (psxport 9d4e7981, replay 57 to 54) and the planner
+keeps a triangle's covered rows as one area, rejected, marked and bounded once (psxport 926bfc93, present 91 to
+81); plans are identical record for record on the town and on the Spyro 3 boot. Town now 235 Minsn per logic frame.
+
+Paced from all 33 bug-report states here (hidden window, player's settings): every state that loads presents
+every vblank on a quiet host (p99 17 ms); the one run with 9% missed (egg state) was taken while other agents
+loaded the host and presents every vblank when rerun. Sun shadows on or off change nothing. The seaside shows GPU
+time p50 10 ms per present (record draw 8.6 ms for 2.4k triangles, 31 Mpx shaded, 10 target syncs), the sea
+itself about 1 ms; GPU milliseconds on an unloaded, clock-managed GPU are not a load-independent unit, so this is
+noted, not yet a cause. The player's own run on this desktop has not been captured since the log was reset.
+
+1. Record planner, about 20% across both plans: addTriangle's per-triangle setup and placement now outweigh its
+   row loop.
 2. Per-store bookkeeping on every guest store (`Core::bookStore`, `writeGuestMemory`, `notifyExecutableWrite`,
    `VertexPlaces`, `OwnerLedger`), about 9%.
 3. The GP0 submit feeding Beetle's deferred device and the record tap for every command, about 10%.
-4. GTE through Beetle (`GTE_BindState`/`ReadCR`/`WriteDR` per op), about 10%.
+4. GTE through Beetle (`GTE_BindState`/`ReadCR`/`WriteDR` per op), about 8%.
+5. The present phase (both plans and the GPU encode, 81 Minsn) runs on the guest thread. Running the record
+   rasterizer on its own thread would take it off the frame's critical path; the presenter reads live `Core`
+   state and SDL_GPU keeps swapchain work on the window's thread, so this is a restructure of
+   `FramePresenter`/`RecordRasterizer`, not a cut.
