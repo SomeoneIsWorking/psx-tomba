@@ -11,6 +11,9 @@ User, 2026-12-04, Fedora: "You can do whatever it takes to solve these problems.
 the entire game if you need to." The fix is not bounded to small cuts: any layer the cost needs removed is in scope,
 up to native ports of the guest code.
 
+User, 2026-12-04, Fedora, after the 4% planner and journal cuts were reported: "This is very upsetting". A day
+of small cuts left the game about as slow as reported; the structural fix is owed, not more measurement.
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
