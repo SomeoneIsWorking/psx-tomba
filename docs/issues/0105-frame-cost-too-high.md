@@ -27,6 +27,10 @@ emit path.
 User, 2026-12-05 (device not named), after the replay's packet pools stopped being journaled: "Continue". Next:
 Beetle fed only when its pixels are needed, the record decoding the draw state itself (plan 0219 step 1).
 
+User, 2026-12-05, on the Ally refusing perf call graphs: "[quote removed]" Planned as
+psxport plan 0220 (scoped work meter). Same day: "[quote removed]"
+
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
