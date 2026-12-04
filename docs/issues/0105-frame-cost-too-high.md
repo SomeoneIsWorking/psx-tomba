@@ -94,6 +94,9 @@ first piece): replay 53.5 to 50.9 Minsn per logic frame, pictures identical.
 2026-12-05: the scratchpad and the stack below sp go back as one copy each (they took about two thirds of the
 stores a replay still logged): replay 50.9 to 49.8, Spyro 3 boot 45.1 to 44.6; pictures identical on both.
 
+The work meter (psxport plan 0220) splits the town per logic frame: the ordering-table walk into Beetle and the
+record tap 36.7 Minsn, the two record plans 44.0, the record encode 12.6, the record commit 11.3.
+
 1. Record planner, about 20% across both plans: addTriangle's per-triangle setup and placement now outweigh its
    row loop.
 2. Per-store bookkeeping on every guest store (`Core::bookStore`, `writeGuestMemory`, `notifyExecutableWrite`,
