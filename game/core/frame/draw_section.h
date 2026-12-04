@@ -2,10 +2,13 @@
 // SOP, its narration or the DEMO title, as a replay section.
 #pragma once
 
+#include "render/guest_ordering_table.h"
 #include "replay_frame.h"
 
+#include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 
 namespace tomba {
 
@@ -57,8 +60,13 @@ public:
   // No preamble: the env, its OT and the packet pool are already the frame's.
   [[nodiscard]] std::optional<std::uint32_t> draw(Core &core, psx::present::GuestRedraw &redraw) const override;
   [[nodiscard]] bool linked(std::uint32_t head) const override;
+  [[nodiscard]] std::span<const GuestSpan> packetRanges() const override {
+    return kPacketPools;
+  }
 
 private:
+  static constexpr std::array<GuestSpan, 1> kPacketPools{
+      GuestSpan{render::PacketPool::kBase, render::PacketPool::kEnd - render::PacketPool::kBase}};
   // The selected variant's steps; false when one was refused.
   [[nodiscard]] bool drawSteps(Core &core, psx::present::GuestRedraw &redraw) const;
 
