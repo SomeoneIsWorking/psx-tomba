@@ -14,6 +14,10 @@ up to native ports of the guest code.
 User, 2026-12-04, Fedora, after the 4% planner and journal cuts were reported: "[quote removed]". A day
 of small cuts left the game about as slow as reported; the structural fix is owed, not more measurement.
 
+User, 2026-12-04, Fedora: "[quote removed]"
+. No more trims and remeasures: the work is removing the layers that make a PS1 frame cost
+235 Minsn when the guest's own code is under 5% of it.
+
 ## Reproduce
 
 Town (`scratch/i0092/stops/s2.state`), the player's settings, unpaced with `PSXPORT_DEBUG=perf`: 294 Minsn per
