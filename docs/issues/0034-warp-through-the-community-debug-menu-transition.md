@@ -1,3 +1,10 @@
+---
+id: 0034
+title: the debug warp launches the transition the community debug menu uses
+status: resolved
+created: 2026-10-09
+---
+
 # 0034 — the debug warp launches the transition the community debug menu uses
 
 Status: closed. FREE POSITION, SYSTEM TOOLS and WORLD INFO of the menu are not decoded (not asked for in the fix).

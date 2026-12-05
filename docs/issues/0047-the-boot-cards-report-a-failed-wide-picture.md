@@ -1,3 +1,10 @@
+---
+id: 0047
+title: the boot cards report a failed wide picture
+status: resolved
+created: 2026-11-03
+---
+
 # 0047: the boot cards report a failed wide picture
 
 Features: F-WIDE.

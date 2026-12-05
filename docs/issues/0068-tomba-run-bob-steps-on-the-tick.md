@@ -1,3 +1,10 @@
+---
+id: 0068
+title: Tomba's run bob steps on the tick
+status: resolved
+created: 2026-11-14
+---
+
 # 0068 — Tomba's run bob steps on the tick
 
 Features: F-FPS60.

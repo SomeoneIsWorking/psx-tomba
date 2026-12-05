@@ -1,3 +1,10 @@
+---
+id: 0086
+title: 1px overlap on the HP circle
+status: resolved
+created: 2026-12-02
+---
+
 # 0086 — 1px overlap on the HP circle
 
 User, 2026-12-02 (Fedora), on a 16:9 capture of A00 by the windmill (ires 8x, 4K sink), circling the vertical line
@@ -15,3 +22,7 @@ ring (41, 66, 173); before (8, 123, 49) and (16, 33, 156)), `scratch/repro/hp86/
 
 The port named `FUN_80025934` the piece tally and `FUN_80025744` the life gauge; they are the vitality gauge and the
 foot gauge.
+
+## Resolution
+
+41b959a2: `VitalityGauge::finish` draws each mirrored half from the column after its partner's last, dropping the shared texel.

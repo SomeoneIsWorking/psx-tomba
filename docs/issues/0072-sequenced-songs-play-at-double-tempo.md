@@ -1,3 +1,10 @@
+---
+id: 0072
+title: Sequenced songs play at double tempo
+status: resolved
+created: 2026-11-24
+---
+
 # 0072 — Sequenced songs play at double tempo
 
 Status: fixed (2026-11-25). Owner: `game/resident_natives.cpp` (`Engine::frameUpdate`) with psxport `runtime/psx/frame/timing.cpp`

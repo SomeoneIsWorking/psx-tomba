@@ -1,3 +1,10 @@
+---
+id: 0051
+title: area 2 in-betweens are shown whole
+status: resolved
+created: 2026-11-04
+---
+
 # 0051 — area 2 in-betweens are shown whole
 
 Features: F-FPS60.

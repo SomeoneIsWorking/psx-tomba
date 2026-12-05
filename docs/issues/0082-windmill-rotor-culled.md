@@ -1,3 +1,10 @@
+---
+id: 0082
+title: The windmill rotor is culled at the left margin
+status: resolved
+created: 2026-12-01
+---
+
 # 0082 — The windmill rotor is culled at the left margin
 
 Status: fixed 2026-12-01 by the Draw Distance setting (0b46149f). Owner: `game/render/cull.cpp` `Cull::farLimit`.

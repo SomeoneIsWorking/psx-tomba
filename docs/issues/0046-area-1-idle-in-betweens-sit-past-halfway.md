@@ -1,3 +1,10 @@
+---
+id: 0046
+title: area 1 idle in-betweens sit past halfway toward the next frame
+status: resolved
+created: 2026-11-03
+---
+
 # 0046: area 1 idle in-betweens sit past halfway toward the next frame
 
 Features: F-60FPS.

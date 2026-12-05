@@ -1,3 +1,10 @@
+---
+id: 0078
+title: Culling too aggressive at the wide margins
+status: resolved
+created: 2026-11-27
+---
+
 # 0078 — Culling too aggressive at the wide margins
 
 Status: fixed (2026-11-25, 6c0bb6a4), checked 2026-11-27. Owner: `GroundFootprint` (`game/render/ground_footprint.h`).

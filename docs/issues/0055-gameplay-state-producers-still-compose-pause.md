@@ -1,3 +1,10 @@
+---
+id: 0055
+title: gameplay state producers still compose the pause screen
+status: resolved
+created: 2026-11-10
+---
+
 # 0055 — gameplay state producers still compose the pause screen
 
 Features: F-FPS60.

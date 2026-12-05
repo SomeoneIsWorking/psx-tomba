@@ -1,3 +1,10 @@
+---
+id: 0079
+title: The selector puts Tomba! 2 first
+status: resolved
+created: 2026-11-27
+---
+
 # 0079 — The selector puts Tomba! 2 first
 
 Status: fixed (2026-11-27). Owner: `game/core/entry/catalog.{h,cpp}` (`Catalog`).

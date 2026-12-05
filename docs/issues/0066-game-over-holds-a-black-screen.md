@@ -1,3 +1,10 @@
+---
+id: 0066
+title: Tomba! 2 game over holds a black screen
+status: resolved
+created: 2026-11-13
+---
+
 # 0066 — Tomba! 2 game over holds a black screen
 
 Status: fixed (2026-11-13).

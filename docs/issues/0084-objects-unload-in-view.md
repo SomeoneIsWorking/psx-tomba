@@ -1,3 +1,10 @@
+---
+id: 0084
+title: Objects in view are unloaded
+status: resolved
+created: 2026-12-01
+---
+
 # 0084 — Objects in view are unloaded
 
 Status: fixed 2026-12-01 for the reported screen (reported 2026-11-29, Ally). Owners: `game/render/cull.cpp` `Cull::farLimit`, `game/ai/assembly_view_gate.cpp`.

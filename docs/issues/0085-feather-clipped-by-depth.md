@@ -1,3 +1,10 @@
+---
+id: 0085
+title: The feather in the waterfall alcove is cut off by depth
+status: resolved
+created: 2026-12-01
+---
+
 # 0085 — The feather in the waterfall alcove is cut off by depth
 
 Status: fixed 2026-12-01 (reported 2026-12-01, Fedora session, from the 0083 comparison). Owner: `Render::billboardEmit` depth (game/render/perobj_billboard.cpp).

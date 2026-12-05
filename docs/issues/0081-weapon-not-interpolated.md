@@ -1,3 +1,10 @@
+---
+id: 0081
+title: Tomba's weapon does not look interpolated
+status: resolved
+created: 2026-12-01
+---
+
 # 0081 — Tomba's weapon does not look interpolated
 
 Status: fixed (reported 2026-11-27, Fedora). Owner: `game/core/frame/draw_motion.cpp` `DrawMotion`.

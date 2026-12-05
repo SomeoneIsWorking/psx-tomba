@@ -1,3 +1,10 @@
+---
+id: 0067
+title: A better menu font
+status: done
+created: 2026-12-01
+---
+
 # 0067 — A better menu font
 
 Reported 2026-11-29 (Ally), feedback report `~/.config/tomba2/bug-reports/20261129-103852-not-a-bug-just-this-font-is-ugly`

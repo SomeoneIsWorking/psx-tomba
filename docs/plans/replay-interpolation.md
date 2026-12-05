@@ -1,3 +1,10 @@
+---
+id: replay-interpolation
+title: Tomba! 2 gameplay in-betweens on ReplayFrame
+status: done
+created: 2026-11-10
+---
+
 # Tomba! 2 gameplay in-betweens on ReplayFrame
 
 Moves Tomba! 2's gameplay 60 fps in-betweens from producer composition (removed; `docs/draw-emitters.md` keeps the emitters) to psxport's

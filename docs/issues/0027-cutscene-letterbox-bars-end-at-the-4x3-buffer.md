@@ -1,3 +1,10 @@
+---
+id: 0027
+title: cutscene letterbox bars end at the 4:3 buffer
+status: resolved
+created: 2026-10-08
+---
+
 # 0027 — cutscene letterbox bars end at the 4:3 buffer
 
 Status: closed.

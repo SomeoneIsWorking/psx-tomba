@@ -1,3 +1,10 @@
+---
+id: 0037
+title: Tomba! 2 never registered its VSync incrementer
+status: resolved
+created: 2026-10-16
+---
+
 # 0037 — Tomba! 2 never registered its VSync incrementer
 
 Status: fixed.

@@ -1,3 +1,10 @@
+---
+id: 0050
+title: Most warp areas have no sourced name
+status: resolved
+created: 2026-11-03
+---
+
 # 0050 — Most warp areas have no sourced name
 
 Status: fixed (2026-11-04). Owner: `game/world/area_entries.h:AreaEntries` (`regionName`, `placeName`),

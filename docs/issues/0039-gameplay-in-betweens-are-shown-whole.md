@@ -1,3 +1,10 @@
+---
+id: 0039
+title: gameplay in-betweens are shown whole
+status: resolved
+created: 2026-10-22
+---
+
 # 0039 — gameplay in-betweens are shown whole
 
 Features: F-FPS60.

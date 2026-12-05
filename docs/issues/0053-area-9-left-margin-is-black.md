@@ -1,3 +1,10 @@
+---
+id: 0053
+title: area 9's left margin is black
+status: resolved
+created: 2026-11-04
+---
+
 # 0053 — area 9's left margin is black
 
 Features: F-WIDE.

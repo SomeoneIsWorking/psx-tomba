@@ -1,3 +1,10 @@
+---
+id: 0042
+title: the owner journal's screen key misses the field after a warp
+status: resolved
+created: 2026-10-27
+---
+
 # 0042: the owner journal's screen key misses the field after a warp
 
 Status: closed (2026-10-27). Owner: `game/core/debug/debug_menu.cpp` (`screen`).
