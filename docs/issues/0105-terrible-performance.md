@@ -124,3 +124,8 @@ record tap 36.7 Minsn, the two record plans 44.0, the record encode 12.6, the re
 Still open. The user's last words on it (2026-12-04 and 2026-12-05, above) ask for the work to continue; no message
 says the performance is now good. Fan-out agents are working plan 0219's pieces (planner, GTE, GP0 path) on
 `fan/*` branches not yet on main.
+
+## User, 2026-12-05, Fedora
+
+"Tomba 2 still runs terribly" (after plan 0219 steps 1-7 landed; the branches for the GTE, emit path, planner and
+GPU registers were still landing).
