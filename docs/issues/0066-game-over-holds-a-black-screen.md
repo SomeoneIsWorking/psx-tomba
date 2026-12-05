@@ -1,3 +1,10 @@
+---
+id: 0066
+title: Tomba! 2 game over holds a black screen
+status: resolved
+created: 2026-11-13
+---
+
 # 0066 — Tomba! 2 game over holds a black screen
 
 Status: fixed (2026-11-13).
@@ -25,6 +32,6 @@ game over screen (GAME `0x80106478`, owned as `Engine::areaLoadState` and alread
 
 Shown (`scratch/i0066/continue`, `scratch/i0066/quit2`): after the fall's fade, "Save?" (Yes / No), then
 "Continue / Load data / Quit game". Continue reloads area 1 at entry 1 with full vitality and Tomba in control;
-Quit game asks "[quote removed]" and Yes returns to the title.
+Quit game asks "OK to quit game?" and Yes returns to the title.
 
 Sub-mode 3 (`0x80106A24`) still goes to the cooperative loop, which never resumes task 0 (issue 0067).

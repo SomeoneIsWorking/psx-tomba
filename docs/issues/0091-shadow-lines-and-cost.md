@@ -1,3 +1,10 @@
+---
+id: 0091
+title: Real shadows draw lines, and cost too much
+status: open
+created: 2026-12-02
+---
+
 # 0091 — Real shadows draw lines, and cost too much
 
 User, 2026-12-02, Ally (report `20261202-141157`, pad frame 7489): "[quote removed]"
@@ -54,3 +61,7 @@ committed scan beside the indexed one on every read: 0 differences in 270k reads
 and off) and 183 reads (Spyro 1 Artisans walk).
 
 Shadows still cost about 90 Minsn per logic frame: the field draw run twice more from the sun.
+
+## Status
+
+Open for the cost: the lines are fixed (cb7cb8ad, psxport 8fe120d1); the shadow cost moved to plan 0073 and the frame cost is issue 0105.

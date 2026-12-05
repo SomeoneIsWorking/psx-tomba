@@ -1,3 +1,10 @@
+---
+id: 0073
+title: A pause over a dialog tone restarts it
+status: resolved
+created: 2026-11-25
+---
+
 # 0073 — A pause over a dialog tone restarts it
 
 Status: fixed (2026-11-25). Owner: `game/audio/song_switch.cpp` (`SongSwitch`, FUN_80074BF8 / FUN_80074E48).

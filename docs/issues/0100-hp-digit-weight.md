@@ -1,3 +1,10 @@
+---
+id: 0100
+title: Prompt text too bold
+status: resolved
+created: 2026-12-03
+---
+
 # 0100 — Prompt text too bold
 
 User, 2026-12-03, Fedora (looking at the hut's "[quote removed]" prompt bar, shown in the 0096 proof): "[quote removed]"
@@ -20,3 +27,7 @@ unless the user asks it back.
 The gauge's digit is lettered in Fredoka Medium (500) instead of Sniglet ExtraBold (`game/ui/text_fonts.h:digitFont`).
 From the 0099 report's state the "3" is visibly lighter, with its rim and fill unchanged (`scratch/i0100/hp/cmp.png`:
 the report's screen left, this build right).
+
+## Resolution
+
+25cb2cda (letter fonts Fredoka Regular) and a9e84db0 (HP digit Fredoka Medium, the text the user meant).

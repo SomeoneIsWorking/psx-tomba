@@ -1,3 +1,10 @@
+---
+id: 0071
+title: Camera shake in-betweens blend two jittered views
+status: resolved
+created: 2026-11-14
+---
+
 # 0071 — Camera shake in-betweens blend two jittered views
 
 Features: F-FPS60.

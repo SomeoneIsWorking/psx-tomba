@@ -1,3 +1,10 @@
+---
+id: 0057
+title: 2D draws linked in the update block are shown at the newer tick
+status: resolved
+created: 2026-11-11
+---
+
 # 0057 — 2D draws linked in the update block are shown at the newer tick
 
 Features: F-FPS60.

@@ -1,3 +1,10 @@
+---
+id: 0106
+title: Tomba 1 and 2 picker panels show black and the scea card
+status: resolved
+created: 2026-12-05
+---
+
 # 0106 — Tomba 1 and 2 picker panels show black and the scea card
 
 User, 2026-11-12, Fedora (feedback report `20261112-110659-tomba-2-side-black-and-tomba-1-side-shows-scea-n`, Tomba!): "[quote removed]"

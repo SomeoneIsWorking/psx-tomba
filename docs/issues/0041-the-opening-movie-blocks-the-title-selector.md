@@ -1,3 +1,10 @@
+---
+id: 0041
+title: the opening movie blocks the title selector
+status: resolved
+created: 2026-10-23
+---
+
 # 0041 — the opening movie blocks the title selector
 
 Features: S026.

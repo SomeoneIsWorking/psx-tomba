@@ -1,3 +1,10 @@
+---
+id: 0065
+title: Guest addresses from the decomp symbol map
+status: planned
+created: 2026-11-13
+---
+
 # 0065 — Guest addresses from the decomp symbol map
 
 Workspace rule (re-harness, 2026-11-13): RE knowledge lives in the decomp repository; the port reads guest addresses
@@ -43,7 +50,7 @@ configure/build time into `build/`, so the headers are never committed and a map
    `game/ai`, `game/render`. Each constant either becomes a use of the generated name or, if the map lacks it, the
    name is added to the decomp map first (decomp commit, submodule bump in the same port change).
 4. `docs/guest-addresses.md` keeps only the owner columns (address symbol, native owner); its name column is the
-   map's symbol. Delete the index once `codemap.py find` can answer "[quote removed]".
+   map's symbol. Delete the index once `codemap.py find` can answer "who owns guest symbol X".
 5. Build with Clang; run the dynamic scan through the title's warps once at the end to show no binding moved.
 
 ## Tomba! 1

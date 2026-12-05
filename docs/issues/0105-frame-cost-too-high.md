@@ -1,3 +1,10 @@
+---
+id: 0105
+title: Terrible performance
+status: open
+created: 2026-12-03
+---
+
 # 0105 — Terrible performance
 
 User, 2026-12-03 (device not named; the Ally install was updated just before): "[quote removed]"

@@ -1,3 +1,10 @@
+---
+id: 0096
+title: Fishermen missing from their hut
+status: resolved
+created: 2026-12-02
+---
+
 # 0096 — Fishermen missing from their hut
 
 User, 2026-12-02, Ally (report `20261202-142145`, pad frame 22468): "[quote removed]"
@@ -14,3 +21,7 @@ still held 108 records, 9 were free, and the fisherman init (`0x8012C910`) gave 
 
 Despawn now releases records for classes 1-4. On a fresh town load, walking in through the hut door shows both
 fishermen, with 63 records still free, and no allocated record is left without a live owner.
+
+## Resolution
+
+e5e99f45: `Spawn::despawn` releases render records for classes 1-4 as guest `0x8007A624` does.

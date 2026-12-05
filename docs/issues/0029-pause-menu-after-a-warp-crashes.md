@@ -1,3 +1,10 @@
+---
+id: 0029
+title: the pause menu after a warp crashes
+status: resolved
+created: 2026-10-08
+---
+
 # 0029 — the pause menu after a warp crashes
 
 Status: closed.

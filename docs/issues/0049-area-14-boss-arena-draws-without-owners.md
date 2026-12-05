@@ -1,3 +1,10 @@
+---
+id: 0049
+title: the area 14 boss arena still has unowned movers
+status: resolved
+created: 2026-11-03
+---
+
 # 0049: the area 14 boss arena still has unowned movers
 
 Features: F-FPS60, F-WIDE.

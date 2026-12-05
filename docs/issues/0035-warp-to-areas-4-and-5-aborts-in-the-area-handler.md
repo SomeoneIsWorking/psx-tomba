@@ -1,3 +1,10 @@
+---
+id: 0035
+title: warp to area 4 or 5 aborts in the area handler
+status: resolved
+created: 2026-10-10
+---
+
 # 0035 — warp to area 4 or 5 aborts in the area handler
 
 Features: F-DEBUG.

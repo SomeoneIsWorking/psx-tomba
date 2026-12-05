@@ -1,3 +1,10 @@
+---
+id: 0043
+title: The rope anchor producer records quads the composed present never draws
+status: resolved
+created: 2026-10-27
+---
+
 # 0043 — The rope anchor producer records quads the composed present never draws
 
 Status: fixed (2026-10-27). Owner: `game/render/quad_state.cpp` (`savePackets`, `QuadStateRender`), the state

@@ -1,3 +1,10 @@
+---
+id: 0109
+title: Tomba 1 needs widescreen
+status: resolved
+created: 2026-12-05
+---
+
 # 0109 — Tomba 1 needs widescreen
 
 User, 2026-11-12, Fedora (feedback report `20261112-110841-widescreen-needed`, Tomba!): "widescreen needed"

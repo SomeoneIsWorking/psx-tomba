@@ -1,3 +1,10 @@
+---
+id: 0055
+title: gameplay state producers still compose the pause screen
+status: resolved
+created: 2026-11-10
+---
+
 # 0055 — gameplay state producers still compose the pause screen
 
 Features: F-FPS60.
@@ -181,7 +188,7 @@ in-betweens within 1.4 px of halfway (`v1/village_halfway.png`).
 
 **No map screen draws billboards (2026-11-11).** `0x8003C8F4` has four callers, the composers `0x8003C2D4`,
 `0x8003C464`, `0x8003C5F8` and `0x8003C788` (`decomp_pipeline.py --callers`, MAIN.EXE), all reached through the
-per-object render dispatch. The `c2` census that kept `BillboardState` for "[quote removed]" never reached a map:
+per-object render dispatch. The `c2` census that kept `BillboardState` for "the map screen" never reached a map:
 its warp was refused, its taps started a new game, and every `0x8003C8F4` composed there (records 4018-4116,
 19:50:51.877-52.541) falls in GAME `sm[48=2 4e=1 50=2]`, frames 4422-5414: the scripted opening, which `Variant::Sop`
 now replays. The new-game census on the deletion build (`e2o`) composes nothing and no owner journal of the five

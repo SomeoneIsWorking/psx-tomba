@@ -1,3 +1,10 @@
+---
+id: 0098
+title: Ground and pole culled under a bird
+status: resolved
+created: 2026-12-02
+---
+
 # 0098 — Ground and pole culled under a bird
 
 User, 2026-12-02, Ally (report `20261202-142501`, pad frame 26158): "[quote removed]".

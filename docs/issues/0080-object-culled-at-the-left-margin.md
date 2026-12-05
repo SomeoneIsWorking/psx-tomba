@@ -1,3 +1,10 @@
+---
+id: 0080
+title: An object at the left margin is culled
+status: resolved
+created: 2026-12-01
+---
+
 # 0080 — An object at the left margin is culled
 
 Status: fixed (reported 2026-11-27, Fedora). Owner: `game/render/cull.cpp` `Cull::wideConeThreshold`.

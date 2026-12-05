@@ -1,3 +1,10 @@
+---
+id: 0030
+title: sub-part model lists share element keys
+status: resolved
+created: 2026-10-08
+---
+
 # 0030 — sub-part model lists share element keys
 
 Status: closed. The premise was wrong; the duplicates came from A01's third emitter pair, now native.

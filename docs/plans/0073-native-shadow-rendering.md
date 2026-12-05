@@ -1,3 +1,10 @@
+---
+id: 0073
+title: Native shadow rendering
+status: done
+created: 2026-12-03
+---
+
 # 0073 — Native shadow rendering
 
 User, 2026-12-03, Fedora: "[quote removed]"

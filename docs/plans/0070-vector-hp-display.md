@@ -1,3 +1,10 @@
+---
+id: 0070
+title: Vector HP display
+status: done
+created: 2026-12-02
+---
+
 # 0070 — Vector HP display
 
 User, 2026-12-02 (Fedora), with issue 0086: "[quote removed]". The vitality (HP) circle and its

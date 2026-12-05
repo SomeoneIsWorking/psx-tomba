@@ -1,3 +1,10 @@
+---
+id: 0059
+title: area 3 tunnel margins are black where a ground record has a GTE error
+status: resolved
+created: 2026-11-11
+---
+
 # 0059 — area 3 tunnel margins are black where a ground record has a GTE error
 
 Features: F-WIDE.

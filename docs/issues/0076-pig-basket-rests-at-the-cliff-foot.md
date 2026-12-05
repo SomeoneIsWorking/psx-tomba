@@ -1,3 +1,10 @@
+---
+id: 0076
+title: The pig's basket rests at the cliff foot
+status: wontfix
+created: 2026-11-26
+---
+
 # 0076 — The pig's basket rests at the cliff foot
 
 Status: closed (2026-11-26), retail behaviour. Owner: guest A00 FUN_80117228 (tomba2-decomp

@@ -1,3 +1,10 @@
+---
+id: 0102
+title: Tomba stands on a slope instead of sliding off
+status: resolved
+created: 2026-12-03
+---
+
 # 0102 — Tomba stands on a slope instead of sliding off
 
 User, 2026-12-03, device not stated (photo of the screen): "[quote removed]".

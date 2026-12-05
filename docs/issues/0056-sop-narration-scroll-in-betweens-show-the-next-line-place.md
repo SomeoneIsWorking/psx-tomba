@@ -1,3 +1,10 @@
+---
+id: 0056
+title: SOP narration in-betweens show the next tick's line place
+status: resolved
+created: 2026-11-11
+---
+
 # 0056 — SOP narration in-betweens show the next tick's line place
 
 Features: F-FPS60.
