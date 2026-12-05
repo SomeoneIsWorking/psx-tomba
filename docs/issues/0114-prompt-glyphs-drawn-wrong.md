@@ -7,4 +7,18 @@ User, 2026-11-20, Fedora (feedback report `20261120-200605-prompt-graphics-issue
 The report folders (`~/.config/tomba2/bug-reports/20261120-200605` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
-Status: open, not yet reproduced.
+Status: partly fixed; the rest is retail (2026-12-05).
+
+## Check on HEAD (2026-12-05)
+
+The marked box holds the prompt bar's button glyph and the weapon icon under the bar. The report's state is format
+1; its RAM puts Tomba at the village sign (area 0, sector 1, (10354, -1012, 3968)), reached with `spot`.
+
+- The glyph: in the report it was the striped "L" keycap the outline atlas drew then. HEAD draws the player's glyph
+  cleanly (the keyboard's L keycap, or the pad's B), `scratch/fan/p114/crop.png`.
+- The black shape with a "+": the HUD's weapon icon (the item strip, centred on column 160 at y 0xD4) sits under the
+  bar's lower half, and the bar's subtractive backdrop darkens the icon's navy to black. Beetle's device render of the
+  same frame at 4:3 (`renderpath device`) has the same black pixels (000000) there (`scratch/fan/p114/devcrop.png`),
+  so retail draws it too.
+
+Open: whether to hide the item strip while a prompt bar shows (not retail). Waiting on the user.
