@@ -37,7 +37,7 @@ def resume_recording(requested: str) -> Path:
 
 def launch(resume: str | None, prepare_only: bool) -> None:
     launcher.preflight()
-    build = launcher.build_product(ROOT, "tomba2_port", os.environ)
+    program = launcher.build_product(ROOT, "tomba2_port", os.environ)
     if prepare_only:
         launcher.say("Tomba is built and ready.")
         return
@@ -48,7 +48,7 @@ def launch(resume: str | None, prepare_only: bool) -> None:
         recording = resume_recording(resume)
         launcher.say(f"resume: {recording}; fast-forwarding, then it is yours")
         env["PSXPORT_PAD_RESUME"] = str(recording)
-    launcher.exec_product(build / "bin" / "tomba2_port", [], env, ROOT)
+    launcher.exec_product(program, [], env, ROOT)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
