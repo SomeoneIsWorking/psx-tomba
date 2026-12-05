@@ -16,4 +16,4 @@ Opening the pause menu plays sting song 0, which parks the dialog tone (FUN_8007
 the looping area music started. `MusicCoord::dialogToneActive` also counts the parked tone (8655a324, the same day
 as this report), so the area music stays held for the whole pause. Issue 0073 then made the parked tone resume where
 it stopped instead of restarting. Its proof (2026-11-25) is a pause in a dialog with song 6's read pointer held under
-both stings and no area clip started.
+both stings. The 2026-12-05 pass did not rerun a pause in a dialog with audio.
