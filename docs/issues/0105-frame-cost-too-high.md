@@ -129,3 +129,10 @@ says the performance is now good. Fan-out agents are working plan 0219's pieces 
 
 "[quote removed]" (after plan 0219 steps 1-7 landed; the branches for the GTE, emit path, planner and
 GPU registers were still landing).
+
+## Lead, 2026-12-06 (Ally, unpaced, ires 0, fps60, 3840x2160, host load about 21)
+
+While checking issue 0115 an agent saw the run fall to about 6 fps once the village sign's prompt and the Save
+screen's outline text appeared, and one 4K PNG screenshot then tripped the stuck-frame watchdog. Not measured
+in instructions and the host was loaded; outline text drawing (psxport `runtime/psx/present/outline_text.cpp`) is the
+first suspect to count with `PSXPORT_DEBUG=perf` on those two screens.
