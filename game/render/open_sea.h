@@ -20,7 +20,7 @@ namespace tomba::render {
 class OpenSea {
 public:
   // Drawn just before `header`, the grid's draw mode packet at the head of the background bucket.
-  static void draw(const psx::present::EmitMemory &memory, std::uint32_t header, const ShoreWater &shore);
+  static void draw(const psx::present::EmitMemory &memory, std::uint32_t header, ShoreWater &shore);
 };
 
 } // namespace tomba::render

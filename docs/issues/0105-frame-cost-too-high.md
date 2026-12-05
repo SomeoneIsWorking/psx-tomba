@@ -144,3 +144,15 @@ Median Minsn per logic frame on a town state main saved (auto-skip boot), two ru
   to 180.4.
 - psxport guest store and load path, and the pass's spent pool places (psx-tomba `rotatePacketPool`): game-logic 50.9
   to 44.6, replay 46.7 to 39.3, frame 180.4 to 165.7.
+
+## Plan 0074 unit 1, OpenSea clips only what the view shows (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+`OpenSea` reads the view once per draw. It rejects a polygon wholly outside one view plane before cutting, clips in a
+fixed in-place polygon, and keeps the shore lattice's strengths while the shore records hold. Two runs a build
+against main, mean Minsn per logic frame, spread 0.0%, presents byte-identical:
+- town: game-logic 52.5 to 46.4, replay 48.7 to 42.6, frame 182.7 to 170.4;
+- open water off the town's cliff: game-logic 23.5 to 17.7, replay 19.8 to 14.0, frame 85.7 to 74.0.
+
+One run was killed by the stuck-frame watchdog while it wrote a 4K PNG present shot on a loaded host. That is the lead
+above; the rerun matched.
+

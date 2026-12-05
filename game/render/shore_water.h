@@ -10,7 +10,9 @@
 #include "emit_memory.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
@@ -31,6 +33,18 @@ public:
   // The surface's strength at (x, z) where the drawn records cover it, 0 off them.
   [[nodiscard]] double strength(double x, double z) const;
 
+  // A square lattice of `side` corners a row, corner (i, k) at ((first.i + i) * spacing, (first.k + k) * spacing).
+  struct Lattice {
+    std::int64_t i;
+    std::int64_t k;
+    std::size_t side;
+    double spacing;
+  };
+  // Aims latticeStrength at `lattice`, keeping each corner it shares with the last one while the records hold.
+  void aim(const Lattice &lattice);
+  // strength() at the aimed lattice's corner (i, k), computed once per corner.
+  [[nodiscard]] double latticeStrength(std::size_t i, std::size_t k);
+
 private:
   struct Drawn {
     std::uint64_t generation;
@@ -39,6 +53,11 @@ private:
   std::unordered_map<std::uint32_t, Drawn> records_;
   std::uint32_t ot_ = 0;
   std::uint64_t generation_ = 0;
+  // Bumped whenever records_ gains or loses a record, which is all strength() reads.
+  std::uint64_t revision_ = 0;
+  Lattice lattice_{};
+  std::uint64_t latticeRevision_ = 0;
+  std::vector<std::optional<double>> latticeStrengths_; // row by row; empty until computed
 };
 
 } // namespace tomba::render

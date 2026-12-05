@@ -23,6 +23,17 @@ step 7 (Fable consulted, 2026-12-05).
    - Each polygon rebuilds the view rotation, and each of its five cuts allocates a vector. About 19 Minsn.
    - Fix: read the view once, reject a polygon wholly outside one plane before cutting, clip in a fixed buffer, and
      cache lattice strength per corner keyed on the shore's generation.
+   - Done (2026-12-06). `ViewClip::Projection`/`Pose` are read once per draw. `ViewClip::visible` returns empty when every
+     point lies outside one plane, and cuts in a `ClipPolygon` (16 points in place, a named fault past that). A cut
+     that keeps every point is skipped. `ShoreWater::latticeStrength` keeps each corner's strength while no record is
+     gained or dropped (`revision_`); a moved lattice keeps the corners it shares with the last one. Survivors keep
+     the same arithmetic in the same order. Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build, against main
+     a63bc2fc (psxport 7275a4fe). Mean Minsn per logic frame, run-to-run spread 0.0%:
+     - town (auto-skip boot): game-logic 52.5 to 46.4, replay 48.7 to 42.6, frame 182.7 to 170.4;
+     - open water (the 141157 report's view, walked left from the start entry): game-logic 23.5 to 17.7, replay
+       19.8 to 14.0, frame 85.7 to 74.0.
+
+     Presents 200, 201, 400, 401 and 599 are byte-identical in all four runs of each scene.
 2. **Ground and field emitters in host form** (`overlay_ground_gt3gt4.cpp`, `overlay_gt3gt4.cpp`, `model_packet.*`,
    the packet pool; psxport `cpu/gte.h`, `present/emit_memory.h`). They store GTE FLAG/OTZ to scratch and read them
    back, mirror dead stack slots, write packets for rejected records, and look up config per record. Count records
