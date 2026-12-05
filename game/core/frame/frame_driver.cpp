@@ -64,6 +64,8 @@ void rotatePacketPool(Core &core) {
                 PacketPool::kEnd - PacketPool::kBase);
   core.mem_w32(PacketPool::kLastCursor, last);
   core.mem_w32(PacketPool::kCursor, PacketPool::kBase & 0xffffffu);
+  // The last pass's packets were drawn, so the places of their vertices are spent; a replay then logs none.
+  core.vertexPlaces.forget(PacketPool::kBase, PacketPool::kEnd - PacketPool::kBase);
 }
 
 // An undrawn pass keeps the OT from the GPU: no present shows its picture.
