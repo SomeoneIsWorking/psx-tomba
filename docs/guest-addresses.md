@@ -680,6 +680,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80130838 | LIVE | `SwayModelEmitter::swayGt3` | game/render/sway_model_emitter.cpp | 0x80083E80 0x80083F50 | A01 sway GT3. |
 | 0x80130D9C | LIVE | `SwayModelEmitter::scrollGt4` | game/render/sway_model_emitter.cpp |  | A01 UV-scroll GT4. |
 | 0x801311D0 | LIVE | `OverlayGt3Gt4::gt3` (A07) | game/render/overlay_gt3gt4.cpp |  | A00's GT3 body. |
+| 0x801311FC | LIVE | `LavaFloor::draw` (A01) | game/render/lava_floor.cpp | 0x80083E80 0x80083F50 0x8009A450 | the Pipe Area's lava floor: 59 swaying vertices, 44 GT4 cells between two texture windows |
 | 0x801313A0 | LIVE | `OverlayGt3Gt4::gt4` (A07) | game/render/overlay_gt3gt4.cpp |  | A00's GT4 body. |
 | 0x801316A8 | LIVE | `LitModelEmitter::gt3` (A01) | game/render/lit_model_emitter.cpp |  | A08's lit GT3 body plus the hide and deepen flag bits. |
 | 0x801316CC | LIVE | `SubstateEdgeLeaves::tickChildOscillators` | game/ai/substate_edge_native.cpp | 0x80130D5C |  |

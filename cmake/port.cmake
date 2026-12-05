@@ -268,6 +268,7 @@ set(GAME_SRC
   game/render/rain_streaks.cpp
   game/render/camera_lattice.cpp
   game/render/dust_field.cpp
+  game/render/lava_floor.cpp
   game/render/subdivided_ground.cpp
   game/render/view_clip.cpp
   game/render/fog_model_emitter.cpp
