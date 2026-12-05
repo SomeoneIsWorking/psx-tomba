@@ -42,9 +42,12 @@ void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t reco
   if (ot != ot_) {
     ot_ = ot;
     ++generation_;
-    std::erase_if(records_, [this](const auto &entry) {
+    const std::size_t dropped = std::erase_if(records_, [this](const auto &entry) {
       return entry.second.generation + 1 < generation_;
     });
+    if (dropped > 0) {
+      ++revision_;
+    }
   }
   const auto found = records_.find(record);
   if (found != records_.end()) {
@@ -60,6 +63,40 @@ void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t reco
     drawn.triangles.push_back(triangle(read, 1, 3, 2));
   }
   records_.emplace(record, std::move(drawn));
+  ++revision_;
+}
+
+void ShoreWater::aim(const Lattice &lattice) {
+  const bool held = latticeRevision_ == revision_ && lattice.spacing == lattice_.spacing;
+  if (held && lattice.i == lattice_.i && lattice.k == lattice_.k && lattice.side == lattice_.side) {
+    return;
+  }
+  std::vector<std::optional<double>> kept(lattice.side * lattice.side);
+  const auto within = [](std::int64_t at, std::size_t side) {
+    return at >= 0 && at < static_cast<std::int64_t>(side);
+  };
+  for (std::size_t k = 0; held && k < lattice.side; ++k) {
+    const std::int64_t oldK = lattice.k + static_cast<std::int64_t>(k) - lattice_.k;
+    for (std::size_t i = 0; within(oldK, lattice_.side) && i < lattice.side; ++i) {
+      const std::int64_t oldI = lattice.i + static_cast<std::int64_t>(i) - lattice_.i;
+      if (within(oldI, lattice_.side)) {
+        kept[k * lattice.side + i] =
+            latticeStrengths_[static_cast<std::size_t>(oldK) * lattice_.side + static_cast<std::size_t>(oldI)];
+      }
+    }
+  }
+  latticeStrengths_ = std::move(kept);
+  lattice_ = lattice;
+  latticeRevision_ = revision_;
+}
+
+double ShoreWater::latticeStrength(std::size_t i, std::size_t k) {
+  std::optional<double> &kept = latticeStrengths_[k * lattice_.side + i];
+  if (!kept) {
+    kept = strength(static_cast<double>(lattice_.i + static_cast<std::int64_t>(i)) * lattice_.spacing,
+                    static_cast<double>(lattice_.k + static_cast<std::int64_t>(k)) * lattice_.spacing);
+  }
+  return *kept;
 }
 
 double ShoreWater::strength(double x, double z) const {

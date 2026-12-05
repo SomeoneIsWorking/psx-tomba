@@ -1,9 +1,13 @@
 // game/render/view_clip.h — the part of a model polygon the GTE can project exactly, cut in view space.
 #pragma once
 
+#include <lucent/rotation.h>
+
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <span>
-#include <vector>
 
 namespace psx::cpu {
 class Gte;
@@ -27,6 +31,46 @@ struct ModelPoint {
   std::uint8_t u, v, r, g, b;
 };
 
+// A convex polygon of at most kCapacity points, held in place: four corners gain at most one point per cut.
+class ClipPolygon {
+public:
+  static constexpr std::size_t kCapacity = 16;
+
+  ClipPolygon() = default;
+  ClipPolygon(std::initializer_list<ClipPoint> points);
+  // Copies only the points held.
+  ClipPolygon(const ClipPolygon &other);
+  ClipPolygon &operator=(const ClipPolygon &other);
+  ~ClipPolygon() = default;
+
+  void push(const ClipPoint &point);
+  void clear() {
+    size_ = 0;
+  }
+  [[nodiscard]] std::size_t size() const {
+    return size_;
+  }
+  [[nodiscard]] bool empty() const {
+    return size_ == 0;
+  }
+  [[nodiscard]] ClipPoint &operator[](std::size_t i) {
+    return points_[i];
+  }
+  [[nodiscard]] const ClipPoint &operator[](std::size_t i) const {
+    return points_[i];
+  }
+  [[nodiscard]] std::span<ClipPoint> points() {
+    return {points_.data(), size_};
+  }
+  [[nodiscard]] std::span<const ClipPoint> points() const {
+    return {points_.data(), size_};
+  }
+
+private:
+  std::array<ClipPoint, kCapacity> points_;
+  std::size_t size_ = 0;
+};
+
 class ViewClip {
 public:
   // Screen columns [left, right) and the guest's rows; the GTE holds the view.
@@ -34,19 +78,32 @@ public:
     double left;
     double right;
   };
+  // The GTE's projection: focal length H and the screen offset, read once per draw.
+  struct Projection {
+    double h;
+    double ofx;
+    double ofy;
+    static Projection read(psx::cpu::Gte &gte);
+  };
+  // The GTE's rotation and translation in double, read once per draw.
+  struct Pose {
+    lucent::rotation::Matrix3 rotation;
+    std::array<double, 3> translation;
+    static Pose read(psx::cpu::Gte &gte);
+  };
 
   // `corners` placed in view space through the GTE's rotation and translation (RTPS per corner).
-  static std::vector<ClipPoint> place(psx::cpu::Gte &gte, std::span<const ModelPoint> corners);
-  // `points` placed in view space through the GTE's rotation and translation in double, past RTPS's 16-bit range.
-  static std::vector<ClipPoint> placeExact(psx::cpu::Gte &gte, std::vector<ClipPoint> points);
-  // Where the GTE's projection puts `point` on screen, unrounded.
+  static ClipPolygon place(psx::cpu::Gte &gte, std::span<const ModelPoint> corners);
+  // `points` placed in view space through `pose` in double, past RTPS's 16-bit range.
+  static void placeExact(const Pose &pose, std::span<ClipPoint> points);
+  // Where `projection` puts `point` on screen, unrounded.
   struct Screen {
     double x;
     double y;
   };
-  static Screen screen(psx::cpu::Gte &gte, const ClipPoint &point);
-  // What of `polygon` lies past the GTE's nearest exact depth H / 2 and inside `columns` and the guest's rows.
-  static std::vector<ClipPoint> visible(psx::cpu::Gte &gte, std::vector<ClipPoint> polygon, Columns columns);
+  static Screen screen(const Projection &projection, const ClipPoint &point);
+  // What of `polygon` lies past the nearest exact depth H / 2 and inside `columns` and the guest's rows.
+  static ClipPolygon visible(const Projection &projection, const ClipPolygon &polygon, Columns columns);
 };
 
 } // namespace tomba::render

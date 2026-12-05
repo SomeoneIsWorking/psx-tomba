@@ -6,29 +6,82 @@
 #include "gte_registers.h"
 #include "horizontal_visibility_cull.h"
 
+#include <lucent/log.h>
+
+#include <algorithm>
+#include <cstdlib>
+
 namespace tomba::render {
 namespace {
 
-// The part of `polygon` where `inside(point) >= 0`, `inside` linear between its points.
-template <class Inside> std::vector<ClipPoint> cut(const std::vector<ClipPoint> &polygon, Inside inside) {
-  std::vector<ClipPoint> out;
-  for (std::size_t i = 0; i < polygon.size(); ++i) {
-    const ClipPoint &a = polygon[i];
-    const ClipPoint &b = polygon[(i + 1) % polygon.size()];
-    const double da = inside(a);
-    const double db = inside(b);
-    if (da >= 0.0) {
-      out.push_back(a);
-    }
-    if ((da >= 0.0) != (db >= 0.0)) {
-      out.push_back(a.toward(b, da / (da - db)));
-    }
-  }
-  return out;
-}
-
 double signedControl(psx::cpu::Gte &gte, std::uint32_t reg) {
   return static_cast<double>(static_cast<std::int32_t>(gte.readControl(reg)));
+}
+
+// The five bounds of the visible view, each a plane through the eye: screen x = ofx + h * viewX / viewZ, and y
+// likewise. A point is inside a bound where its value is not negative.
+class Bounds {
+public:
+  static constexpr std::size_t kPlanes = 5;
+
+  Bounds(const ViewClip::Projection &projection, ViewClip::Columns columns)
+      : h_(projection.h), ofx_(projection.ofx), ofy_(projection.ofy), columns_(columns) {}
+
+  [[nodiscard]] double at(std::size_t plane, const ClipPoint &p) const {
+    constexpr double kRows = horizontal_cull::kGuestFrameHeight;
+    switch (plane) {
+    case 0:
+      return p.viewZ - h_ / 2.0;
+    case 1:
+      return h_ * p.viewX + (ofx_ - columns_.left) * p.viewZ;
+    case 2:
+      return (columns_.right - ofx_) * p.viewZ - h_ * p.viewX;
+    case 3:
+      return h_ * p.viewY + ofy_ * p.viewZ;
+    default:
+      return (kRows - ofy_) * p.viewZ - h_ * p.viewY;
+    }
+  }
+
+  // Whether every point of `polygon` is outside `plane`, where its cut keeps nothing.
+  [[nodiscard]] bool outside(std::size_t plane, const ClipPolygon &polygon) const {
+    return std::ranges::all_of(polygon.points(), [&](const ClipPoint &p) {
+      return at(plane, p) < 0.0;
+    });
+  }
+
+private:
+  double h_;
+  double ofx_;
+  double ofy_;
+  ViewClip::Columns columns_;
+};
+
+// The part of `polygon` inside `plane` into `out`; false, with `out` untouched, when all of it is inside.
+bool cut(const ClipPolygon &polygon, const Bounds &bounds, std::size_t plane, ClipPolygon &out) {
+  std::array<double, ClipPolygon::kCapacity> inside{};
+  bool whole = true;
+  for (std::size_t i = 0; i < polygon.size(); ++i) {
+    inside[i] = bounds.at(plane, polygon[i]);
+    whole = whole && inside[i] >= 0.0;
+  }
+  if (whole) {
+    return false;
+  }
+  out.clear();
+  for (std::size_t i = 0; i < polygon.size(); ++i) {
+    const std::size_t next = (i + 1) % polygon.size();
+    const ClipPoint &a = polygon[i];
+    const double da = inside[i];
+    const double db = inside[next];
+    if (da >= 0.0) {
+      out.push(a);
+    }
+    if ((da >= 0.0) != (db >= 0.0)) {
+      out.push(a.toward(polygon[next], da / (da - db)));
+    }
+  }
+  return true;
 }
 
 } // namespace
@@ -50,9 +103,45 @@ ClipPoint ClipPoint::toward(const ClipPoint &to, double t) const {
           lerp(viewZ, to.viewZ)};
 }
 
-std::vector<ClipPoint> ViewClip::place(psx::cpu::Gte &gte, std::span<const ModelPoint> corners) {
-  std::vector<ClipPoint> polygon;
-  polygon.reserve(corners.size());
+ClipPolygon::ClipPolygon(std::initializer_list<ClipPoint> points) {
+  for (const ClipPoint &p : points) {
+    push(p);
+  }
+}
+
+ClipPolygon::ClipPolygon(const ClipPolygon &other) : size_(other.size_) {
+  std::copy_n(other.points_.begin(), size_, points_.begin());
+}
+
+ClipPolygon &ClipPolygon::operator=(const ClipPolygon &other) {
+  size_ = other.size_;
+  std::copy_n(other.points_.begin(), size_, points_.begin());
+  return *this;
+}
+
+void ClipPolygon::push(const ClipPoint &point) {
+  if (size_ == kCapacity) {
+    lucent::error("viewclip", "a clipped polygon passed {} points; its input was not convex", kCapacity);
+    std::abort();
+  }
+  points_[size_++] = point;
+}
+
+ViewClip::Projection ViewClip::Projection::read(psx::cpu::Gte &gte) {
+  return {.h = static_cast<double>(gte.readControl(psx::gte::kH) & 0xFFFFu),
+          .ofx = signedControl(gte, psx::gte::kOfx) / 65536.0,
+          .ofy = signedControl(gte, psx::gte::kOfy) / 65536.0};
+}
+
+ViewClip::Pose ViewClip::Pose::read(psx::cpu::Gte &gte) {
+  return {.rotation = psx::present::rotationMatrix(gte.storeRotation()),
+          .translation = {signedControl(gte, psx::gte::kTranslationX),
+                          signedControl(gte, psx::gte::kTranslationX + 1),
+                          signedControl(gte, psx::gte::kTranslationX + 2)}};
+}
+
+ClipPolygon ViewClip::place(psx::cpu::Gte &gte, std::span<const ModelPoint> corners) {
+  ClipPolygon polygon;
   for (const ModelPoint &c : corners) {
     gte.writeData(psx::gte::kVxy0,
                   (static_cast<std::uint32_t>(static_cast<std::uint16_t>(c.y)) << 16) |
@@ -62,26 +151,24 @@ std::vector<ClipPoint> ViewClip::place(psx::cpu::Gte &gte, std::span<const Model
     const auto view = [&gte](std::uint32_t reg) {
       return static_cast<double>(static_cast<std::int32_t>(gte.readData(reg)));
     };
-    polygon.push_back({double(c.x),
-                       double(c.y),
-                       double(c.z),
-                       double(c.u),
-                       double(c.v),
-                       double(c.r),
-                       double(c.g),
-                       double(c.b),
-                       view(psx::gte::kMac1),
-                       view(psx::gte::kMac2),
-                       view(psx::gte::kMac3)});
+    polygon.push({double(c.x),
+                  double(c.y),
+                  double(c.z),
+                  double(c.u),
+                  double(c.v),
+                  double(c.r),
+                  double(c.g),
+                  double(c.b),
+                  view(psx::gte::kMac1),
+                  view(psx::gte::kMac2),
+                  view(psx::gte::kMac3)});
   }
   return polygon;
 }
 
-std::vector<ClipPoint> ViewClip::placeExact(psx::cpu::Gte &gte, std::vector<ClipPoint> points) {
-  const lucent::rotation::Matrix3 r = psx::present::rotationMatrix(gte.storeRotation());
-  const std::array<double, 3> t{signedControl(gte, psx::gte::kTranslationX),
-                                signedControl(gte, psx::gte::kTranslationX + 1),
-                                signedControl(gte, psx::gte::kTranslationX + 2)};
+void ViewClip::placeExact(const Pose &pose, std::span<ClipPoint> points) {
+  const lucent::rotation::Matrix3 &r = pose.rotation;
+  const std::array<double, 3> &t = pose.translation;
   for (ClipPoint &p : points) {
     const auto row = [&](std::size_t i) {
       return r[i][0] * p.x + r[i][1] * p.y + r[i][2] * p.z + t[i];
@@ -90,36 +177,31 @@ std::vector<ClipPoint> ViewClip::placeExact(psx::cpu::Gte &gte, std::vector<Clip
     p.viewY = row(1);
     p.viewZ = row(2);
   }
-  return points;
 }
 
-ViewClip::Screen ViewClip::screen(psx::cpu::Gte &gte, const ClipPoint &point) {
-  const double h = static_cast<double>(gte.readControl(psx::gte::kH) & 0xFFFFu);
-  return {.x = signedControl(gte, psx::gte::kOfx) / 65536.0 + h * point.viewX / point.viewZ,
-          .y = signedControl(gte, psx::gte::kOfy) / 65536.0 + h * point.viewY / point.viewZ};
+ViewClip::Screen ViewClip::screen(const Projection &projection, const ClipPoint &point) {
+  return {.x = projection.ofx + projection.h * point.viewX / point.viewZ,
+          .y = projection.ofy + projection.h * point.viewY / point.viewZ};
 }
 
-std::vector<ClipPoint> ViewClip::visible(psx::cpu::Gte &gte, std::vector<ClipPoint> polygon, Columns columns) {
-  const double h = static_cast<double>(gte.readControl(psx::gte::kH) & 0xFFFFu);
-  const double ofx = signedControl(gte, psx::gte::kOfx) / 65536.0;
-  const double ofy = signedControl(gte, psx::gte::kOfy) / 65536.0;
-  constexpr double kRows = horizontal_cull::kGuestFrameHeight;
-  // Each bound is a plane through the eye: screen x = ofx + h * viewX / viewZ, and y likewise.
-  polygon = cut(polygon, [h](const ClipPoint &p) {
-    return p.viewZ - h / 2.0;
-  });
-  polygon = cut(polygon, [&](const ClipPoint &p) {
-    return h * p.viewX + (ofx - columns.left) * p.viewZ;
-  });
-  polygon = cut(polygon, [&](const ClipPoint &p) {
-    return (columns.right - ofx) * p.viewZ - h * p.viewX;
-  });
-  polygon = cut(polygon, [&](const ClipPoint &p) {
-    return h * p.viewY + ofy * p.viewZ;
-  });
-  return cut(polygon, [&](const ClipPoint &p) {
-    return (kRows - ofy) * p.viewZ - h * p.viewY;
-  });
+ClipPolygon ViewClip::visible(const Projection &projection, const ClipPolygon &polygon, Columns columns) {
+  const Bounds bounds(projection, columns);
+  for (std::size_t plane = 0; plane < Bounds::kPlanes; ++plane) {
+    if (bounds.outside(plane, polygon)) {
+      return {};
+    }
+  }
+  std::array<ClipPolygon, 2> buffers{polygon, {}};
+  std::size_t held = 0;
+  for (std::size_t plane = 0; plane < Bounds::kPlanes; ++plane) {
+    if (cut(buffers[held], bounds, plane, buffers[1 - held])) {
+      held = 1 - held;
+    }
+    if (buffers[held].empty()) {
+      return {};
+    }
+  }
+  return buffers[held];
 }
 
 } // namespace tomba::render

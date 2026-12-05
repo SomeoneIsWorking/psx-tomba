@@ -281,7 +281,7 @@ void Quad::storePoint(std::uint32_t packet,
   // The GTE gives the point its depth; a cut point's place on screen is the unrounded one.
   loadModelPoint(gte, point);
   GtePlace place = gte.projected(2).place();
-  const ViewClip::Screen at = ViewClip::screen(gte, point);
+  const ViewClip::Screen at = ViewClip::screen(ViewClip::Projection::read(gte), point);
   place.x = static_cast<float>(at.x);
   place.y = static_cast<float>(at.y);
   memory.storeVertex(packet + ModelPacket::kScreen[corner], guest.value_or(psx::gte::ProjectedVertex::nearest(place)));
@@ -310,7 +310,7 @@ std::optional<std::uint32_t> Quad::linkClipped(std::uint32_t packet,
   lucent::debug("groundclip", "record {:#010x} clipped to columns [{}, {})", record, columns.left, columns.right);
   psx::cpu::Gte &gte = memory.core().gte();
   const std::array<ModelPoint, 4> around{corners[0], corners[1], corners[3], corners[2]};
-  const std::vector<ClipPoint> placed = ViewClip::place(gte, around);
+  const ClipPolygon placed = ViewClip::place(gte, around);
   // Each corner as the guest's path links it, where its own projection has no error.
   std::array<std::optional<psx::gte::ProjectedVertex>, 4> guestCorner{};
   for (std::size_t corner = 0; corner < around.size(); ++corner) {
@@ -320,7 +320,7 @@ std::optional<std::uint32_t> Quad::linkClipped(std::uint32_t packet,
       guestCorner[corner] = edges == Edges::Split ? psx::gte::ProjectedVertex::whole(vertex.word()) : vertex;
     }
   }
-  const std::vector<ClipPoint> polygon = ViewClip::visible(gte, placed, columns);
+  const ClipPolygon polygon = ViewClip::visible(ViewClip::Projection::read(gte), placed, columns);
   if (polygon.size() < 3u) {
     return packet;
   }

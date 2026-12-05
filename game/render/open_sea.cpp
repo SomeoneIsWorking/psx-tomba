@@ -98,22 +98,15 @@ std::uint32_t rgb(double r, double g, double b) {
 
 class Painter {
 public:
-  Painter(const psx::present::EmitMemory &memory, std::uint32_t header, const ShoreWater &shore)
-      : core_(memory.core()), gte_(core_.gte()), root_(OrderingTable::active(memory).slot(kBackdropBucket)),
-        header_(header), shore_(shore) {
+  Painter(const psx::present::EmitMemory &memory, std::uint32_t header, ShoreWater &shore)
+      : core_(memory.core()), root_(OrderingTable::active(memory).slot(kBackdropBucket)), header_(header),
+        shore_(shore), projection_(ViewClip::Projection::read(core_.gte())), pose_(ViewClip::Pose::read(core_.gte())) {
     const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core_);
     columns_ = {static_cast<double>(window.left), static_cast<double>(window.right)};
-    h_ = static_cast<double>(gte_.readControl(psx::gte::kH) & 0xFFFFu);
-    ofx_ = static_cast<double>(static_cast<std::int32_t>(gte_.readControl(psx::gte::kOfx))) / 65536.0;
-    ofy_ = static_cast<double>(static_cast<std::int32_t>(gte_.readControl(psx::gte::kOfy))) / 65536.0;
-    rotation_ = psx::present::rotationMatrix(gte_.storeRotation());
-    std::array<double, 3> &t = translation_;
-    for (std::size_t i = 0; i < t.size(); ++i) {
-      t[i] = static_cast<double>(static_cast<std::int32_t>(gte_.readControl(psx::gte::kTranslationX + i)));
-    }
+    const std::array<double, 3> &t = pose_.translation;
     // The eye in world space: -R^T T.
     for (std::size_t c = 0; c < 3; ++c) {
-      eye_[c] = -(rotation_[0][c] * t[0] + rotation_[1][c] * t[1] + rotation_[2][c] * t[2]);
+      eye_[c] = -(pose_.rotation[0][c] * t[0] + pose_.rotation[1][c] * t[1] + pose_.rotation[2][c] * t[2]);
     }
   }
 
@@ -126,13 +119,13 @@ public:
     psx::present::ShadowSceneRef scene{.id = *id};
     for (std::size_t r = 0; r < 3; ++r) {
       for (std::size_t c = 0; c < 3; ++c) {
-        scene.view.rotation.at(r * 3 + c) = static_cast<float>(rotation_[r][c]);
+        scene.view.rotation.at(r * 3 + c) = static_cast<float>(pose_.rotation[r][c]);
       }
-      scene.view.translation.at(r) = static_cast<float>(translation_.at(r));
+      scene.view.translation.at(r) = static_cast<float>(pose_.translation.at(r));
     }
-    scene.view.focal = static_cast<float>(h_);
-    scene.view.centreX = static_cast<float>(ofx_);
-    scene.view.centreY = static_cast<float>(ofy_);
+    scene.view.focal = static_cast<float>(projection_.h);
+    scene.view.centreX = static_cast<float>(projection_.ofx);
+    scene.view.centreY = static_cast<float>(projection_.ofy);
     const auto words = psx::gpu::HostEntryWords::shadowScene(scene);
     insert(psx::gpu::PacketBuffer<psx::gpu::HostEntryWords::kShadowSceneWords>(std::span(words)));
   }
@@ -144,12 +137,12 @@ public:
     if (std::max(horizonRow(left), horizonRow(right)) <= kTopRow) {
       return;
     }
-    std::vector<ClipPoint> polygon;
+    ClipPolygon polygon;
     for (const ScreenPoint &p :
          {ScreenPoint{left, kTopRow}, {right, kTopRow}, {right, kBottomRow}, {left, kBottomRow}}) {
-      polygon.push_back({0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, p.x - ofx_, p.y - ofy_, h_});
+      polygon.push({0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, p.x - projection_.ofx, p.y - projection_.ofy, projection_.h});
     }
-    const std::vector<ClipPoint> shown = ViewClip::visible(gte_, std::move(polygon), columns_);
+    const ClipPolygon shown = ViewClip::visible(projection_, polygon, columns_);
     if (shown.size() < 3) {
       return;
     }
@@ -157,12 +150,12 @@ public:
     for (std::size_t r = 0; r < 3; ++r) {
       const double up = r == 1 ? -1.0 : 1.0;
       for (std::size_t c = 0; c < 3; ++c) {
-        shade.view.at(r * 3 + c) = static_cast<float>(up * rotation_[c][r]);
+        shade.view.at(r * 3 + c) = static_cast<float>(up * pose_.rotation[c][r]);
       }
     }
-    shade.focal = static_cast<float>(h_);
-    shade.centreX = static_cast<float>(ofx_);
-    shade.centreY = static_cast<float>(ofy_);
+    shade.focal = static_cast<float>(projection_.h);
+    shade.centreX = static_cast<float>(projection_.ofx);
+    shade.centreY = static_cast<float>(projection_.ofy);
     const double sunLength = std::hypot(kSeasideSun[0], kSeasideSun[1], kSeasideSun[2]);
     for (std::size_t c = 0; c < 3; ++c) {
       const double up = c == 1 ? -1.0 : 1.0;
@@ -190,18 +183,22 @@ public:
       return ring == 0 ? 0.0 : kFirstRing * std::pow(kRingGrowth, ring - 1);
     };
     const auto rings = static_cast<int>(std::ceil(std::log(kHazeEnd / kFirstRing) / std::log(kRingGrowth))) + 1;
+    std::array<double, static_cast<std::size_t>(kRingSegments) + 1> cosines{};
+    std::array<double, static_cast<std::size_t>(kRingSegments) + 1> sines{};
+    for (std::size_t n = 0; n < cosines.size(); ++n) {
+      cosines[n] = std::cos(step * static_cast<double>(n));
+      sines[n] = std::sin(step * static_cast<double>(n));
+    }
     for (int ring = 0; ring < rings; ++ring) {
       const double inner = radius(ring);
       const double outer = radius(ring + 1);
       const Colour near = seaColour(inner);
       const Colour far = seaColour(outer);
-      for (int n = 0; n < kRingSegments; ++n) {
-        const double a0 = step * n;
-        const double a1 = step * (n + 1);
-        const auto at = [&](double radius, double angle, const Colour &c) {
-          return ClipPoint{eye_[0] + radius * std::cos(angle),
+      for (std::size_t n = 0; n < static_cast<std::size_t>(kRingSegments); ++n) {
+        const auto at = [&](double radius, std::size_t angle, const Colour &c) {
+          return ClipPoint{eye_[0] + radius * cosines[angle],
                            kSurface.y,
-                           eye_[2] + radius * std::sin(angle),
+                           eye_[2] + radius * sines[angle],
                            0.0,
                            0.0,
                            c.r,
@@ -211,7 +208,7 @@ public:
                            0.0,
                            0.0};
         };
-        flat({at(inner, a0, near), at(outer, a0, far), at(outer, a1, far), at(inner, a1, near)});
+        flat({at(inner, n, near), at(outer, n, far), at(outer, n + 1, far), at(inner, n + 1, near)});
       }
     }
   }
@@ -226,13 +223,14 @@ public:
     // Each lattice corner's detail and the caustics the records leave to it.
     std::vector<double> details(side * side);
     std::vector<double> caustic(side * side);
+    shore_.aim({.i = ci - reach, .k = ck - reach, .side = side, .spacing = kTile});
     for (std::size_t k = 0; k < side; ++k) {
       for (std::size_t i = 0; i < side; ++i) {
         const double x = static_cast<double>(ci - reach + static_cast<std::int64_t>(i)) * kTile;
         const double z = static_cast<double>(ck - reach + static_cast<std::int64_t>(k)) * kTile;
         const double d = detail(x, z);
         details[k * side + i] = d;
-        caustic[k * side + i] = d > 0.0 ? d * (1.0 - shore_.strength(x, z)) : 0.0;
+        caustic[k * side + i] = d > 0.0 ? d * (1.0 - shore_.latticeStrength(i, k)) : 0.0;
       }
     }
     std::vector<Tile> tiles;
@@ -293,18 +291,19 @@ private:
 
   // The screen row of the horizon at column `x`: where a view ray turns level.
   [[nodiscard]] double horizonRow(double x) const {
-    const double r01 = rotation_[0][1];
-    const double r11 = rotation_[1][1];
-    const double r21 = rotation_[2][1];
+    const double r01 = pose_.rotation[0][1];
+    const double r11 = pose_.rotation[1][1];
+    const double r21 = pose_.rotation[2][1];
     if (std::abs(r11) < 1e-6) {
-      return r21 * h_ > 0.0 ? 1e6 : -1e6;
+      return r21 * projection_.h > 0.0 ? 1e6 : -1e6;
     }
-    return ofy_ - (r01 * (x - ofx_) + r21 * h_) / r11;
+    return projection_.ofy - (r01 * (x - projection_.ofx) + r21 * projection_.h) / r11;
   }
 
   // A world polygon on the sea plane in its vertex colours.
-  void flat(std::vector<ClipPoint> polygon) {
-    emitFlat(ViewClip::visible(gte_, ViewClip::placeExact(gte_, std::move(polygon)), columns_));
+  void flat(ClipPolygon polygon) {
+    ViewClip::placeExact(pose_, polygon.points());
+    emitFlat(ViewClip::visible(projection_, polygon, columns_));
   }
 
   [[nodiscard]] static std::array<std::array<double, 2>, 4> tileCorners(const Tile &tile) {
@@ -321,15 +320,15 @@ private:
     }
     const std::array<std::array<double, 2>, 4> uv{
         {{layer.u0, layer.v0}, {layer.u1, layer.v0}, {layer.u1, layer.v1}, {layer.u0, layer.v1}}};
-    std::vector<ClipPoint> polygon;
+    ClipPolygon polygon;
     const auto cs = tileCorners(tile);
     for (std::size_t n = 0; n < cs.size(); ++n) {
       const auto [x, z] = cs[n];
       const double shade = full * weight[n];
-      polygon.push_back({x, layer.y, z, uv[n][0], uv[n][1], shade, shade, shade, 0.0, 0.0, 0.0});
+      polygon.push({x, layer.y, z, uv[n][0], uv[n][1], shade, shade, shade, 0.0, 0.0, 0.0});
     }
-    const std::vector<ClipPoint> shown =
-        ViewClip::visible(gte_, ViewClip::placeExact(gte_, std::move(polygon)), columns_);
+    ViewClip::placeExact(pose_, polygon.points());
+    const ClipPolygon shown = ViewClip::visible(projection_, polygon, columns_);
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
       psx::gpu::PacketBuffer<9> packet;
@@ -356,23 +355,24 @@ private:
         })) {
       return;
     }
-    std::vector<ClipPoint> polygon;
+    ClipPolygon polygon;
     const auto cs = tileCorners(tile);
     for (std::size_t n = 0; n < cs.size(); ++n) {
       const auto [x, z] = cs[n];
       const Colour c = mix({0.0, 0.0, 0.0}, seaColour(distance(x, z)), 1.0 - tile.detail[n]);
-      polygon.push_back({x, kSeabed.y, z, 0.0, 0.0, c.r, c.g, c.b, 0.0, 0.0, 0.0});
+      polygon.push({x, kSeabed.y, z, 0.0, 0.0, c.r, c.g, c.b, 0.0, 0.0, 0.0});
     }
-    emitFlat(ViewClip::visible(gte_, ViewClip::placeExact(gte_, std::move(polygon)), columns_), 0x32u);
+    ViewClip::placeExact(pose_, polygon.points());
+    emitFlat(ViewClip::visible(projection_, polygon, columns_), 0x32u);
   }
 
   [[nodiscard]] psx::gte::ProjectedVertex vertex(const ClipPoint &p) const {
-    const ViewClip::Screen s = ViewClip::screen(gte_, p);
+    const ViewClip::Screen s = ViewClip::screen(projection_, p);
     return psx::gte::ProjectedVertex::nearest(
         {static_cast<float>(s.x), static_cast<float>(s.y), static_cast<float>(p.viewZ), 0.0f, 0u});
   }
 
-  void emitFlat(const std::vector<ClipPoint> &shown, std::uint32_t code = 0x30u) {
+  void emitFlat(const ClipPolygon &shown, std::uint32_t code = 0x30u) {
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
       psx::gpu::PacketBuffer<6> packet;
@@ -390,22 +390,19 @@ private:
   }
 
   Core &core_;
-  psx::cpu::Gte &gte_;
   std::uint32_t root_;
   std::uint32_t header_;
-  const ShoreWater &shore_;
+  ShoreWater &shore_;
+  // The view, read once per draw.
+  ViewClip::Projection projection_;
+  ViewClip::Pose pose_;
   ViewClip::Columns columns_{};
-  double h_ = 0.0;
-  double ofx_ = 0.0;
-  double ofy_ = 0.0;
-  lucent::rotation::Matrix3 rotation_{};
-  std::array<double, 3> translation_{};
   std::array<double, 3> eye_{};
 };
 
 } // namespace
 
-void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header, const ShoreWater &shore) {
+void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header, ShoreWater &shore) {
   psx::cpu::Gte &gte = memory.core().gte();
   const psx::present::GteGuard guard(gte);
   psx::gte::RotationWords rotation{};
