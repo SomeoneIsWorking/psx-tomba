@@ -29,3 +29,7 @@ The marked box holds the prompt bar's button glyph and the weapon icon under the
   so retail draws it too.
 
 Open: whether to hide the item strip while a prompt bar shows (not retail). Waiting on the user.
+
+## Transcripts (2026-12-05)
+
+The user has not answered the item-strip question; the transcripts hold nothing more on this report.

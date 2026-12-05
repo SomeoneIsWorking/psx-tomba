@@ -1,13 +1,13 @@
 ---
 id: 0077
 title: Frame drops
-status: open
+status: wontfix
 created: 2026-11-26
 ---
 
 # 0077 — Frame drops
 
-Status: open (2026-11-26), CPU cost reduced; not reproduced as a missed present on this host. Owner: psxport
+Status: closed (2026-12-05), superseded by 0105. CPU cost reduced; not reproduced as a missed present on this host. Owner: psxport
 presentation cost (`psxport/docs/presentation.md` Cost and cadence).
 
 ## Observed
@@ -28,3 +28,9 @@ From the report's state, unpaced, `ires=0`, sink 3840x2160, 300 logic frames:
 - The record planner (`RecordPlanner::Builder::addTriangle`, `WrittenMap::mark`) is about 20% of instructions.
 - The drop has not been seen as a missed present here. A weaker host (the Ally) may still miss presents at
   76 Minsn; check pacing there when the user asks for a pacing run.
+
+## Transcripts (2026-12-05)
+
+Superseded by 0105. The session transcripts hold no word from the user on this report after 2026-11-21; the user's
+later performance reports ("[quote removed]", 2026-12-03, and after) are recorded in 0105,
+which owns the same per-frame cost, the record planner included.

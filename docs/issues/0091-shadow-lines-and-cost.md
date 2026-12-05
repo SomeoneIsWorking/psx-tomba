@@ -1,7 +1,7 @@
 ---
 id: 0091
 title: Real shadows draw lines, and cost too much
-status: open
+status: resolved
 created: 2026-12-02
 ---
 
@@ -64,4 +64,12 @@ Shadows still cost about 90 Minsn per logic frame: the field draw run twice more
 
 ## Status
 
-Open for the cost: the lines are fixed (cb7cb8ad, psxport 8fe120d1); the shadow cost moved to plan 0073 and the frame cost is issue 0105.
+Resolved (2026-12-05): the lines are fixed (cb7cb8ad, psxport 8fe120d1); the shadow cost moved to plan 0073 and the frame cost is issue 0105.
+
+## Transcripts (2026-12-05)
+
+Resolved. The lines: cb7cb8ad (sun at 60°) and psxport 8fe120d1 (world-fixed map), both on main, and the transcripts
+hold no later report of lines from the user. The shadow cost: plan 0073 (3e8d6eb7, on main, `SunShadows` and
+`ShadowCasters` at HEAD) replaced the light draw with GPU-resident meshes, shadows on costing +1.4% over off in the
+town. The overall frame rate the user reported ("[quote removed]") is issue 0105, where the
+user's later words ("[quote removed]", 2026-12-03) are recorded.
