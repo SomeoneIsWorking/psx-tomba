@@ -24,3 +24,7 @@ console's whole pixels), so the record's own water reaches the eye.
 ## Status
 
 Open: no fix has landed; the dropped near surface record is still not drawn near-clipped.
+
+## Transcripts (2026-12-05)
+
+Agent-found, never reported by the user; no session after 2026-12-02 worked it.

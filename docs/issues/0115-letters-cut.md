@@ -27,3 +27,8 @@ Still there: the lowercase t of "slot" has small dark nicks where its crossbar m
 (`scratch/fan/p115/t_zoom.png`). Fredoka's t is two overlapping contours; the multi-channel field keeps a channel
 disagreement at their crossing that the nonzero sign pass does not clear. The fix is in the field generation (merge
 overlapping contours before the field is built), a psxport change.
+
+## Transcripts (2026-12-05)
+
+No user word on this report after 2026-11-20. The 2026-12-05 fan-out agent left the t's nicks open for a psxport
+outline-field change; no such change has landed.
