@@ -1,3 +1,10 @@
+---
+id: 0107
+title: Tomba 1 low frame rate
+status: resolved
+created: 2026-12-05
+---
+
 # 0107 — Tomba 1 low frame rate
 
 User, 2026-11-12, Fedora (feedback report `20261112-110807-low-framerate`, Tomba!): "low framerate"

@@ -1,3 +1,10 @@
+---
+id: 0066
+title: Skip a cutscene, or hold a button to speed it up
+status: done
+created: 2026-12-01
+---
+
 # 0066 — Skip a cutscene, or hold a button to speed it up
 
 Asked 2026-11-27 (Fedora), feedback report `~/.config/tomba2/bug-reports/20261127-125004-not-a-bug-but-i-was-just-going-to-ask-for-a-cuts`

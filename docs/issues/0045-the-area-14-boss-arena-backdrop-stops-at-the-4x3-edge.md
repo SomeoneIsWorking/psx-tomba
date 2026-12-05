@@ -1,3 +1,10 @@
+---
+id: 0045
+title: the area 14 boss arena backdrop stops at the 4:3 edge
+status: resolved
+created: 2026-10-29
+---
+
 # 0045: the area 14 boss arena backdrop stops at the 4:3 edge
 
 Features: F-WIDE.

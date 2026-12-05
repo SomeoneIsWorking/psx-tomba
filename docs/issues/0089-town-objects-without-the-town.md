@@ -1,3 +1,10 @@
+---
+id: 0089
+title: Distant town's objects drawn without the town
+status: resolved
+created: 2026-12-02
+---
+
 # 0089 — Distant town's objects drawn without the town
 
 User, 2026-12-02, Ally (report `20261202-140946`, pad frame 5208): "town not loaded but its objects are".
@@ -44,3 +51,7 @@ render-record pool keeps 65 of 520 free, so neither cap cuts this view.
 Next: the 254-cell list (count u8 at table+6, entries from +0x10) is filled at a draw distance much past 100 or a
 wider window; lifting it means owning the gather and its consumer (`OverlayGroundGt3Gt4_entityLoop` 0x801401B8)
 with a host-side list.
+
+## Resolution
+
+a889ff68 keeps draw-distance objects only over drawn ground; 72b7b0f5 draws the town's ground past retail's reach (`GroundFootprint::cellDrawn`).

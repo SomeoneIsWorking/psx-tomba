@@ -1,3 +1,10 @@
+---
+id: 0104
+title: Hang in the open-part hull
+status: resolved
+created: 2026-12-03
+---
+
 # 0104 — Hang in the open-part hull
 
 User, 2026-12-03, Ally: "Tomba 2 crashed on ally, check if there are logs".

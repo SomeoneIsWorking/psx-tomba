@@ -1,3 +1,10 @@
+---
+id: 0092
+title: Shadows move with the camera
+status: resolved
+created: 2026-12-02
+---
+
 # 0092 — Shadows move with the camera
 
 User, 2026-12-02, Ally (report `20261202-141329`, pad frame 8585): "and same shadow issues as spyro with shadows
@@ -49,3 +56,6 @@ only picks the casters.
   (`scratch/i0092/mask_new/sheet.png`).
 - Spyro 1 at the Artisans start still casts (`psx-spyro` 0259).
 
+## Resolution
+
+psxport 8fe120d1 (parallel-ray map on a world-fixed grid) and c2076764 (`ShadowLight::reach`): still shadows stay put as the camera moves.

@@ -1,3 +1,10 @@
+---
+id: 0071
+title: 3D objects for flat ones
+status: done
+created: 2026-12-02
+---
+
 # 0071 — 3D objects for flat ones
 
 User, 2026-12-02 (Fedora): "I wanna replace some flat objects with 3D ones. We can start with fences and gems."

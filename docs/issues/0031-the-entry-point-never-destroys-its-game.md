@@ -1,3 +1,10 @@
+---
+id: 0031
+title: the entry point never destroys its Game
+status: resolved
+created: 2026-10-08
+---
+
 # 0031: the entry point never destroys its Game
 
 Status: closed. psxport's `TitleSession` owns the `Game` (`std::unique_ptr`) since Tomba runs through `tomba::Catalog`; a 600-frame Tomba! 2 boot smoke on 2026-10-14 ends with `producer census at shutdown`, and `tomba2-exit` is gone.

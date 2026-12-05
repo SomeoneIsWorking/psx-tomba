@@ -1,3 +1,10 @@
+---
+id: 0058
+title: the opening aborts on a corrupt render-record free stack
+status: resolved
+created: 2026-11-11
+---
+
 # 0058 — the opening aborts on a corrupt render-record free stack
 
 Features: F-FPS60.

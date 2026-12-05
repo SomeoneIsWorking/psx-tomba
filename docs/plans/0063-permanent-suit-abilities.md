@@ -1,3 +1,10 @@
+---
+id: 0063
+title: Permanent suit abilities (optional mod)
+status: in-progress
+created: 2026-11-12
+---
+
 # 0063 — Permanent suit abilities (optional mod)
 
 User, 2026-11-12: once a suit is obtained its ability stays. With the swimming suit owned, Tomba swims

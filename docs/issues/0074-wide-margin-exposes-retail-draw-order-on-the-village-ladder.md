@@ -1,3 +1,10 @@
+---
+id: 0074
+title: The wide margin shows retail's draw order hiding the village ladder
+status: resolved
+created: 2026-11-25
+---
+
 # 0074 — The wide margin shows retail's draw order hiding the village ladder
 
 Status: fixed (2026-11-25). Owner: `game/render/overlay_ground_gt3gt4.cpp` (`OverlayGroundGt3Gt4::markDepth`, A00 FUN_801401B8).

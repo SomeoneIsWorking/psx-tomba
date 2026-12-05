@@ -1,3 +1,10 @@
+---
+id: 0067
+title: GAME's cooperative hand-back never resumes task 0
+status: resolved
+created: 2026-11-13
+---
+
 # 0067 — GAME's cooperative hand-back never resumes task 0
 
 Status: fixed (2026-11-13).

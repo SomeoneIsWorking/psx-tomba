@@ -1,3 +1,10 @@
+---
+id: 0044
+title: PSXPORT_AUTO_SKIP never reaches GAME from boot
+status: resolved
+created: 2026-10-28
+---
+
 # 0044 — PSXPORT_AUTO_SKIP never reaches GAME from boot
 
 Status: closed (2026-10-28). Owner: `game/core/debug/auto_drive.cpp` (`AutoDrive::beforeFrame`).

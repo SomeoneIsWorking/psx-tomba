@@ -1,3 +1,10 @@
+---
+id: 0095
+title: Green ledge has no ground collision
+status: resolved
+created: 2026-12-02
+---
+
 # 0095 — Green ledge has no ground collision
 
 User, 2026-12-02, Ally (report `20261202-142045`, pad frame 21545): "this green part has no ground collision".
@@ -54,3 +61,7 @@ the same change: the ledge's tangents are (64, -2..-3, 0), his pitch `0x1F8001A2
 before, upright in `scratch/i0095/fix/stance_sheet.png`.
 
 The ledge exists only with "Swim in the open sea" on; off, retail's run end at x 3200 still holds Tomba on the beach.
+
+## Resolution
+
+4a556192: `SeaSector` builds the sea run's cells from the drawn ground (`GroundSurface`), with the fence's wall lines blocking both ways.

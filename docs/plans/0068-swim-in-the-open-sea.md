@@ -1,3 +1,10 @@
+---
+id: 0068
+title: Swim in the open sea
+status: done
+created: 2026-12-01
+---
+
 # 0068 — Swim in the open sea
 
 User, 2026-12-01 (Fedora), after plan 0061 extended A00's shore water to the horizon: "Can we swim in it?" Answered no:

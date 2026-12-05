@@ -1,3 +1,10 @@
+---
+id: 0087
+title: Seam where the near shore water meets the continued sea
+status: open
+created: 2026-12-02
+---
+
 # 0087 — Seam where the near shore water meets the continued sea
 
 Found 2026-12-02 (Fedora) while proving plan 0068: swimming in sector 52 near x 0, z 3600, with the sea setting on.
@@ -13,3 +20,7 @@ different strength from the records' own vertex colours.
 
 Fix direction: the dropped surface record drawn near-clipped by the host emitter (as its sliver path does for the
 console's whole pixels), so the record's own water reaches the eye.
+
+## Status
+
+Open: no fix has landed; the dropped near surface record is still not drawn near-clipped.

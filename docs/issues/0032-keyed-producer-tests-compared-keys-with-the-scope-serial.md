@@ -1,3 +1,10 @@
+---
+id: 0032
+title: keyed-producer tests compared keys with the scope serial
+status: resolved
+created: 2026-10-09
+---
+
 # 0032 — keyed-producer tests compared keys with the scope serial
 
 Status: closed.

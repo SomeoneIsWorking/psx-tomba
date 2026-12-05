@@ -1,3 +1,10 @@
+---
+id: 0072
+title: Open model parts
+status: in-progress
+created: 2026-12-03
+---
+
 # 0072 — Open model parts
 
 User, 2026-12-03, Fedora, on issue 0098 (the bird's pole, an open model seen from its open side): "Back faces

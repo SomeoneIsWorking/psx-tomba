@@ -1,3 +1,10 @@
+---
+id: 0083
+title: A gem is drawn behind a wall
+status: resolved
+created: 2026-12-01
+---
+
 # 0083 — A gem is drawn behind a wall
 
 Status: fixed 2026-12-01 (reported 2026-11-29, Ally). Owner: `Render::billboardEmit` (game/render/perobj_billboard.cpp).

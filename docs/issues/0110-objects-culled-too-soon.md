@@ -1,3 +1,10 @@
+---
+id: 0110
+title: Objects culled too soon
+status: resolved
+created: 2026-12-05
+---
+
 # 0110 — Objects culled too soon
 
 User, 2026-11-12, Fedora (feedback report `20261112-082541-objects-get-culled-too-soon`, Tomba!): "Objects get culled too soon"

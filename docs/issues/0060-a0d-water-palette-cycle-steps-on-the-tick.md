@@ -1,3 +1,10 @@
+---
+id: 0060
+title: A0D's water colour cycle steps on the tick at 60 fps
+status: resolved
+created: 2026-11-11
+---
+
 # 0060 — A0D's water colour cycle steps on the tick at 60 fps
 
 Features: F-FPS60.

@@ -1,3 +1,10 @@
+---
+id: 0090
+title: Bridge culled until Tomba walks closer
+status: resolved
+created: 2026-12-02
+---
+
 # 0090 — Bridge culled until Tomba walks closer
 
 User, 2026-12-02, Ally (report `20261202-141109`, pad frame 6769): "bridge is culled, it appears if you walk a few
@@ -15,3 +22,7 @@ it (tomba2-decomp `sector-visibility-gates.md`). At the report Tomba is in secto
 body would skip it, then runs the body for the ropes; the object cull that queued the node decides. Shown at the
 report's state: the bridge and its ropes draw in the top-right corner, and stay drawn on a walk right across x 10901
 (`scratch/i0090/cmp.png`, `fixwalk.png`).
+
+## Resolution
+
+0ba835b0: `RopeBridgeDraw` draws the bridge mesh wherever the object cull keeps it, past the sector gate in `FUN_801341E8`.

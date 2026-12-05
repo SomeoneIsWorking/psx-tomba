@@ -1,3 +1,10 @@
+---
+id: 0077
+title: Frame drops
+status: open
+created: 2026-11-26
+---
+
 # 0077 — Frame drops
 
 Status: open (2026-11-26), CPU cost reduced; not reproduced as a missed present on this host. Owner: psxport

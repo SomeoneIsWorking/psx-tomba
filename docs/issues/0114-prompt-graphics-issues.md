@@ -1,3 +1,10 @@
+---
+id: 0114
+title: Prompt graphics issues
+status: open
+created: 2026-12-05
+---
+
 # 0114 — Prompt graphics issues
 
 User, 2026-11-20, Fedora (feedback report `20261120-200605-prompt-graphics-issues`, Tomba!): "Prompt graphics issues"

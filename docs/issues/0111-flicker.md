@@ -1,3 +1,10 @@
+---
+id: 0111
+title: Flicker
+status: resolved
+created: 2026-12-05
+---
+
 # 0111 — Flicker
 
 User, 2026-11-12, Fedora (feedback report `20261112-082705-flicker`, Tomba!): "Flicker"

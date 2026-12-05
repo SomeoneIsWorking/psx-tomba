@@ -1,3 +1,10 @@
+---
+id: 0117
+title: Item the pig carries is here without the pig
+status: wontfix
+created: 2026-12-05
+---
+
 # 0117 — Item the pig carries is here without the pig
 
 User, 2026-11-21, Fedora (feedback report `20261121-104431-this-is-not-supposed-to-be-here-a-pig-carries-th`, Tomba!): "This is not supposed to be here, a pig carries this usually and when you disturb the pig, this item flies upwards"

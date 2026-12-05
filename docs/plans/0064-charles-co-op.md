@@ -1,3 +1,10 @@
+---
+id: 0064
+title: Charles co-op (optional mod)
+status: planned
+created: 2026-11-12
+---
+
 # 0064 — Charles co-op (optional mod)
 
 User, 2026-11-12: a Tomba! 2 mod where a second player plays Charles alongside Tomba.

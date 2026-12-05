@@ -1,3 +1,10 @@
+---
+id: 0069
+title: The memory-card pages hold "Checking MEMORY CARD..." for 13 frames
+status: open
+created: 2026-11-14
+---
+
 # 0069 — The memory-card pages hold "Checking MEMORY CARD..." for 13 frames
 
 Features: S023.

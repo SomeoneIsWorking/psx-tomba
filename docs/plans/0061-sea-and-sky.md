@@ -1,3 +1,10 @@
+---
+id: 0061
+title: Real sea and sky with clouds (optional mod)
+status: in-progress
+created: 2026-11-12
+---
+
 # 0061 — Real sea and sky with clouds (optional mod)
 
 User, 2026-11-12: replace the sea/sky background atlas with a real sea and a real sky with clouds, as an

@@ -1,3 +1,10 @@
+---
+id: 0075
+title: The village ground shows the sea through slivers in its mesh
+status: resolved
+created: 2026-11-26
+---
+
 # 0075 — The village ground shows the sea through slivers in its mesh
 
 Status: fixed (2026-11-26). Owner: `game/render/overlay_ground_gt3gt4.cpp` (`OverlayGroundGt3Gt4::drawSliver`,

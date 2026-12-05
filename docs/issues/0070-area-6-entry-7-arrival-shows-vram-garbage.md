@@ -1,3 +1,10 @@
+---
+id: 0070
+title: Area 6 entry 7 arrival shows VRAM garbage, then black
+status: wontfix
+created: 2026-11-14
+---
+
 # 0070 — Area 6 entry 7 arrival shows VRAM garbage, then black
 
 Features: S001.

@@ -1,3 +1,10 @@
+---
+id: 0069
+title: Real shadows from the sun
+status: done
+created: 2026-12-02
+---
+
 # 0069 — Real shadows from the sun
 
 User, 2026-12-02 (Fedora): "Can you make sun and clouds and real shadows?" The sun and clouds are plan 0061's sky;

@@ -1,3 +1,10 @@
+---
+id: 0103
+title: Ground culled at the bottom-left corner
+status: resolved
+created: 2026-12-03
+---
+
 # 0103 — Ground culled at the bottom-left corner
 
 User, 2026-12-03, Ally (photo of the screen, area circled): "You gotta eliminate these culling issues sooner or later".

@@ -1,3 +1,10 @@
+---
+id: 0116
+title: Chains cropped
+status: resolved
+created: 2026-12-05
+---
+
 # 0116 — Chains cropped
 
 User, 2026-11-20, Fedora (feedback report `20261120-201912-chains-getting-cropped`, Tomba!): "Chains getting cropped"
