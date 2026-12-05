@@ -1,0 +1,10 @@
+# 0117 — Item the pig carries is here without the pig
+
+User, 2026-11-21, Fedora (feedback report `20261121-104431-this-is-not-supposed-to-be-here-a-pig-carries-th`, Tomba!): "[quote removed]"
+
+## Reproduction
+
+The report folders (`~/.config/tomba2/bug-reports/20261121-104431` and the others named) hold the screenshot the user marked (`screen.png`),
+the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
+
+Status: open, not yet reproduced.
