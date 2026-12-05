@@ -8,6 +8,7 @@ The native GT3/GT4 model emitters and where guest code reaches them. In-betweens
 | 0x8007FDB0 / 0x8008007C | MAIN | `UnlitModelEmitter` gt3 / gt4 | 0x800803DC via 0x8003F698 |
 | 0x801316A8 / 0x80131BB0 | A01 | `LitModelEmitter` gt3 / gt4 | scenery walker 0x80132358; 0x80132DC0 via 0x8003F698 |
 | 0x80130838 / 0x80130D9C, 0x8012F8D8 / 0x8013000C | A01 | `SwayModelEmitter` sway / scroll, cue pair | scenery walker 0x80132358 |
+| 0x801311FC | A01 | `LavaFloor` (44 GT4 cells at the farthest bucket, culled over the draw window) | scenery walker 0x80132358 while 0x800BF871 < 0xF |
 | 0x80132690 / 0x801329C4 | A01 | `UnlitModelEmitter` gt3 / gt4 (`kA01Cue`) | 0x80132DC0 via 0x8003F698 |
 | 0x8013544C / 0x8013590C | A05 | `LitModelEmitter` gt3 / gt4 | 0x801362CC via 0x8003F698 |
 | 0x8013F418 / 0x8013F6E4 | A04 | `FogModelEmitter` gt3 / gt4 (`kA04`) | not traced |
