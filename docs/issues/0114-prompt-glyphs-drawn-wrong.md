@@ -1,7 +1,7 @@
 ---
 id: 0114
 title: Prompt graphics issues
-status: open
+status: resolved
 created: 2026-12-05
 ---
 
@@ -14,7 +14,7 @@ User, 2026-11-20, Fedora (feedback report `20261120-200605-prompt-graphics-issue
 The report folders (`~/.config/tomba2/bug-reports/20261120-200605` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
-Status: partly fixed; the rest is retail (2026-12-05).
+Status: fixed; the dark icon is retail (2026-12-06).
 
 ## Check on HEAD (2026-12-05)
 
@@ -28,7 +28,10 @@ The marked box holds the prompt bar's button glyph and the weapon icon under the
   same frame at 4:3 (`renderpath device`) has the same black pixels (000000) there (`scratch/fan/p114/devcrop.png`),
   so retail draws it too.
 
-Open: whether to hide the item strip while a prompt bar shows (not retail). Waiting on the user.
+Checked again 2026-12-06 on the Ally (ires 0, fps60, 3840x2160, `spot 0 0 1 10354 -1012 3968` from a New Game boot):
+the pad's B and, after a keyboard key, the L keycap draw cleanly in the outline font beside the report's striped
+keycap (`.lanes/text/psx-tomba/scratch/text/p114.png`). The icon darkened under the bar is the retail picture; hiding
+the item strip under a prompt bar would be a change from retail, which the user has not asked for.
 
 ## Transcripts (2026-12-05)
 
