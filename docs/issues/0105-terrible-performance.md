@@ -144,6 +144,8 @@ Median Minsn per logic frame on a town state main saved (auto-skip boot), two ru
   to 180.4.
 - psxport guest store and load path, and the pass's spent pool places (psx-tomba `rotatePacketPool`): game-logic 50.9
   to 44.6, replay 46.7 to 39.3, frame 180.4 to 165.7.
+- psxport record planner (each shape placed once, grids without a hash map; Fedora 45 build): present 66.6 to 55.1, frame 167.8 to
+  157.3; game-logic and replay unchanged.
 
 ## Plan 0074 unit 1, OpenSea clips only what the view shows (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
 
@@ -166,6 +168,3 @@ Two runs a build against main, mean Minsn per logic frame, presents byte-identic
 
 The Ally's gamescope restart removed the `wayland-1` socket. A hidden window under `gamescope-0` never gets a
 swapchain image and trips the watchdog, so these runs use `SDL_VIDEO_DRIVER=offscreen`.
-
-- psxport record planner (each shape placed once, grids without a hash map): present 66.6 to 55.1, frame 167.8 to
-  157.3; game-logic and replay unchanged.
