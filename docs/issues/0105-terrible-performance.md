@@ -167,3 +167,5 @@ Two runs a build against main, mean Minsn per logic frame, presents byte-identic
 The Ally's gamescope restart removed the `wayland-1` socket. A hidden window under `gamescope-0` never gets a
 swapchain image and trips the watchdog, so these runs use `SDL_VIDEO_DRIVER=offscreen`.
 
+- psxport record planner (each shape placed once, grids without a hash map): present 66.6 to 55.1, frame 167.8 to
+  157.3; game-logic and replay unchanged.
