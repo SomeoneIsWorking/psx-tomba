@@ -62,6 +62,7 @@
 #include "render/area_map.h"
 #include "render/drop_shadow.h"
 #include "render/dust_field.h"
+#include "render/lava_floor.h"
 #include "render/fog_model_emitter.h"
 #include "render/line_strip.h"
 #include "render/packed_mesh.h"
@@ -145,6 +146,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   NarrationScroller::registerOverrides(natives);                // SOP narration crawl (0x8010C79C)
   RainStreaks::registerOverrides(natives);                      // A08 rain streaks (0x80116904)
   tomba::render::DustField::registerOverrides(natives);         // A0B dust field (0x801110BC), A04 snow
+  tomba::render::LavaFloor::registerOverrides(natives);         // A01 lava floor (0x801311FC)
   tomba::render::SubdividedGround::registerOverrides(natives);  // A03 ground GT4 (0x80110290)
   tomba::render::FogModelEmitter::registerOverrides(natives);   // A04 and A05 fogged GT3/GT4 emitters
   tomba::render::LetterboxBars::registerOverrides(natives);     // cutscene letterbox bars (0x80026864)
