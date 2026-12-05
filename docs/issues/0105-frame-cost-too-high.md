@@ -142,3 +142,5 @@ first suspect to count with `PSXPORT_DEBUG=perf` on those two screens.
 Median Minsn per logic frame on a town state main saved (auto-skip boot), two runs each, pictures identical to main:
 - psxport GTE engine (Beetle's gte.c out of the product): game-logic 54.0 to 50.9, replay 49.8 to 46.7, frame 186.6
   to 180.4.
+- psxport guest store and load path, and the pass's spent pool places (psx-tomba `rotatePacketPool`): game-logic 50.9
+  to 44.6, replay 46.7 to 39.3, frame 180.4 to 165.7.
