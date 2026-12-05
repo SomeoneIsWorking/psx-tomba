@@ -45,3 +45,8 @@ Save page, unpaced, hidden, 16:9 (`scratch/wsgap/cardafter`, `plans/card.py`, pr
 ## Left
 4 frames of "Checking MEMORY CARD...": `0x8018A1E8` checks one port per call, `_card_info` then an event poll on
 the next frame, so both ports settle on the fourth frame.
+
+## Transcripts (2026-12-05)
+
+Agent-found (S023); the only work is 0798e473 (on main, 13 frames to 4). No session after 2026-11-17 worked it and
+the user never commented on it.

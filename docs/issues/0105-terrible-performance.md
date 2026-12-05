@@ -118,3 +118,9 @@ record tap 36.7 Minsn, the two record plans 44.0, the record encode 12.6, the re
    rasterizer on its own thread would take it off the frame's critical path; the presenter reads live `Core`
    state and SDL_GPU keeps swapchain work on the window's thread, so this is a restructure of
    `FramePresenter`/`RecordRasterizer`, not a cut.
+
+## Transcripts (2026-12-05)
+
+Still open. The user's last words on it (2026-12-04 and 2026-12-05, above) ask for the work to continue; no message
+says the performance is now good. Fan-out agents are working plan 0219's pieces (planner, GTE, GP0 path) on
+`fan/*` branches not yet on main.
