@@ -136,3 +136,9 @@ While checking issue 0115 an agent saw the run fall to about 6 fps once the vill
 screen's outline text appeared, and one 4K PNG screenshot then tripped the stuck-frame watchdog. Not measured
 in instructions and the host was loaded; outline text drawing (psxport `runtime/psx/present/outline_text.cpp`) is the
 first suspect to count with `PSXPORT_DEBUG=perf` on those two screens.
+
+## Plan 0219 branches landing (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+Median Minsn per logic frame on a town state main saved (auto-skip boot), two runs each, pictures identical to main:
+- psxport GTE engine (Beetle's gte.c out of the product): game-logic 54.0 to 50.9, replay 49.8 to 46.7, frame 186.6
+  to 180.4.
