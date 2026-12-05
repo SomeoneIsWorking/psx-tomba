@@ -6,9 +6,8 @@
 // WIRED + SBS-gated (frontier, 2026-07-08). Was UNWIRED/UNVERIFIED draft banked ahead of the
 // frontier (docs/engine_re.md region-map session); this session re-diffed entityLoop against
 // ground truth (authenticated executable/overlay evidence overlay guest 0x801401B8), found + fixed a real bug (a
-// spurious extra pointer dereference on the ground-record table — see .cpp), MIRRORED
-// entityLoop's own real 40-byte guest-stack frame (was the one honest, explicitly-flagged gap;
-// gt3/gt4's frames were already mirrored), and registered all three via A00 tomba::native::declareOverride.
+// spurious extra pointer dereference on the ground-record table — see .cpp), and registered all three via A00
+// tomba::native::declareOverride. The guest's stack and scratchpad temps stay in host locals (plan 0074 unit 2).
 //
 // Sibling of the ALREADY-OWNED (game/render/overlay_gt3gt4.{h,cpp}) FIELD-OBJECT GT3/GT4 emitter
 // (FUN_801465EC/801467BC) — docs/engine_re.md ("Deferred render pipeline" + "GAME-STAGE OBJECT
@@ -25,6 +24,7 @@
 
 #include "emit_memory.h"
 #include "list_job.h"
+#include "screen_cull.h"
 
 #include <array>
 #include <cstdint>
@@ -106,25 +106,20 @@ private:
     std::optional<std::uint32_t> bucket;
     bool sliver = false;
   };
-  static Emitted gt3Record(const psx::present::EmitMemory &memory,
-                           std::uint32_t rec,
-                           std::uint32_t pool,
-                           std::uint32_t sp,
-                           const ListDepth &depth,
-                           Facing facing);
-  static Emitted gt4Record(const psx::present::EmitMemory &memory,
-                           std::uint32_t rec,
-                           std::uint32_t pool,
-                           std::uint32_t sp,
-                           const ListDepth &depth,
-                           Facing facing);
+  // One record of a list: where it is, the packet it writes and the gates the list's call reads once.
+  struct RecordCall {
+    std::uint32_t rec;
+    std::uint32_t pool;
+    const ListDepth &depth;
+    const psx::present::ScreenCull &visible;
+  };
+  static Emitted gt3Record(const psx::present::EmitMemory &memory, const RecordCall &record, Facing facing);
+  static Emitted gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record, Facing facing);
   // A sliver the console's whole pixels cover and places open above native scale: the record is built over host
   // memory and drawn first in its OT slot, the guest's RAM and GTE left as the guest's cull left them.
   static void drawSliver(const psx::present::EmitMemory &memory,
                          const tomba::render::ListCall &call,
-                         std::uint32_t rec,
-                         std::uint32_t pool,
-                         const ListDepth &depth,
+                         const RecordCall &record,
                          bool quad);
 };
 

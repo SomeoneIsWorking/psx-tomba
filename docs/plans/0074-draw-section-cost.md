@@ -38,6 +38,22 @@ step 7 (Fable consulted, 2026-12-05).
    the packet pool; psxport `cpu/gte.h`, `present/emit_memory.h`). They store GTE FLAG/OTZ to scratch and read them
    back, mirror dead stack slots, write packets for rejected records, and look up config per record. Count records
    visited against packets linked first; that decides whether a bounds reject before RTPT is worth it.
+   - Count (2026-12-06, town, draw and replay together, per logic frame): the ground pair visits about 4,700 records
+     and links 20%; 42% fail the backface gate, 38% the screen gate, 0.4% the GTE FLAG. The field pair visits about
+     3,300 and links 34% (backface 41%, screen 25%). Off water the ground pair visits about 670 and links 31%.
+   - No bounds reject before RTPT. A backface reject needs NCLIP, so RTPT runs first. An exact screen reject needs
+     the projection it would skip. A conservative one would leave a different GTE state for the code after the list.
+   - Done (2026-12-06). Both pairs run the guest's GTE work and gates in order. A record's packet words are written
+     only once it passes every gate. The ground pair keeps its FLAG/OTZ scratchpad temps and its depth stack slots in
+     host locals. `entityLoop` no longer stores its register spills. The draw window, the sea and fence settings,
+     the shore and the ordering table are read once per list.
+
+     Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build, against main b986912a (psxport d254d316). Mean Minsn
+     per logic frame, spread at most 0.1%:
+     - town: game-logic 38.6 to 34.2, replay 33.9 to 28.7, frame 154.0 to 144.3;
+     - open water: game-logic 15.9 to 15.3, replay 11.8 to 11.1, frame 70.3 to 69.0.
+
+     Presents 200, 201, 400, 401 and 599 are byte-identical in all four runs of each scene.
 3. **One packet decoder, whole packets** (psxport `gpu/ordering_table.cpp`, `gp0_record_tap.cpp`,
    `present/packet_chains.cpp`, `gp0_primitive_decode.cpp`, `replay_frame.cpp`): decode a node once into a
    `DrawPrimitive`, and look up places only for vertex words. The replay uses the same walker and drops the capture

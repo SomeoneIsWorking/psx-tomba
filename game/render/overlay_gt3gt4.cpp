@@ -166,22 +166,17 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
   c->gte().writeData(4, memory.mem_r32(rec + 28)); // VXY2
   uint32_t vz23 = memory.mem_r32(rec + 32);
   c->gte().writeData(3, vz01 >> 16);     // VZ1
-  c->gte().writeData(5, vz23);           // VZ2
-  memory.mem_w32(pool + 36, vz23 >> 16); // uv2hi staged (pre-RTPT scratch write)
-  c->gte().execute(0x4A280030u);         // RTPT (triple perspective transform)
+  c->gte().writeData(5, vz23);   // VZ2
+  c->gte().execute(0x4A280030u); // RTPT (triple perspective transform)
 
-  uint32_t uv0 = memory.mem_r32(rec + 8), uv1 = memory.mem_r32(rec + 12);
-  uint32_t rgb0_code = memory.mem_r32(rec + 0), rgb1_src = memory.mem_r32(rec + 4);
+  uint32_t rgb1_src = memory.mem_r32(rec + 4);
   uint32_t flagreg = c->gte().readControl(31);
-  memory.mem_w32(pool + 12, uv0);
-  memory.mem_w32(pool + 24, uv1); // both writes happen regardless of flag
   if ((int32_t)flagreg < 0) {
     return {}; // GTE FLAG error -> drop this record
   }
 
-  memory.storeVertex(pool + 8, c->gte().projected(0));  // SXY0
-  memory.storeVertex(pool + 20, c->gte().projected(1)); // SXY1
-  memory.storeVertex(pool + 32, c->gte().projected(2)); // SXY2
+  const std::array<psx::gte::ProjectedVertex, 3> screen{
+      c->gte().projected(0), c->gte().projected(1), c->gte().projected(2)};
   int32_t sxy0 = (int32_t)c->gte().projected(0).word(), sxy1 = (int32_t)c->gte().projected(1).word(),
           sxy2 = (int32_t)c->gte().projected(2).word();
 
@@ -213,20 +208,13 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
     return {};
   }
 
-  c->gte().execute(0x4B400006u);                  // NCLIP (backface / MAC0)
-  memory.mem_w32(pool + 16, rgb1_src & COL_MASK); // rgb1
-  memory.mem_w32(pool + 4, rgb0_code);            // rgb0|code, UNMASKED (faithful)
-  uint32_t rgb2 = (rgb1_src << 4) & COL_MASK;
+  c->gte().execute(0x4B400006u); // NCLIP (backface / MAC0)
   int32_t mac0 = (int32_t)c->gte().readData(24);
-  memory.mem_w32(pool + 28, rgb2);
   if (mac0 <= 0) {
     return {.facedAway = true}; // backface cull
   }
 
   uint32_t flagbyte = rgb1_src >> 24;
-  if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
-    scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt3ScrolledUv);
-  }
   int32_t z;
   if (flagbyte == 0) {
     c->gte().execute(0x4B58002Du); // AVSZ3 (straight OTZ average)
@@ -241,6 +229,20 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
   int32_t idx = overlay_gt_otz_index(z);
   if (idx < 0) {
     return {};
+  }
+
+  // The packet, written only for a record every gate kept.
+  memory.mem_w32(pool + 4, memory.mem_r32(rec + 0)); // rgb0|code, unmasked
+  memory.storeVertex(pool + 8, screen[0]);
+  memory.mem_w32(pool + 12, memory.mem_r32(rec + 8));
+  memory.mem_w32(pool + 16, rgb1_src & COL_MASK);
+  memory.storeVertex(pool + 20, screen[1]);
+  memory.mem_w32(pool + 24, memory.mem_r32(rec + 12));
+  memory.mem_w32(pool + 28, (rgb1_src << 4) & COL_MASK);
+  memory.storeVertex(pool + 32, screen[2]);
+  memory.mem_w32(pool + 36, vz23 >> 16); // uv2hi
+  if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
+    scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt3ScrolledUv);
   }
   return {.bucket = static_cast<uint32_t>(idx)};
 }
@@ -306,21 +308,9 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &
     return {.facedAway = true}; // backface cull
   }
 
-  memory.storeVertex(pool + 8, c->gte().projected(0));  // SXY0
-  memory.storeVertex(pool + 20, c->gte().projected(1)); // SXY1
-  memory.storeVertex(pool + 32, c->gte().projected(2)); // SXY2
-
-  uint32_t uv0 = memory.mem_r32(rec + 8), uv1 = memory.mem_r32(rec + 12);
-  uint32_t rgb0_code = memory.mem_r32(rec + 0), rgb2_src = memory.mem_r32(rec + 4);
-  uint32_t uv23 = memory.mem_r32(rec + 16);
-  memory.mem_w32(pool + 12, uv0);
-  memory.mem_w32(pool + 24, uv1);
-  memory.mem_w32(pool + 4, rgb0_code & COL_MASK);         // rgb0, MASKED (differs from GT3 leaf)
-  memory.mem_w32(pool + 16, (rgb0_code << 4) & COL_MASK); // rgb1
-  memory.mem_w32(pool + 28, rgb2_src & COL_MASK);         // rgb2
-  memory.mem_w32(pool + 40, (rgb2_src << 4) & COL_MASK);  // rgb3
-  memory.mem_w32(pool + 36, uv23);                        // uv2 (lo half)
-  memory.mem_w32(pool + 48, uv23 >> 16);                  // uv3 (hi half)
+  const std::array<psx::gte::ProjectedVertex, 3> screen{
+      c->gte().projected(0), c->gte().projected(1), c->gte().projected(2)};
+  uint32_t rgb2_src = memory.mem_r32(rec + 4);
 
   c->gte().writeData(0, memory.mem_r32(rec + 40)); // VXY3
   c->gte().writeData(1, vz23 >> 16);               // VZ3
@@ -329,12 +319,9 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &
   if ((int32_t)flagreg2 < 0) {
     return {};
   }
-  memory.storeVertex(pool + 44, c->gte().projected(2)); // SXY3
+  const psx::gte::ProjectedVertex corner3 = c->gte().projected(2);
 
   uint32_t flagbyte = rgb2_src >> 24;
-  if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
-    scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt4ScrolledUv);
-  }
   int32_t z;
   if (flagbyte == 0) {
     c->gte().execute(0x4B68002Eu); // AVSZ4 (straight OTZ average, 4 pts)
@@ -375,6 +362,24 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &
   int32_t idx = overlay_gt_otz_index(z);
   if (idx < 0) {
     return {};
+  }
+  // The packet, written only for a record every gate kept.
+  const uint32_t rgb0_code = memory.mem_r32(rec + 0);
+  const uint32_t uv23 = memory.mem_r32(rec + 16);
+  memory.mem_w32(pool + 4, rgb0_code & COL_MASK); // rgb0, masked (differs from GT3 leaf)
+  memory.storeVertex(pool + 8, screen[0]);
+  memory.mem_w32(pool + 12, memory.mem_r32(rec + 8));
+  memory.mem_w32(pool + 16, (rgb0_code << 4) & COL_MASK);
+  memory.storeVertex(pool + 20, screen[1]);
+  memory.mem_w32(pool + 24, memory.mem_r32(rec + 12));
+  memory.mem_w32(pool + 28, rgb2_src & COL_MASK);
+  memory.storeVertex(pool + 32, screen[2]);
+  memory.mem_w32(pool + 36, uv23);
+  memory.mem_w32(pool + 40, (rgb2_src << 4) & COL_MASK);
+  memory.storeVertex(pool + 44, corner3);
+  memory.mem_w32(pool + 48, uv23 >> 16);
+  if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
+    scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt4ScrolledUv);
   }
   return {.bucket = static_cast<uint32_t>(idx)};
 }
