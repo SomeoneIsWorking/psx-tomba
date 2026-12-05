@@ -156,3 +156,14 @@ against main, mean Minsn per logic frame, spread 0.0%, presents byte-identical:
 One run was killed by the stuck-frame watchdog while it wrote a 4K PNG present shot on a loaded host. That is the lead
 above; the rerun matched.
 
+## Plan 0074 unit 2, ground and field emitters in host form (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+A rejected ground or field record leaves the packet pool untouched; most records are rejected (the town's ground pair
+links 20%). The ground pair keeps its scratchpad and stack temps in host locals and reads its settings once per list.
+Two runs a build against main, mean Minsn per logic frame, presents byte-identical:
+- town: game-logic 38.6 to 34.2, replay 33.9 to 28.7, frame 154.0 to 144.3;
+- open water: game-logic 15.9 to 15.3, replay 11.8 to 11.1, frame 70.3 to 69.0.
+
+The Ally's gamescope restart removed the `wayland-1` socket. A hidden window under `gamescope-0` never gets a
+swapchain image and trips the watchdog, so these runs use `SDL_VIDEO_DRIVER=offscreen`.
+
