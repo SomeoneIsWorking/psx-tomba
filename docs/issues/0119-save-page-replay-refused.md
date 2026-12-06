@@ -35,5 +35,12 @@ runs the original; a replay of the page returns browser+0x41 as the frame left i
 Ally, judgement settings, unpaced, two runs: 0 of 1379 and 0 of 1346 in-betweens refused (474 of 903 before); no
 redraw warnings. The slot page holds still, so its eight consecutive presents are identical and the page matches the
 build before byte for byte. Replaying the page now costs its in-betweens: replay 1.90 to 5.48 Minsn per logic frame,
-present 4.1 to 7.6, frame 14.4 to 21.4. While the browser runs a card operation (`CardBrowser_runOp`: open, read,
-write) its BIOS file calls still refuse those frames' in-betweens.
+present 4.1 to 7.6, frame 14.4 to 21.4.
+
+Picking a slot (cross on the slot page) then refused 7 more in-betweens: `_card_info`, `TestEvent` and B0:0x42 reached
+inside CRD's card-file code. Every one is reached from `CardBrowser_runOp` (CRD 0x8018F660), which `CardBrowser_step`
+calls first, after clearing the operation result +0x3E, to step the browser's operation (+0x3F: port info and load,
+directory scan, open, read, write) and set +0x3E when it ends. `CardCheck::runOp` overrides it: a live frame runs the
+original; a replay of the page runs no step of the operation and leaves +0x3E busy. Two runs (slot page, cross, the
+file list): 0 of 1570 and 0 of 1572 in-betweens refused (7 of 1549 before), no redraw warnings, and the slot page,
+the list a second after it and three seconds after it byte-identical across the runs and to the build before.

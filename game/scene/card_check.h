@@ -1,5 +1,5 @@
 // The card browser's check page, CRD 0x8018DC2C: "Checking MEMORY CARD..." until both ports' checks settle; and its
-// port check, CRD 0x8018A1E8, which every browser step runs first.
+// port check and card operation step, which every browser step runs first.
 #pragma once
 
 class Core;
@@ -18,6 +18,10 @@ public:
   // settled result, browser+0x41. A replay of the page returns that result as the frame left it: the poll is the
   // frame's own and its BIOS calls cannot be put back.
   static void checkPort(Core *core);
+  // CRD 0x8018F660(browser): steps the browser's card operation (op +0x3F: open, read, write, directory scan) and sets
+  // its result +0x3E when it ends. A replay of the page runs no step of it: the operation is the frame's, its BIOS
+  // file calls cannot be put back, and the browser step cleared +0x3E (busy) before calling it.
+  static void runOp(Core *core);
 
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 };
