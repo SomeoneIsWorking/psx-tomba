@@ -21,17 +21,42 @@
 namespace tomba::render {
 namespace {
 
+// Open water swells under the caustic layer, foam swells at its own strength, a fall flows down its records.
+enum class Kind : std::uint8_t { Water, Foam, Fall };
+
 struct Surface {
   std::string_view image;
   std::uint32_t code; // resident while `image` holds it
   std::uint16_t clut;
   std::uint16_t page;
+  Kind kind;
 };
-// A00's sea and the town's upper pool (tomba2-decomp docs/notes/water-surfaces.md).
+// tomba2-decomp docs/notes/water-surfaces.md: A00's sea, the town's upper pool, the waterfall and its foam.
 constexpr std::array kSurfaces{
-    Surface{.image = "A00", .code = OverlayGroundGt3Gt4::kEntityLoop, .clut = 0x3AFFu, .page = 0x002Fu},
-    Surface{.image = "A00", .code = OverlayGroundGt3Gt4::kEntityLoop, .clut = 0x38FFu, .page = 0x002Fu},
+    Surface{.image = "A00",
+            .code = OverlayGroundGt3Gt4::kEntityLoop,
+            .clut = 0x3AFFu,
+            .page = 0x002Fu,
+            .kind = Kind::Water},
+    Surface{.image = "A00",
+            .code = OverlayGroundGt3Gt4::kEntityLoop,
+            .clut = 0x38FFu,
+            .page = 0x002Fu,
+            .kind = Kind::Water},
+    Surface{
+        .image = "A00", .code = OverlayGroundGt3Gt4::kEntityLoop, .clut = 0x3ABFu, .page = 0x002Fu, .kind = Kind::Fall},
+    Surface{
+        .image = "A00", .code = OverlayGroundGt3Gt4::kEntityLoop, .clut = 0x34BFu, .page = 0x002Fu, .kind = Kind::Foam},
 };
+
+const Surface *surfaceOf(const psx::present::EmitMemory &memory, std::uint32_t record) {
+  const std::uint16_t clut = memory.mem_r16(record + 10u);
+  const std::uint16_t page = memory.mem_r16(record + 14u);
+  const auto found = std::ranges::find_if(kSurfaces, [&](const Surface &surface) {
+    return surface.clut == clut && surface.page == page && imageHolds(memory.core(), surface.code, surface.image);
+  });
+  return found == kSurfaces.end() ? nullptr : &*found;
+}
 
 // Cells along each record edge: neighbours split a shared edge at the same points, so the lattice has no cracks.
 constexpr int kCells = 8;
@@ -68,6 +93,30 @@ constexpr double kCausticTile = 330.0;
 constexpr int kCausticSplit = 4;
 constexpr double kCausticLift = 3.0;
 constexpr std::array<double, 2> kCausticDriftPerWrap{140.0, 50.0};
+// A fall's two layers: its tile passes down the record this many times over the tick's wrap, whole numbers so the flow
+// carries over it (one record every 30 and every 20 ticks); the fast layer at the caustic share, mirrored across the
+// fall so its streaks cross the slow layer's.
+constexpr double kFallRecordsPerWrap = 2184.0;
+constexpr double kFallFastRecordsPerWrap = 3276.0;
+
+// How a kind is drawn: its lattice's share of the record's shade, and whether it swells and carries caustics.
+struct Style {
+  double share;
+  bool swells;
+  bool caustics;
+};
+constexpr Style styleOf(Kind kind) {
+  switch (kind) {
+  case Kind::Water:
+    return {.share = kOwnShare, .swells = true, .caustics = true};
+  case Kind::Foam:
+    return {.share = 1.0, .swells = true, .caustics = false};
+  case Kind::Fall:
+    break;
+  }
+  return {.share = kOwnShare, .swells = false, .caustics = false};
+}
+
 // GP0's quad bit: the caustic layer's triangles take the record's command without it.
 constexpr std::uint32_t kQuadCommandBit = 0x08000000u;
 constexpr double kTickWrap = 65536.0;
@@ -120,8 +169,8 @@ private:
 
 class Lattice {
 public:
-  Lattice(const psx::present::EmitMemory &memory, const WaterSurface::Draw &draw, double ticks)
-      : memory_(memory), core_(memory.core()), draw_(draw),
+  Lattice(const psx::present::EmitMemory &memory, const WaterSurface::Draw &draw, double ticks, Style style)
+      : memory_(memory), core_(memory.core()), draw_(draw), style_(style),
         record_(OverlayGroundGt3Gt4::record(memory, draw.record, draw.quad)),
         projection_(ViewClip::Projection::read(core_.gte())), pose_(ViewClip::Pose::read(core_.gte())), ticks_(ticks) {
     const std::uint32_t head = memory.mem_r32(draw.packet + 4u);
@@ -129,6 +178,73 @@ public:
     clut_ = memory.mem_r32(draw.packet + 12u) & 0xFFFF0000u;
     page_ = memory.mem_r32(draw.packet + 24u) & 0xFFFF0000u;
     root_ = OrderingTable(memory, draw.ot).slot(OrderingTable::kFarthestBucket);
+  }
+
+  // A fall: two layers of the record's tile flowing down it.
+  void fall() {
+    flow(kFallRecordsPerWrap, style_.share, false);
+    flow(kFallFastRecordsPerWrap, kCausticShare, true);
+  }
+
+  // One layer: the record's lattice with its tile carried down the record by the frame tick, the row where the tile
+  // wraps split so each side samples its own end of the tile; `mirrored` reads the tile from the far side across.
+  void flow(double recordsPerWrap, double share, bool mirrored) {
+    // The record's axis that drops most in world Y is the flow; `downward` when its parameter grows down.
+    const auto drop = [&](std::size_t from, std::size_t to) {
+      return static_cast<double>(record_.corner[to].y - record_.corner[from].y);
+    };
+    const bool alongT = std::abs(drop(0, 2) + drop(1, 3)) >= std::abs(drop(0, 1) + drop(2, 3));
+    const double fallDrop = alongT ? drop(0, 2) + drop(1, 3) : drop(0, 1) + drop(2, 3);
+    const double lattices = ticks_ / kTickWrap * recordsPerWrap;
+    const double phase = (fallDrop >= 0.0 ? 1.0 : -1.0) * (lattices - std::floor(lattices));
+    const auto wrap = [](double f) {
+      return f - std::floor(f);
+    };
+    // Row edges along the flow: the lattice's, and the seam where the carried tile wraps.
+    std::vector<double> rows;
+    for (int j = 0; j <= kCells; ++j) {
+      rows.push_back(static_cast<double>(j) / kCells);
+    }
+    const double seam = wrap(phase);
+    if (seam > 0.0) {
+      rows.push_back(seam);
+    }
+    std::ranges::sort(rows);
+    const auto weights = [&](double across, double along) {
+      const double s = alongT ? across : along;
+      const double t = alongT ? along : across;
+      return std::array{(1.0 - s) * (1.0 - t), s * (1.0 - t), (1.0 - s) * t, s * t};
+    };
+    for (std::size_t r = 0; r + 1 < rows.size(); ++r) {
+      const double from = rows[r];
+      const double to = rows[r + 1];
+      if (to <= from) {
+        continue;
+      }
+      // The tile's place at the row's ends, read from the row's start so the seam's far side ends the tile.
+      const double tileFrom = wrap(from - phase);
+      const double tileTo = tileFrom + (to - from);
+      std::array<Corner, kCells + 1> top{};
+      std::array<Corner, kCells + 1> bottom{};
+      for (int i = 0; i <= kCells; ++i) {
+        const double across = static_cast<double>(i) / kCells;
+        const Point a = point(weights(across, from));
+        const Point b = point(weights(across, to));
+        const double tileAcross = mirrored ? 1.0 - across : across;
+        const Point ta = point(weights(tileAcross, tileFrom));
+        const Point tb = point(weights(tileAcross, tileTo));
+        top[static_cast<std::size_t>(i)] = place(a, ta.u, ta.v, share, 0.0);
+        bottom[static_cast<std::size_t>(i)] = place(b, tb.u, tb.v, share, 0.0);
+      }
+      for (std::size_t i = 0; i < kCells; ++i) {
+        // Packet order: corner 0 to 1 is s, 0 to 2 is t.
+        if (alongT) {
+          emit<kGt4Words>({&top[i], &top[i + 1], &bottom[i], &bottom[i + 1]});
+        } else {
+          emit<kGt4Words>({&top[i], &bottom[i], &top[i + 1], &bottom[i + 1]});
+        }
+      }
+    }
   }
 
   // GT4: corner (i, j) i of the way from corner 0 to 1 and j from 0 to 2, in kCells steps.
@@ -171,7 +287,7 @@ public:
   // The caustic layer: the drifting lattice's cells cut to the record's outline, each a fan of triangles after the
   // record's lattice in its slot.
   void caustics() {
-    if (!ownPacketUsed_) {
+    if (!style_.caustics || !ownPacketUsed_) {
       return;
     }
     const std::vector<Xz> shape = outline();
@@ -280,13 +396,13 @@ private:
 
   [[nodiscard]] Corner corner(const std::array<double, 4> &weight) const {
     const Point p = point(weight);
-    return place(p, p.u, p.v, kOwnShare, 0.0);
+    return place(p, p.u, p.v, style_.share, 0.0);
   }
 
   // `p` swelled and lifted `lift` toward -Y, sampling (u, v), its shade `share` of the record's lit by the slope.
   [[nodiscard]] Corner place(const Point &p, double u, double v, double share, double lift) const {
     const double pin = std::clamp((p.rgb[0] + p.rgb[1] + p.rgb[2]) / (3.0 * kFullShade), 0.0, 1.0);
-    const Swell at = swell(p.x, p.z, ticks_);
+    const Swell at = style_.swells ? swell(p.x, p.z, ticks_) : Swell{0.0, 0.0};
     const double light = share * (1.0 + kSlopeLight * at.slopeLight);
 
     // World Y points down: the swell rises toward -Y.
@@ -441,6 +557,7 @@ private:
   const psx::present::EmitMemory &memory_;
   Core &core_;
   const WaterSurface::Draw &draw_;
+  Style style_;
   OverlayGroundGt3Gt4::Record record_;
   ViewClip::Projection projection_;
   ViewClip::Pose pose_;
@@ -455,16 +572,15 @@ private:
 } // namespace
 
 bool WaterSurface::isSurface(const psx::present::EmitMemory &memory, std::uint32_t record) {
-  const std::uint16_t clut = memory.mem_r16(record + 10u);
-  const std::uint16_t page = memory.mem_r16(record + 14u);
-  return std::ranges::any_of(kSurfaces, [&](const Surface &surface) {
-    return surface.clut == clut && surface.page == page && imageHolds(memory.core(), surface.code, surface.image);
-  });
+  return surfaceOf(memory, record) != nullptr;
 }
 
 void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw) {
-  Lattice lattice(memory, draw, clock_.ticks(memory.core()));
-  if (draw.quad) {
+  const Kind kind = surfaceOf(memory, draw.record)->kind;
+  Lattice lattice(memory, draw, clock_.ticks(memory.core()), styleOf(kind));
+  if (kind == Kind::Fall && draw.quad) {
+    lattice.fall();
+  } else if (draw.quad) {
     lattice.quads();
   } else {
     lattice.triangles();

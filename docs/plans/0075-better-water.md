@@ -37,9 +37,12 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    Three waves of world x, z and the frame tick (`ReplayClock`, blended at the replay's fraction; periods divide the
    u16 wrap) lift the lattice, pinned to the rim where the record's shade fades to 0; each corner's shade gains the
    swell's slope toward a fixed light (mean unchanged, clamped at 0xFF).
-2. **Waterfalls.** A00's falls (CLUT row 234, vertical B+F records) and their foam (row 210) as lattices that flow:
-   their texture's V carried down the fall by the frame tick in whole-texel steps cross-faded between two lattices,
-   the foam's swell at the pool's line.
+2. **Waterfalls (done 2026-12-06).** A00's falls (CLUT row 234, vertical B+F GT4 records) flow: the record's axis
+   that drops most in world Y is the flow, and its tile is carried down it by moving the lattice's rows rather than
+   the UVs (the row where the carried tile wraps is split, each side sampling its own end of the tile), so the flow is
+   sub-pixel smooth at 60 and adds to the guest's own scroll. Two layers: one record per 30 ticks at 0.7 of the shade,
+   and one per 20 ticks at 0.35 read mirrored across the fall, so their streaks cross. The foam (row 210) swells with
+   the pool at its full shade, without the caustic layer. Falls drawn as GT3s keep a still lattice.
 3. **Every area's water.** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
    ground lists, and the surfaces drawn by area routines other than the entity loop, owned at their draw sites).
 4. **Objects in the water.** Ripple rings from what the game places in it: Tomba's water floor contact
