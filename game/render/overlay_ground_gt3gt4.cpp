@@ -240,14 +240,16 @@ OverlayGroundGt3Gt4::gt3Record(const psx::present::EmitMemory &memory, const Rec
     return {};
   }
 
-  memory.mem_w32(pool + 4, memory.mem_r32(rec + 0)); // rgb0|code, unmasked
-  memory.storeVertex(pool + 8, screen[0]);
-  memory.mem_w32(pool + 12, memory.mem_r32(rec + 8));
-  memory.mem_w32(pool + 16, rgb1_src & COL_MASK_GROUND);
-  memory.storeVertex(pool + 20, screen[1]);
-  memory.mem_w32(pool + 24, memory.mem_r32(rec + 12));
-  memory.mem_w32(pool + 28, (rgb1_src << 4) & COL_MASK_GROUND);
-  memory.storeVertex(pool + 32, screen[2]);
+  const std::array words{memory.mem_r32(rec + 0), // rgb0|code, unmasked
+                         screen[0].word(),
+                         memory.mem_r32(rec + 8),
+                         rgb1_src & COL_MASK_GROUND,
+                         screen[1].word(),
+                         memory.mem_r32(rec + 12),
+                         (rgb1_src << 4) & COL_MASK_GROUND,
+                         screen[2].word()};
+  const std::array<psx::present::EmitMemory::WordVertex, 3> vertices{{{1, screen[0]}, {4, screen[1]}, {7, screen[2]}}};
+  memory.storeWords(pool + 4, words, vertices);
   memory.mem_w16(pool + 36, static_cast<uint16_t>(vz2 >> 16)); // uv2hi
   return {.bucket = static_cast<uint32_t>(idx)};
 }
@@ -319,18 +321,20 @@ OverlayGroundGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const Rec
 
   const uint32_t hdr0 = memory.mem_r32(rec + 0);
   const uint32_t uv23 = memory.mem_r32(rec + 16);
-  memory.mem_w32(pool + 4, hdr0 & COL_MASK_STD);
-  memory.storeVertex(pool + 8, screen[0]);
-  memory.mem_w32(pool + 12, memory.mem_r32(rec + 8));
-  memory.mem_w32(pool + 16, (hdr0 << 4) & COL_MASK_GROUND);
-  memory.storeVertex(pool + 20, screen[1]);
-  memory.mem_w32(pool + 24, memory.mem_r32(rec + 12));
-  memory.mem_w32(pool + 28, rec4 & COL_MASK_GROUND);
-  memory.storeVertex(pool + 32, screen[2]);
-  memory.mem_w32(pool + 36, uv23);
-  memory.mem_w32(pool + 40, (rec4 << 4) & COL_MASK_GROUND);
-  memory.storeVertex(pool + 44, screen[3]);
-  memory.mem_w32(pool + 48, uv23 >> 16);
+  const std::array words{hdr0 & COL_MASK_STD,
+                         screen[0].word(),
+                         memory.mem_r32(rec + 8),
+                         (hdr0 << 4) & COL_MASK_GROUND,
+                         screen[1].word(),
+                         memory.mem_r32(rec + 12),
+                         rec4 & COL_MASK_GROUND,
+                         screen[2].word(),
+                         uv23,
+                         (rec4 << 4) & COL_MASK_GROUND,
+                         screen[3].word(),
+                         uv23 >> 16};
+  const std::array<psx::present::EmitMemory::WordVertex, 4> vertices{{{1, screen[0]}, {4, screen[1]}, {7, screen[2]}, {10, screen[3]}}};
+  memory.storeWords(pool + 4, words, vertices);
   return {.bucket = static_cast<uint32_t>(idx)};
 }
 
