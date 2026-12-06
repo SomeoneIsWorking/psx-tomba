@@ -16,6 +16,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <cstdint>
+#include <cstdlib>
+#include <utility>
+
 // GridRay names the shared collision scratchpad fields. Native owners and JIT-executed
 // guest collision routines use this same memory contract.
 namespace tomba {
@@ -893,8 +897,74 @@ static void eov_collisionSnapObjectToTerrain(Core *c) {
   c->r[2] = eng(c).collision.snapObjectToTerrain(c->r[4]);
 }
 
+// FUN_80048360 — the probe moved along the current cell's slope. The probe's 6-bit offset in the cell is turned into
+// the slope's frame by the cell tag's orientation (bits 0-1 mirror, bit 2 swap), its height taken off the slope's
+// (tag word 3: rise in the high byte, base in the low; bit 3 a straight ramp, else a divided one), turned back and
+// added to the probe; the local delta is left as the new offset in the cell's frame. v0 is the slope's base.
+static void eov_collisionSlopeShift(Core *c) {
+  const auto u16At = [c](std::uint32_t field) {
+    return static_cast<std::uint16_t>(c->mem_r16(GR + field));
+  };
+  const auto set = [c](std::uint32_t field, std::uint16_t value) {
+    c->mem_w16(GR + field, value);
+  };
+  const std::uint16_t offsetX = (u16At(GR_PROBE_X) - u16At(GR_CELL_ORG_X)) & 0x3Fu;
+  const std::uint16_t offsetZ = (u16At(GR_PROBE_Z) - u16At(GR_CELL_ORG_Z)) & 0x3Fu;
+  const std::uint32_t cell = c->mem_r32(GR + GR_CELL_REC);
+  const std::uint16_t tag = c->mem_r16(cell);
+  const std::uint32_t mirror = tag & 3u;
+  const bool swapped = (tag & 4u) != 0;
+  const auto toCell = [&](std::uint16_t x, std::uint16_t z, std::uint16_t &outX, std::uint16_t &outZ) {
+    outX = (mirror == 2 || mirror == 3) ? x ^ 0x3Fu : x;
+    outZ = (mirror == 1 || mirror == 3) ? z ^ 0x3Fu : z;
+    if (swapped) {
+      std::swap(outX, outZ);
+    }
+  };
+  std::uint16_t across = 0;
+  std::uint16_t along = 0;
+  toCell(offsetX, offsetZ, across, along);
+  const std::uint16_t slope = c->mem_r16(cell + 6u);
+  const std::uint32_t rise = slope >> 8u;
+  const std::uint32_t base = slope & 0xFFu;
+  const std::int32_t at = static_cast<std::int16_t>(across);
+  std::int16_t height = 0;
+  if ((tag & 8u) == 0) {
+    const std::uint32_t divisor = base ^ 0x3Fu;
+    if (divisor == 0) {
+      lucent::error("collision", "slope base 0x3F divides by zero at cell 0x{:08X}", cell);
+      std::abort();
+    }
+    const auto product = static_cast<std::int32_t>(rise * static_cast<std::uint32_t>(at - static_cast<std::int32_t>(base)));
+    height = static_cast<std::int16_t>(product / static_cast<std::int32_t>(divisor));
+  } else {
+    const auto ramp = static_cast<std::int32_t>((rise - base) * static_cast<std::uint32_t>(at));
+    height = static_cast<std::int16_t>(static_cast<std::int16_t>(base) + static_cast<std::int16_t>(ramp >> 6));
+  }
+  std::uint16_t deltaX = 0;
+  std::uint16_t deltaZ = static_cast<std::uint16_t>(along - static_cast<std::uint16_t>(height));
+  if (swapped) {
+    std::swap(deltaX, deltaZ);
+  }
+  if (mirror == 0 || mirror == 1) {
+    deltaX = static_cast<std::uint16_t>(-deltaX);
+  }
+  if (mirror == 0 || mirror == 2) {
+    deltaZ = static_cast<std::uint16_t>(-deltaZ);
+  }
+  set(GR_PROBE_X, static_cast<std::uint16_t>(u16At(GR_PROBE_X) + deltaX));
+  set(GR_PROBE_Z, static_cast<std::uint16_t>(u16At(GR_PROBE_Z) + deltaZ));
+  std::uint16_t localX = 0;
+  std::uint16_t localZ = 0;
+  toCell(static_cast<std::uint16_t>(offsetX + deltaX), static_cast<std::uint16_t>(offsetZ + deltaZ), localX, localZ);
+  set(GR_LOCAL_X, localX);
+  set(GR_LOCAL_Z, localZ);
+  c->r[2] = base;
+}
+
 void Collision::registerOverrides(native::NativeOverrideCatalog &natives) {
   natives.declare(0x8004766Cu, "Collision::snapObjectToTerrain", eov_collisionSnapObjectToTerrain);
+  natives.declare(0x80048360u, "Collision::slopeShift", eov_collisionSlopeShift);
 }
 
 } // namespace tomba
