@@ -171,3 +171,17 @@ setting; off plays the original fights unchanged.
 
 **Constraints and non-goals.** No new art assets; the HP is shown through the game's own HUD vocabulary. No change to
 non-boss enemies.
+
+## G010 — Downward and diagonal attacks
+
+User, 2026-12-06: "[quote removed]".
+
+Tomba can swing his weapon straight down and diagonally down (down-forward), in the air and wherever the game lets
+him attack, aimed with the stick or D-pad. The swing hits what is below him through the game's own attack and hit
+path, with the game's own swing animation reused at those angles.
+
+**Success conditions.** Downward and diagonal-down swings hit enemies, objects and switches below Tomba exactly as a
+forward swing hits what is in front, through the game's own hit tests, for every weapon (RE'd in tomba2-decomp). It
+is a saved setting; off leaves attacks as the original.
+
+**Constraints and non-goals.** No new art assets. No change to weapon damage, reach or what a hit does.
