@@ -240,3 +240,10 @@ each log showing the state loaded and the last present written. Mean Minsn per l
 - town: present 49.9 to 48.3, frame 114.6 to 112.8;
 - open water: present 25.4 to 24.6, frame 55.9 to 54.8;
 - Spyro 3 boot: present 78.5 to 77.2.
+
+## Plan 0074 unit 7, plan and encode on the render thread (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The record present's plan, encode and submit moved off the guest thread (psxport `render/present_worker.*`). Two
+runs a build against main 7ff06b8c, mean Minsn per logic frame on the guest thread and the render thread: town frame
+112.9 to 70.7 with the render thread 42.2; open water frame 54.3 to 33.6 with the render thread 20.7. All threads
+together grow 0.01 a frame. No frame of latency is added, and presents are identical.
