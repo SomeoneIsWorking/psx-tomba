@@ -171,6 +171,15 @@ Two runs a build against main, mean Minsn per logic frame, presents byte-identic
 The Ally's gamescope restart removed the `wayland-1` socket. A hidden window under `gamescope-0` never gets a
 swapchain image and trips the watchdog, so these runs use `SDL_VIDEO_DRIVER=offscreen`.
 
+## Plan 0074 unit 3, one packet decoder (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The ordering-table walk sends each node as one packet. Each whole command is decoded once, and places are looked up
+only for vertex words, in the real draw and in the replay's chain walk (psxport 49f880bc). Two runs a build against
+main, mean Minsn per logic frame, presents byte-identical:
+- town: game-logic 45.3 to 34.7, replay 40.1 to 27.9, frame 147.1 to 122.9;
+- open water: game-logic 20.4 to 14.3, replay 17.1 to 10.8, frame 70.2 to 57.4;
+- Spyro 3 boot: frame 121.0 to 119.4.
+
 ## Plan 0074 unit 4, weld without a sort (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
 
 The present weld groups shared vertices in a hash table instead of sorting every vertex. Two runs a build against

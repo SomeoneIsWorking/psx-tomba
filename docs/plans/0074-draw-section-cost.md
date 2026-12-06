@@ -58,6 +58,21 @@ step 7 (Fable consulted, 2026-12-05).
    `present/packet_chains.cpp`, `gp0_primitive_decode.cpp`, `replay_frame.cpp`): decode a node once into a
    `DrawPrimitive`, and look up places only for vertex words. The replay uses the same walker and drops the capture
    copy. It lands after plan 0219's GPU-register step.
+   - Done (2026-12-06, psxport 49f880bc). The OT walk hands each node to the device as one packet
+     (`GpuDevice::gp0Packet`). The record tap decodes each whole drawing, fill, copy or environment command once from
+     it and looks up places only for vertex words and a copy's rect words (`forEachPlacedWord`). Uploads, VRAM reads,
+     interrupts, poly-lines and host entries keep the word path. The replay's chain walk looks up places the same way
+     and no longer re-reads each word to find moved ones. Its capture still copies words, because the replay's guest
+     writes are rolled back before the in-between is assembled.
+
+     Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build, against main cf73e15 (psxport eb35e961). Town and open
+     water are fresh states saved on main, because sea's states predate GPU state layout 14. Mean Minsn per logic frame:
+     - town: game-logic 45.3 to 34.7, replay 40.1 to 27.9, other 10.6 to 9.6, frame 147.1 to 122.9;
+     - open water: game-logic 20.4 to 14.3, replay 17.1 to 10.8, frame 70.2 to 57.4;
+     - Spyro 3 boot: replay 38.9 to 38.1, present 80.9 to 80.2, frame 121.0 to 119.4.
+
+     Presents are byte-identical across all four runs of each scene (town and open water 150-153, Spyro 3 1200-1203).
+     `bench.py check`: the seven readback scenes differ in 0 pixels.
 4. **Weld without a sort** (psxport `PlaceWeld::weld`, about 6 Minsn).
    - Done (2026-12-06). `PlaceWeld::weld` groups members by (site, model, pixel) in an open-addressed table sized
      to twice the members, sums each group's sub-pixel places, and gives every member of a group of two or more the
