@@ -46,6 +46,10 @@ constexpr std::uint16_t kAlongZ = 0x4;
 constexpr std::uint32_t kRecordBytes = 0x14;
 constexpr std::uint32_t kNeighbours = 0xA;
 constexpr std::uint32_t kTangentsAt = 0x12;
+// Collision_sectorFind (0x800490E4) takes the first run whose box, widened by 128, holds the probe, else sector 1. An
+// actor placed before its position is set probes (0, 0) and must still fall back to sector 1, so no run reaches it.
+constexpr std::uint32_t kFindMargin = 128;
+constexpr std::uint16_t kClearOfOrigin = (kFindMargin / kCellUnits + 1u) * kCellUnits;
 
 // A collision line: attribute, y at the cell's entry edge, rise across it.
 struct Line {
@@ -290,7 +294,7 @@ void SeaSector::extend(Core &core) {
        .highWall = fence},
       {.x0 = 0,
        .x1 = 0,
-       .z0 = 0,
+       .z0 = kClearOfOrigin,
        .z1 = static_cast<std::uint16_t>(shoreZ - 1u),
        .low = 0,
        .high = static_cast<std::uint8_t>(out),

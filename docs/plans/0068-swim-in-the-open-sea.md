@@ -77,3 +77,10 @@ emitter draws them. The shade seam left at that edge is issue 0087.
 The sea run's cells follow the drawn ground (`GroundSurface`) instead of one water line: the grass ledge and cliff
 beyond the beach fence are floors, the sea is water, the fence blocks a walk from either side and the cliff stops a
 swimmer. Issue 0095 has the proof.
+
+## Sea run clear of the origin (2026-12-06, issue 0120)
+
+`Collision_sectorFind` (0x800490E4) takes the first run whose box, widened by 128, holds the probe and falls back to
+sector 1 when none does. An actor initialised before its position is set probes (0, 0), and sector 52's box held it,
+so A00's barrel pig took sector 52 and was later snapped to x 0 and thrown along it into the void. Sector 52 now ends
+at z 192, the first cell edge clear of the origin by that margin; the swim reaches z 192 instead of z 0.
