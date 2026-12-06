@@ -175,6 +175,16 @@ step 7 (Fable consulted, 2026-12-05).
 
      The render thread does not change. Presents 200, 201, 400, 401 and 599 (Spyro 3: 1200-1203) are byte-identical in
      all four runs of each scene.
+10. **The stores' booking** (psxport `Core::bookStore`, `VertexPlaces::forget`). Not taken (2026-12-06).
+    - Profile (town, frame-pointer build of main 134c6bff, `cycles:u` and `L1-dcache-load-misses:u` sampled
+      together): `bookStore` was 2.1% of cycles and 1.1% of L1 misses. Its hottest instruction was the bit test after
+      the placed-slot bitmap load, about a quarter of its cycles, so about 0.5% of the process.
+    - Layout: the bitmap is already as dense as it can be, one bit per guest word (64 KiB over main RAM). The packet
+      pools' stores walk it in order, 512 words a line. The bit cannot share a line with the stored word: guest RAM is
+      one contiguous array that every load, DMA and copy reads. A per-page "no places" summary would still be a load
+      and a test in front of every store, and could save at most part of that 0.5%.
+    - Three `perf stat -e cycles:u` runs of the town spread 1.7% (27.83 to 28.30 G cycles; instructions 0.2%), more
+      than the whole bit test costs, so no change here can be shown to pay.
 
 Each unit lands when the town and the Spyro 3 boot pictures are identical over two runs and the instruction count
 falls by the unit's share.
