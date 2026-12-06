@@ -22,6 +22,7 @@
 #include "game.h"
 #include "gte_math.h" // Math::rotmat, Math::matMul (static)
 #include "guest_abi.h"
+#include "guest_call.h"
 #include "render.h" // full Render definition — rend(c)->mNodeXform
 
 // Override wiring (see registerOverrides below): 0x80051300/0x80051464/0x800517BC (+ copyMatrixBlock/
@@ -637,6 +638,103 @@ void NodeXform::worldPosFromComposed(const WorldPositionArgs &args) {
 static void eov_seedBlock(Core *c) {
   rend(c)->mNodeXform.seedBlock(c->r[4], (int16_t)c->r[5], (int16_t)c->r[6], (int16_t)c->r[7]);
 }
+// FUN_800597AC's prologue: frame 64, r16-r23, r30 and ra spilled.
+constexpr GuestFrameSpill kComposeBodySpills[] = {{16, 24}, {17, 28}, {18, 32}, {19, 36}, {20, 40},
+                                                  {21, 44}, {22, 48}, {23, 52}, {30, 56}, {31, 60}};
+
+void NodeXform::composeBody(uint32_t body) {
+  Core *c = core;
+  GuestFrame<64, 10> frame(c, kComposeBodySpills);
+  // The callees (seedBlock, RotMatrix, RotMatrixYXZ, MulMatrix0, MulMatrix2, ApplyMatrixLV, the parent matrix copy,
+  // ApplyMatrixLV on the loaded matrix) run as the guest calls them: natively where they are owned.
+  const auto call = [c](std::uint32_t address, auto... args) {
+    psx::cpu::callGuestNow(*c, "NodeXform::composeBody", address, args...);
+  };
+  constexpr std::uint32_t kScale = 0x1F800000u;
+  constexpr std::uint32_t kPart = 0x1F800020u;
+  constexpr std::uint32_t kTurn = 0x1F800040u;
+  constexpr std::uint32_t kLevel = 0x1F800060u;
+  constexpr std::uint32_t kLevelPos = 0x1F800074u;
+  constexpr std::uint32_t kAngles = 0x1F8000C0u;
+  const auto s16 = [c](std::uint32_t at) {
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c->mem_r16(at))));
+  };
+  const auto addWord = [c](std::uint32_t at, std::uint32_t value) {
+    c->mem_w32(at, c->mem_r32(at) + value);
+  };
+  const std::uint8_t parts = c->mem_r8(body + 8u);
+  if ((c->mem_r16(body + 0x17Eu) & 0x20u) != 0 && c->mem_r8(body + 0x179u) != 0) {
+    c->mem_w8(body + 8u, c->mem_r8(body + 9u));
+  }
+  call(0x800517BCu, kScale, s16(body + 0xB8u), s16(body + 0xBAu), s16(body + 0xBCu));
+  c->mem_w16(kAngles, c->mem_r16(body + 0x54u));
+  c->mem_w16(kAngles + 2u, c->mem_r16(body + 0x56u));
+  c->mem_w16(kAngles + 4u, c->mem_r16(body + 0x58u));
+  call(0x80085480u, kAngles, kTurn);
+  c->mem_w16(kAngles + 2u, (c->mem_r8(body + 0x177u) & 1u) != 0 ? c->mem_r16(body + 0x14Eu) : 0u);
+  c->mem_w16(kAngles, 0);
+  c->mem_w16(kAngles + 4u, 0);
+  call(0x800851F0u, kAngles, kPart);
+  const std::uint32_t world = body + 0x98u;
+  call(0x80084110u, kPart, kScale, world);
+  call(0x80084360u, kTurn, world);
+  call(0x80084470u, world, body + 0x88u, body + 0xACu);
+  addWord(body + 0xACu, s16(body + 0x2Eu));
+  addWord(body + 0xB4u, s16(body + 0x36u));
+  addWord(body + 0xB0u, s16(body + 0x32u));
+  if (c->mem_r8(body + 0x164u) == 5) {
+    call(0x80084250u, world, c->mem_r32(body + 0x10u) + 0x18u);
+  }
+  bool level = false;
+  if (c->mem_r8(body + 0x145u) == 0 && (c->mem_r8(body + 0x146u) & 3u) != 0) {
+    c->mem_w16(kAngles, c->mem_r16(body + 0x54u));
+    c->mem_w16(kAngles + 2u, c->mem_r16(body + 0x56u));
+    c->mem_w16(kAngles + 4u, 0);
+    call(0x80085480u, kAngles, kTurn);
+    call(0x80084110u, kPart, kScale, kLevel);
+    call(0x80084360u, kTurn, kLevel);
+    call(0x80084470u, kLevel, body + 0x88u, kLevelPos);
+    addWord(kLevelPos, s16(body + 0x2Eu));
+    addWord(kLevelPos + 4u, s16(body + 0x32u));
+    addWord(kLevelPos + 8u, s16(body + 0x36u));
+    level = true;
+  }
+  bool levelTaken = false;
+  const auto partAt = [c, body](std::uint32_t index) {
+    return c->mem_r32(body + 0xC0u + (4u * index));
+  };
+  if (c->mem_r8(body + 9u) != 0) {
+    for (std::uint32_t i = 0; i < c->mem_r8(body + 9u) && i < c->mem_r8(body + 8u); ++i) {
+      const std::uint32_t part = partAt(i);
+      const auto parent = static_cast<std::int16_t>(c->mem_r16(part + 6u));
+      call(0x800517BCu, kScale, s16(part + 0x38u), s16(part + 0x3Au), s16(part + 0x3Cu));
+      call(0x80085480u, partAt(i) + 8u, kPart);
+      call(0x80084110u, kPart, kScale, kTurn);
+      // The frame the part hangs from: its matrix and its place.
+      std::uint32_t fromMatrix = world;
+      std::uint32_t fromPos = body + 0xACu;
+      if (parent >= 0) {
+        fromMatrix = partAt(static_cast<std::uint32_t>(parent)) + 0x18u;
+        fromPos = partAt(static_cast<std::uint32_t>(parent)) + 0x2Cu;
+      } else if (level && !levelTaken) {
+        fromMatrix = kLevel;
+        fromPos = kLevelPos;
+        levelTaken = true;
+      }
+      call(0x80084110u, fromMatrix, kTurn, partAt(i) + 0x18u);
+      call(0x80084220u, partAt(i), partAt(i) + 0x2Cu);
+      addWord(partAt(i) + 0x2Cu, c->mem_r32(fromPos));
+      addWord(partAt(i) + 0x30u, c->mem_r32(fromPos + 4u));
+      addWord(partAt(i) + 0x34u, c->mem_r32(fromPos + 8u));
+    }
+  }
+  c->mem_w8(body + 8u, parts);
+}
+
+static void eov_composeBody(Core *c) {
+  rend(c)->mNodeXform.composeBody(c->r[4]);
+}
+
 static void eov_propagateRotmat(Core *c) {
   rend(c)->mNodeXform.propagateRotmat(c->r[4]);
   c->r[2] = 0;
@@ -692,6 +790,7 @@ void NodeXform::registerOverrides(native::NativeOverrideCatalog &natives) {
   // installs the thunk.
   natives.declare(0x800517BCu, "NodeXform::seedBlock", eov_seedBlock);
   natives.declare(0x80051300u, "NodeXform::propagateRotmat", eov_propagateRotmat);
+  natives.declare(0x800597ACu, "NodeXform::composeBody", eov_composeBody);
   natives.declare(0x80051464u, "NodeXform::propagateAxis", eov_propagateAxis);
   natives.declare(0x80051B34u, "NodeXform::copyMatrixBlock", eov_copyMatrixBlock);
   natives.declare(0x80051614u, "NodeXform::buildFromChild", eov_buildFromChild);

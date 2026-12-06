@@ -63,6 +63,11 @@ public:
   // matrix at child+0x18 (not child+0x24 — propagate()'s target). Called directly by the
   // guest GraphicsBind::renderUpdateBody body (FUN_800517F8) as its "downstream render setup".
   void propagateRotmat(uint32_t node);
+  // composeBody (guest FUN_800597AC): Tomba's body. His world matrix at +0x98 from his scale, his euler at +0x54 and
+  // his pan (+0x14E while +0x177 bit 0), the animation's root offset at +0x88 turned into +0xAC/+0xB0/+0xB4 and his
+  // place added; a second, pan-free frame on scratchpad 0x1F800060 when +0x145 is 0 and +0x146 bits 0-1 are set; then
+  // each body part on +0xC0 from its parent part, or from the body (the first root part from that second frame).
+  void composeBody(uint32_t node);
 
   // propagateAxis (guest FUN_80051464): sibling of propagateRotmat() using the EXPLICIT
   // identity + rotX(child+8) + rotY(child+0xA) + rotZ(child+0xC) composition (three separate
