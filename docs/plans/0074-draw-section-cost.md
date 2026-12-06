@@ -205,6 +205,11 @@ step 7 (Fable consulted, 2026-12-05).
       ran on it, and the float places were deferred until a primitive survived its gates. Presents were identical, but
       game-logic and replay did not fall (12,463.6 to 12,475.5 and 10,274.6 to 10,291.7 Minsn over 400 frames).
       The GTE's share of the profile was inline attribution, not work the kernel could remove.
+    - Not taken: decoding each native packet once and carrying it from `EmitMemory::storeWords` to the record tap and
+      the replay's capture. In the normal-flag flat profile the whole decode path is about 4.5% of the process, about
+      5.2 Minsn per logic frame: `decodePacketPrimitive` 1.09%, `Gp0RecordTap::onPacket` 0.96%, `recordPolygon`
+      0.94%, `onGp0` 0.54%, `decodePackets` 0.42% and `PacketChainWalker::capture` 0.58%. Lookups and invalidation
+      on later stores would keep part of that, so it cannot reach the 5 Minsn this needed.
 
     Ally, unpaced, ires 0, fps60, 3840x2160, 400 logic frames from the pump state with the player's settings at
     aspect 3, frame-pointer builds, two runs a build. Mean Minsn per logic frame, baseline to all of the above:
