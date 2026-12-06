@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "entry/mod_settings.h"
+#include "guest_call.h"
 #include "world/area_entries.h"
 #include "world/ground_surface.h"
 
@@ -23,6 +24,14 @@ constexpr std::uint32_t kAreaTable = 0x800ECF74u;
 // RAM nothing reads or writes while A00 is resident (tomba2-decomp a00-sea-and-water.md).
 constexpr std::uint32_t kFreeBase = 0x8014E944u;
 constexpr std::uint32_t kFreeEnd = 0x80157000u;
+// The area's own table pointer, kept in the free RAM's last word while the extension stands, so a state carries it.
+constexpr std::uint32_t kOwnTableAt = kFreeEnd - 4u;
+// Collision_areaInit (0x80048D3C) points the scratchpad's table slot at kAreaTable; the area's setup has run when they agree.
+constexpr std::uint32_t kLoadedTable = 0x1F8001C8u;
+constexpr std::uint32_t kAreaInit = 0x80048D3Cu;
+// Tomba's node (the master G block) and its sector byte.
+constexpr std::uint32_t kTombaNode = 0x800E7E80u;
+constexpr std::uint32_t kSectorOf = 0x2Au;
 constexpr std::uint32_t kBeach = 1;
 constexpr std::uint32_t kCellUnits = 64;
 constexpr std::uint16_t kWaterLine = 0xC101;
@@ -313,7 +322,7 @@ void SeaSector::extend(Core &core) {
   std::array<std::uint32_t, 2> at{};
   at[0] = align4(kFreeBase + shift + (end - table));
   at[1] = align4(at[0] + runBytes(runs[0], plans[0]));
-  if (at[1] + runBytes(runs[1], plans[1]) > kFreeEnd) {
+  if (at[1] + runBytes(runs[1], plans[1]) > kOwnTableAt) {
     throw std::runtime_error("SeaSector: A00's sector table outgrew the free RAM");
   }
   for (std::uint32_t b = first; b < end - table; b += 2) {
@@ -329,7 +338,35 @@ void SeaSector::extend(Core &core) {
   }
   const std::uint32_t copied = record(core, kFreeBase, kBeach);
   core.mem_w16(copied + kNeighbours, static_cast<std::uint16_t>((core.mem_r16(copied + kNeighbours) & 0xFF00u) | out));
+  core.mem_w32(kOwnTableAt, table);
   core.mem_w32(kAreaTable, kFreeBase);
+}
+
+void SeaSector::sync(Core &core) {
+  if (AreaEntries::current(core) != kSeasideArea) {
+    return;
+  }
+  const std::uint32_t table = core.mem_r32(kAreaTable);
+  // Between an area load and its setup the table is not yet the one the collision reads.
+  if (core.mem_r32(kLoadedTable) != table) {
+    return;
+  }
+  const bool extended = table == kFreeBase;
+  if (ModSettings::seaSwim() == extended) {
+    return;
+  }
+  if (extended) {
+    const std::uint32_t own = core.mem_r32(kOwnTableAt);
+    // A sector past the area's own count is a sea run; the game would re-place him by its sector search, so he keeps
+    // the sea until he is on the beach again.
+    if (core.mem_r8(kTombaNode + kSectorOf) > core.mem_r16(own)) {
+      return;
+    }
+    core.mem_w32(kAreaTable, own);
+  } else {
+    extend(core);
+  }
+  psx::cpu::callGuestNowResult(core, "sea-sector", kAreaInit);
 }
 
 } // namespace tomba

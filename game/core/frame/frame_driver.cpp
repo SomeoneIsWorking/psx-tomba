@@ -10,6 +10,7 @@
 #include "render.h"
 #include "render/guest_ordering_table.h"
 #include "scene/cutscene_fast_forward.h"
+#include "world/sea_sector.h"
 
 #include <array>
 #include <cstdlib>
@@ -180,6 +181,7 @@ void FrameDriver::runPass(Core &core, uint32_t frame, PassRole role) {
   game.perf.phaseEnd(GpuPerf::Phase::Present);
 
   devControl_.applyArmed(core, frame);
+  SeaSector::sync(core);
   session.cd.audioTrace("post");
   game.perf.phaseBegin(GpuPerf::Phase::GameLogic);
   session.scheduler.step();
