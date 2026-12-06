@@ -10,6 +10,7 @@
 #include "gte_registers.h"
 #include "native_dispatch.h"
 #include "wide_window.h"
+#include "world/ground_map.h"
 
 #include <algorithm>
 #include <array>
@@ -74,13 +75,94 @@ frameWedge(Core *c, GroundFootprint::Cell apex, GroundFootprint::Cell left, Grou
           .right = {.x = eye.x + midX - (halfX * ratio), .z = eye.z + midZ - (halfZ * ratio)}};
 }
 
+// A00's gather (FUN_8013F4DC) after the triangle opened: the triangle's rows top to bottom, each from its left to its
+// right edge in 16.16 steps clamped to the grid, list every drawn cell's map slot (up to 0xFE) at table +0x10, the count
+// at +6.
+void a00Gather(Core *c, std::uint32_t table, GroundFootprint::Cell apex, GroundFootprint::Cell second,
+               GroundFootprint::Cell third) {
+  if (second.z == apex.z && second.z == third.z) {
+    return;
+  }
+  // Sorted by row: top, middle, bottom (the guest's swaps, ties keeping the earlier corner on top).
+  GroundFootprint::Cell top = apex;
+  GroundFootprint::Cell mid = second;
+  if (second.z < apex.z) {
+    std::swap(top, mid);
+  }
+  GroundFootprint::Cell bottom = third;
+  if (third.z < top.z) {
+    std::swap(top, bottom);
+  }
+  if (bottom.z < mid.z) {
+    std::swap(mid, bottom);
+  }
+  const auto fixed = [](std::int32_t whole) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(whole) << 16u);
+  };
+  const std::int32_t upper = mid.z - top.z;
+  const std::int32_t span = bottom.z - top.z;
+  std::int32_t right = 0;
+  std::int32_t left = 0;
+  std::int32_t topStep = 0;
+  if (upper == 0) {
+    right = fixed(std::max(top.x, mid.x));
+    left = fixed(std::min(top.x, mid.x));
+  } else {
+    right = fixed(top.x);
+    left = right;
+    topStep = fixed(mid.x - top.x) / upper;
+  }
+  right += 0x10000;
+  const std::int32_t lowerStep = mid.z == bottom.z ? 0 : fixed(bottom.x - mid.x) / (bottom.z - mid.z);
+  const std::int32_t longStep = fixed(bottom.x - top.x) / span;
+  // The middle corner on the long edge's left: the short edges bound each row's right end.
+  const bool shortRight = (-span * (mid.x - top.x)) + ((bottom.x - top.x) * upper) < 1;
+  const auto row = [&](std::int32_t z) {
+    const std::int32_t rows = c->mem_r16s(table + 10u);
+    if (z < 0 || z >= rows) {
+      return;
+    }
+    const std::int32_t columns = c->mem_r16s(table + 8u);
+    const std::int32_t last = std::min(right >> 16, columns - 1);
+    const std::int32_t first = std::max(left >> 16, 0);
+    const std::uint32_t slots = c->mem_r32(GroundMap::kPointer) + 4u;
+    for (std::int32_t x = first; x <= last; ++x) {
+      const std::int16_t slot = c->mem_r16s(slots + (static_cast<std::uint32_t>((x * rows) + z) * 2u));
+      if (slot == -1 || !eng(c).groundFootprint.cellDrawn(c, {.x = x, .z = z})) {
+        continue;
+      }
+      const std::uint8_t count = c->mem_r8(table + 6u);
+      if (count < 0xFEu) {
+        c->mem_w8(table + 6u, static_cast<std::uint8_t>(count + 1u));
+        c->mem_w16(table + 0x10u + (count * 2u), static_cast<std::uint16_t>(slot));
+      }
+    }
+  };
+  std::int32_t z = top.z;
+  for (; z < mid.z; ++z) {
+    row(z);
+    (shortRight ? right : left) += topStep;
+    (shortRight ? left : right) += longStep;
+  }
+  for (; z <= bottom.z; ++z) {
+    row(z);
+    (shortRight ? right : left) += lowerStep;
+    (shortRight ? left : right) += longStep;
+  }
+}
+
 template <std::size_t I> void gather(Core *c) {
   GroundFootprint::Cell left = readCell(c, c->r[6]);
   GroundFootprint::Cell right = readCell(c, c->r[7]);
-  eng(c).groundFootprint.open(c, c->r[4], I == 0, readCell(c, c->r[5]), left, right);
+  const GroundFootprint::Cell apex = readCell(c, c->r[5]);
+  eng(c).groundFootprint.open(c, c->r[4], I == 0, apex, left, right);
   writeCell(c, c->r[6], left);
   writeCell(c, c->r[7], right);
-  psx::cpu::callOriginalToReturn(*c, kGathers[I].address, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  if constexpr (I == 0) {
+    a00Gather(c, c->r[4], apex, left, right);
+  } else {
+    psx::cpu::callOriginalToReturn(*c, kGathers[I].address, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+  }
 }
 
 // A00's grid visibility bytes (FUN_8013FAE0): view groups in bits 4-7, one row of 0x34 cells per z, tested
