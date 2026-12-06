@@ -357,6 +357,10 @@ void SeaSector::sync(Core &core) {
   }
   if (extended) {
     const std::uint32_t own = core.mem_r32(kOwnTableAt);
+    // A state saved with the extension before the area's table was kept has no pointer to go back to.
+    if (own == 0) {
+      return;
+    }
     // A sector past the area's own count is a sea run; the game would re-place him by its sector search, so he keeps
     // the sea until he is on the beach again.
     if (core.mem_r8(kTombaNode + kSectorOf) > core.mem_r16(own)) {
