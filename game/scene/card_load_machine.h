@@ -26,5 +26,7 @@ void stepCardLoadMachine(Core &core, const StepCardLoadMachineArgs &args);
 
 // FUN_80045558(1): CRD into the AREA slot, synchronously, and marked loaded.
 void loadCardCode(Core &core);
+// The area DATA under CRD read back, synchronously: FUN_80045580(1)'s read of CRD's length from the area DATA's sector.
+void restoreAreaSlot(Core &core);
 
 } // namespace tomba::scene

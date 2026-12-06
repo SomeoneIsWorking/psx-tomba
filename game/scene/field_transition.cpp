@@ -50,6 +50,7 @@ void FieldTransition::areaLoadBd4(std::uint32_t area, std::uint32_t mode) {
   // goto L_80044CB8`) BEFORE guest 0x8009A450 — zero RNG draws. Only flag!=1 (see
   // bd4Tail) draws the stamp. guest 0x80051F14 (spawnPrim) draws no RNG either.
   eng(c).sop.transitionAreaLoad();
+  eng(c).areaAutosave.loaded(*c);
 }
 
 // Native FUN_80044BD4(0x80044F58, set, 0, 1): seed the loader's set and mode, then load the texture group

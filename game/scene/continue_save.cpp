@@ -1,5 +1,6 @@
 #include "scene/continue_save.h"
 
+#include "card_browser.h"
 #include "card_load_machine.h"
 #include "core.h"
 #include "game.h"
@@ -8,7 +9,6 @@
 #include <lucent/log.h>
 
 #include <array>
-#include <cstdio>
 #include <cstdlib>
 #include <utility>
 
@@ -16,32 +16,14 @@ namespace tomba::scene {
 
 namespace {
 
-constexpr std::uint8_t kFiles = 15;
-constexpr std::uint32_t kImage = 0x380u;   // file offset of the state image
-constexpr std::uint32_t kPlayTime = 0x08u; // image u32, frames played
-constexpr std::uint32_t kCardMenuStep = 0x8007BE18u;
+using namespace card;
+
+constexpr std::uint32_t kPlayTime = 0x08u;       // image u32, frames played
 constexpr std::uint32_t kOpenRead = 0x8018B020u; // CardLoad_openRead
 constexpr std::uint32_t kVerifyApply = 0x8018B1A4u;
-constexpr std::uint32_t kBrowser = 0x800BF498u;    // g_CardBrowser
-constexpr std::uint32_t kListNumber = 0x800E7ADCu; // the list buffer's first entry, its file number
-// g_CardBrowser fields.
-constexpr std::uint32_t kResult = 0x3Eu; // 0 busy, 1 ok, else failed
-constexpr std::uint32_t kOp = 0x3Fu;
-constexpr std::uint32_t kPort = 0x46u;
-constexpr std::uint32_t kListIndex = 0x47u;
-constexpr std::uint32_t kLastNumber = 0x48u; // + port
-constexpr std::uint32_t kOpDelay = 0x51u;
-constexpr std::uint32_t kRetries = 0x5Au;
 constexpr std::uint8_t kOpenDue = 7; // openRead runs once the delay has passed 6
 constexpr std::uint8_t kRetryOpen = 2;
 constexpr std::uint8_t kVerify = 3;
-constexpr std::uint32_t kPageAnswer = 0x50u; // sm, CardMenu_step's switch
-
-std::array<char, 24> fileName(std::uint8_t number) {
-  std::array<char, 24> name{};
-  std::snprintf(name.data(), name.size(), "BASCUSP94454T2-%02u", static_cast<unsigned>(number));
-  return name;
-}
 
 } // namespace
 

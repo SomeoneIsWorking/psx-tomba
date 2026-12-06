@@ -37,6 +37,22 @@ void loadCardCode(Core &core) {
   core.mem_w8(kLoadDone, 1); // case 3 reads this
 }
 
+void restoreAreaSlot(Core &core) {
+  Core *c = &core;
+  constexpr std::uint32_t kAreaSlot = 0x8018A000u;
+  constexpr std::uint32_t kDiscBase = 0x800BE100u;   // the area DATA's sector base
+  constexpr std::uint32_t kAreaSector = 0x800A3EC8u; // the loaded area DATA's sector, from kDiscBase
+  constexpr std::uint32_t kFileSizes = 0x800BE11Cu;  // + file * 8
+  constexpr std::uint32_t kRead = 0x8001DC40u;
+  sessionOf(c).nativeOverrides.retireOverlay(*c, eng(c).activeAreaOverlay);
+  psx::cpu::callGuestNow(*c,
+                         __func__,
+                         kRead,
+                         kAreaSlot,
+                         c->mem_r32(kDiscBase) + c->mem_r32(kAreaSector),
+                         c->mem_r32(kFileSizes + (kCrdFile * 8u)));
+}
+
 void stepCardLoadMachine(Core &core, const StepCardLoadMachineArgs &args) {
   auto [mode, inGame] = args;
   Core *c = &core;

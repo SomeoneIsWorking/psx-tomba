@@ -36,6 +36,9 @@ public:
   void deliverPad(Core &core, const psx::input::PadDelivery &delivery) override;
   std::optional<psx::gpu::PacketPoolExtent> packetPool(Core &core) const override;
   bool interpolates() const override;
+  bool autosaves() const override {
+    return true;
+  }
   bool sealedFrameIsCut(Core &core) const override;
   psx::present::ReplayFrame *replayFrame(Core &core) override;
   int displayHeight() const override;
