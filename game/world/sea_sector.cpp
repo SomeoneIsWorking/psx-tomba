@@ -347,8 +347,9 @@ void SeaSector::sync(Core &core) {
     return;
   }
   const std::uint32_t table = core.mem_r32(kAreaTable);
-  // Between an area load and its setup the table is not yet the one the collision reads.
-  if (core.mem_r32(kLoadedTable) != table) {
+  // Before the first area load both slots are still zero; between a load and its setup the table is not yet the one
+  // the collision reads.
+  if (table == 0 || core.mem_r32(kLoadedTable) != table) {
     return;
   }
   const bool extended = table == kFreeBase;
