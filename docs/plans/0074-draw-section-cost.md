@@ -121,6 +121,15 @@ step 7 (Fable consulted, 2026-12-05).
    - Done (2026-12-06). Not ported: `FUN_80099970` (the sequencer, 2.5% of the town's guest instructions, at most
      about 0.2 Minsn a frame) and the tail under 2% each are not worth a port.
 7. **Plan and encode on their own thread** (psxport plan 0219 item 4), last.
+   - Done (2026-12-06, psxport `render/present_worker.*`). The record present's plan, encode and submit run on the
+     render thread, and the show waits for them at its own deadline, so no frame of latency is added. Ally, unpaced,
+     ires 0, fps60, 3840x2160, two runs a build against main 7ff06b8c. Mean Minsn per logic frame:
+     - town: guest-thread present 48.1 to 6.0 and frame 112.9 to 70.7, render thread 42.2, all threads 112.9;
+     - open water: present 24.0 to 3.4 and frame 54.3 to 33.6, render thread 20.7, all threads 54.3;
+     - Spyro 3 boot: present 78.0 to 48.9 and frame 116.1 to 87.0, render thread 29.0, all threads 116.1.
+
+     Tomba's all-threads totals grow by 0.01 Minsn a frame (the hand-off and snapshots, about 4K instructions a
+     present). Spyro 3's stay within spread. Presents are identical in all four runs of each scene.
 8. **The planner's per-triangle cost** (psxport `RecordPlanner::Builder::addTriangle`, `WrittenMap`, `PlacedTriangles`;
    `record_raster_setup.cpp`, `record_raster_regions.h`, `vram_bitmap.h`).
    - Profile (2026-12-06, town, main 024664dd with unit 6, `instructions:u`): `addTriangle` was 11% of the process,
