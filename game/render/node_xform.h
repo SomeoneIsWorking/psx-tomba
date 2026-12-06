@@ -68,6 +68,11 @@ public:
   // place added; a second, pan-free frame on scratchpad 0x1F800060 when +0x145 is 0 and +0x146 bits 0-1 are set; then
   // each body part on +0xC0 from its parent part, or from the body (the first root part from that second frame).
   void composeBody(uint32_t node);
+  // propagateParts (A00 FUN_8012E8A8): a body's world matrix at +0x98 from its euler at +0x54, then each part on +0xC0
+  // from the body (sentinel -1, the body's place added) or from its parent part; parts 2, and 3 under +0x60 bit 1, turn
+  // by the first or second part's z angle (+0x60 bit 0) and the body's yaw; the others take their euler, or an identity
+  // turned by it under +0x60 bit 0.
+  void propagateParts(uint32_t node);
 
   // propagateAxis (guest FUN_80051464): sibling of propagateRotmat() using the EXPLICIT
   // identity + rotX(child+8) + rotY(child+0xA) + rotZ(child+0xC) composition (three separate
