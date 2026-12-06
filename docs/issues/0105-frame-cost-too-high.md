@@ -231,3 +231,12 @@ the state loaded and the last present written. Mean Minsn per logic frame, prese
 - town: game-logic 34.3 to 31.7, replay 27.9 to 25.3, frame 123.1 to 117.9;
 - open water: game-logic 13.7 to 13.2, replay 10.9 to 10.4, frame 58.0 to 57.1;
 - Spyro 3 boot: replay 38.1 to 37.0, present 79.6 to 78.6.
+
+## Plan 0074 unit 8, the planner's per-triangle cost (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The planner's clip skips the sides a triangle does not cross, and colour rounding clamps once. Power-of-two cell and
+scale divides shift (cycles the instruction meter does not show). Two runs a build against main, on layout-14 states,
+each log showing the state loaded and the last present written. Mean Minsn per logic frame, presents byte-identical:
+- town: present 49.9 to 48.3, frame 114.6 to 112.8;
+- open water: present 25.4 to 24.6, frame 55.9 to 54.8;
+- Spyro 3 boot: present 78.5 to 77.2.
