@@ -256,3 +256,18 @@ written. Mean Minsn per logic frame, presents byte-identical:
 - town: game-logic 28.6 to 26.9, replay 25.1 to 23.5, frame 70.8 to 67.5;
 - open water: game-logic 12.1 to 11.8, replay 10.3 to 10.0, frame 34.1 to 33.6;
 - Spyro 3 boot: replay 37.0 to 36.4, frame 86.3 to 85.1.
+
+## User, 2026-12-06
+
+"[quote removed]". Performance comes first. The
+operator measured the water-pump area on the Ally (installed player build, main 9432e6ea with psxport a827e998,
+hidden, unpaced, standing still, 400 logic frames, better water off), p50 Minsn per logic frame:
+- every enhancement off, fps60 off: game-logic 22.8, present 0.6, other 5.6, render thread 11.4, all threads 41.4
+  (2.6 k triangles and about 400 draws a present);
+- every enhancement off, fps60 on: game-logic 22.8, present 3.5, replay 17.8, other 5.6, render thread 22.5, all
+  threads 73.4;
+- the player's settings: game-logic 25.7, replay 21.2, present 5.2, other 8.0, render thread 28.8, all threads 90.2.
+
+The guest executor runs about 30 K guest instructions a logic frame, so nearly all of game-logic is native code: the
+native ports and owners cost about 20 times the guest work they replace. The replay costs nearly as much as the
+logic, and the render thread spends about 4,000 instructions a triangle.
