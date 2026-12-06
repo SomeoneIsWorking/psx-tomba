@@ -22,7 +22,6 @@ constexpr std::uint8_t kSlideMode = 0x33u;
 constexpr std::uint8_t kSlideArea = 5u;
 constexpr std::uint8_t kSlideArea2 = 0x12u;
 
-constexpr std::uint32_t kSurfaceReset = 0x80053D90u;
 constexpr std::uint32_t kPoseReset = 0x80054E24u; // (Tomba, 0, 0)
 constexpr std::uint32_t kLandStep = 0x8005314Cu;
 constexpr std::uint32_t kApproach = 0x800776F8u; // (target, current, step) -> current moved toward target

@@ -55,7 +55,7 @@ and 2D layout.
 | S024 | Tomba! 1 loads complete without loading-only waits or presentation | partial | — | G005 |
 | S025 | Tomba! 2 files in-app bug reports (B key) with a replayable reproduction | partial | — | — |
 | S026 | Tomba runs through psxport's multi-title host and in-window picker | partial | — | — |
-| S027 | Tomba! 2 pit void-out mod: death-floor falls void out like water (setting, default off) | verified | — | — |
+| S027 | Tomba! 2 pit void-out mod: a pit falls "[quote removed]" (setting, default off) | verified | — | — |
 | S028 | Tomba! 2 autosave and title Continue | verified | — | G008 |
 | S029 | Tomba! 2 better water (setting, default off) | partial | — | G006 |
 
@@ -206,19 +206,27 @@ FUN_8003C2D4/C464/C788/C5F8). `Render::billboardEmit` places each corner with it
 units per step of the node's bucket bias (node + 8) and half its view width nearer (its front, issue 0085), so an opaque billboard behind nearer rock is hidden where
 retail's average-depth sort drew it over (0083). Other opaque world emitters still draw in slot order.
 
-### S027 — Tomba! 2 pit void-out mod: death-floor falls void out like water (setting, default off)
+### S027 — Tomba! 2 pit void-out mod: a pit falls "into the pit like normal then void out instead of game over" (setting, default off)
+
+User, 2026-12-06: "[quote removed]"
+(issue 0122).
 
 `PSXPORT_TOMBA2_PIT_VOID_OUT` (Settings row "[quote removed]", `tomba::ModSettings`): `HazardFall`
-(`game/player/hazard_fall.cpp`) owns the death-floor fall `0x800678E8`; on, it enters the water fall
-`0x8006762C` from the same frame (the RE is in the decomp's `docs/notes/hazard-falls.md`). Measured over area 1's
-death floor through `spot`: on, vitality 4 → 3, the water fall's flounder, fade and respawn at area 1 entry 1
-with 3 vitality (`scratch/m0062/pit_sheet.png`); at 1 vitality it reaches 0 and takes the retail death floor's
-game-over route, which shows the game over screen (issue 0066, fixed). Off, vitality 4 → 0 and the game-over
-route, unchanged. Area 4 (`spot 4 1 2 5440 -6080 12672`, sector 2's death floor): off, substate 5 and vitality 0;
-on, substate 4, vitality 4 → 3 and respawn at area 4 entry 1.
-Areas 11, 12 and 15 (the Evil Ice, Ghost and Last Evil Pig battles), through `spot` over each death floor with
-the boss intro advanced by circle: off, substate 5 and vitality 0; on, substate 4, vitality 4 → 3 and respawn in
-the same area.
+(`game/player/hazard_fall.cpp`) owns the death-floor fall `0x800678E8` (substate 5). Its step 0 zeroes vitality
+(`0x8006793C`, `0x80067944`); the fall, the respawn pick `0x800662D8` and the reload request `0x800BF80D = 3`
+follow, and the field run makes that reload the game over only because vitality is 0. On, step 0 runs natively with
+water's damage (`Tomba_waterFallDamage`'s outcome: one point, sound 0x23, or 0x24 when it was the last) in place of
+those stores; the rest of substate 5 is the original. Off, the original runs untouched. The RE is in the decomp's
+`docs/notes/hazard-falls.md`.
+
+Shown on the Ally (2026-12-06, `spot 1 0 24 8500 -2600 14400`, area 1's death floor, `scratch/pit/pitdrive.py`):
+off, substate 5, vitality 4 → 0 and the Game Over screen; on, substate 5 throughout, the same fall through the red
+void past the chain (`scratch/pit/ev/fall-compare.png`, presents 44..72 of the three runs; their per-present
+differences match the run-to-run difference between off and the 1-vitality run), vitality 4 → 3, then the fade in
+at area 1 entry 1 standing with 3 vitality (`ev/on-respawn.png`); on with the maximum vitality held at 1
+(`PSXPORT_GUEST_POKE=800BF87D:1:1`), 1 → 0, the same fall and the Game Over screen (`ev/one-gameover.png`).
+Areas 4, 11, 12 and 15 have death floors on the same substate (entered from their own Tomba ticks) and were not run
+again for this change.
 
 ### S028 — Tomba! 2 autosave and title Continue
 

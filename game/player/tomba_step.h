@@ -29,6 +29,7 @@ inline constexpr std::uint32_t kDropVelocity = 0x50u;
 inline constexpr std::uint32_t kGroundSpeed = 0x58u;
 inline constexpr std::uint32_t kLean = 0x62u;
 inline constexpr std::uint32_t kFloorAttribute = 0x6Au;
+inline constexpr std::uint32_t kStepClock = 0x40u; // s16: the substate's frame count
 inline constexpr std::uint32_t kHold = 0x78u;
 inline constexpr std::uint32_t kPitch = 0x142u; // s16: the floor's pitch, Tomba_floorTangent's 0x1F8001A2
 inline constexpr std::uint32_t kApexLatch = 0x144u;
@@ -36,6 +37,8 @@ inline constexpr std::uint32_t kAirState = 0x145u;
 inline constexpr std::uint32_t kSide = 0x147u;
 inline constexpr std::uint32_t kFloor = 0x14Au;
 inline constexpr std::uint32_t kSurfaceMode = 0x16Au; // Tomba_surfaceMode's pick
+inline constexpr std::uint32_t kVitality = 0x16Eu;    // s16
+inline constexpr std::uint32_t kVitalityShown = 0x170u;
 inline constexpr std::uint32_t kAirFrames = 0x178u;
 } // namespace tomba_field
 
@@ -56,6 +59,7 @@ inline constexpr std::uint32_t kFloorProbe = 0x80049280u;      // (actor, 0, lea
 inline constexpr std::uint32_t kDamage = 0x80022C0Cu;          // Tomba_damage (Tomba, points)
 inline constexpr std::uint32_t kSnapToRun = 0x80055D5Cu;       // Tomba_snapToRun
 inline constexpr std::uint32_t kSurfaceModeStep = 0x800532A0u; // Tomba_surfaceMode: 1 while a surface mode holds
+inline constexpr std::uint32_t kSurfaceReset = 0x80053D90u;    // (Tomba): drops what he holds
 } // namespace tomba_call
 
 // One native call on Tomba: a0 is G. The guest stack frame of the replaced function is entered so its locals sit
