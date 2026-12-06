@@ -232,7 +232,7 @@ void seedDiagScratch(Core *c, uint32_t scr, int32_t x, int32_t y, int32_t z) {
 // Omitting this leaves that stack region untouched on the native side while the guest instruction path side's
 // spills/restores run, so whatever OTHER call last wrote there shows through instead — a real,
 // reproducible SBS residual (see docs/findings/render.md, the f117-class NodeXform residual).
-// Mirrored per "[quote removed]" (docs/faithful-execution.md; same pattern as
+// Mirrored per "MIRROR THE GUEST STACK" (docs/faithful-execution.md; same pattern as
 // Cull::wrapFrame/performBaseCullFramed, Render::perObjRenderDispatch's GuestFrame): spill the LIVE
 // c->r[..] values (whatever they happen to hold — that's what the substrate's own callee-save spill
 // captures too, since it has no idea what those registers "mean" to the caller) into the RE'd
@@ -393,7 +393,7 @@ void NodeXform::seedBlock(uint32_t ptr, int16_t x, int16_t y, int16_t z) {
 //                                                    // CR via its CTC2 side effect
 //     child.framePos += (ROOT: node.worldPos) or (SIBLING: p.framePos)
 // Called directly (native C++ call, no typed runtime address dispatch) by GraphicsBind::renderUpdateBody
-// (FUN_800517F8) — its "[quote removed]" step.
+// (FUN_800517F8) — its "downstream render setup" step.
 void NodeXform::propagateRotmat(uint32_t nodeAddr) {
   Core *c = core;
   GuestFrame<40, 6> frame(c, kPropagateRotmatSpills);
@@ -731,6 +731,74 @@ void NodeXform::composeBody(uint32_t body) {
   c->mem_w8(body + 8u, parts);
 }
 
+// A00 FUN_8012E8A8's prologue: frame 48, r16-r22 and ra spilled.
+constexpr GuestFrameSpill kPropagatePartsSpills[] = {{16, 16}, {17, 20}, {18, 24}, {19, 28},
+                                                     {20, 32}, {21, 36}, {22, 40}, {31, 44}};
+
+void NodeXform::propagateParts(uint32_t body) {
+  Core *c = core;
+  GuestFrame<48, 8> frame(c, kPropagatePartsSpills);
+  const auto call = [c](std::uint32_t address, auto... args) {
+    psx::cpu::callGuestNow(*c, "NodeXform::propagateParts", address, args...);
+  };
+  constexpr std::uint32_t kTurn = 0x1F800000u;
+  constexpr std::uint32_t kAxes = 0x1F800020u;
+  const auto s16 = [c](std::uint32_t at) {
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c->mem_r16(at))));
+  };
+  const auto addWord = [c](std::uint32_t at, std::uint32_t value) {
+    c->mem_w32(at, c->mem_r32(at) + value);
+  };
+  // Part `index` of the body; a parent index is signed, as the guest scales it.
+  const auto partAt = [c, body](std::int32_t index) {
+    return c->mem_r32(body + 0xC0u + static_cast<std::uint32_t>(index * 4));
+  };
+  call(0x80085480u, body + 0x54u, body + 0x98u);
+  if (c->mem_r8(body + 8u) == 0) {
+    return;
+  }
+  std::int32_t i = 0;
+  do {
+    const std::uint32_t part = partAt(i);
+    const auto parent = static_cast<std::int16_t>(c->mem_r16(part + 6u));
+    if (parent == -1) {
+      call(0x80085480u, part + 8u, kTurn);
+      call(0x80084110u, body + 0x98u, kTurn, partAt(i) + 0x18u);
+      call(0x80084220u, partAt(i), partAt(i) + 0x2Cu);
+      addWord(partAt(i) + 0x2Cu, s16(body + 0x2Eu));
+      addWord(partAt(i) + 0x30u, s16(body + 0x32u));
+      addWord(partAt(i) + 0x34u, s16(body + 0x36u));
+    } else {
+      if (i == 2 || (i == 3 && (c->mem_r16(body + 0x60u) & 2u) != 0)) {
+        call(0x80085480u, part + 8u, kTurn);
+        call(0x80051794u, kAxes);
+        const std::uint32_t source = (c->mem_r16(body + 0x60u) & 1u) == 0 ? partAt(0) : partAt(1);
+        call(0x80085050u, s16(source + 0xCu), kAxes);
+        call(0x80084EB0u, s16(body + 0x56u), kAxes);
+        call(0x80084110u, kAxes, kTurn, partAt(i) + 0x18u);
+        call(0x80084470u, partAt(parent) + 0x18u, partAt(i), partAt(i) + 0x2Cu);
+      } else {
+        if ((c->mem_r16(body + 0x60u) & 1u) == 0) {
+          call(0x80085480u, partAt(i) + 8u, kTurn);
+        } else {
+          call(0x80051794u, kTurn);
+          call(0x80084A80u, partAt(i) + 8u, kTurn);
+        }
+        call(0x80084110u, partAt(parent) + 0x18u, kTurn, partAt(i) + 0x18u);
+        call(0x80084220u, partAt(i), partAt(i) + 0x2Cu);
+      }
+      addWord(partAt(i) + 0x2Cu, c->mem_r32(partAt(parent) + 0x2Cu));
+      addWord(partAt(i) + 0x30u, c->mem_r32(partAt(parent) + 0x30u));
+      addWord(partAt(i) + 0x34u, c->mem_r32(partAt(parent) + 0x34u));
+    }
+    ++i;
+  } while (i < static_cast<std::int32_t>(c->mem_r8(body + 8u)));
+}
+
+static void eov_propagateParts(Core *c) {
+  rend(c)->mNodeXform.propagateParts(c->r[4]);
+}
+
 static void eov_composeBody(Core *c) {
   rend(c)->mNodeXform.composeBody(c->r[4]);
 }
@@ -791,6 +859,7 @@ void NodeXform::registerOverrides(native::NativeOverrideCatalog &natives) {
   natives.declare(0x800517BCu, "NodeXform::seedBlock", eov_seedBlock);
   natives.declare(0x80051300u, "NodeXform::propagateRotmat", eov_propagateRotmat);
   natives.declare(0x800597ACu, "NodeXform::composeBody", eov_composeBody);
+  natives.declareOverlay("A00", 0x8012E8A8u, "NodeXform::propagateParts", eov_propagateParts);
   natives.declare(0x80051464u, "NodeXform::propagateAxis", eov_propagateAxis);
   natives.declare(0x80051B34u, "NodeXform::copyMatrixBlock", eov_copyMatrixBlock);
   natives.declare(0x80051614u, "NodeXform::buildFromChild", eov_buildFromChild);
