@@ -168,3 +168,14 @@ Two runs a build against main, mean Minsn per logic frame, presents byte-identic
 
 The Ally's gamescope restart removed the `wayland-1` socket. A hidden window under `gamescope-0` never gets a
 swapchain image and trips the watchdog, so these runs use `SDL_VIDEO_DRIVER=offscreen`.
+
+## Plan 0074 unit 4, weld without a sort (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The present weld groups shared vertices in a hash table instead of sorting every vertex. Two runs a build against
+main, mean Minsn per logic frame, presents byte-identical:
+- town: present 65.3 to 61.2, frame 143.5 to 139.3;
+- open water: present 33.4 to 31.4, frame 68.3 to 66.3;
+- Spyro 3 boot: present 94.7 to 92.4.
+
+Measurement runs set `PSXPORT_WATCHDOG=0`. With the Ally's load average about 32, every 4K PNG present shot outlasted
+the 3 s stuck-frame timeout.
