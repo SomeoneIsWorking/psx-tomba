@@ -243,7 +243,12 @@ public:
       if (placed[0].viewZ >= projection_.h / 2.0) {
         screen_[n] = ViewClip::screen(projection_, placed[0]);
       }
+      view_[n] = {placed[0].viewX, placed[0].viewY, placed[0].viewZ};
     }
+    // World up (-Y) in view space.
+    const lucent::rotation::Matrix3 &r = pose_.rotation;
+    const double upLength = std::hypot(r[0][1], r[1][1], r[2][1]);
+    up_ = {-r[0][1] / upLength, -r[1][1] / upLength, -r[2][1] / upLength};
   }
 
   // A fall: two layers of the record's tile flowing down it.
@@ -266,12 +271,21 @@ public:
     const auto wrap = [](double f) {
       return f - std::floor(f);
     };
+    // The record's edges across the flow at its start and end, and along it at either side, each in its own cells
+    // (edge()); the lattice takes the most each way, and its corners on an edge with fewer merge into the edge's own
+    // point before them, so a neighbour sharing the edge meets the same points.
+    const Edge acrossFirst = alongT ? edge(0, 1) : edge(0, 2);
+    const Edge acrossLast = alongT ? edge(2, 3) : edge(1, 3);
+    const Edge alongFirst = alongT ? edge(0, 2) : edge(0, 1);
+    const Edge alongLast = alongT ? edge(1, 3) : edge(2, 3);
+    const int columns = std::max(acrossFirst.cells, acrossLast.cells);
+    const int lines = std::max(alongFirst.cells, alongLast.cells);
     // Row edges along the flow: the lattice's, and the seam where the carried tile wraps.
-    std::vector<double> rows;
-    for (int j = 0; j <= kCells; ++j) {
-      rows.push_back(static_cast<double>(j) / kCells);
-    }
     const double seam = wrap(phase);
+    std::vector<double> rows;
+    for (int j = 0; j <= lines; ++j) {
+      rows.push_back(static_cast<double>(j) / lines);
+    }
     if (seam > 0.0) {
       rows.push_back(seam);
     }
@@ -281,27 +295,43 @@ public:
       const double t = alongT ? along : across;
       return std::array{(1.0 - s) * (1.0 - t), s * (1.0 - t), (1.0 - s) * t, s * t};
     };
+    // Column i's place across, on the flow's first or last row merged as that edge's cells do.
+    const auto acrossAt = [&](int i, double along) {
+      const Edge *e = along <= 0.0 ? &acrossFirst : along >= 1.0 ? &acrossLast : nullptr;
+      const int step = e != nullptr ? columns / e->cells : 1;
+      return static_cast<double>(i - (i % step)) / columns;
+    };
+    // Row place `along` on column i, on either side merged as that edge's cells do, never back over the seam.
+    const auto alongAt = [&](int i, double along) {
+      const Edge *e = i == 0 ? &alongFirst : i == columns ? &alongLast : nullptr;
+      if (e == nullptr) {
+        return along;
+      }
+      const double own = std::floor(along * e->cells) / e->cells;
+      return seam > 0.0 && seam <= along ? std::max(own, seam) : own;
+    };
     for (std::size_t r = 0; r + 1 < rows.size(); ++r) {
       const double from = rows[r];
       const double to = rows[r + 1];
       if (to <= from) {
         continue;
       }
-      // The tile's place at the row's ends, read from the row's start so the seam's far side ends the tile.
+      // The tile's place along the row, read from the row's start so the seam's far side ends the tile.
       const double tileFrom = wrap(from - phase);
-      const double tileTo = tileFrom + (to - from);
+      const auto corner = [&](int i, double along) {
+        const double at = alongAt(i, along);
+        const double across = acrossAt(i, along);
+        const Point p = point(weights(across, at));
+        const Point tile = point(weights(across, tileFrom + (at - from)));
+        return place(p, tile.u, tile.v, share);
+      };
       std::array<Corner, kCells + 1> top{};
       std::array<Corner, kCells + 1> bottom{};
-      for (int i = 0; i <= kCells; ++i) {
-        const double across = static_cast<double>(i) / kCells;
-        const Point a = point(weights(across, from));
-        const Point b = point(weights(across, to));
-        const Point ta = point(weights(across, tileFrom));
-        const Point tb = point(weights(across, tileTo));
-        top[static_cast<std::size_t>(i)] = place(a, ta.u, ta.v, share);
-        bottom[static_cast<std::size_t>(i)] = place(b, tb.u, tb.v, share);
+      for (int i = 0; i <= columns; ++i) {
+        top[static_cast<std::size_t>(i)] = corner(i, from);
+        bottom[static_cast<std::size_t>(i)] = corner(i, to);
       }
-      for (std::size_t i = 0; i < kCells; ++i) {
+      for (std::size_t i = 0; i < static_cast<std::size_t>(columns); ++i) {
         // Packet order: corner 0 to 1 is s, 0 to 2 is t.
         if (alongT) {
           emit<kGt4Words>({&top[i], &top[i + 1], &bottom[i], &bottom[i + 1]});
@@ -573,7 +603,8 @@ private:
     return style_.share + (style_.caustics ? kCausticShare * (1.0 - l.caustic) : 0.0);
   }
 
-  // A record edge's cells: kCellLength's count, halved while each cell would be shorter than kCellPixels on screen; and
+  // A record edge's cells: kCellLength's count, halved while each cell would be shorter than kCellPixels on screen, or
+  // than that across the surface as the eye's low angle flattens it (a far cell folds over its neighbours there); and
   // how far its finest points stand from the straight line between their neighbours toward their own places, growing
   // with the edge's length on screen from 0 where it gained them to 1 where the count stops being halved.
   struct Edge {
@@ -592,7 +623,17 @@ private:
     if (!screen_[a] || !screen_[b]) {
       return {.cells = full, .morph = 1.0};
     }
-    const double pixels = std::hypot(screen_[a]->x - screen_[b]->x, screen_[a]->y - screen_[b]->y);
+    // The edge's length on screen, and its world length as the screen shortens the surface toward the eye at its
+    // middle: a cell spans the lesser across its thinner side wherever the edge lies.
+    const double along = std::hypot(screen_[a]->x - screen_[b]->x, screen_[a]->y - screen_[b]->y);
+    std::array<double, 3> mid{};
+    for (std::size_t i = 0; i < mid.size(); ++i) {
+      mid[i] = (view_[a][i] + view_[b][i]) / 2.0;
+    }
+    const double distance = std::hypot(mid[0], mid[1], mid[2]);
+    const double rise = std::abs((up_[0] * mid[0]) + (up_[1] * mid[1]) + (up_[2] * mid[2]));
+    const double shortened = length * projection_.h / mid[2] * (rise / distance);
+    const double pixels = std::min(along, shortened);
     const double level = std::log2(std::max(pixels / kCellPixels, 1.0));
     if (level >= std::log2(static_cast<double>(full))) {
       return {.cells = full, .morph = 1.0};
@@ -835,6 +876,8 @@ private:
   std::array<Lit, kLatticeCorners> exact_{}; // lits_ before morphing
   // The record's corners on screen, none past the near limit.
   std::array<std::optional<ViewClip::Screen>, 4> screen_{};
+  std::array<std::array<double, 3>, 4> view_{}; // the record's corners in view space
+  std::array<double, 3> up_{};                  // world up in view space
   std::array<Corner, kLatticeCorners> corners_{};
   std::uint32_t code_ = 0;
   std::uint32_t clut_ = 0;

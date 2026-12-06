@@ -61,3 +61,23 @@ The pump report's pad replay from boot, with the user's settings and better wate
 installed build (insert refused at field 898, 30,729 packets held). With the fix it runs 2,003 fields with no refusal.
 All-threads cost there was 146.8 off and 176.2 on (p50; p99 171.2 off and 213.9 on); target syncs were 67 and 149
 (p99 102 and 495).
+
+## The replay's spike
+
+That replay still peaked at 495 target syncs a present (p99), against 102 with better water off. The cause was the
+falls: they still drew a fixed 8x8 lattice in both layers. Far away, their thin cells folded and synced. Skipping the
+fall lattice alone dropped p99 to 133. The falls now split their edges as the rest of the water does. Drawing each
+depth slot's caustics after its run of water records saved only 3%, because runs of water records sharing a slot are
+short, so it was dropped. Edges also now count the surface as a low eye flattens it, so far cells stay thick.
+
+Same machine and settings, clean build (Minsn per logic frame, p50, with p99 where it matters; GPU work per present):
+
+| | all threads | render thread | game-logic | replay | draws | target syncs | upload KiB |
+|---|---|---|---|---|---|---|---|
+| pump spot, off | 122.7 | 47.7 | 30.1 | 26.2 | 719 | 66 | 824 |
+| pump spot, on | 129.0 | 49.8 | 31.7 | 28.0 | 751 | 104 | 872 |
+| replay, off | 146.8 (p99 170.7) | 56.1 | 34.6 | 30.7 | 719 (p99 975) | 67 (p99 102) | 1,056 |
+| replay, on | 153.1 (p99 178.3) | 59.2 | 36.2 | 32.2 | 751 (p99 1,007) | 100 (p99 141) | 1,120 |
+
+There were no refusals or watchdog stops. Two runs with it on gave byte-identical presents. The fall and pool crops look
+the same as the installed build's.

@@ -43,7 +43,7 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    sub-pixel smooth at 60 and adds to the guest's own scroll. Two layers: one record per 30 ticks at 0.7 of the shade,
    and one per 20 ticks at 0.35, both reading the tile at the same place across the fall (read mirrored, the tile's
    transparent ragged edge holed the fall's bright side). The foam (row 210) swells with
-   the pool at its full shade, without the caustic layer. Falls drawn as GT3s keep a still lattice.
+   the pool at its full shade, without the caustic layer. Falls drawn as GT3s keep a still lattice. Cells as Cost says.
 3. **Every area's water.** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
    ground lists, and the surfaces drawn by area routines other than the entity loop, owned at their draw sites).
 4. **Objects in the water.** Ripple rings from what the game places in it: Tomba's water floor contact
@@ -67,10 +67,16 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
 Issue 0121: the fixed 8x8 lattice and the caustic cut to each record's outline drew about 120 host packets per record
 (23.5k a field at the pump), so far water cost 3x a frame's instructions and its thin folded cells synced the target
 1,800 times a present. Now an edge takes the power-of-two cell count its world length needs (at most 8), halved while
-its cells would span under 8 screen pixels, with the odd points morphed toward their neighbours' midpoint over the
+its cells would span under 8 screen pixels, along it or across the surface as a low eye flattens it, with the odd points morphed toward their neighbours' midpoint over the
 last halving so nothing pops; an edge shared by two records projects the same and so splits the same, and a lattice
 finer than one of its edges merges its extra points on that edge into the edge's own. The caustic fades with its
-tile's size (step 5). About 11 packets per record remain at the pump; the cost follows screen size, not record count.
+tile's size (step 5). A fall's two layers split their edges the same way, plus the seam row; the edges'
+points on its sides are merged as the lattice's are, never back over the seam. About 11 packets per record remain at
+the pump; the cost follows screen size, not record count.
+
+Tried and dropped: drawing each depth slot's caustics after its run of water records (runs of water records sharing a
+slot are short, about 3% fewer target syncs), and redrawing cells that fold on screen around another diagonal (the far
+folds come from snapping, which the floats cannot see).
 
 ## Limits
 
