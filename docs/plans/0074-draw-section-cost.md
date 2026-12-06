@@ -121,6 +121,28 @@ step 7 (Fable consulted, 2026-12-05).
    - Done (2026-12-06). Not ported: `FUN_80099970` (the sequencer, 2.5% of the town's guest instructions, at most
      about 0.2 Minsn a frame) and the tail under 2% each are not worth a port.
 7. **Plan and encode on their own thread** (psxport plan 0219 item 4), last.
+8. **The planner's per-triangle cost** (psxport `RecordPlanner::Builder::addTriangle`, `WrittenMap`, `PlacedTriangles`;
+   `record_raster_setup.cpp`, `record_raster_regions.h`, `vram_bitmap.h`).
+   - Profile (2026-12-06, town, main 024664dd with unit 6, `instructions:u`): `addTriangle` was 11% of the process,
+     about 3,500 shapes a record. Its samples fell in the gradient setup (two 64-bit divides per channel),
+     `colourBits`' rounding and clamping, `clipPolygon`'s full cut (widescreen triangles crossing the image's edge),
+     and `floorDivide`.
+   - Done (2026-12-06). `clipPolygon` skips a side every corner lies inside, steps edges without a modulo and copies
+     back only the corners kept. `colourBits` clamps once to [0, 65535] before rounding, with the same result for
+     every input. `floorDivide` and `PlacedTriangles`' cell lookup shift for a power-of-two divisor (`>>` floors
+     negatives). `VramBitmap::mark` sets its marked rows a word at a time. The shifts replace divides, so the
+     instruction meter does not show their cycles.
+     A reciprocal for the gradient divides was exact but cost about 17 instructions a quotient (present +2.4%), so it
+     was dropped.
+
+     Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build, against main 024664dd with psx-tomba 5f5cd163, on
+     the layout-14 states. Every run's log shows the state loaded and its last present written. Mean Minsn per logic
+     frame; game-logic and replay do not change (the planner runs in present):
+     - town: present 49.9 to 48.3, frame 114.6 to 112.8;
+     - open water: present 25.4 to 24.6, frame 55.9 to 54.8;
+     - Spyro 3 boot: present 78.5 to 77.2.
+
+     Presents 200, 201, 400, 401 and 599 (Spyro 3: 1200-1203) are byte-identical in all four runs of each scene.
 
 Each unit lands when the town and the Spyro 3 boot pictures are identical over two runs and the instruction count
 falls by the unit's share.
