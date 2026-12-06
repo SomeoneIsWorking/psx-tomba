@@ -2,10 +2,10 @@
 #pragma once
 
 #include "core.h"
+#include "ui/label_text.h"
 
 #include <lucent/log.h>
 
-#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
@@ -54,12 +54,12 @@ public:
 
   // FUN_80078798: the place name the map screen shows for an entry.
   static std::string placeName(Core &core, std::uint32_t area, std::uint32_t entry) {
-    return nameAt(core, core.mem_r32(kPlaceNames + placeIndex(core, area, entry) * 4u));
+    return labelText(core, core.mem_r32(kPlaceNames + placeIndex(core, area, entry) * 4u));
   }
 
   // FUN_800787F8: the region name the map screen shows for an area.
   static std::string regionName(Core &core, std::uint32_t area) {
-    return nameAt(core, core.mem_r32(kRegionNames + core.mem_r8(kRegionOfArea + area) * 4u));
+    return labelText(core, core.mem_r32(kRegionNames + core.mem_r8(kRegionOfArea + area) * 4u));
   }
 
   // How many entries `area` has; a table out of area order is a corrupt image and fatal.
@@ -75,20 +75,6 @@ public:
 
 private:
   static constexpr std::uint32_t kFlagsOffset = 6u;
-  static constexpr std::size_t kNameBytes = 64u;
-
-  // The map's two-line names break with '\n'; a label reads them as one line.
-  static std::string nameAt(Core &core, std::uint32_t address) {
-    std::array<char, kNameBytes> text{};
-    core.readCString(address, text.data(), text.size());
-    std::string name(text.data());
-    for (char &c : name) {
-      if (c == '\n') {
-        c = ' ';
-      }
-    }
-    return name;
-  }
 };
 
 } // namespace tomba

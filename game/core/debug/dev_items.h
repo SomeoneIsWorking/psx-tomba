@@ -9,12 +9,11 @@ class Core;
 
 namespace tomba {
 
-// The debug menu's `items-all` and `item <id> [amount]` requests. `all` is the community debug menu's
-// GRANT ALL ITEMS; an id goes through the game's own give-and-flag. Armed between frames, applied at the next
+// The debug menu's `items-all` and `item <id> [amount]` requests: `all` is ItemGrant::all, an item from the
+// list goes through the game's own give-and-flag. Armed between frames, applied at the next
 // frame boundary.
 class DevItems {
 public:
-  inline static constexpr uint32_t kMaxItemId = 255;
   inline static constexpr uint32_t kMaxAmount = 99;
 
   // Each returns the reply; the debug menu checked the ranges and that the GAME field runs.

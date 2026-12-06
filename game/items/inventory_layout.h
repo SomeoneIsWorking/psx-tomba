@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// Guest addresses of the inventory fields in the save/state block, shared by Inventory and ItemGrant.
+// Guest addresses of the inventory fields in the save/state block, shared by Inventory and the debug item requests.
 namespace inventory_layout {
 inline constexpr uint32_t kBase = 0x800BF870u;
 inline constexpr uint32_t kQuestPassCounter = kBase + 0x31u; // 0x800BF8A1

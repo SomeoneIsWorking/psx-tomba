@@ -16,7 +16,7 @@
 //   B+0x32  (0x800BF8A2)  event counter (variant-A quest pass)            (u8)
 //   B+0x244 (0x800BFAB4)  ITEM COUNT array, 1 byte/type, 99-capped        (u8[])
 //   B+0x344 (0x800BFBB4)  quest-want cross-reference array, 256 bytes     (u8[])
-// quest table  T = 0x800A2BE8 (12-byte stride, the want/recipe driver).
+// T = g_ItemText (0x800A2BE8, ItemText): its first byte is the item's kind.
 //
 // FUN_8004D338  inventory_add(a0 = itemType, a1 = amount)  — PURE LEAF (no jal). Three parts:
 //   (1) RING: if (unsigned)(type-23) < 6  [types 23..28]:  ring[len]=type; len++   (B+0x13 len, B+0x14 data)
@@ -45,6 +45,7 @@
 #include "game.h"
 #include "guest_call.h"
 #include "inventory_layout.h"
+#include "item_text.h"
 #include <lucent/log.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,7 +59,6 @@
 #define INV_EVT_A (INV_BASE + 0x32u) // 0x800BF8A2
 #define INV_COUNT inventory_layout::kCounts
 #define INV_QUESTREF (INV_BASE + 0x344u) // 0x800BFBB4 (questref[type])
-#define INV_QUEST_TABLE 0x800A2BE8u      // 12-byte stride
 
 // ---- class Inventory: query API (PC-game-shaped) --------------------------------------------------
 namespace tomba {
@@ -83,11 +83,11 @@ void Inventory::addNative(Core *c, uint32_t type, uint32_t amount) {
   }
   // (2) quest cross-reference — only when this item was not already owned
   if (c->mem_r8(INV_COUNT + type) == 0) {
-    uint32_t row0 = c->mem_r8(INV_QUEST_TABLE + type * 12u);
+    uint32_t row0 = ItemText::kind(*c, type);
     if (row0 == 0) {
       // variant A
       for (uint32_t i = 0; i < 256u; i++) {
-        if (c->mem_r8(INV_COUNT + i) != 0 && c->mem_r8(INV_QUEST_TABLE + i * 12u) == 0) {
+        if (c->mem_r8(INV_COUNT + i) != 0 && ItemText::kind(*c, i) == 0) {
           c->mem_w8(INV_QUESTREF + i, (uint8_t)(c->mem_r8(INV_QUESTREF + i) + 1));
         }
       }
@@ -96,7 +96,7 @@ void Inventory::addNative(Core *c, uint32_t type, uint32_t amount) {
     } else {
       // variant B
       for (uint32_t i = 0; i < 256u; i++) {
-        if (c->mem_r8(INV_COUNT + i) != 0 && c->mem_r8(INV_QUEST_TABLE + i * 12u) != 0) {
+        if (c->mem_r8(INV_COUNT + i) != 0 && ItemText::kind(*c, i) != 0) {
           c->mem_w8(INV_QUESTREF + i, (uint8_t)(c->mem_r8(INV_QUESTREF + i) + 1));
         }
       }

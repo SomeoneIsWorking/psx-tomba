@@ -1,7 +1,7 @@
 #include "items/item_grant.h"
 
 #include "core.h"
-#include "items/inventory_layout.h"
+#include "entry/session.h"
 
 namespace tomba {
 
@@ -24,17 +24,19 @@ constexpr GrantRun kGrantAllRuns[] = {
     {88, 49, 9},
     {146, 22, 9},
 };
-constexpr uint8_t kQuestPass = 0xffu;
 
 } // namespace
 
 void ItemGrant::all(Core &core) {
+  Inventory &inventory = inv(&core);
   for (const GrantRun &run : kGrantAllRuns) {
     for (uint32_t id = run.first; id < run.first + run.length; ++id) {
-      core.mem_w8(inventory_layout::kCounts + id, run.count);
+      const int held = inventory.count(static_cast<int>(id));
+      if (held < run.count) {
+        inventory.give({.type = id, .amount = static_cast<uint32_t>(run.count - held)});
+      }
     }
   }
-  core.mem_w8(inventory_layout::kQuestPassCounter, kQuestPass);
 }
 
 } // namespace tomba

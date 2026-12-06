@@ -9,6 +9,7 @@
 #include "frame/frame_cut.h"
 #include "frame/frame_driver.h"
 #include "game.h"
+#include "items/item_text.h"
 #include "sched/task_slot_layout.h"
 #include "world/area_entries.h"
 
@@ -43,6 +44,18 @@ std::string fieldRefusal(Core &core) {
 
 std::string gameStageRefusal(Core &core) {
   return DevGate::inGameStage(core) ? std::string() : "enter the GAME field before changing inventory";
+}
+
+// The items by the Items tab's names, indexed by item id.
+DebugNames itemNames() {
+  return {.count =
+              [](Core &) {
+                return static_cast<int>(ItemText::kCount);
+              },
+          .name =
+              [](Core &core, int item) {
+                return ItemText::name(core, static_cast<std::uint32_t>(item));
+              }};
 }
 
 // An area by the map screen's region and the place of its entry 0; areas of one region differ by their place.
@@ -215,8 +228,8 @@ DebugMenu::DebugMenu() {
   });
   verb({
       .name = "item",
-      .summary = "Give one item",
-      .params = {DebugParam::integer("id", 0, DevItems::kMaxItemId),
+      .summary = "Give the item",
+      .params = {DebugParam::named("item", itemNames()),
                  DebugParam::integer("amount", 1, DevItems::kMaxAmount).orAbsent()},
       .run =
           [](const DebugCall &call) {
@@ -227,7 +240,7 @@ DebugMenu::DebugMenu() {
   verb({
       .name = "subscreen",
       .summary = "Open the field subscreen's Items tab with the cursor on an item",
-      .params = {DebugParam::integer("item", 0, DevItems::kMaxItemId)},
+      .params = {DebugParam::named("item", itemNames())},
       .run =
           [](const DebugCall &call) {
             call.reply = devControl(call.core).subscreen().arm(call.values.u32(0));
