@@ -136,10 +136,10 @@ DebugMenu::DebugMenu() {
   });
   verb({
       .name = "leave",
-      .summary = "Warp through scene-transition type 1-8 (FieldTransition::step's variants)",
+      .summary = "Warp through scene-transition type 0-9 (FieldTransition::step's variants)",
       .params = {DebugParam::integer("area", 0, AreaEntries::kAreaCount - 1),
                  DebugParam::integer("entry", 0, 0xFF),
-                 DebugParam::integer("type", 1, DevWarp::kLastTransition)},
+                 DebugParam::integer("type", 0, DevWarp::kLastTransition)},
       .run =
           [](const DebugCall &call) {
             call.reply =
@@ -156,6 +156,16 @@ DebugMenu::DebugMenu() {
       .run =
           [](const DebugCall &call) {
             call.reply = devControl(call.core).warp().armEnding();
+          },
+      .refusal = fieldRefusal,
+      .inMenu = false,
+  });
+  verb({
+      .name = "gameover",
+      .summary = "Request the game over from the running field, the field run's own step after Tomba's death",
+      .run =
+          [](const DebugCall &call) {
+            call.reply = devControl(call.core).warp().armGameOver();
           },
       .refusal = fieldRefusal,
       .inMenu = false,

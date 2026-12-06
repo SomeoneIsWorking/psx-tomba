@@ -370,14 +370,17 @@ void Engine::submode1() {
     eng(c).fieldRunX();
     break; // mid-transition running sub-machine 0x801070b4 — native
   case 4:
-    tomba::guest::dispatchHandlerToReturnResuming(*c, 0x80107230u, __func__);
-    break;
   case 5:
-    tomba::guest::dispatchHandlerToReturnResuming(*c, 0x8010766cu, __func__);
+  case 6: {
+    // G:80107230, 8010766C, 80107790: the GAME image's area machines; sm[0x4e] 0 is their pool init and spawn.
+    constexpr uint32_t kMachines[] = {0x80107230u, 0x8010766cu, 0x80107790u};
+    const bool init = c->mem_r16(sm + 0x4e) == 0;
+    tomba::guest::dispatchHandlerToReturnResuming(*c, kMachines[s4c - 4], __func__);
+    if (init) {
+      eng(c).areaAutosave.arrived(*c);
+    }
     break;
-  case 6:
-    tomba::guest::dispatchHandlerToReturnResuming(*c, 0x80107790u, __func__);
-    break;
+  }
   default:
     break; // >=7: no-op
   }
