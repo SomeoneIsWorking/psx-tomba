@@ -179,3 +179,27 @@ main, mean Minsn per logic frame, presents byte-identical:
 
 Measurement runs set `PSXPORT_WATCHDOG=0`. With the Ally's load average about 32, every 4K PNG present shot outlasted
 the 3 s stuck-frame timeout.
+
+## Outline text on the sign and Save screens, measured (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The lead above, counted. New Game boot, then `spot 0 0 1 10354 -1012 3968` (the village sign, its prompt showing),
+`spot 0 0 1 10754 -1012 3968` (the same path past the sign, no prompt) and `spot 0 0 1 4330 -1052 3968` then up, circle,
+circle, cross (the Save screen's slot page); 300 logic frames each after the screen settles, two runs each, psx-tomba
+b2e41f9d with psxport 501ff1b5. Median Minsn per logic frame, GPU work per present:
+- sign with prompt: frame 102.6 / 101.7 (game-logic 30.0, present 34.9 / 34.0, replay 26.4 / 26.3); 382 draws, 25
+  syncs, 31.1 M pixels;
+- past the sign, no prompt: frame 94.0 / 94.0 (game-logic 28.6, present 30.4, replay 24.5); 351 draws, 19 syncs,
+  30.4 M pixels. The two views differ in scenery as well as in the prompt;
+- Save screen: frame 17.7 / 17.6 (game-logic 4.8, present 5.4 / 5.3, replay 2.1); 8 draws, 6.1 M pixels.
+
+Outline text is not what made these screens slow. The Save screen is the cheapest gameplay screen measured in this
+issue, and the sign's frame is below the town's. A `perf record -e instructions:u` of each screen puts the outline
+text code at 0.8% of the process at the sign (`readGlyph` 0.5%, `CropLayers::glyphFont` 0.25%) and 7% on the Save
+screen (`readGlyph` 5.6%, `markGlyphs` 1.0%). No atlas was rebuilt or uploaded per frame (27 atlas generations over a
+whole run, all as fields landed) and no font page was read back from the GPU. The 6 fps of the lead was the loaded
+host: the same Ally reached a load average of 129 an hour later and killed every run with the watchdog.
+
+The needless part was `readGlyph`: each frame that drew text re-read every glyph it had drawn so far to learn whether
+any had changed. psxport 408463be compares the font's page whole first (plan 0207): Save screen present 5.40 / 5.27 to
+4.80 / 4.78, frame 17.7 / 17.6 to 17.1 / 17.0; the sign's prompt and the Save screen byte-identical across the four
+runs. Left: `markGlyphs`' glyph tagging, about 1% of the Save screen.
