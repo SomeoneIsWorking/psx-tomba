@@ -232,10 +232,11 @@ Shown on the Ally (2026-12-06, fresh scratch card, file 00 manual): after Contin
 
 ### S029 — Tomba! 2 better water (setting, default off)
 
-Partial: plan 0075 step 1. `better_water` (Settings row "Better water", `ModSettings::betterWater`, off in faithful mode)
+Partial: plan 0075 steps 1 and 5. `better_water` (Settings row "Better water", `ModSettings::betterWater`, off in faithful mode)
 draws A00's sea and town-pool surface records (`WaterSurface`) as 8x8-cell lattices in their own ordering-table slot,
-swelling by three waves of world x, z and the frame tick (`ReplayClock`) and lit by the swell's slope. Waterfalls,
-foam, the other areas' water, ripples from objects and the sea through the owner are steps 2-6.
+swelling by three waves of world x, z and the frame tick (`ReplayClock`) and lit by the swell's slope, under a second
+caustic layer: the same tile on a drifting world lattice at about half scale, cut to each record. Waterfalls, foam,
+the other areas' water, ripples from objects and the sea through the owner are steps 2-4 and 6.
 
 Shown on the Ally (2026-12-06, `ires=0`, fps60, sink 3840x2160, unpaced, from the sea and town states, presents
 150-155): off, every present byte-identical to main 63d0ff94, main and the change each run twice; on, the two runs
@@ -243,3 +244,8 @@ identical to each other, and the near sea moves on every present, in-betweens in
 the crop 2.92, 1.27, 0.66, 0.55, 0.49 grey levels; off 2.57, 0.71, 0, 0, 0 while the palette tick holds). Guest RAM
 after 200 frames on differs from off only inside the packet pool (0x800C125C-0x800C374A). Crops:
 `scratch/land/water/ev/sea_water_sheet.png` (top off, bottom on).
+
+With the caustic layer (Ally, 2026-12-06, same settings and states): off byte-identical to main d9401a6b in every
+present, each run twice; on, two runs identical; the near-sea crop changes on every present (3.16, 1.59, 1.00, 0.92,
+0.94 grey levels; off 2.50, 0.66, 0, 0, 0). Still, off left and on right: `scratch/land/water/ev2/sea_still_off_on.png`;
+six consecutive presents on: `scratch/land/water/ev2/sea_motion_on.png`.

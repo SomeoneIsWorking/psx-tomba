@@ -15,6 +15,8 @@
 #include <numbers>
 #include <span>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace tomba::render {
 namespace {
@@ -49,11 +51,25 @@ constexpr std::array kWaves{
     Wave{.amplitude = 7.0, .wavelength = 900.0, .heading = 1.9, .periodTicks = 140.0},
     Wave{.amplitude = 5.0, .wavelength = 620.0, .heading = -1.1, .periodTicks = 110.0},
 };
-// Slope light: a corner's shade gains this times the swell's slope toward the light, which averages to none.
-constexpr double kSlopeLight = 3.5;
+// Slope light: a corner's shade gains this times the swell's slope toward the light, which averages to none; the
+// layers' shares leave it room under the additive blend's white.
+constexpr double kSlopeLight = 6.0;
 constexpr std::array<double, 2> kLightHeading{0.6, 0.8};
 // The shade at which a record's water is whole; a corner fading to 0 pins the swell to the rim.
 constexpr double kFullShade = 128.0;
+// The two layers' shares of the record's shade: the record's own tile, and the caustic layer over it. Under 1 each, so
+// the additive blend has room for the patterns to cross and the swell's light to show before it reaches white.
+constexpr double kOwnShare = 0.7;
+constexpr double kCausticShare = 0.35;
+// The caustic layer: the record's tile again on a world square lattice of this side, about half the records' own
+// scale, each square split into kCausticSplit x kCausticSplit cells that follow the swell, lifted this far above the
+// record's layer. It drifts by whole lattices over the tick's wrap, so its offset carries over it.
+constexpr double kCausticTile = 330.0;
+constexpr int kCausticSplit = 4;
+constexpr double kCausticLift = 3.0;
+constexpr std::array<double, 2> kCausticDriftPerWrap{140.0, 50.0};
+// GP0's quad bit: the caustic layer's triangles take the record's command without it.
+constexpr std::uint32_t kQuadCommandBit = 0x08000000u;
 constexpr double kTickWrap = 65536.0;
 
 constexpr std::uint32_t kGt3Words = 9u;
@@ -152,6 +168,67 @@ public:
     }
   }
 
+  // The caustic layer: the drifting lattice's cells cut to the record's outline, each a fan of triangles after the
+  // record's lattice in its slot.
+  void caustics() {
+    if (!ownPacketUsed_) {
+      return;
+    }
+    const std::vector<Xz> shape = outline();
+    double area = 0.0;
+    Xz low = shape[0];
+    Xz high = shape[0];
+    for (std::size_t n = 0; n < shape.size(); ++n) {
+      area += cross(shape[n], shape[(n + 1) % shape.size()]);
+      for (std::size_t k = 0; k < 2; ++k) {
+        low[k] = std::min(low[k], shape[n][k]);
+        high[k] = std::max(high[k], shape[n][k]);
+      }
+    }
+    const double winding = area < 0.0 ? -1.0 : 1.0;
+    const auto [uMin, uMax] = tileSpan(0u);
+    const auto [vMin, vMax] = tileSpan(8u);
+    Xz origin{};
+    for (std::size_t k = 0; k < 2; ++k) {
+      const double lattices = ticks_ / kTickWrap * kCausticDriftPerWrap[k];
+      origin[k] = kCausticTile * (lattices - std::floor(lattices));
+    }
+    constexpr double kCell = kCausticTile / kCausticSplit;
+    const auto first = [&](std::size_t k) {
+      return static_cast<int>(std::floor((low[k] - origin[k]) / kCell));
+    };
+    for (int j = first(1); origin[1] + (j * kCell) < high[1]; ++j) {
+      for (int i = first(0); origin[0] + (i * kCell) < high[0]; ++i) {
+        const double x0 = origin[0] + (i * kCell);
+        const double z0 = origin[1] + (j * kCell);
+        std::vector<Xz> piece{{x0, z0}, {x0 + kCell, z0}, {x0 + kCell, z0 + kCell}, {x0, z0 + kCell}};
+        for (std::size_t n = 0; n < shape.size() && piece.size() >= 3; ++n) {
+          piece = cut(piece, shape[n], shape[(n + 1) % shape.size()], winding);
+        }
+        if (piece.size() < 3) {
+          continue;
+        }
+        // The lattice square the cell lies in, and each point's place in its tile.
+        const double tileX = origin[0] + (std::floor(static_cast<double>(i) / kCausticSplit) * kCausticTile);
+        const double tileZ = origin[1] + (std::floor(static_cast<double>(j) / kCausticSplit) * kCausticTile);
+        std::vector<Corner> corners;
+        corners.reserve(piece.size());
+        for (const Xz &q : piece) {
+          const double fu = std::clamp((q[0] - tileX) / kCausticTile, 0.0, 1.0);
+          const double fv = std::clamp((q[1] - tileZ) / kCausticTile, 0.0, 1.0);
+          corners.push_back(place(point(weightsAt(q)),
+                                  uMin + (fu * (uMax - uMin)),
+                                  vMin + (fv * (vMax - vMin)),
+                                  kCausticShare,
+                                  kCausticLift));
+        }
+        for (std::size_t n = 1; n + 1 < corners.size(); ++n) {
+          emitHosted<kGt3Words>({&corners[0], &corners[n], &corners[n + 1]}, code_ & ~kQuadCommandBit);
+        }
+      }
+    }
+  }
+
 private:
   static std::size_t index(int i, int j) {
     return static_cast<std::size_t>((j * (kCells + 1)) + i);
@@ -166,73 +243,198 @@ private:
     return sum;
   }
 
-  [[nodiscard]] Corner corner(const std::array<double, 4> &weight) const {
+  // A point of the record's surface at corner weights `weight`: its place, the record's tile UV and its shade.
+  struct Point {
+    double x, y, z, u, v;
+    std::array<double, 3> rgb;
+  };
+  [[nodiscard]] Point point(const std::array<double, 4> &weight) const {
     using RecordCorner = OverlayGroundGt3Gt4::RecordCorner;
     const auto channel = [&](std::uint32_t shift) {
       return blend(weight, [shift](const RecordCorner &c) {
         return static_cast<double>((c.rgb >> shift) & 0xFFu);
       });
     };
-    const double x = blend(weight, [](const RecordCorner &c) {
-      return static_cast<double>(c.x);
-    });
-    const double y = blend(weight, [](const RecordCorner &c) {
-      return static_cast<double>(c.y);
-    });
-    const double z = blend(weight, [](const RecordCorner &c) {
-      return static_cast<double>(c.z);
-    });
-    const double u = blend(weight, [](const RecordCorner &c) {
-      return static_cast<double>(c.uv & 0xFFu);
-    });
-    const double v = blend(weight, [](const RecordCorner &c) {
-      return static_cast<double>(c.uv >> 8u);
-    });
-    const std::array<double, 3> rgb{channel(0u), channel(8u), channel(16u)};
-    const double pin = std::clamp((rgb[0] + rgb[1] + rgb[2]) / (3.0 * kFullShade), 0.0, 1.0);
-    const Swell at = swell(x, z, ticks_);
-    const double light = 1.0 + kSlopeLight * at.slopeLight;
+    return {.x = blend(weight,
+                       [](const RecordCorner &c) {
+                         return static_cast<double>(c.x);
+                       }),
+            .y = blend(weight,
+                       [](const RecordCorner &c) {
+                         return static_cast<double>(c.y);
+                       }),
+            .z = blend(weight,
+                       [](const RecordCorner &c) {
+                         return static_cast<double>(c.z);
+                       }),
+            .u = blend(weight,
+                       [](const RecordCorner &c) {
+                         return static_cast<double>(c.uv & 0xFFu);
+                       }),
+            .v = blend(weight,
+                       [](const RecordCorner &c) {
+                         return static_cast<double>(c.uv >> 8u);
+                       }),
+            .rgb = {channel(0u), channel(8u), channel(16u)}};
+  }
+
+  [[nodiscard]] Corner corner(const std::array<double, 4> &weight) const {
+    const Point p = point(weight);
+    return place(p, p.u, p.v, kOwnShare, 0.0);
+  }
+
+  // `p` swelled and lifted `lift` toward -Y, sampling (u, v), its shade `share` of the record's lit by the slope.
+  [[nodiscard]] Corner place(const Point &p, double u, double v, double share, double lift) const {
+    const double pin = std::clamp((p.rgb[0] + p.rgb[1] + p.rgb[2]) / (3.0 * kFullShade), 0.0, 1.0);
+    const Swell at = swell(p.x, p.z, ticks_);
+    const double light = share * (1.0 + kSlopeLight * at.slopeLight);
 
     // World Y points down: the swell rises toward -Y.
-    std::array<ClipPoint, 1> point{{{x, y - at.height * pin, z, u, v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}}};
-    ViewClip::placeExact(pose_, point);
+    std::array<ClipPoint, 1> placed{{{p.x, p.y - (at.height * pin) - lift, p.z, u, v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}}};
+    ViewClip::placeExact(pose_, placed);
     Corner out{};
-    out.valid = point[0].viewZ >= projection_.h / 2.0;
-    const ViewClip::Screen screen = ViewClip::screen(projection_, point[0]);
+    out.valid = placed[0].viewZ >= projection_.h / 2.0;
+    const ViewClip::Screen screen = ViewClip::screen(projection_, placed[0]);
     out.vertex = psx::gte::ProjectedVertex::nearest(
-        {static_cast<float>(screen.x), static_cast<float>(screen.y), static_cast<float>(point[0].viewZ), 0.0f, 0u});
+        {static_cast<float>(screen.x), static_cast<float>(screen.y), static_cast<float>(placed[0].viewZ), 0.0f, 0u});
     const auto byte = [](double value) {
       return static_cast<std::uint32_t>(std::clamp(std::lround(value), 0L, 255L));
     };
-    out.rgb = byte(rgb[0] * light) | (byte(rgb[1] * light) << 8u) | (byte(rgb[2] * light) << 16u);
+    out.rgb = byte(p.rgb[0] * light) | (byte(p.rgb[1] * light) << 8u) | (byte(p.rgb[2] * light) << 16u);
     out.uv = byte(u) | (byte(v) << 8u);
     return out;
   }
 
+  using Xz = std::array<double, 2>;
+  [[nodiscard]] Xz cornerXz(std::size_t n) const {
+    return {static_cast<double>(record_.corner[n].x), static_cast<double>(record_.corner[n].z)};
+  }
+  static double cross(const Xz &a, const Xz &b) {
+    return (a[0] * b[1]) - (a[1] * b[0]);
+  }
+  static Xz sub(const Xz &a, const Xz &b) {
+    return {a[0] - b[0], a[1] - b[1]};
+  }
+
+  // The record's outline in x, z, in order around it.
+  [[nodiscard]] std::vector<Xz> outline() const {
+    if (draw_.quad) {
+      return {cornerXz(0), cornerXz(1), cornerXz(3), cornerXz(2)};
+    }
+    return {cornerXz(0), cornerXz(1), cornerXz(2)};
+  }
+
+  // The corner weights of the record's surface over (x, z): barycentric for a GT3, the bilinear map inverted for a GT4.
+  [[nodiscard]] std::array<double, 4> weightsAt(const Xz &at) const {
+    const Xz h = sub(at, cornerXz(0));
+    const Xz e = sub(cornerXz(1), cornerXz(0));
+    const Xz f = sub(cornerXz(2), cornerXz(0));
+    if (!draw_.quad) {
+      const double area = cross(e, f);
+      const double a = std::clamp(cross(h, f) / area, 0.0, 1.0);
+      const double b = std::clamp(cross(e, h) / area, 0.0, 1.0 - a);
+      return {1.0 - a - b, a, b, 0.0};
+    }
+    // at = c0 + s e + t f + s t g.
+    const Xz g = sub(sub(cornerXz(3), cornerXz(1)), f);
+    const double k2 = cross(g, f);
+    const double k1 = cross(e, f) + cross(h, g);
+    const double k0 = cross(h, e);
+    const auto sAt = [&](double t) {
+      const double dx = e[0] + (g[0] * t);
+      const double dz = e[1] + (g[1] * t);
+      return std::abs(dx) > std::abs(dz) ? (h[0] - (f[0] * t)) / dx : (h[1] - (f[1] * t)) / dz;
+    };
+    constexpr double kSlack = 1e-6;
+    double t = 0.0;
+    if (std::abs(k2) < kSlack * std::abs(k1)) {
+      t = -k0 / k1;
+    } else {
+      const double root = std::sqrt(std::max(0.0, (k1 * k1) - (4.0 * k0 * k2)));
+      t = (-k1 - root) / (2.0 * k2);
+      const double s = sAt(t);
+      if (t < -kSlack || t > 1.0 + kSlack || s < -kSlack || s > 1.0 + kSlack) {
+        t = (-k1 + root) / (2.0 * k2);
+      }
+    }
+    const double s = std::clamp(sAt(t), 0.0, 1.0);
+    t = std::clamp(t, 0.0, 1.0);
+    return {(1.0 - s) * (1.0 - t), s * (1.0 - t), (1.0 - s) * t, s * t};
+  }
+
+  // The record's tile along u (`shift` 0) or v (8): the least and greatest of its corners'.
+  [[nodiscard]] std::pair<double, double> tileSpan(std::uint32_t shift) const {
+    double low = 255.0;
+    double high = 0.0;
+    for (std::size_t n = 0; n < static_cast<std::size_t>(record_.corners); ++n) {
+      const double t = static_cast<double>((record_.corner[n].uv >> shift) & 0xFFu);
+      low = std::min(low, t);
+      high = std::max(high, t);
+    }
+    return {low, high};
+  }
+
+  // What of `piece` lies on the inner side of the outline edge a -> b.
+  static std::vector<Xz> cut(const std::vector<Xz> &piece, const Xz &a, const Xz &b, double winding) {
+    const auto side = [&](const Xz &p) {
+      return winding * cross(sub(b, a), sub(p, a));
+    };
+    std::vector<Xz> out;
+    for (std::size_t n = 0; n < piece.size(); ++n) {
+      const Xz &p = piece[n];
+      const Xz &q = piece[(n + 1) % piece.size()];
+      const double sp = side(p);
+      const double sq = side(q);
+      if (sp >= 0.0) {
+        out.push_back(p);
+      }
+      if ((sp >= 0.0) != (sq >= 0.0)) {
+        const double t = sp / (sp - sq);
+        out.push_back({p[0] + ((q[0] - p[0]) * t), p[1] + ((q[1] - p[1]) * t)});
+      }
+    }
+    return out;
+  }
+
+  template <std::uint32_t Words, typename Sink>
+  void fill(Sink &sink, const std::array<const Corner *, Words / 3> &corners, std::uint32_t code) const {
+    for (std::size_t n = 0; n < corners.size(); ++n) {
+      const Corner &c = *corners[n];
+      const std::uint32_t attribute = n == 0 ? clut_ : n == 1 ? page_ : 0u;
+      sink.store(n * 3, c.rgb | (n == 0 ? code : 0u));
+      sink.storeVertex((n * 3) + 1, c.vertex);
+      sink.store((n * 3) + 2, c.uv | attribute);
+    }
+  }
+
+  template <std::size_t Count> static bool valid(const std::array<const Corner *, Count> &corners) {
+    return std::ranges::all_of(corners, [](const Corner *c) {
+      return c->valid;
+    });
+  }
+
   // A cell's packet: the record's own first, then each after it in the record's slot.
   template <std::uint32_t Words> void emit(const std::array<const Corner *, Words / 3> &corners) {
-    if (!std::ranges::all_of(corners, [](const Corner *c) {
-          return c->valid;
-        })) {
+    if (ownPacketUsed_) {
+      emitHosted<Words>(corners, code_);
       return;
     }
-    const auto fill = [&](auto &sink) {
-      for (std::size_t n = 0; n < corners.size(); ++n) {
-        const Corner &c = *corners[n];
-        const std::uint32_t attribute = n == 0 ? clut_ : n == 1 ? page_ : 0u;
-        sink.store(n * 3, c.rgb | (n == 0 ? code_ : 0u));
-        sink.storeVertex((n * 3) + 1, c.vertex);
-        sink.store((n * 3) + 2, c.uv | attribute);
-      }
-    };
-    if (!ownPacketUsed_) {
-      GuestPacket own(memory_, draw_.packet);
-      fill(own);
-      ownPacketUsed_ = true;
+    if (!valid(corners)) {
+      return;
+    }
+    GuestPacket own(memory_, draw_.packet);
+    fill<Words>(own, corners, code_);
+    ownPacketUsed_ = true;
+  }
+
+  // A packet after the record's in its slot.
+  template <std::uint32_t Words>
+  void emitHosted(const std::array<const Corner *, Words / 3> &corners, std::uint32_t code) {
+    if (!valid(corners)) {
       return;
     }
     psx::gpu::PacketBuffer<Words> packet;
-    fill(packet);
+    fill<Words>(packet, corners, code);
     core_.hostPackets.insertAfter(core_, root_, draw_.packet, packet.view(), OverlayGroundGt3Gt4::kEntityLoop);
   }
 
@@ -267,6 +469,7 @@ void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw
   } else {
     lattice.triangles();
   }
+  lattice.caustics();
 }
 
 } // namespace tomba::render

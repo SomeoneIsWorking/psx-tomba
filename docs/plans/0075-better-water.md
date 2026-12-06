@@ -45,8 +45,15 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
 4. **Objects in the water.** Ripple rings from what the game places in it: Tomba's water floor contact
    (`Tomba_waterFall` 0x8006762C splashes, A08 `Waterfall_tombaContact` 0x8010D334) and the splash objects, as
    damped circular waves added to the swell at their world place and tick.
-5. **Second caustic layer.** The same tile drawn twice at half shade, drifting apart along the flow, for detail at
-   high internal resolution without new art.
+5. **Second caustic layer (done 2026-12-06, ahead of 2-4).** Step 1 alone read the same as the original in a still:
+   the additive blend sits near white over the shore, so the swell's light was lost. Now the record's lattice draws at
+   0.7 of its shade and the record's tile is drawn again at 0.35 on a world square lattice of 330 units (about half
+   the records' scale), cut to each record's outline (its corner weights found by inverting the record's bilinear
+   map, so it follows the same surface and swell), lifted 3 units, and drifting by moving its geometry: whole lattices
+   over the tick's wrap, so the drift is sub-pixel smooth and carries over the wrap. The slope light is 6x the slope,
+   with room under white. Blends tried at the player's settings: B-F for the second layer tints the sea red
+   (subtracting a cyan tile), mode 3 and equal additive shares wash it white; these shares keep the original's veins,
+   add the second scale and show the swell.
 6. **The sea through the owner.** OpenSea's near water (`OpenSea::nearSea`) drawn by WaterSurface's lattice when both
    settings are on, so the sea swells and is lit as the shore water is.
 

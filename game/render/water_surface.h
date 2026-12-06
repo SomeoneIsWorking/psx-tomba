@@ -12,7 +12,8 @@ namespace tomba::render {
 // A water surface is ground records the entity loop lists (tomba2-decomp docs/notes/water-surfaces.md): B+F on page
 // (960,0) in a CLUT row the area's palette cycle animates. Each is drawn as a lattice of cells over its corners in its
 // own ordering-table slot, the guest's packet the first cell; the lattice swells by waves of world x, z and the frame
-// tick, pinned where the record's shade fades to the patch's rim, and each corner is lit by the wave's slope.
+// tick, pinned where the record's shade fades to the patch's rim, and each corner is lit by the wave's slope. Over it
+// the record's tile again on a drifting world lattice at about half its scale, cut to the record, for a second scale.
 class WaterSurface {
 public:
   struct Draw {
