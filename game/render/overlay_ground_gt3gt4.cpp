@@ -43,6 +43,7 @@
 #include "overlay_ground_gt3gt4.h"
 
 #include "fence_slab.h"
+#include "water_surface.h"
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
@@ -105,15 +106,20 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
   const tomba::render::PacketPool packets(memory);
   const tomba::render::OrderingTable table(memory, call.ot);
   const psx::present::ScreenCull visible = tomba::horizontal_cull::forDrawWindow(&memory.core());
-  tomba::render::ShoreWater *const shore =
-      ModSettings::seaAndSky() ? &sessionOf(&memory.core()).shoreWater : nullptr;
+  tomba::render::ShoreWater *const shore = ModSettings::seaAndSky() ? &sessionOf(&memory.core()).shoreWater : nullptr;
+  const bool water = !memory.hosted() && ModSettings::betterWater();
   uint32_t pool = packets.cursor();
 
   for (; count != 0; count--, rec += kGt3Bytes) {
     packets.reserve(pool, tomba::render::kModelGt3.packetBytes);
-    const Emitted emitted = gt3Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, Facing::Words);
+    const Emitted emitted =
+        gt3Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, Facing::Words);
     if (emitted.bucket) {
       table.link({.packet = pool, .words = TAG_WORDS_GT3, .bucket = *emitted.bucket});
+      if (water && tomba::render::WaterSurface::isSurface(memory, rec)) {
+        sessionOf(&memory.core())
+            .waterSurface.draw(memory, {.record = rec, .quad = false, .packet = pool, .ot = call.ot});
+      }
       pool += 40;
     } else if (emitted.sliver) {
       drawSliver(memory, call, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, false);
@@ -143,19 +149,23 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
   const tomba::render::PacketPool packets(memory);
   const tomba::render::OrderingTable table(memory, call.ot);
   const psx::present::ScreenCull visible = tomba::horizontal_cull::forDrawWindow(&memory.core());
-  tomba::render::ShoreWater *const shore =
-      ModSettings::seaAndSky() ? &sessionOf(&memory.core()).shoreWater : nullptr;
+  tomba::render::ShoreWater *const shore = ModSettings::seaAndSky() ? &sessionOf(&memory.core()).shoreWater : nullptr;
   const bool fences = !memory.hosted() && ModSettings::solidObjects();
+  const bool water = !memory.hosted() && ModSettings::betterWater();
   uint32_t pool = packets.cursor();
 
   for (; count != 0; count--, rec += kGt4Bytes) {
     packets.reserve(pool, tomba::render::kModelGt4.packetBytes);
-    const Emitted emitted = gt4Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, Facing::Words);
+    const Emitted emitted =
+        gt4Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, Facing::Words);
     if (emitted.bucket) {
       table.link({.packet = pool, .words = TAG_WORDS_GT4, .bucket = *emitted.bucket});
       const uint32_t packet = pool;
       pool += 52;
-      if (fences && tomba::render::FenceSlab::isFence(memory, rec)) {
+      if (water && tomba::render::WaterSurface::isSurface(memory, rec)) {
+        sessionOf(&memory.core())
+            .waterSurface.draw(memory, {.record = rec, .quad = true, .packet = packet, .ot = call.ot});
+      } else if (fences && tomba::render::FenceSlab::isFence(memory, rec)) {
         pool =
             sessionOf(&memory.core())
                 .fenceSlab.draw(
@@ -187,15 +197,14 @@ OverlayGroundGt3Gt4::gt3Record(const psx::present::EmitMemory &memory, const Rec
   gte.writeData(4, memory.mem_r32(rec + 28)); // VXY2
   gte.writeData(3, vz01 >> 16);               // VZ1
   const uint32_t vz2 = memory.mem_r32(rec + 32);
-  gte.writeData(5, vz2); // VZ2(lo)|uv2hi(hi)
+  gte.writeData(5, vz2);    // VZ2(lo)|uv2hi(hi)
   gte.execute(0x4A280030u); // RTPT
   if (static_cast<int32_t>(gte.readControl(31)) < 0) {
     return {}; // GTE FLAG error
   }
 
   gte.execute(0x4B400006u); // NCLIP
-  const bool front =
-      facing == Facing::Words ? static_cast<int32_t>(gte.readData(24)) > 0 : placedArea(*c) > 0.0f;
+  const bool front = facing == Facing::Words ? static_cast<int32_t>(gte.readData(24)) > 0 : placedArea(*c) > 0.0f;
   if (!front) {
     return {.sliver = facing == Facing::Words && placedArea(*c) > 0.0f};
   }
@@ -263,8 +272,7 @@ OverlayGroundGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const Rec
   }
 
   gte.execute(0x4B400006u); // NCLIP
-  const bool front =
-      facing == Facing::Words ? static_cast<int32_t>(gte.readData(24)) > 0 : placedArea(*c) > 0.0f;
+  const bool front = facing == Facing::Words ? static_cast<int32_t>(gte.readData(24)) > 0 : placedArea(*c) > 0.0f;
   if (!front) {
     return {.sliver = facing == Facing::Words && placedArea(*c) > 0.0f};
   }
@@ -404,7 +412,6 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
     c->r[6] = (counts >> 16) & 0xFFu;
     leaf(c, true, kA00.gt4);
   }
-
 }
 
 void OverlayGroundGt3Gt4::leaf(Core *c, bool quad, const ListDepth &depth) {
@@ -455,24 +462,24 @@ OverlayGroundGt3Gt4::record(const psx::present::EmitMemory &memory, uint32_t rec
     return std::pair{(int16_t)memory.mem_r16(at), (int16_t)memory.mem_r16(at + 2u)};
   };
   struct At {
-    uint32_t xy, z, rgb;
+    uint32_t xy, z, rgb, uv;
   };
   const auto corner = [&](const At &at) {
     const auto [x, y] = xy(at.xy);
-    return RecordCorner{x, y, (int16_t)memory.mem_r16(at.z), at.rgb};
+    return RecordCorner{x, y, (int16_t)memory.mem_r16(at.z), at.rgb, memory.mem_r16(at.uv)};
   };
   const uint32_t head = memory.mem_r32(rec + 0u);
   const uint32_t second = memory.mem_r32(rec + 4u);
   Record out{.clut = memory.mem_r16(rec + 10u), .texPage = memory.mem_r16(rec + 14u), .corners = quad ? 4 : 3};
   if (quad) {
-    out.corner = {corner({.xy = rec + 20u, .z = rec + 24u, .rgb = head & COL_MASK_GROUND}),
-                  corner({.xy = rec + 28u, .z = rec + 26u, .rgb = (head << 4u) & COL_MASK_GROUND}),
-                  corner({.xy = rec + 32u, .z = rec + 36u, .rgb = second & COL_MASK_GROUND}),
-                  corner({.xy = rec + 40u, .z = rec + 38u, .rgb = (second << 4u) & COL_MASK_GROUND})};
+    out.corner = {corner({.xy = rec + 20u, .z = rec + 24u, .rgb = head & COL_MASK_GROUND, .uv = rec + 8u}),
+                  corner({.xy = rec + 28u, .z = rec + 26u, .rgb = (head << 4u) & COL_MASK_GROUND, .uv = rec + 12u}),
+                  corner({.xy = rec + 32u, .z = rec + 36u, .rgb = second & COL_MASK_GROUND, .uv = rec + 16u}),
+                  corner({.xy = rec + 40u, .z = rec + 38u, .rgb = (second << 4u) & COL_MASK_GROUND, .uv = rec + 18u})};
   } else {
-    out.corner = {corner({.xy = rec + 16u, .z = rec + 20u, .rgb = head & 0x00FFFFFFu}),
-                  corner({.xy = rec + 24u, .z = rec + 22u, .rgb = second & COL_MASK_GROUND}),
-                  corner({.xy = rec + 28u, .z = rec + 32u, .rgb = (second << 4u) & COL_MASK_GROUND}),
+    out.corner = {corner({.xy = rec + 16u, .z = rec + 20u, .rgb = head & 0x00FFFFFFu, .uv = rec + 8u}),
+                  corner({.xy = rec + 24u, .z = rec + 22u, .rgb = second & COL_MASK_GROUND, .uv = rec + 12u}),
+                  corner({.xy = rec + 28u, .z = rec + 32u, .rgb = (second << 4u) & COL_MASK_GROUND, .uv = rec + 34u}),
                   {}};
   }
   return out;

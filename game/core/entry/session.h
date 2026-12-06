@@ -27,6 +27,7 @@
 #include "render/screen_fade.h"
 #include "render/shore_water.h"
 #include "render/subdivided_ground.h"
+#include "render/water_surface.h"
 #include "ui/items_tab.h"
 
 #include <memory>
@@ -58,8 +59,9 @@ public:
   MusicList music_list;     // the Sound Test catalogue and the area BGM driver
   std::unique_ptr<Render> render;
   render::GroundClipTally groundClip;
-  render::ShoreWater shoreWater; // the shore water records the ground emitter draws, for OpenSea
-  render::FenceSlab fenceSlab;   // the entity loop's fence records as slabs, under ModSettings::solidObjects
+  render::ShoreWater shoreWater;     // the shore water records the ground emitter draws, for OpenSea
+  render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
+  render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for
   BootCards bootCards;        // the publisher cards before the first game frame

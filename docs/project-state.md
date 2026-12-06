@@ -57,6 +57,7 @@ and 2D layout.
 | S026 | Tomba runs through psxport's multi-title host and in-window picker | partial | — | — |
 | S027 | Tomba! 2 pit void-out mod: death-floor falls void out like water (setting, default off) | verified | — | — |
 | S028 | Tomba! 2 autosave and title Continue | verified | — | G008 |
+| S029 | Tomba! 2 better water (setting, default off) | partial | — | G006 |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
 
@@ -228,3 +229,17 @@ Shown on the Ally (2026-12-06, scratch card holding one manual save, file 00): C
 The game-over menu's "Save?" prompt (GAME `0x80106478` state 3, `FUN_8007ED5C`) is answered SAVE without being shown: `AreaAutosave::write`, then state 4 as the save page's done answer (state 8, result 9) goes, so GAME OVER is followed by CONTINUE/LOAD/QUIT; the save page state 8 and Circle's way back from CONTINUE to the prompt went with it. The pause page's save (sm[0x6B] 8, a save point's manual save) is the only other `FUN_8007BF20` save caller and stays.
 
 Shown on the Ally (2026-12-06, fresh scratch card, file 00 manual): after Continue, `leave 1 0 0` (type 0), `leave 0 1 9` (type 9), `door 2 0` (machine 4), `door 3 0` (machine 5), `door 0 1` and the `gameover` debug option (the field run's own case 2) each wrote file 14 once; the game-over presents, shot every half and every tenth of a second, go from GAME OVER straight to CONTINUE/LOAD/QUIT with the autosave icon on the first of them, never "Save?" (`as3/gameover-sheet.png`, `as3/gameover-dense.png`, `as3/gameover-icon.png`); file 00's bytes were unchanged; a restart's Continue loaded file 14 and played on (`scratch/land/s028_finish.sh`). Machine 6 is hooked the same way; no area table entry names it.
+
+### S029 — Tomba! 2 better water (setting, default off)
+
+Partial: plan 0075 step 1. `better_water` (Settings row "Better water", `ModSettings::betterWater`, off in faithful mode)
+draws A00's sea and town-pool surface records (`WaterSurface`) as 8x8-cell lattices in their own ordering-table slot,
+swelling by three waves of world x, z and the frame tick (`ReplayClock`) and lit by the swell's slope. Waterfalls,
+foam, the other areas' water, ripples from objects and the sea through the owner are steps 2-6.
+
+Shown on the Ally (2026-12-06, `ires=0`, fps60, sink 3840x2160, unpaced, from the sea and town states, presents
+150-155): off, every present byte-identical to main 63d0ff94, main and the change each run twice; on, the two runs
+identical to each other, and the near sea moves on every present, in-betweens included (mean change per present in
+the crop 2.92, 1.27, 0.66, 0.55, 0.49 grey levels; off 2.57, 0.71, 0, 0, 0 while the palette tick holds). Guest RAM
+after 200 frames on differs from off only inside the packet pool (0x800C125C-0x800C374A). Crops:
+`scratch/land/water/ev/sea_water_sheet.png` (top off, bottom on).

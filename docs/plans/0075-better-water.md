@@ -1,0 +1,57 @@
+---
+id: 0075
+title: Better water
+status: active
+created: 2026-12-06
+---
+
+# 0075 — Better water
+
+Goal G006 (`docs/project-goals.md`): every water surface the game draws, drawn with finer geometry, smooth animation
+and clean transparency, under its own saved setting (`better_water`, off by default and in faithful mode).
+Prior art: `external/tomba2-decomp/docs/prior-art.md` "Water" (nothing exists for Tomba; OpenGOAL's ocean and RT64's
+tagged draws are the technique models). The RE of every surface: tomba2-decomp `docs/notes/water-surfaces.md`.
+
+## Design
+
+One water owner, `WaterSurface` (`game/render/water_surface.h`), in the session. Two settings feed it:
+
+- **Where water is** comes from the game: a surface is a ground record of a resident area's water table (CLUT, page),
+  drawn by the ground emitter in its own ordering-table slot. Sea and sky (plan 0061) adds coverage: OpenSea continues
+  the shore water past its records.
+- **How it is drawn** is better water's: with the setting on, each surface record is drawn as a lattice over its
+  corners in the record's slot (the guest packet becomes the first cell, the rest host packets after it), so it is
+  culled as the record is, ordered as it is and replayed with the scene for the in-betweens. With both settings on,
+  OpenSea's continued water is drawn through the same owner, so the sea is the better water.
+
+Nothing writes guest state; no art is added: every cell samples the record's own texture, CLUT (whose palette cycle
+the replay already cross-fades) and blend.
+
+## Steps
+
+Each step lands on its own, proved by: setting off, presents byte-identical to main over two runs; setting on, crops
+of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) through a warp.
+
+1. **A00 surfaces swell (done 2026-12-06).** The sea's and the town pool's records (CLUT rows 235, 227) drawn as
+   8x8-cell lattices (GT3s barycentric), every edge split at the same eight points so neighbours share them exactly.
+   Three waves of world x, z and the frame tick (`ReplayClock`, blended at the replay's fraction; periods divide the
+   u16 wrap) lift the lattice, pinned to the rim where the record's shade fades to 0; each corner's shade gains the
+   swell's slope toward a fixed light (mean unchanged, clamped at 0xFF).
+2. **Waterfalls.** A00's falls (CLUT row 234, vertical B+F records) and their foam (row 210) as lattices that flow:
+   their texture's V carried down the fall by the frame tick in whole-texel steps cross-faded between two lattices,
+   the foam's swell at the pool's line.
+3. **Every area's water.** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
+   ground lists, and the surfaces drawn by area routines other than the entity loop, owned at their draw sites).
+4. **Objects in the water.** Ripple rings from what the game places in it: Tomba's water floor contact
+   (`Tomba_waterFall` 0x8006762C splashes, A08 `Waterfall_tombaContact` 0x8010D334) and the splash objects, as
+   damped circular waves added to the swell at their world place and tick.
+5. **Second caustic layer.** The same tile drawn twice at half shade, drifting apart along the flow, for detail at
+   high internal resolution without new art.
+6. **The sea through the owner.** OpenSea's near water (`OpenSea::nearSea`) drawn by WaterSurface's lattice when both
+   settings are on, so the sea swells and is lit as the shore water is.
+
+## Limits
+
+Packet UVs are whole texels, so a lattice corner's UV rounds to the nearest texel (up to half a texel off the
+record's affine map inside a cell). The shape is fixed per record (kCells per edge), so nothing pops as the camera
+moves.
