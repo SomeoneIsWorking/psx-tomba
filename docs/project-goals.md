@@ -153,3 +153,21 @@ Success requires every area transition and every save prompt found by RE writing
 screen for each, and "Continue" restoring the newest save's state as the retail load would.
 
 
+
+## G009 — Boss fights you fight
+
+User, 2026-12-06: "My another "ultimate" Tomba 2 goal is reworking boss fights where you actually gotta fight the
+bosses instead of just grabbing them and throwing them in the bag. We can still keep the throwing but I wanna do it
+like, you fight it for a bit (reduce its HP) then it gets stunned then you grab and throw it and instead of having to
+aim, it's a guaranteed shot".
+
+Each Tomba! 2 boss gets hit points that Tomba's attacks (blackjack, weapons, jump attacks) wear down. At zero it is
+stunned; only then can Tomba grab it, and the throw that follows goes into the bag without aiming. The boss's own
+attacks, arena, intro and clear card stay the game's.
+
+**Success conditions.** Every boss is fought this way, with the stun and the guaranteed throw, through the game's own
+boss state machines (RE'd in tomba2-decomp), and the fight ends through the game's own clear path. It is a saved
+setting; off plays the original fights unchanged.
+
+**Constraints and non-goals.** No new art assets; the HP is shown through the game's own HUD vocabulary. No change to
+non-boss enemies.
