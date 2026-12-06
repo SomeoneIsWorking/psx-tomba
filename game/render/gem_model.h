@@ -1,9 +1,10 @@
 // game/render/gem_model.h — GemModel: a gem record drawn as a faceted solid in place of its sprite (plan 0071).
 #pragma once
 
+#include "replay_clock.h"
+
 #include <array>
 #include <cstdint>
-#include <optional>
 
 class Core;
 
@@ -38,11 +39,8 @@ private:
   };
   static Cut makeCut();
 
-  // The clock's turn; a replay runs ahead of its tick's real draw, so it turns from the last real draw's clock.
-  [[nodiscard]] double turnTicks(Core &core);
-
   Cut cut_ = makeCut();
-  std::optional<std::uint16_t> clock_;
+  ReplayClock clock_{kFrameTick}; // RecordList_draw's turn clock
 };
 
 } // namespace tomba::render

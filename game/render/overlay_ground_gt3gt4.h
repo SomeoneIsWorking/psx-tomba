@@ -87,6 +87,7 @@ public:
   struct RecordCorner {
     std::int16_t x, y, z;
     std::uint32_t rgb; // the vertex colour, 0x80 a channel's full strength
+    std::uint16_t uv;  // u | v << 8
   };
   struct Record {
     std::uint16_t clut;

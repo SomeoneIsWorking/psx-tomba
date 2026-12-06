@@ -21,7 +21,6 @@ namespace tomba::render {
 namespace {
 
 constexpr std::uint32_t kCamera = 0x1F8000F8u; // Render_billboardCompose1's CAM2: the scene camera's matrix
-constexpr std::uint32_t kClock = 0x1F80017Cu;  // RecordList_draw's turn clock
 constexpr std::uint32_t kNodeX = 0x2Eu;        // the record's s16 position, high halves of node+0x2C/0x30/0x34
 constexpr std::uint32_t kNodeY = 0x32u;
 constexpr std::uint32_t kNodeZ = 0x36u;
@@ -154,20 +153,6 @@ std::vector<std::uint32_t> shades(Core &core, std::uint16_t clut) {
 
 } // namespace
 
-double GemModel::turnTicks(Core &core) {
-  const std::uint16_t clock = core.mem_r16(kClock);
-  const std::optional<float> t = sessionOf(&core).drawReplay.frame().replaying();
-  if (!t) {
-    clock_ = clock;
-    return clock;
-  }
-  if (!clock_) {
-    return clock;
-  }
-  const auto step = static_cast<std::uint16_t>(clock - *clock_);
-  return static_cast<double>(*clock_) + static_cast<double>(step) * static_cast<double>(*t);
-}
-
 bool GemModel::isGem(Core &core, std::uint32_t node) {
   const std::uint8_t kind = core.mem_r8(node + kNodeKind);
   return draws(kind) && core.mem_r16(node + kNodeClut) == core.mem_r16(kKinds + (kind * kKindStride) + kKindClut);
@@ -207,7 +192,7 @@ void GemModel::draw(Core &core, std::uint32_t node) {
   if (centre[2] <= radius) {
     return;
   }
-  const double ticks = turnTicks(core);
+  const double ticks = clock_.ticks(core);
   const double angle = ticks / kTurnTicks * kTurnPeriod;
   const Mat spin{{{std::cos(angle), 0.0, std::sin(angle)}, {0.0, 1.0, 0.0}, {-std::sin(angle), 0.0, std::cos(angle)}}};
   const Mat turn = multiply(camera, spin);
