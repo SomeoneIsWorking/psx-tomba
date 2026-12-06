@@ -46,6 +46,12 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    the pool at its full shade, without the caustic layer. Falls drawn as GT3s keep a still lattice. Cells as Cost says.
 3. **Every area's water.** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
    ground lists, and the surfaces drawn by area routines other than the entity loop, owned at their draw sites).
+   Found 2026-12-06 (`otattr packets` after `door`): A08's water (entries 0 and 1) is drawn by A08's field-object
+   pair `0x80140FBC`/`0x801411D8` (`overlay_gt3gt4.cpp`, A00's object pair plus a UV scroll), 26 B+F GT4s at entry 1.
+   It is not the ground emitter, so WaterSurface needs that pair's record layout and its scroll carried into the
+   lattice's UVs. A0L's pool goes through the ground emitter's A0L copy. Its inserts must take the site the guest
+   packet's vertices were stored under (`EmitMemory::placingSite`), not A00's entity loop. A06's lake is not in view
+   at entries 0-3.
 4. **Objects in the water.** Ripple rings from what the game places in it: Tomba's water floor contact
    (`Tomba_waterFall` 0x8006762C splashes, A08 `Waterfall_tombaContact` 0x8010D334) and the splash objects, as
    damped circular waves added to the swell at their world place and tick.
