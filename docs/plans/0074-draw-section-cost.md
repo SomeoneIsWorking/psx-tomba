@@ -104,6 +104,16 @@ step 7 (Fable consulted, 2026-12-05).
 
      Presents 200, 201, 400, 401 and 599 (Spyro 3: 1200-1203) are byte-identical in all four runs of each scene.
 6. **Native ports of the hottest interpreted guest functions.** The x86-64 host has no recompiler backend.
+   - Ranked (2026-12-06, town on main 19490228): guest instructions per logic frame are about 51K. Their shares: A00
+     `FUN_8013F4DC` grid gather 21%, `FUN_800597AC` Tomba's matrix compose 5%, A00 `FUN_8012E8A8` substate edge 5%,
+     `FUN_80099970` sequencer 2.5%, `FUN_80048360` slope shift 2%.
+   - Landed (2026-12-06): the A00 grid gather runs natively after `GroundFootprint` opens its triangle, and the slope
+     shift runs natively in `Collision`. Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build against main
+     19490228 (psxport 024664dd). Mean Minsn per logic frame:
+     - town: game-logic 32.1 to 30.1, frame 117.9 to 115.8;
+     - open water: game-logic 13.9 to 13.1, frame 56.7 to 55.9.
+
+     Presents 150-153 are byte-identical across all four runs of each scene. The Spyro 3 boot does not run this code.
 7. **Plan and encode on their own thread** (psxport plan 0219 item 4), last.
 
 Each unit lands when the town and the Spyro 3 boot pictures are identical over two runs and the instruction count
