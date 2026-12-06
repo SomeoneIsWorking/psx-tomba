@@ -41,7 +41,8 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    that drops most in world Y is the flow, and its tile is carried down it by moving the lattice's rows rather than
    the UVs (the row where the carried tile wraps is split, each side sampling its own end of the tile), so the flow is
    sub-pixel smooth at 60 and adds to the guest's own scroll. Two layers: one record per 30 ticks at 0.7 of the shade,
-   and one per 20 ticks at 0.35 read mirrored across the fall, so their streaks cross. The foam (row 210) swells with
+   and one per 20 ticks at 0.35, both reading the tile at the same place across the fall (read mirrored, the tile's
+   transparent ragged edge holed the fall's bright side). The foam (row 210) swells with
    the pool at its full shade, without the caustic layer. Falls drawn as GT3s keep a still lattice.
 3. **Every area's water.** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
    ground lists, and the surfaces drawn by area routines other than the entity loop, owned at their draw sites).

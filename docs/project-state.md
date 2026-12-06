@@ -236,7 +236,7 @@ Partial: plan 0075 steps 1, 2 and 5. `better_water` (Settings row "Better water"
 draws A00's sea and town-pool surface records (`WaterSurface`) as 8x8-cell lattices in their own ordering-table slot,
 swelling by three waves of world x, z and the frame tick (`ReplayClock`) and lit by the swell's slope, under a second
 caustic layer: the same tile on a drifting world lattice at about half scale, cut to each record. A00's waterfalls
-flow down their records in two crossing layers and their foam swells. The other areas' water, ripples from objects
+flow down their records in two layers at two speeds and their foam swells. The other areas' water, ripples from objects
 and the sea through the owner are steps 3, 4 and 6.
 
 Shown on the Ally (2026-12-06, `ires=0`, fps60, sink 3840x2160, unpaced, from the sea and town states, presents
@@ -253,7 +253,10 @@ six consecutive presents on: `scratch/land/water/ev2/sea_motion_on.png`.
 
 Falls and foam (Ally, 2026-12-06, same settings, from A00 entries 2 and 11 and the sea and town states): off
 byte-identical to main 47282434 in every present, each run twice; on, two runs identical. The fall's crop changes
-on every present on (6.78, 6.39, 6.67, 6.70, 7.45 grey levels; off 5.84, 2.86, 4.83, 3.37, 5.83, the guest's own
-scroll of 2-4 px a present at 4K); the slow layer alone moved 26-30 px a present. Still, off left and on right:
+on every present on (7.92, 7.34, 6.77, 5.26, 5.88 grey levels; off 5.84, 2.86, 4.83, 3.37, 5.83, the guest's own
+scroll of 2-4 px a present at 4K); the slow layer alone moved 26-30 px a present. The fast layer first read the tile
+mirrored across the fall, which put the tile's transparent ragged edge into the fall's bright side as dark holes
+(shown by drawing each layer alone); both layers now read it at the same place across. Spot crop:
+`scratch/land/water/ev3/fall_spot_off_on.png`. Still, off left and on right:
 `scratch/land/water/ev3/fall_still_off_on.png`; six consecutive presents, top off and bottom on:
 `scratch/land/water/ev3/fall_motion_off_on.png`.

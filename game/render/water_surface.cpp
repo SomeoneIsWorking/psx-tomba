@@ -94,8 +94,8 @@ constexpr int kCausticSplit = 4;
 constexpr double kCausticLift = 3.0;
 constexpr std::array<double, 2> kCausticDriftPerWrap{140.0, 50.0};
 // A fall's two layers: its tile passes down the record this many times over the tick's wrap, whole numbers so the flow
-// carries over it (one record every 30 and every 20 ticks); the fast layer at the caustic share, mirrored across the
-// fall so its streaks cross the slow layer's.
+// carries over it (one record every 30 and every 20 ticks); the fast layer at the caustic share. Both read the tile at
+// the same place across the fall: the tile's ragged edge is transparent, and read elsewhere across it holes the fall.
 constexpr double kFallRecordsPerWrap = 2184.0;
 constexpr double kFallFastRecordsPerWrap = 3276.0;
 
@@ -182,13 +182,13 @@ public:
 
   // A fall: two layers of the record's tile flowing down it.
   void fall() {
-    flow(kFallRecordsPerWrap, style_.share, false);
-    flow(kFallFastRecordsPerWrap, kCausticShare, true);
+    flow(kFallRecordsPerWrap, style_.share);
+    flow(kFallFastRecordsPerWrap, kCausticShare);
   }
 
   // One layer: the record's lattice with its tile carried down the record by the frame tick, the row where the tile
-  // wraps split so each side samples its own end of the tile; `mirrored` reads the tile from the far side across.
-  void flow(double recordsPerWrap, double share, bool mirrored) {
+  // wraps split so each side samples its own end of the tile.
+  void flow(double recordsPerWrap, double share) {
     // The record's axis that drops most in world Y is the flow; `downward` when its parameter grows down.
     const auto drop = [&](std::size_t from, std::size_t to) {
       return static_cast<double>(record_.corner[to].y - record_.corner[from].y);
@@ -230,9 +230,8 @@ public:
         const double across = static_cast<double>(i) / kCells;
         const Point a = point(weights(across, from));
         const Point b = point(weights(across, to));
-        const double tileAcross = mirrored ? 1.0 - across : across;
-        const Point ta = point(weights(tileAcross, tileFrom));
-        const Point tb = point(weights(tileAcross, tileTo));
+        const Point ta = point(weights(across, tileFrom));
+        const Point tb = point(weights(across, tileTo));
         top[static_cast<std::size_t>(i)] = place(a, ta.u, ta.v, share, 0.0);
         bottom[static_cast<std::size_t>(i)] = place(b, tb.u, tb.v, share, 0.0);
       }
