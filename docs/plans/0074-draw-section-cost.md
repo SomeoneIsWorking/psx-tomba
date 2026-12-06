@@ -152,6 +152,29 @@ step 7 (Fable consulted, 2026-12-05).
      - Spyro 3 boot: present 78.5 to 77.2.
 
      Presents 200, 201, 400, 401 and 599 (Spyro 3: 1200-1203) are byte-identical in all four runs of each scene.
+9. **The draw section's emitters and the rest of the projection** (psxport `Gte`, `GteEngine`; the emitters in
+   `overlay_ground_gt3gt4.cpp`, `overlay_gt3gt4.cpp`, `objlist_walk.cpp`, `tile_grid_layer.cpp`).
+   - Profile (2026-12-06, town, frame-pointer build of main 134c6bff with psx-tomba 7d7525d, `instructions:u`): the
+     ground `entityLoop` was 11.8% of the process, field `submitBlock` 9.7%, the object list walks 11.6% and the
+     tile grid 5.5%. Under each, most of the self time sat in the GTE: `projectVertex` (6.5% of the process), the
+     out-of-line `Gte`/`GteEngine` `writeData`, `readControl` and `Gte::projected` (about 5% together), then the
+     store path (`Core::bookStore`, about 2.8%, bound by the `VertexPlaces` bitmap's cache misses).
+   - Done (2026-12-06). The GTE data and control ports and `Gte::projected` are inline at their callers, so an
+     emitter's constant register folds the port's switch; only a write to an SXY entry calls out, to place its word.
+     The steady-vertices view position multiplies by the power-of-two step it used to divide by.
+     Not changed, and why: the divider is the console's UNR seed and two Newton steps, whose quotient differs from
+     an exact division for some inputs, so no cheaper form is exact. The place's one float divide (`H / z`) is the
+     place itself. The remaining emitter time is guest-memory reads and the stores' booking, which every store needs.
+
+     Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build, against main 134c6bff with psx-tomba 7d7525d, on
+     the layout-14 states. Every run's log shows the state loaded and its last present written. Mean Minsn per logic
+     frame:
+     - town: game-logic 28.6 to 26.9, replay 25.1 to 23.5, frame 70.8 to 67.5, all threads 113.2 to 109.9;
+     - open water: game-logic 12.1 to 11.8, replay 10.3 to 10.0, frame 34.1 to 33.6;
+     - Spyro 3 boot: replay 37.0 to 36.4, present 48.2 to 47.6, frame 86.3 to 85.1.
+
+     The render thread does not change. Presents 200, 201, 400, 401 and 599 (Spyro 3: 1200-1203) are byte-identical in
+     all four runs of each scene.
 
 Each unit lands when the town and the Spyro 3 boot pictures are identical over two runs and the instruction count
 falls by the unit's share.

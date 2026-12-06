@@ -247,3 +247,12 @@ The record present's plan, encode and submit moved off the guest thread (psxport
 runs a build against main 7ff06b8c, mean Minsn per logic frame on the guest thread and the render thread: town frame
 112.9 to 70.7 with the render thread 42.2; open water frame 54.3 to 33.6 with the render thread 20.7. All threads
 together grow 0.01 a frame. No frame of latency is added, and presents are identical.
+
+## Plan 0074 unit 9, the draw section's emitters and the projection (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The GTE register ports and `Gte::projected` are inline at the emitters that call them. Two runs a build against
+main 134c6bff with psx-tomba 7d7525d, on layout-14 states, each log showing the state loaded and the last present
+written. Mean Minsn per logic frame, presents byte-identical:
+- town: game-logic 28.6 to 26.9, replay 25.1 to 23.5, frame 70.8 to 67.5;
+- open water: game-logic 12.1 to 11.8, replay 10.3 to 10.0, frame 34.1 to 33.6;
+- Spyro 3 boot: replay 37.0 to 36.4, frame 86.3 to 85.1.
