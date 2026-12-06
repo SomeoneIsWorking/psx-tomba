@@ -59,8 +59,23 @@ step 7 (Fable consulted, 2026-12-05).
    `DrawPrimitive`, and look up places only for vertex words. The replay uses the same walker and drops the capture
    copy. It lands after plan 0219's GPU-register step.
 4. **Weld without a sort** (psxport `PlaceWeld::weld`, about 6 Minsn).
-5. **Native ports of the hottest interpreted guest functions.** The x86-64 host has no recompiler backend.
-6. **Plan and encode on their own thread** (psxport plan 0219 item 4), last.
+   - Done (2026-12-06). `PlaceWeld::weld` groups members by (site, model, pixel) in an open-addressed table sized
+     to twice the members, sums each group's sub-pixel places, and gives every member of a group of two or more the
+     same mean. Nothing is sorted.
+
+     Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build, against main 6345ecec (psxport d254d316). Mean Minsn
+     per logic frame, spread at most 0.3%; game-logic and replay do not change (the weld runs in present):
+     - town: present 65.3 to 61.2, frame 143.5 to 139.3;
+     - open water: present 33.4 to 31.4, frame 68.3 to 66.3;
+     - Spyro 3 boot: present 94.7 to 92.4.
+
+     Presents 200, 201, 400, 401 and 599 (Spyro 3: 1200-1203) are byte-identical in all four runs of each scene.
+5. **The GTE projection and data port** (psxport `GteEngine::projectVertex`, `Gte::readData`; about 5% of the town's
+   profile). RTPS/RTPT check the 44-bit accumulator after every partial sum. With every translation under 2^30 no
+   partial sum can reach that bound, so the three rows are plain sums. The data-port read is a switch behind two
+   out-of-line calls that native emitters make with a constant register.
+6. **Native ports of the hottest interpreted guest functions.** The x86-64 host has no recompiler backend.
+7. **Plan and encode on their own thread** (psxport plan 0219 item 4), last.
 
 Each unit lands when the town and the Spyro 3 boot pictures are identical over two runs and the instruction count
 falls by the unit's share.
