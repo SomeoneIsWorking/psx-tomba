@@ -180,6 +180,14 @@ main, mean Minsn per logic frame, presents byte-identical:
 - open water: game-logic 20.4 to 14.3, replay 17.1 to 10.8, frame 70.2 to 57.4;
 - Spyro 3 boot: frame 121.0 to 119.4.
 
+## Plan 0074 unit 6, native ports of the hottest guest functions (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The town runs about 51K guest instructions a logic frame. Four of its hottest interpreted functions now run natively:
+A00's grid gather (21% of them), Tomba's body compose, A00's part propagation and the collision slope shift. Two runs
+a build against main 19490228, mean Minsn per logic frame, presents byte-identical:
+- town: game-logic 32.1 to 29.0, frame 117.9 to 114.5;
+- open water: game-logic 13.9 to 12.8, frame 56.7 to 55.3.
+
 ## Plan 0074 unit 4, weld without a sort (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
 
 The present weld groups shared vertices in a hash table instead of sorting every vertex. Two runs a build against
