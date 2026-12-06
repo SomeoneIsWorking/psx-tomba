@@ -214,6 +214,14 @@ step 7 (Fable consulted, 2026-12-05).
     The packet store alone took game-logic from 31.2 to 29.4 and replay from 25.7 to 24.3. Presents 150, 151, 300 and
     301 are byte-identical in every run of every build.
 
+    Normal-flag builds (psxport ff9a60a9 with psx-tomba 13b05098, against psxport ba697d09 with psx-tomba 0390dabe),
+    same state and settings, two runs a build. Mean Minsn per logic frame:
+    - game-logic 29.9 to 28.2, replay 25.8 to 23.5;
+    - present 7.1 to 6.4, other 10.2 to 9.2;
+    - the render thread 47.3 to 47.3, and all threads 122.0 to 116.2.
+
+    Presents 150, 151, 300 and 301 are the same four images in all four runs.
+
     Spyro 3 boot (1,400 frames, psxport main ff9a60a9 against these changes, three runs each): presents 1200-1203 are
     byte-identical in all six runs. Present stays within spread (28,031-28,265 against 28,199-28,629 Minsn), and
     replay moves 20,323.8 to 20,332.7.
