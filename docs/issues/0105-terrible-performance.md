@@ -146,6 +146,8 @@ Median Minsn per logic frame on a town state main saved (auto-skip boot), two ru
   to 44.6, replay 46.7 to 39.3, frame 180.4 to 165.7.
 - psxport record planner (each shape placed once, grids without a hash map; Fedora 45 build): present 66.6 to 55.1, frame 167.8 to
   157.3; game-logic and replay unchanged.
+- psxport GPU registers written from psx-spx, gpu.c out of the product (auto-skip boot to the town, since states
+  from GPU layout 13 no longer load): other 12.6 to 10.6, frame 148.9 to 146.8.
 
 ## Plan 0074 unit 1, OpenSea clips only what the view shows (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
 
