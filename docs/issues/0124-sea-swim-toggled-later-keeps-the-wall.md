@@ -1,11 +1,11 @@
 ---
-id: 0122
+id: 0124
 title: Swim in the open sea toggled in the area does not take effect
 status: resolved
 created: 2026-12-06
 ---
 
-# 0122 — Swim in the open sea toggled in the area does not take effect
+# 0124 — Swim in the open sea toggled in the area does not take effect
 
 User report on the Ally, 2026-12-06: "'swim in the open sea' mod doesn't remove the invisible wall on the left if
 toggled later also (not a big issue imo)".
