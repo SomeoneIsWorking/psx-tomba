@@ -15,6 +15,9 @@ class SeaSector {
 public:
   // Before Collision_areaInit (0x80048D3C) reads the area's table pointer.
   static void extend(Core &core);
+  // At a frame boundary: the extension follows the setting while the area stands, whichever way it was entered. Off, it
+  // waits until Tomba is out of the sea runs.
+  static void sync(Core &core);
 };
 
 } // namespace tomba
