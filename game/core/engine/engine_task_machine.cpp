@@ -25,6 +25,7 @@
 #include "placement.h" // ov_placeObjects
 #include "pool.h"      // ov_poolInitRun
 #include "render.h"
+#include "scene/area_autosave.h"
 #include "scene/card_load_machine.h" // tomba::scene::stepCardLoadMachine
 #include "scene/start_bin_stage.h"   // class StartBinStage — the task-0 file-table builder
 #include <cstdint>
@@ -112,13 +113,14 @@ void Engine::stageResumeInit() {
 // (audio-armed poll) + a 128-byte zero-init (FUN_8004D8B0, still un-owned);
 // state 1 counts the fade-out timer down against pad-edge bit 0x800E7E68,
 // driving a camera/view helper (FUN_8007E8DC); state 2 selects state-index 4
-// (AudioDispatch::selectState) and advances; states 3-5 are per-frame
-// SAVE-prompt / CONTINUE-prompt renders (FUN_8007ED5C/EE74/EF60 — text widgets,
+// (AudioDispatch::selectState) and advances; state 3, the SAVE prompt (FUN_8007ED5C), is answered SAVE unshown
+// (AreaAutosave::write, then state 4 as the save page's done answer: S028); states 4-5 are per-frame
+// CONTINUE-prompt renders (FUN_8007EE74/EF60 — text widgets,
 // own the "Save"/"Continue"/"Load data"/"Quit game" strings) gated entirely on
 // pad-edge bits (0x4000 confirm, 0x10/0x40/0x2000 cursor/cancel) with SFX cues
 // via eng(c).sfx.trigger; state 6 just advances sm[0x4a] to 4 (hands off to the
-// next running sub-mode, itself substrate); states 7/8 are the memory-card LOAD /
-// SAVE pages (FUN_8007BF20, its own DAT_800bf84a-keyed SM, owned natively by
+// next running sub-mode, itself substrate); state 7 is the memory-card LOAD
+// page (FUN_8007BF20, its own DAT_800bf84a-keyed SM, owned natively by
 // tomba::scene::stepCardLoadMachine) — on accept, state 7
 // calls reloadEntityPool() (was FUN_8007B3F4) and returns to sm[0x4a]==1 (back
 // to the FIELD area machine), i.e. "confirm quit-to-title" unwinds to the
@@ -170,55 +172,20 @@ void Engine::areaLoadState() {
     sm.setStage4c((uint16_t)(sm.stage4c() + 1));
     sm.setS50(0);
     [[fallthrough]];
-  case 3: {
-    c->r[4] = sm.s4e();
-    psx::cpu::callGuestNow(*c, __func__, 0x8007ED5Cu); // SAVE-prompt text render (substrate)
-    if (c->mem_r16(0x800E7E68u) & 0x4000u) {
-      uint16_t e = sm.s4e();
-      if (e == 0) {
-        psx::cpu::callGuestNow(*c, __func__, 0x80078824u); // AREA START POS write (substrate)
-        sm.setStage4c(8);
-        c->mem_w8(0x800BF84Au, 0);
-      } else if (e == 1) {
-        sm.setStage4c((uint16_t)(sm.stage4c() + 1));
-      }
-      sm.setF6b(0);
-      sm.setS4e(0);
-      sm.setS50(0);
-      eng(c).sfx.trigger({.id = 0x11, .pan = 0, .pitchBend = 0}); // native — was FUN_80074590(0x11,0,0)
-    }
-    if ((c->mem_r16(0x800E7E68u) & 0x10u) == 0) {
-    areaload_joined_68f4:
-      if ((c->mem_r16(0x800E7E68u) & 0x40u) == 0) {
-        return;
-      }
-      if (sm.s4e() != 0) {
-        return;
-      }
-      sm.setS4e(1);
-    } else {
-      if (sm.s4e() == 0) {
-        return;
-      }
-      sm.setS4e((uint16_t)(sm.s4e() - 1));
-    }
-  areaload_lab_106918:
-    eng(c).sfx.trigger({.id = 0x15, .pan = 0, .pitchBend = 0}); // native — was FUN_80074590(0x15,0,0)
+  case 3:
+    // The "Save?" prompt (0x8007ED5C) is answered SAVE without being shown: the save page's save, through the autosave,
+    // then on as case 8 goes on its done answer (result 9), to the CONTINUE/LOAD/QUIT prompt.
+    tomba::scene::AreaAutosave::write(*c);
+    sm.setF6b(0);
+    sm.setStage4c(4);
+    sm.setS4e(0);
+    sm.setS50(0);
     break;
-  }
   case 4: {
     c->r[4] = sm.s4e();
     psx::cpu::callGuestNow(*c, __func__, 0x8007EE74u); // CONTINUE/LOAD/QUIT prompt render (substrate)
-    if ((c->mem_r16(0x800E7E68u) & 0x4000u) == 0) {
-      if (c->mem_r16(0x800E7E68u) & 0x2000u) {
-        int16_t s = (int16_t)(sm.stage4c() - 1);
-        sm.setS4e(0);
-        sm.setF6b(0);
-        sm.setStage4c((uint16_t)s);
-        eng(c).sfx.trigger({.id = 0x14, .pan = -9, .pitchBend = 0}); // native — was FUN_80074590(0x14,-9,0)
-        goto areaload_case4_edge;
-      }
-    } else {
+    // Circle went back to the "Save?" prompt, which case 3 no longer shows.
+    if ((c->mem_r16(0x800E7E68u) & 0x4000u) != 0) {
       uint16_t e = sm.s4e();
       if (e == 1) {
         sm.setStage4c(7);
@@ -241,7 +208,6 @@ void Engine::areaLoadState() {
       sm.setS50(0);
       eng(c).sfx.trigger({.id = 0x11, .pan = 0, .pitchBend = 0}); // native — was FUN_80074590(0x11,0,0)
     }
-  areaload_case4_edge:
     if ((c->mem_r16(0x800E7E68u) & 0x10u) == 0) {
       if ((c->mem_r16(0x800E7E68u) & 0x40u) == 0) {
         return;
@@ -256,7 +222,8 @@ void Engine::areaLoadState() {
       }
       sm.setS4e((uint16_t)(sm.s4e() - 1));
     }
-    goto areaload_lab_106918;
+    eng(c).sfx.trigger({.id = 0x15, .pan = 0, .pitchBend = 0}); // native — was FUN_80074590(0x15,0,0)
+    break;
   }
   case 5: {
     c->r[4] = sm.s4e();
@@ -283,9 +250,14 @@ void Engine::areaLoadState() {
         return;
       }
       sm.setS4e((uint16_t)(sm.s4e() - 1));
-      goto areaload_lab_106918;
+    } else {
+      if ((c->mem_r16(0x800E7E68u) & 0x40u) == 0 || sm.s4e() != 0) {
+        return;
+      }
+      sm.setS4e(1);
     }
-    goto areaload_joined_68f4;
+    eng(c).sfx.trigger({.id = 0x15, .pan = 0, .pitchBend = 0}); // native — was FUN_80074590(0x15,0,0)
+    break;
   }
   case 6:
     sm.setSubMode(4);
@@ -307,24 +279,6 @@ void Engine::areaLoadState() {
       return;
     }
     sm.setStage4c(4);
-    sm.setS4e(1);
-    break;
-  }
-  case 8: {
-    tomba::scene::stepCardLoadMachine(
-        *c, {.mode = 0x81u, .inGame = 1u}); // = jal 0x8007BF20(0x81,1): SAVE page, native+sync
-    uint8_t result = sm.f6b();
-    if (result == 9) {
-      sm.setF6b(0);
-      sm.setStage4c(4);
-      sm.setS4e(0);
-      sm.setS50(0);
-      return;
-    }
-    if ((uint8_t)(result - 1u) > 1u) {
-      return;
-    }
-    sm.setStage4c(3);
     sm.setS4e(1);
     break;
   }

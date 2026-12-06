@@ -68,7 +68,7 @@ public:
   inline static constexpr uint32_t kTransitionType = 0x1f800236u;
   inline static constexpr uint8_t kDoorTransition = 1;
   inline static constexpr uint8_t kBossClearTransition = 8;
-  inline static constexpr uint8_t kLastTransition = 8;
+  inline static constexpr uint8_t kLastTransition = 9; // 0 and 9 return to the field at once, which loads the area
   // As arm, through scene-transition `type` (kDoorTransition is the door's fade-out and fade-in).
   std::string armThrough(Core &core, Destination destination, uint8_t type);
   // As arm, with Tomba spawned at `spot` through the spawn's saved-position branch, the way a card load
@@ -76,6 +76,8 @@ public:
   std::string armAt(Core &core, Destination destination, Spot spot);
   // Arms the ending request, which only the field run (machine 2) consumes.
   std::string armEnding();
+  // Arms the field run's game over: its case 2, where case 1 goes once Tomba's death (mode 3) ends with no vitality.
+  std::string armGameOver();
   // Writes the armed request at a frame boundary.
   void applyArmed(Core &core, uint32_t frame);
 
@@ -83,6 +85,7 @@ private:
   bool armed_ = false;
   std::optional<uint8_t> transition_;
   bool ending_ = false;
+  bool gameOver_ = false;
   std::optional<Spot> spot_;
   uint32_t area_ = 0;
   uint32_t entry_ = 0;

@@ -23,6 +23,7 @@ constexpr uint16_t kLastAreaMachine = 6;
 constexpr uint16_t kFieldRunning = 1;
 constexpr uint16_t kOpeningScript = 9;
 constexpr uint16_t kAreaChange = 6;
+constexpr uint16_t kGameOver = 2;
 
 } // namespace
 
@@ -62,13 +63,14 @@ std::string DevWarp::arm(Core &core, Destination destination) {
   armed_ = true;
   transition_.reset();
   ending_ = false;
+  gameOver_ = false;
   spot_.reset();
   return lucent::format("ok: warp armed for area {} entry {}", area_, entry_);
 }
 
 std::string DevWarp::armThrough(Core &core, Destination destination, uint8_t type) {
-  if (type == 0 || type > kLastTransition) {
-    return lucent::format("refused: transition types are 1-{}", kLastTransition);
+  if (type > kLastTransition) {
+    return lucent::format("refused: transition types are 0-{}", kLastTransition);
   }
   std::string reply = arm(core, destination);
   if (armed_) {
@@ -91,8 +93,18 @@ std::string DevWarp::armEnding() {
   armed_ = true;
   transition_.reset();
   ending_ = true;
+  gameOver_ = false;
   spot_.reset();
   return "ok: ending armed";
+}
+
+std::string DevWarp::armGameOver() {
+  armed_ = true;
+  transition_.reset();
+  ending_ = false;
+  gameOver_ = true;
+  spot_.reset();
+  return "ok: game over armed";
 }
 
 void DevWarp::applyArmed(Core &core, uint32_t frame) {
@@ -103,6 +115,15 @@ void DevWarp::applyArmed(Core &core, uint32_t frame) {
   const Phase now = phase(core);
   if (now == Phase::Unavailable) {
     lucent::error("warp", "area {} entry {} dropped at f{}: the field is no longer running", area_, entry_, frame);
+    return;
+  }
+  if (gameOver_) {
+    if (now != Phase::Running || TaskSm(&core).stage4c() != kFieldRunMachine) {
+      lucent::error("warp", "game over dropped at f{}: the field run is not the running machine", frame);
+      return;
+    }
+    TaskSm(&core).setS4e(kGameOver);
+    lucent::info("warp", "game over requested at f{}", frame);
     return;
   }
   if (ending_) {

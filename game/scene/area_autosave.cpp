@@ -27,7 +27,6 @@ constexpr std::uint32_t kRunOp = 0x8018F660u; // CardBrowser_runOp
 constexpr std::uint8_t kSaveMode = 1;
 constexpr std::uint8_t kSaveOp = 4; // then the write, close, re-read and verify
 constexpr std::uint8_t kCardFound = 0;
-constexpr std::uint16_t kFieldTransition = 5; // sm[0x4a]
 // The card answers at once: the check settles on its second call and the save chain within its delays.
 constexpr int kCheckCalls = 4;
 constexpr int kOpCalls = 64;
@@ -49,10 +48,6 @@ std::optional<std::uint8_t> AreaAutosave::slot(Core &core) {
     }
   }
   return std::nullopt;
-}
-
-void AreaAutosave::loaded(Core &core) {
-  due_ = core.mem_r16(core.mem_r32(kStatePtr) + 0x4Au) == kFieldTransition;
 }
 
 void AreaAutosave::arrived(Core &core) {

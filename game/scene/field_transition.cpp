@@ -21,7 +21,7 @@
 // sets the zone-change marker, ov_field_run state 1 routes to sm[0x4a]==5, and
 // THIS machine performs the swap. Two PSX leaves are owned here instead of
 // dispatched: (a) the SCREEN FADE FUN_8007e9c8(color,a1,4) -> engine_fade_set
-// (the PC-native engine fade — fixes the "[quote removed]" bug; the
+// (the PC-native engine fade — fixes the "fade missing on hut entry" bug; the
 // guest instruction path fade built a PSX OT rect the native renderer no longer draws); (b) the
 // cooperative area-load FUN_80044bd4(0x800452c0, area, mode, 1) ->
 // native_transition_area_load (sync, no task-spawn/yield — required by the
@@ -50,7 +50,6 @@ void FieldTransition::areaLoadBd4(std::uint32_t area, std::uint32_t mode) {
   // goto L_80044CB8`) BEFORE guest 0x8009A450 — zero RNG draws. Only flag!=1 (see
   // bd4Tail) draws the stamp. guest 0x80051F14 (spawnPrim) draws no RNG either.
   eng(c).sop.transitionAreaLoad();
-  eng(c).areaAutosave.loaded(*c);
 }
 
 // Native FUN_80044BD4(0x80044F58, set, 0, 1): seed the loader's set and mode, then load the texture group
@@ -274,6 +273,7 @@ void FieldTransition::f3c() {
 // sm[0x4e]=0); 1-4 main; 5/6 d3c; 7 e20; 8 f3c.
 void FieldTransition::step() {
   Core *c = core;
+  eng(c).areaAutosave.arm();
   uint32_t sm = c->mem_r32(0x1f800138u);
   uint16_t s4c = c->mem_r16(sm + 0x4c);
   switch (s4c) {
