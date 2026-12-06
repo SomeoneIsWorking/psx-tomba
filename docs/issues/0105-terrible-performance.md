@@ -214,3 +214,12 @@ The needless part was `readGlyph`: each frame that drew text re-read every glyph
 any had changed. psxport 408463be compares the font's page whole first (plan 0207): Save screen present 5.40 / 5.27 to
 4.80 / 4.78, frame 17.7 / 17.6 to 17.1 / 17.0; the sign's prompt and the Save screen byte-identical across the four
 runs. Left: `markGlyphs`' glyph tagging, about 1% of the Save screen.
+
+## Plan 0074 unit 5, the GTE projection and data port (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+RTPS/RTPT sum each row without a 44-bit check per partial sum when no translation can reach the bound. Native GTE
+data reads are inline. Two runs a build against main 4ee51ad7, on the integrator's layout-14 states; each log shows
+the state loaded and the last present written. Mean Minsn per logic frame, presents byte-identical:
+- town: game-logic 34.3 to 31.7, replay 27.9 to 25.3, frame 123.1 to 117.9;
+- open water: game-logic 13.7 to 13.2, replay 10.9 to 10.4, frame 58.0 to 57.1;
+- Spyro 3 boot: replay 38.1 to 37.0, present 79.6 to 78.6.
