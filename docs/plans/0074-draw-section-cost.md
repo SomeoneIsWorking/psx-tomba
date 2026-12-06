@@ -89,6 +89,20 @@ step 7 (Fable consulted, 2026-12-05).
    profile). RTPS/RTPT check the 44-bit accumulator after every partial sum. With every translation under 2^30 no
    partial sum can reach that bound, so the three rows are plain sums. The data-port read is a switch behind two
    out-of-line calls that native emitters make with a constant register.
+   - Done (2026-12-06). `projectVertex` sums each row directly when all three translations are within ±2^30.
+     The shifted translation then stays under 2^42 and three products under 2^32, so no partial sum reaches the 2^43
+     bound. Any other translation takes the checked path. `Gte::readData` and `GteEngine::readData` are inline,
+     and the SXY abort is a cold out-of-line call.
+
+     Ally, unpaced, ires 0, fps60, 3840x2160, two runs a build, against main 4ee51ad7, on layout-14 states the
+     integrator saved on main (same route: auto-skip town; open water walked left off the cliff). Every run's log
+     shows the state loaded and its last present written. Mean Minsn per logic frame, spread 0.0% on game-logic and
+     replay:
+     - town: game-logic 34.3 to 31.7, replay 27.9 to 25.3, frame 123.1 to 117.9;
+     - open water: game-logic 13.7 to 13.2, replay 10.9 to 10.4, frame 58.0 to 57.1;
+     - Spyro 3 boot: replay 38.1 to 37.0, present 79.6 to 78.6.
+
+     Presents 200, 201, 400, 401 and 599 (Spyro 3: 1200-1203) are byte-identical in all four runs of each scene.
 6. **Native ports of the hottest interpreted guest functions.** The x86-64 host has no recompiler backend.
 7. **Plan and encode on their own thread** (psxport plan 0219 item 4), last.
 
