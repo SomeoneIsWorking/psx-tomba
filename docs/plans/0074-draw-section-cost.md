@@ -118,7 +118,8 @@ step 7 (Fable consulted, 2026-12-05).
      (`NodeXform::propagateParts`, FUN_8012E8A8) run natively, each with its guest frame and spills; their GTE library
      callees run as the guest calls them. Same measurement against main d76308db: town game-logic 30.1 to 29.0, replay
      25.3 to 25.1, frame 115.8 to 114.5; open water game-logic 13.1 to 12.8, frame 55.9 to 55.3. Presents identical.
-   - Left: `FUN_80099970` (the sequencer, 2.5% of the town's guest instructions) and a tail of functions under 2% each.
+   - Done (2026-12-06). Not ported: `FUN_80099970` (the sequencer, 2.5% of the town's guest instructions, at most
+     about 0.2 Minsn a frame) and the tail under 2% each are not worth a port.
 7. **Plan and encode on their own thread** (psxport plan 0219 item 4), last.
 
 Each unit lands when the town and the Spyro 3 boot pictures are identical over two runs and the instruction count
