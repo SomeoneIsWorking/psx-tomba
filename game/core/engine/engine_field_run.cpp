@@ -80,6 +80,7 @@ void Engine::fieldRun() {
       return;
     }
     eng(c).pool.selectStateIndex(c->mem_r8(0x800bf870u)); // OWNED native — replaces the guest call 0x80074f24(area)
+    eng(c).areaAutosave.arrived(*c);
     break;
   case 2:
     eng(c).gStateMutate(

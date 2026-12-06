@@ -44,20 +44,21 @@
 #include "render/cull.h"             // Engine owns the Cull visibility subsystem
 #include "render/ground_footprint.h" // Engine owns the GroundFootprint ground-cell reach
 #include "render/open_parts.h"       // Engine owns the OpenParts model closure
-#include "scene/ending.h"            // Engine owns the Ending, GAME sub-mode 3
-#include "scene/field_transition.h"  // Engine owns the FieldTransition sub-scene/door/area FADE machine
-#include "scene/mode_state_arm.h"    // Engine owns the ModeStateArm arm-primitive pair
-#include "scene/scene_events.h"      // Engine owns the SceneEvents arm subsystem (FUN_80040B48)
-#include "scene/script_interp.h"     // Engine owns the ScriptInterp cutscene-script dispatcher
-#include "scene_transition.h"        // Engine owns the SceneTransition subsystem instance
-#include "sop.h"                     // Engine owns the Sop intro-cutscene field stage machine
-#include "transition_state3.h"       // Engine owns the TransitionState3 walker instance
-#include "ui/font.h"                 // Engine owns the Font boot-time init subsystem
-#include "world/area_slots.h"        // Engine owns the AreaSlots slot-table state machine
-#include "world/graphics_bind.h"     // Engine owns the GraphicsBind object render-bind subsystem
-#include "world/placement.h"         // Engine owns the Placement field-object driver
-#include "world/pool.h"              // Engine owns the Pool per-area init subsystem
-#include "world/spawn.h"             // Engine owns the Spawn entity-spawn/despawn subsystem
+#include "scene/area_autosave.h"
+#include "scene/ending.h"           // Engine owns the Ending, GAME sub-mode 3
+#include "scene/field_transition.h" // Engine owns the FieldTransition sub-scene/door/area FADE machine
+#include "scene/mode_state_arm.h"   // Engine owns the ModeStateArm arm-primitive pair
+#include "scene/scene_events.h"     // Engine owns the SceneEvents arm subsystem (FUN_80040B48)
+#include "scene/script_interp.h"    // Engine owns the ScriptInterp cutscene-script dispatcher
+#include "scene_transition.h"       // Engine owns the SceneTransition subsystem instance
+#include "sop.h"                    // Engine owns the Sop intro-cutscene field stage machine
+#include "transition_state3.h"      // Engine owns the TransitionState3 walker instance
+#include "ui/font.h"                // Engine owns the Font boot-time init subsystem
+#include "world/area_slots.h"       // Engine owns the AreaSlots slot-table state machine
+#include "world/graphics_bind.h"    // Engine owns the GraphicsBind object render-bind subsystem
+#include "world/placement.h"        // Engine owns the Placement field-object driver
+#include "world/pool.h"             // Engine owns the Pool per-area init subsystem
+#include "world/spawn.h"            // Engine owns the Spawn entity-spawn/despawn subsystem
 #include <optional>
 class Core;
 
@@ -152,6 +153,7 @@ public:
   Ending ending;                           // GAME sub-mode 3: the ending movies (guest FUN_80106A24)
   Sop sop;                                 // SOP intro-cutscene FIELD stage machine (guest 0x80109450)
   FieldTransition fieldTransition;         // sm[0x4a]==5 sub-scene/door/area FADE transition
+  scene::AreaAutosave areaAutosave;        // the autosave on arrival after a field transition
                                            // machine (guest FUN_80108A60 + workers)
   BgSceneTransitionSm bgSceneTransitionSm; // BG scene-transition fade manager
                                            // (guest FUN_8002655C)
