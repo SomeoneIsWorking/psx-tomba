@@ -232,15 +232,17 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
   }
 
   // The packet, written only for a record every gate kept.
-  memory.mem_w32(pool + 4, memory.mem_r32(rec + 0)); // rgb0|code, unmasked
-  memory.storeVertex(pool + 8, screen[0]);
-  memory.mem_w32(pool + 12, memory.mem_r32(rec + 8));
-  memory.mem_w32(pool + 16, rgb1_src & COL_MASK);
-  memory.storeVertex(pool + 20, screen[1]);
-  memory.mem_w32(pool + 24, memory.mem_r32(rec + 12));
-  memory.mem_w32(pool + 28, (rgb1_src << 4) & COL_MASK);
-  memory.storeVertex(pool + 32, screen[2]);
-  memory.mem_w32(pool + 36, vz23 >> 16); // uv2hi
+  const std::array words{memory.mem_r32(rec + 0), // rgb0|code, unmasked
+                         screen[0].word(),
+                         memory.mem_r32(rec + 8),
+                         rgb1_src & COL_MASK,
+                         screen[1].word(),
+                         memory.mem_r32(rec + 12),
+                         (rgb1_src << 4) & COL_MASK,
+                         screen[2].word(),
+                         vz23 >> 16}; // uv2hi
+  const std::array<psx::present::EmitMemory::WordVertex, 3> vertices{{{1, screen[0]}, {4, screen[1]}, {7, screen[2]}}};
+  memory.storeWords(pool + 4, words, vertices);
   if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
     scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt3ScrolledUv);
   }
@@ -366,18 +368,20 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &
   // The packet, written only for a record every gate kept.
   const uint32_t rgb0_code = memory.mem_r32(rec + 0);
   const uint32_t uv23 = memory.mem_r32(rec + 16);
-  memory.mem_w32(pool + 4, rgb0_code & COL_MASK); // rgb0, masked (differs from GT3 leaf)
-  memory.storeVertex(pool + 8, screen[0]);
-  memory.mem_w32(pool + 12, memory.mem_r32(rec + 8));
-  memory.mem_w32(pool + 16, (rgb0_code << 4) & COL_MASK);
-  memory.storeVertex(pool + 20, screen[1]);
-  memory.mem_w32(pool + 24, memory.mem_r32(rec + 12));
-  memory.mem_w32(pool + 28, rgb2_src & COL_MASK);
-  memory.storeVertex(pool + 32, screen[2]);
-  memory.mem_w32(pool + 36, uv23);
-  memory.mem_w32(pool + 40, (rgb2_src << 4) & COL_MASK);
-  memory.storeVertex(pool + 44, corner3);
-  memory.mem_w32(pool + 48, uv23 >> 16);
+  const std::array words{rgb0_code & COL_MASK, // rgb0, masked (differs from GT3 leaf)
+                         screen[0].word(),
+                         memory.mem_r32(rec + 8),
+                         (rgb0_code << 4) & COL_MASK,
+                         screen[1].word(),
+                         memory.mem_r32(rec + 12),
+                         rgb2_src & COL_MASK,
+                         screen[2].word(),
+                         uv23,
+                         (rgb2_src << 4) & COL_MASK,
+                         corner3.word(),
+                         uv23 >> 16};
+  const std::array<psx::present::EmitMemory::WordVertex, 4> vertices{{{1, screen[0]}, {4, screen[1]}, {7, screen[2]}, {10, corner3}}};
+  memory.storeWords(pool + 4, words, vertices);
   if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
     scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt4ScrolledUv);
   }

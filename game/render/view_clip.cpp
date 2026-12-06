@@ -103,6 +103,8 @@ ClipPoint ClipPoint::toward(const ClipPoint &to, double t) const {
           lerp(viewZ, to.viewZ)};
 }
 
+ClipPolygon::ClipPolygon() = default;
+
 ClipPolygon::ClipPolygon(std::initializer_list<ClipPoint> points) {
   for (const ClipPoint &p : points) {
     push(p);

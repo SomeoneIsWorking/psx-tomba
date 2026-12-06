@@ -36,7 +36,8 @@ class ClipPolygon {
 public:
   static constexpr std::size_t kCapacity = 16;
 
-  ClipPolygon() = default;
+  // Out of line, so a value-initialized polygon leaves its unused points unwritten.
+  ClipPolygon();
   ClipPolygon(std::initializer_list<ClipPoint> points);
   // Copies only the points held.
   ClipPolygon(const ClipPolygon &other);

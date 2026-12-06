@@ -186,5 +186,37 @@ step 7 (Fable consulted, 2026-12-05).
     - Three `perf stat -e cycles:u` runs of the town spread 1.7% (27.83 to 28.30 G cycles; instructions 0.2%), more
       than the whole bit test costs, so no change here can be shown to pay.
 
+11. **The pump area's largest owners after the user's 2026-12-06 report** (issue 0105).
+    - Profile (Ally, frame-pointer build of psxport a827e998 with psx-tomba a5779771, the pig lane's pump state with
+      the player's settings at aspect 3, `instructions:u` split by thread). On the logic thread: the replay 33%, the
+      ground `entityLoop` 16.5%, field `submitBlock` 16%, the object list walks 18%, `OpenSea` 7.3% (15% of it
+      `memset`), the OT submit 12.5% (`HostPackets::draw` 38% of it), `FramePresenter::commit` 8% (`PlaceWeld::weld`
+      29% of it, `decodePackets` 28%, the `RecordCluts` sort 13%). On the render thread `RecordPlanner::plan` was 74%.
+    - Done (2026-12-06):
+      - `HostPackets` keeps a bitmap of the OT nodes its selected root touches, so a node without one costs a bit test.
+      - `PlaceWeld` grows its slots only when too few and clears only the ones a weld used.
+      - `RecordCluts::collect` skips an entry equal to the one before it ahead of its sort.
+      - `ClipPolygon`'s default constructor is user-provided, so `{}` no longer zeroes its 1.4 KB of points.
+      - `enh_gate` remembers the keys it granted on each thread; the run mode is fixed at launch.
+      - The ground and field GT3/GT4 records write each packet's words as one store (`EmitMemory::storeWords`): one
+        forget, rollback note, attribution and executable-write notification per packet instead of per word. Each
+        vertex keeps its place, and an armed store watch still sees one store per word.
+    - Tried, not landed: a list-projection kernel for the same emitters. The camera was decoded once per list, RTPT
+      ran on it, and the float places were deferred until a primitive survived its gates. Presents were identical, but
+      game-logic and replay did not fall (12,463.6 to 12,475.5 and 10,274.6 to 10,291.7 Minsn over 400 frames).
+      The GTE's share of the profile was inline attribution, not work the kernel could remove.
+
+    Ally, unpaced, ires 0, fps60, 3840x2160, 400 logic frames from the pump state with the player's settings at
+    aspect 3, frame-pointer builds, two runs a build. Mean Minsn per logic frame, baseline to all of the above:
+    - game-logic 31.3 to 29.4, present 7.3 to 6.6, replay 26.8 to 24.3, other 10.6 to 9.6;
+    - the render thread 48.2 to 48.1, and all threads 125.8 to 119.6.
+
+    The packet store alone took game-logic from 31.2 to 29.4 and replay from 25.7 to 24.3. Presents 150, 151, 300 and
+    301 are byte-identical in every run of every build.
+
+    Spyro 3 boot (1,400 frames, psxport main ff9a60a9 against these changes, three runs each): presents 1200-1203 are
+    byte-identical in all six runs. Present stays within spread (28,031-28,265 against 28,199-28,629 Minsn), and
+    replay moves 20,323.8 to 20,332.7.
+
 Each unit lands when the town and the Spyro 3 boot pictures are identical over two runs and the instruction count
 falls by the unit's share.

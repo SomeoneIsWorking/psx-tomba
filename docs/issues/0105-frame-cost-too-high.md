@@ -271,3 +271,16 @@ hidden, unpaced, standing still, 400 logic frames, better water off), p50 Minsn 
 The guest executor runs about 30 K guest instructions a logic frame, so nearly all of game-logic is native code: the
 native ports and owners cost about 20 times the guest work they replace. The replay costs nearly as much as the
 logic, and the render thread spends about 4,000 instructions a triangle.
+
+## Plan 0074 unit 11, the pump area (2026-12-06, Ally, unpaced, ires 0, fps60, 3840x2160)
+
+The changes are host packets looked up only at marked nodes, weld and CLUT bookkeeping, no zero-fill of clip
+polygons, and cached enhancement gates. The ground and field emitters also write each packet as one store. On the
+pump state with the player's settings at aspect 3, mean Minsn per logic frame went:
+- game-logic 31.3 to 29.4;
+- replay 26.8 to 24.3;
+- present 7.3 to 6.6;
+- all threads 125.8 to 119.6.
+
+Presents are byte-identical. The render thread (48 Minsn, three quarters of it in `RecordPlanner::plan`) did not
+change, and it is now the largest single owner.
