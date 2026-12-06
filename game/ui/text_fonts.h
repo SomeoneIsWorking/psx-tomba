@@ -137,6 +137,8 @@ constexpr bool iconGlyphAt(const psx::gpu::TexPage &page, int u, int v) {
   return false;
 }
 
+// The CLUT index of the icon font's mid grey, which reads on both the parchment and the dark panels.
+inline constexpr int kButtonInk = 4;
 inline constexpr std::array<int, 1> kShadowIndices{6};
 inline constexpr std::array<int, 3> kEdgeIndices{3, 4, 5};
 
@@ -151,7 +153,8 @@ constexpr psx::present::OutlineFont font(std::span<const OutlineGlyph> glyphs) {
           .shadowIndices = kShadowIndices,
           .edgeIndices = kEdgeIndices,
           .shadowX = 1,
-          .shadowY = 1};
+          .shadowY = 1,
+          .buttonInk = kButtonInk};
 }
 
 // Continue, New Game, Load Game and Options: sprite definitions 0x90, 0x8E, 0x8F and 0x91.
