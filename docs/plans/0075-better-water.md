@@ -33,7 +33,7 @@ Each step lands on its own, proved by: setting off, presents byte-identical to m
 of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) through a warp.
 
 1. **A00 surfaces swell (done 2026-12-06).** The sea's and the town pool's records (CLUT rows 235, 227) drawn as
-   8x8-cell lattices (GT3s barycentric), every edge split at the same eight points so neighbours share them exactly.
+   lattices (GT3s barycentric) of up to 8x8 cells, split per edge as Cost says so neighbours share the edge's points.
    Three waves of world x, z and the frame tick (`ReplayClock`, blended at the replay's fraction; periods divide the
    u16 wrap) lift the lattice, pinned to the rim where the record's shade fades to 0; each corner's shade gains the
    swell's slope toward a fixed light (mean unchanged, clamped at 0xFF).
@@ -52,17 +52,27 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
 5. **Second caustic layer (done 2026-12-06, ahead of 2-4).** Step 1 alone read the same as the original in a still:
    the additive blend sits near white over the shore, so the swell's light was lost. Now the record's lattice draws at
    0.7 of its shade and the record's tile is drawn again at 0.35 on a world square lattice of 330 units (about half
-   the records' scale), cut to each record's outline (its corner weights found by inverting the record's bilinear
-   map, so it follows the same surface and swell), lifted 3 units, and drifting by moving its geometry: whole lattices
-   over the tick's wrap, so the drift is sub-pixel smooth and carries over the wrap. The slope light is 6x the slope,
+   the records' scale), cut from the record's own cells (so it follows the same surface and swell), lifted 3 units
+   toward the eye along the view ray, and drifting by moving its geometry: whole lattices over the tick's wrap, so the
+   drift is sub-pixel smooth and carries over the wrap. Where its tile shrinks under 32 pixels it fades out by 16, and
+   the record's own layer takes back its share. The slope light is 6x the slope,
    with room under white. Blends tried at the player's settings: B-F for the second layer tints the sea red
    (subtracting a cyan tile), mode 3 and equal additive shares wash it white; these shares keep the original's veins,
    add the second scale and show the swell.
 6. **The sea through the owner.** OpenSea's near water (`OpenSea::nearSea`) drawn by WaterSurface's lattice when both
    settings are on, so the sea swells and is lit as the shore water is.
 
+## Cost
+
+Issue 0121: the fixed 8x8 lattice and the caustic cut to each record's outline drew about 120 host packets per record
+(23.5k a field at the pump), so far water cost 3x a frame's instructions and its thin folded cells synced the target
+1,800 times a present. Now an edge takes the power-of-two cell count its world length needs (at most 8), halved while
+its cells would span under 8 screen pixels, with the odd points morphed toward their neighbours' midpoint over the
+last halving so nothing pops; an edge shared by two records projects the same and so splits the same, and a lattice
+finer than one of its edges merges its extra points on that edge into the edge's own. The caustic fades with its
+tile's size (step 5). About 11 packets per record remain at the pump; the cost follows screen size, not record count.
+
 ## Limits
 
 Packet UVs are whole texels, so a lattice corner's UV rounds to the nearest texel (up to half a texel off the
-record's affine map inside a cell). The shape is fixed per record (kCells per edge), so nothing pops as the camera
-moves.
+record's affine map inside a cell). An edge's cell count changes with its screen length, morphed over one halving.

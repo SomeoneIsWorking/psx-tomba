@@ -12,7 +12,10 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <initializer_list>
+#include <limits>
 #include <numbers>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -58,9 +61,15 @@ const Surface *surfaceOf(const psx::present::EmitMemory &memory, std::uint32_t r
   return found == kSurfaces.end() ? nullptr : &*found;
 }
 
-// Cells along each record edge: neighbours split a shared edge at the same points, so the lattice has no cracks.
+// The most cells along a record edge, and the world length of one: an edge takes the fewest cells, a power of two up
+// to kCells, that are no longer, so neighbours split a shared edge at the same points and an edge half another's
+// length meets every other of its points.
 constexpr int kCells = 8;
 constexpr int kLatticeCorners = (kCells + 1) * (kCells + 1);
+constexpr double kCellLength = 1156.0 / kCells;
+// The fewest native pixels a cell edge spans on screen before its edge's cells are halved: smaller cells add no swell
+// one can see and cost a draw each where they overlap after snapping.
+constexpr double kCellPixels = 8.0;
 
 // A wave of the swell: world units, radians per world unit along x and z, and its period in frame ticks, a divisor
 // of the u16 tick's wrap rounded so the phase carries over it.
@@ -70,7 +79,7 @@ struct Wave {
   double heading; // radians from +x toward +z
   double periodTicks;
 };
-// The shortest wavelength spans at least four of the largest records' cells (1156 units over kCells).
+// The shortest wavelength spans at least four cells.
 constexpr std::array kWaves{
     Wave{.amplitude = 10.0, .wavelength = 1400.0, .heading = 0.35, .periodTicks = 180.0},
     Wave{.amplitude = 7.0, .wavelength = 900.0, .heading = 1.9, .periodTicks = 140.0},
@@ -87,11 +96,13 @@ constexpr double kFullShade = 128.0;
 constexpr double kOwnShare = 0.7;
 constexpr double kCausticShare = 0.35;
 // The caustic layer: the record's tile again on a world square lattice of this side, about half the records' own
-// scale, each square split into kCausticSplit x kCausticSplit cells that follow the swell, lifted this far above the
-// record's layer. It drifts by whole lattices over the tick's wrap, so its offset carries over it.
+// scale, over the record's cells cut at the lattice's lines, drawn this far nearer the eye than the record's layer
+// along each point's view ray, so it covers no pixel the layer does not. It drifts by whole lattices over the tick's
+// wrap, so its offset carries over it.
 constexpr double kCausticTile = 330.0;
-constexpr int kCausticSplit = 4;
 constexpr double kCausticLift = 3.0;
+// Where the caustic tile spans fewer native pixels than twice this, the layer fades out (causticFade).
+constexpr double kCausticFadePixels = 16.0;
 constexpr std::array<double, 2> kCausticDriftPerWrap{140.0, 50.0};
 // A fall's two layers: its tile passes down the record this many times over the tick's wrap, whole numbers so the flow
 // carries over it (one record every 30 and every 20 ticks); the fast layer at the caustic share. Both read the tile at
@@ -117,7 +128,7 @@ constexpr Style styleOf(Kind kind) {
   return {.share = kOwnShare, .swells = false, .caustics = false};
 }
 
-// GP0's quad bit: the caustic layer's triangles take the record's command without it.
+// GP0's quad bit: the caustic layer's pieces take the record's command with it for four corners, without for three.
 constexpr std::uint32_t kQuadCommandBit = 0x08000000u;
 constexpr double kTickWrap = 65536.0;
 
@@ -129,19 +140,55 @@ struct Swell {
   double slopeLight; // the slope's share along kLightHeading
 };
 
-Swell swell(double x, double z, double ticks) {
-  Swell out{0.0, 0.0};
-  for (const Wave &wave : kWaves) {
-    const double k = 2.0 * std::numbers::pi / wave.wavelength;
-    const double kx = k * std::cos(wave.heading);
-    const double kz = k * std::sin(wave.heading);
-    const double omega = 2.0 * std::numbers::pi * std::round(kTickWrap / wave.periodTicks) / kTickWrap;
-    const double phase = kx * x + kz * z - omega * ticks;
-    out.height += wave.amplitude * std::sin(phase);
-    out.slopeLight += wave.amplitude * std::cos(phase) * (kx * kLightHeading[0] + kz * kLightHeading[1]);
-  }
-  return out;
+// A wave's numbers per world unit and per tick, and its slope's share along kLightHeading.
+struct WaveTerm {
+  double amplitude;
+  double kx;
+  double kz;
+  double omega;
+  double lightSlope;
+};
+const std::array<WaveTerm, kWaves.size()> &waveTerms() {
+  static const std::array<WaveTerm, kWaves.size()> terms = [] {
+    std::array<WaveTerm, kWaves.size()> out{};
+    for (std::size_t n = 0; n < kWaves.size(); ++n) {
+      const Wave &wave = kWaves[n];
+      const double k = 2.0 * std::numbers::pi / wave.wavelength;
+      const double kx = k * std::cos(wave.heading);
+      const double kz = k * std::sin(wave.heading);
+      out[n] = {.amplitude = wave.amplitude,
+                .kx = kx,
+                .kz = kz,
+                .omega = 2.0 * std::numbers::pi * std::round(kTickWrap / wave.periodTicks) / kTickWrap,
+                .lightSlope = (kx * kLightHeading[0]) + (kz * kLightHeading[1])};
+    }
+    return out;
+  }();
+  return terms;
 }
+
+// The swell at one tick: each wave's phase offset taken once.
+class SwellAt {
+public:
+  explicit SwellAt(double ticks) {
+    for (std::size_t n = 0; n < kWaves.size(); ++n) {
+      shift_[n] = waveTerms()[n].omega * ticks;
+    }
+  }
+  [[nodiscard]] Swell operator()(double x, double z) const {
+    Swell out{0.0, 0.0};
+    for (std::size_t n = 0; n < kWaves.size(); ++n) {
+      const WaveTerm &wave = waveTerms()[n];
+      const double phase = wave.kx * x + wave.kz * z - shift_[n];
+      out.height += wave.amplitude * std::sin(phase);
+      out.slopeLight += wave.amplitude * std::cos(phase) * wave.lightSlope;
+    }
+    return out;
+  }
+
+private:
+  std::array<double, kWaves.size()> shift_{};
+};
 
 // A lattice corner as a packet carries it.
 struct Corner {
@@ -172,12 +219,31 @@ public:
   Lattice(const psx::present::EmitMemory &memory, const WaterSurface::Draw &draw, double ticks, Style style)
       : memory_(memory), core_(memory.core()), draw_(draw), style_(style),
         record_(OverlayGroundGt3Gt4::record(memory, draw.record, draw.quad)),
-        projection_(ViewClip::Projection::read(core_.gte())), pose_(ViewClip::Pose::read(core_.gte())), ticks_(ticks) {
+        projection_(ViewClip::Projection::read(core_.gte())), pose_(ViewClip::Pose::read(core_.gte())), ticks_(ticks),
+        swellAt_(ticks) {
     const std::uint32_t head = memory.mem_r32(draw.packet + 4u);
     code_ = head & 0xFF000000u;
     clut_ = memory.mem_r32(draw.packet + 12u) & 0xFFFF0000u;
     page_ = memory.mem_r32(draw.packet + 24u) & 0xFFFF0000u;
     root_ = OrderingTable(memory, draw.ot).slot(OrderingTable::kFarthestBucket);
+    for (std::size_t n = 0; n < static_cast<std::size_t>(record_.corners); ++n) {
+      const auto &c = record_.corner[n];
+      std::array<ClipPoint, 1> placed{{{static_cast<double>(c.x),
+                                        static_cast<double>(c.y),
+                                        static_cast<double>(c.z),
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0}}};
+      ViewClip::placeExact(pose_, placed);
+      if (placed[0].viewZ >= projection_.h / 2.0) {
+        screen_[n] = ViewClip::screen(projection_, placed[0]);
+      }
+    }
   }
 
   // A fall: two layers of the record's tile flowing down it.
@@ -232,8 +298,8 @@ public:
         const Point b = point(weights(across, to));
         const Point ta = point(weights(across, tileFrom));
         const Point tb = point(weights(across, tileTo));
-        top[static_cast<std::size_t>(i)] = place(a, ta.u, ta.v, share, 0.0);
-        bottom[static_cast<std::size_t>(i)] = place(b, tb.u, tb.v, share, 0.0);
+        top[static_cast<std::size_t>(i)] = place(a, ta.u, ta.v, share);
+        bottom[static_cast<std::size_t>(i)] = place(b, tb.u, tb.v, share);
       }
       for (std::size_t i = 0; i < kCells; ++i) {
         // Packet order: corner 0 to 1 is s, 0 to 2 is t.
@@ -246,102 +312,147 @@ public:
     }
   }
 
-  // GT4: corner (i, j) i of the way from corner 0 to 1 and j from 0 to 2, in kCells steps.
+  // GT4: corner (i, j) i of the way from corner 0 to 1 and j from 0 to 2, each edge in its own cells.
   void quads() {
-    std::array<Corner, kLatticeCorners> at{};
-    for (int j = 0; j <= kCells; ++j) {
-      const double t = static_cast<double>(j) / kCells;
-      for (int i = 0; i <= kCells; ++i) {
-        const double s = static_cast<double>(i) / kCells;
-        at[index(i, j)] = corner({(1.0 - s) * (1.0 - t), s * (1.0 - t), (1.0 - s) * t, s * t});
+    const Edge top = edge(0, 1);
+    const Edge bottom = edge(2, 3);
+    const Edge left = edge(0, 2);
+    const Edge right = edge(1, 3);
+    const auto most = [](const Edge &a, const Edge &b) {
+      const int cells = std::max(a.cells, b.cells);
+      return Edge{.cells = cells,
+                  .morph = std::max(a.cells == cells ? a.morph : 0.0, b.cells == cells ? b.morph : 0.0)};
+    };
+    const Edge alongS = most(top, bottom);
+    const Edge alongT = most(left, right);
+    const int across = alongS.cells;
+    const int down = alongT.cells;
+    for (int j = 0; j <= down; ++j) {
+      const double t = static_cast<double>(j) / down;
+      for (int i = 0; i <= across; ++i) {
+        const double s = static_cast<double>(i) / across;
+        surface(index(i, j), {(1.0 - s) * (1.0 - t), s * (1.0 - t), (1.0 - s) * t, s * t});
       }
     }
-    for (int j = 0; j < kCells; ++j) {
-      for (int i = 0; i < kCells; ++i) {
-        emit<kGt4Words>({&at[index(i, j)], &at[index(i + 1, j)], &at[index(i, j + 1)], &at[index(i + 1, j + 1)]});
+    exact_ = lits_;
+    // The finest rows, then columns, toward the straight line between their neighbours as their edges shorten.
+    for (int j = 1; j < down; j += 2) {
+      for (int i = 0; i <= across; ++i) {
+        lits_[index(i, j)] =
+            mix(mid(exact_[index(i, j - 1)], exact_[index(i, j + 1)]), exact_[index(i, j)], alongT.morph);
       }
     }
-  }
-
-  // GT3: corner (i, j) i of the way from corner 0 to 1 and j from 0 to 2, i + j at most kCells.
-  void triangles() {
-    std::array<Corner, kLatticeCorners> at{};
-    for (int j = 0; j <= kCells; ++j) {
-      for (int i = 0; i + j <= kCells; ++i) {
-        const double a = static_cast<double>(i) / kCells;
-        const double b = static_cast<double>(j) / kCells;
-        at[index(i, j)] = corner({static_cast<double>(kCells - i - j) / kCells, a, b, 0.0});
+    for (int i = 1; i < across; i += 2) {
+      for (int j = 0; j <= down; ++j) {
+        lits_[index(i, j)] = mix(mid(lits_[index(i - 1, j)], lits_[index(i + 1, j)]), lits_[index(i, j)], alongS.morph);
       }
     }
-    for (int j = 0; j < kCells; ++j) {
-      for (int i = 0; i + j < kCells; ++i) {
-        emit<kGt3Words>({&at[index(i, j)], &at[index(i + 1, j)], &at[index(i, j + 1)]});
-        if (i + j + 1 < kCells) {
-          emit<kGt3Words>({&at[index(i + 1, j)], &at[index(i + 1, j + 1)], &at[index(i, j + 1)]});
-        }
+    edgeRow(top, across, [](int k) {
+      return index(k, 0);
+    });
+    edgeRow(bottom, across, [down](int k) {
+      return index(k, down);
+    });
+    edgeRow(left, down, [](int k) {
+      return index(0, k);
+    });
+    edgeRow(right, down, [across](int k) {
+      return index(across, k);
+    });
+    for (int j = 0; j <= down; ++j) {
+      for (int i = 0; i <= across; ++i) {
+        corners_[index(i, j)] = project(lits_[index(i, j)], ownShare(lits_[index(i, j)]));
       }
     }
-  }
-
-  // The caustic layer: the drifting lattice's cells cut to the record's outline, each a fan of triangles after the
-  // record's lattice in its slot.
-  void caustics() {
+    for (int j = 0; j < down; ++j) {
+      for (int i = 0; i < across; ++i) {
+        emit<kGt4Words>({&corners_[index(i, j)],
+                         &corners_[index(i + 1, j)],
+                         &corners_[index(i, j + 1)],
+                         &corners_[index(i + 1, j + 1)]});
+      }
+    }
     if (!style_.caustics || !ownPacketUsed_) {
       return;
     }
-    const std::vector<Xz> shape = outline();
-    double area = 0.0;
-    Xz low = shape[0];
-    Xz high = shape[0];
-    for (std::size_t n = 0; n < shape.size(); ++n) {
-      area += cross(shape[n], shape[(n + 1) % shape.size()]);
-      for (std::size_t k = 0; k < 2; ++k) {
-        low[k] = std::min(low[k], shape[n][k]);
-        high[k] = std::max(high[k], shape[n][k]);
+    const Caustic caustic = this->caustic();
+    for (int j = 0; j < down; ++j) {
+      for (int i = 0; i < across; ++i) {
+        causticCell(caustic, {index(i, j), index(i + 1, j), index(i + 1, j + 1), index(i, j + 1)});
       }
     }
-    const double winding = area < 0.0 ? -1.0 : 1.0;
-    const auto [uMin, uMax] = tileSpan(0u);
-    const auto [vMin, vMax] = tileSpan(8u);
-    Xz origin{};
-    for (std::size_t k = 0; k < 2; ++k) {
-      const double lattices = ticks_ / kTickWrap * kCausticDriftPerWrap[k];
-      origin[k] = kCausticTile * (lattices - std::floor(lattices));
+  }
+
+  // GT3: corner (i, j) i of the way from corner 0 to 1 and j from 0 to 2, i + j at most the edges' most cells.
+  void triangles() {
+    const std::array edges{edge(0, 1), edge(0, 2), edge(1, 2)};
+    int cells = 1;
+    double morph = 0.0;
+    for (const Edge &e : edges) {
+      cells = std::max(cells, e.cells);
     }
-    constexpr double kCell = kCausticTile / kCausticSplit;
-    const auto first = [&](std::size_t k) {
-      return static_cast<int>(std::floor((low[k] - origin[k]) / kCell));
-    };
-    for (int j = first(1); origin[1] + (j * kCell) < high[1]; ++j) {
-      for (int i = first(0); origin[0] + (i * kCell) < high[0]; ++i) {
-        const double x0 = origin[0] + (i * kCell);
-        const double z0 = origin[1] + (j * kCell);
-        std::vector<Xz> piece{{x0, z0}, {x0 + kCell, z0}, {x0 + kCell, z0 + kCell}, {x0, z0 + kCell}};
-        for (std::size_t n = 0; n < shape.size() && piece.size() >= 3; ++n) {
-          piece = cut(piece, shape[n], shape[(n + 1) % shape.size()], winding);
-        }
-        if (piece.size() < 3) {
+    for (const Edge &e : edges) {
+      morph = std::max(morph, e.cells == cells ? e.morph : 0.0);
+    }
+    for (int j = 0; j <= cells; ++j) {
+      for (int i = 0; i + j <= cells; ++i) {
+        surface(index(i, j),
+                {static_cast<double>(cells - i - j) / cells,
+                 static_cast<double>(i) / cells,
+                 static_cast<double>(j) / cells,
+                 0.0});
+      }
+    }
+    exact_ = lits_;
+    // The finest points toward the straight line between their neighbours of the coarser lattice as the edges shorten.
+    for (int j = 0; j <= cells; ++j) {
+      for (int i = 0; i + j <= cells; ++i) {
+        const bool oddI = (i % 2) == 1;
+        const bool oddJ = (j % 2) == 1;
+        if (!oddI && !oddJ) {
           continue;
         }
-        // The lattice square the cell lies in, and each point's place in its tile.
-        const double tileX = origin[0] + (std::floor(static_cast<double>(i) / kCausticSplit) * kCausticTile);
-        const double tileZ = origin[1] + (std::floor(static_cast<double>(j) / kCausticSplit) * kCausticTile);
-        std::vector<Corner> corners;
-        corners.reserve(piece.size());
-        for (const Xz &q : piece) {
-          const double fu = std::clamp((q[0] - tileX) / kCausticTile, 0.0, 1.0);
-          const double fv = std::clamp((q[1] - tileZ) / kCausticTile, 0.0, 1.0);
-          corners.push_back(place(point(weightsAt(q)),
-                                  uMin + (fu * (uMax - uMin)),
-                                  vMin + (fv * (vMax - vMin)),
-                                  kCausticShare,
-                                  kCausticLift));
-        }
-        for (std::size_t n = 1; n + 1 < corners.size(); ++n) {
-          emitHosted<kGt3Words>({&corners[0], &corners[n], &corners[n + 1]}, code_ & ~kQuadCommandBit);
-        }
+        const Lit coarse = oddI && oddJ ? mid(exact_[index(i + 1, j - 1)], exact_[index(i - 1, j + 1)])
+                           : oddI       ? mid(exact_[index(i - 1, j)], exact_[index(i + 1, j)])
+                                        : mid(exact_[index(i, j - 1)], exact_[index(i, j + 1)]);
+        lits_[index(i, j)] = mix(coarse, exact_[index(i, j)], morph);
       }
     }
+    edgeRow(edges[0], cells, [](int k) {
+      return index(k, 0);
+    });
+    edgeRow(edges[1], cells, [](int k) {
+      return index(0, k);
+    });
+    edgeRow(edges[2], cells, [cells](int k) {
+      return index(cells - k, k);
+    });
+    for (int j = 0; j <= cells; ++j) {
+      for (int i = 0; i + j <= cells; ++i) {
+        corners_[index(i, j)] = project(lits_[index(i, j)], ownShare(lits_[index(i, j)]));
+      }
+    }
+    // Each row's upright cells, and between them the inverted.
+    const auto eachCell = [cells](auto visit) {
+      for (int j = 0; j < cells; ++j) {
+        for (int i = 0; i + j < cells; ++i) {
+          visit(index(i, j), index(i + 1, j), index(i, j + 1));
+          if (i + j + 1 < cells) {
+            visit(index(i + 1, j), index(i + 1, j + 1), index(i, j + 1));
+          }
+        }
+      }
+    };
+    eachCell([&](std::size_t a, std::size_t b, std::size_t c) {
+      emit<kGt3Words>({&corners_[a], &corners_[b], &corners_[c]});
+    });
+    if (!style_.caustics || !ownPacketUsed_) {
+      return;
+    }
+    const Caustic caustic = this->caustic();
+    eachCell([&](std::size_t a, std::size_t b, std::size_t c) {
+      causticCell(caustic, {a, b, c});
+    });
   }
 
 private:
@@ -393,20 +504,41 @@ private:
             .rgb = {channel(0u), channel(8u), channel(16u)}};
   }
 
-  [[nodiscard]] Corner corner(const std::array<double, 4> &weight) const {
-    const Point p = point(weight);
-    return place(p, p.u, p.v, style_.share, 0.0);
+  // A point of the surface as drawn: swelled and lit, before the view and the layers' shares; `caustic` the share of
+  // kCausticShare the caustic layer keeps there.
+  struct Lit {
+    double x, y, z, u, v;
+    std::array<double, 3> rgb;
+    double caustic;
+  };
+
+  // `p` swelled, sampling (u, v), the record's shade lit by the slope.
+  [[nodiscard]] Lit lit(const Point &p, double u, double v) const {
+    const double pin = std::clamp((p.rgb[0] + p.rgb[1] + p.rgb[2]) / (3.0 * kFullShade), 0.0, 1.0);
+    const Swell at = style_.swells ? swellAt_(p.x, p.z) : Swell{0.0, 0.0};
+    const double light = 1.0 + kSlopeLight * at.slopeLight;
+    // World Y points down: the swell rises toward -Y.
+    return {.x = p.x,
+            .y = p.y - (at.height * pin),
+            .z = p.z,
+            .u = u,
+            .v = v,
+            .rgb = {p.rgb[0] * light, p.rgb[1] * light, p.rgb[2] * light},
+            .caustic = 0.0};
   }
 
-  // `p` swelled and lifted `lift` toward -Y, sampling (u, v), its shade `share` of the record's lit by the slope.
-  [[nodiscard]] Corner place(const Point &p, double u, double v, double share, double lift) const {
-    const double pin = std::clamp((p.rgb[0] + p.rgb[1] + p.rgb[2]) / (3.0 * kFullShade), 0.0, 1.0);
-    const Swell at = style_.swells ? swell(p.x, p.z, ticks_) : Swell{0.0, 0.0};
-    const double light = share * (1.0 + kSlopeLight * at.slopeLight);
-
-    // World Y points down: the swell rises toward -Y.
-    std::array<ClipPoint, 1> placed{{{p.x, p.y - (at.height * pin) - lift, p.z, u, v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}}};
+  // `l` in view at `share` of its shade, drawn `toward` nearer the eye along its view ray: the same pixel, nearer in
+  // depth.
+  [[nodiscard]] Corner project(const Lit &l, double share, double toward = 0.0) const {
+    std::array<ClipPoint, 1> placed{{{l.x, l.y, l.z, l.u, l.v, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}}};
     ViewClip::placeExact(pose_, placed);
+    if (toward > 0.0) {
+      ClipPoint &q = placed[0];
+      const double scale = 1.0 - (toward / std::hypot(q.viewX, q.viewY, q.viewZ));
+      q.viewX *= scale;
+      q.viewY *= scale;
+      q.viewZ *= scale;
+    }
     Corner out{};
     out.valid = placed[0].viewZ >= projection_.h / 2.0;
     const ViewClip::Screen screen = ViewClip::screen(projection_, placed[0]);
@@ -415,66 +547,224 @@ private:
     const auto byte = [](double value) {
       return static_cast<std::uint32_t>(std::clamp(std::lround(value), 0L, 255L));
     };
-    out.rgb = byte(p.rgb[0] * light) | (byte(p.rgb[1] * light) << 8u) | (byte(p.rgb[2] * light) << 16u);
-    out.uv = byte(u) | (byte(v) << 8u);
+    out.rgb = byte(l.rgb[0] * share) | (byte(l.rgb[1] * share) << 8u) | (byte(l.rgb[2] * share) << 16u);
+    out.uv = byte(l.u) | (byte(l.v) << 8u);
     return out;
   }
 
-  using Xz = std::array<double, 2>;
-  [[nodiscard]] Xz cornerXz(std::size_t n) const {
-    return {static_cast<double>(record_.corner[n].x), static_cast<double>(record_.corner[n].z)};
-  }
-  static double cross(const Xz &a, const Xz &b) {
-    return (a[0] * b[1]) - (a[1] * b[0]);
-  }
-  static Xz sub(const Xz &a, const Xz &b) {
-    return {a[0] - b[0], a[1] - b[1]};
+  [[nodiscard]] Corner place(const Point &p, double u, double v, double share) const {
+    return project(lit(p, u, v), share);
   }
 
-  // The record's outline in x, z, in order around it.
-  [[nodiscard]] std::vector<Xz> outline() const {
-    if (draw_.quad) {
-      return {cornerXz(0), cornerXz(1), cornerXz(3), cornerXz(2)};
+  // The caustic layer's share of kCausticShare at `l`: whole while its tile spans twice kCausticFadePixels on screen,
+  // none from where it spans kCausticFadePixels, where its pattern is finer than the pixels.
+  [[nodiscard]] double causticFade(const Lit &l) const {
+    std::array<ClipPoint, 1> placed{{{l.x, l.y, l.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}}};
+    ViewClip::placeExact(pose_, placed);
+    if (placed[0].viewZ <= 0.0) {
+      return 1.0;
     }
-    return {cornerXz(0), cornerXz(1), cornerXz(2)};
+    const double pixels = kCausticTile * projection_.h / placed[0].viewZ;
+    return std::clamp((pixels - kCausticFadePixels) / kCausticFadePixels, 0.0, 1.0);
   }
 
-  // The corner weights of the record's surface over (x, z): barycentric for a GT3, the bilinear map inverted for a GT4.
-  [[nodiscard]] std::array<double, 4> weightsAt(const Xz &at) const {
-    const Xz h = sub(at, cornerXz(0));
-    const Xz e = sub(cornerXz(1), cornerXz(0));
-    const Xz f = sub(cornerXz(2), cornerXz(0));
-    if (!draw_.quad) {
-      const double area = cross(e, f);
-      const double a = std::clamp(cross(h, f) / area, 0.0, 1.0);
-      const double b = std::clamp(cross(e, h) / area, 0.0, 1.0 - a);
-      return {1.0 - a - b, a, b, 0.0};
+  // The record's own layer's share of its shade at `l`: with the caustic layer's faded part, so the two add up alike.
+  [[nodiscard]] double ownShare(const Lit &l) const {
+    return style_.share + (style_.caustics ? kCausticShare * (1.0 - l.caustic) : 0.0);
+  }
+
+  // A record edge's cells: kCellLength's count, halved while each cell would be shorter than kCellPixels on screen; and
+  // how far its finest points stand from the straight line between their neighbours toward their own places, growing
+  // with the edge's length on screen from 0 where it gained them to 1 where the count stops being halved.
+  struct Edge {
+    int cells;
+    double morph;
+  };
+  [[nodiscard]] Edge edge(std::size_t a, std::size_t b) const {
+    const auto &from = record_.corner[a];
+    const auto &to = record_.corner[b];
+    const double length = std::hypot(
+        static_cast<double>(to.x - from.x), static_cast<double>(to.y - from.y), static_cast<double>(to.z - from.z));
+    int full = 1;
+    while (full < kCells && full * kCellLength < length) {
+      full *= 2;
     }
-    // at = c0 + s e + t f + s t g.
-    const Xz g = sub(sub(cornerXz(3), cornerXz(1)), f);
-    const double k2 = cross(g, f);
-    const double k1 = cross(e, f) + cross(h, g);
-    const double k0 = cross(h, e);
-    const auto sAt = [&](double t) {
-      const double dx = e[0] + (g[0] * t);
-      const double dz = e[1] + (g[1] * t);
-      return std::abs(dx) > std::abs(dz) ? (h[0] - (f[0] * t)) / dx : (h[1] - (f[1] * t)) / dz;
+    if (!screen_[a] || !screen_[b]) {
+      return {.cells = full, .morph = 1.0};
+    }
+    const double pixels = std::hypot(screen_[a]->x - screen_[b]->x, screen_[a]->y - screen_[b]->y);
+    const double level = std::log2(std::max(pixels / kCellPixels, 1.0));
+    if (level >= std::log2(static_cast<double>(full))) {
+      return {.cells = full, .morph = 1.0};
+    }
+    const int steps = static_cast<int>(std::ceil(level));
+    if (steps == 0) {
+      return {.cells = 1, .morph = 1.0};
+    }
+    return {.cells = 1 << steps, .morph = level - static_cast<double>(steps - 1)};
+  }
+
+  // Lattice corner `at` of the record's own layer at corner weights `weight`.
+  void surface(std::size_t at, const std::array<double, 4> &weight) {
+    const Point p = point(weight);
+    lits_[at] = lit(p, p.u, p.v);
+    if (style_.caustics) {
+      lits_[at].caustic = causticFade(lits_[at]);
+    }
+  }
+
+  static Lit mix(const Lit &a, const Lit &b, double f) {
+    const auto at = [f](double x, double y) {
+      return x + ((y - x) * f);
     };
-    constexpr double kSlack = 1e-6;
-    double t = 0.0;
-    if (std::abs(k2) < kSlack * std::abs(k1)) {
-      t = -k0 / k1;
-    } else {
-      const double root = std::sqrt(std::max(0.0, (k1 * k1) - (4.0 * k0 * k2)));
-      t = (-k1 - root) / (2.0 * k2);
-      const double s = sAt(t);
-      if (t < -kSlack || t > 1.0 + kSlack || s < -kSlack || s > 1.0 + kSlack) {
-        t = (-k1 + root) / (2.0 * k2);
+    return {.x = at(a.x, b.x),
+            .y = at(a.y, b.y),
+            .z = at(a.z, b.z),
+            .u = at(a.u, b.u),
+            .v = at(a.v, b.v),
+            .rgb = {at(a.rgb[0], b.rgb[0]), at(a.rgb[1], b.rgb[1]), at(a.rgb[2], b.rgb[2])},
+            .caustic = at(a.caustic, b.caustic)};
+  }
+  static Lit mid(const Lit &a, const Lit &b) {
+    return mix(a, b, 0.5);
+  }
+
+  // A record edge drawn in `cells` lattice steps (a multiple of its own): its own points morphed as `e` says, as the
+  // neighbour sharing it draws them, and the lattice's others there merged into the own point before them, so the
+  // cells along it fan from its points and no corner lies on the neighbour's side. `at(k)` is the edge's k-th lattice
+  // corner.
+  template <typename At> void edgeRow(const Edge &e, int cells, At at) {
+    const int step = cells / e.cells;
+    for (int k = 0; k <= cells; k += step) {
+      const Lit &own = exact_[at(k)];
+      const int n = k / step;
+      lits_[at(k)] =
+          (n % 2) == 1 && n < e.cells ? mix(mid(exact_[at(k - step)], exact_[at(k + step)]), own, e.morph) : own;
+    }
+    for (int k = 0; k <= cells; ++k) {
+      const int off = k % step;
+      if (off != 0) {
+        lits_[at(k)] = lits_[at(k - off)];
       }
     }
-    const double s = std::clamp(sAt(t), 0.0, 1.0);
-    t = std::clamp(t, 0.0, 1.0);
-    return {(1.0 - s) * (1.0 - t), s * (1.0 - t), (1.0 - s) * t, s * t};
+  }
+
+  using Xz = std::array<double, 2>;
+
+  // The caustic lattice at this tick, and the record's tile it maps each square to.
+  struct Caustic {
+    Xz origin;
+    std::pair<double, double> u;
+    std::pair<double, double> v;
+  };
+  [[nodiscard]] Caustic caustic() const {
+    Caustic out{.origin = {}, .u = tileSpan(0u), .v = tileSpan(8u)};
+    for (std::size_t k = 0; k < 2; ++k) {
+      const double lattices = ticks_ / kTickWrap * kCausticDriftPerWrap[k];
+      out.origin[k] = kCausticTile * (lattices - std::floor(lattices));
+    }
+    return out;
+  }
+
+  // A convex piece of a cell, at most its three or four corners and one point per cut.
+  struct Piece {
+    std::array<Lit, 8> at;
+    std::size_t size = 0;
+  };
+
+  // What of `piece` lies on the `keep` side (+1 at or above, -1 at or below) of world `axis` (0 x, 1 z) = `line`. A
+  // point on an edge is found from the edge's ends in one order whichever way a piece runs along it, so the pieces on
+  // both sides of an edge, in this cell or the next, meet at the same point.
+  static Piece cut(const Piece &piece, std::size_t axis, double line, double keep) {
+    const auto along = [axis](const Lit &l) {
+      return axis == 0 ? l.x : l.z;
+    };
+    Piece out;
+    for (std::size_t n = 0; n < piece.size; ++n) {
+      const Lit &p = piece.at[n];
+      const Lit &q = piece.at[(n + 1) % piece.size];
+      const bool pIn = keep * (along(p) - line) >= 0.0;
+      if (pIn) {
+        out.at[out.size++] = p;
+      }
+      if (pIn != (keep * (along(q) - line) >= 0.0)) {
+        const bool pFirst = p.x != q.x ? p.x < q.x : p.z < q.z;
+        const Lit &a = pFirst ? p : q;
+        const Lit &b = pFirst ? q : p;
+        Lit m = mix(a, b, (line - along(a)) / (along(b) - along(a)));
+        (axis == 0 ? m.x : m.z) = line;
+        out.at[out.size++] = m;
+      }
+    }
+    return out;
+  }
+
+  // The caustic lattice's line `n` along world `axis`.
+  [[nodiscard]] static double causticLine(const Caustic &caustic, std::size_t axis, double n) {
+    return caustic.origin[axis] + (n * kCausticTile);
+  }
+
+  // The caustic layer over one cell of the record's lattice (its corners in order around it): the cell as drawn cut at
+  // the caustic lattice's lines, each piece the tile's part over it, after the record's lattice in its slot.
+  void causticCell(const Caustic &caustic, std::initializer_list<std::size_t> cell) {
+    if (std::ranges::none_of(cell, [this](std::size_t at) {
+          return lits_[at].caustic > 0.0;
+        })) {
+      return;
+    }
+    Piece whole;
+    Xz low{std::numeric_limits<double>::max(), std::numeric_limits<double>::max()};
+    Xz high{std::numeric_limits<double>::lowest(), std::numeric_limits<double>::lowest()};
+    for (const std::size_t at : cell) {
+      const Lit &l = lits_[at];
+      whole.at[whole.size++] = l;
+      low = {std::min(low[0], l.x), std::min(low[1], l.z)};
+      high = {std::max(high[0], l.x), std::max(high[1], l.z)};
+    }
+    const auto first = [&](std::size_t k) {
+      return std::floor((low[k] - caustic.origin[k]) / kCausticTile);
+    };
+    for (double tz = first(1); causticLine(caustic, 1, tz) < high[1]; ++tz) {
+      const double z0 = causticLine(caustic, 1, tz);
+      const double z1 = causticLine(caustic, 1, tz + 1.0);
+      for (double tx = first(0); causticLine(caustic, 0, tx) < high[0]; ++tx) {
+        const double x0 = causticLine(caustic, 0, tx);
+        const double x1 = causticLine(caustic, 0, tx + 1.0);
+        Piece piece = whole;
+        if (low[0] < x0) {
+          piece = cut(piece, 0, x0, 1.0);
+        }
+        if (high[0] > x1) {
+          piece = cut(piece, 0, x1, -1.0);
+        }
+        if (low[1] < z0) {
+          piece = cut(piece, 1, z0, 1.0);
+        }
+        if (high[1] > z1) {
+          piece = cut(piece, 1, z1, -1.0);
+        }
+        if (piece.size < 3) {
+          continue;
+        }
+        std::array<Corner, 8> corners{};
+        for (std::size_t n = 0; n < piece.size; ++n) {
+          Lit at = piece.at[n];
+          const double fu = std::clamp((at.x - x0) / kCausticTile, 0.0, 1.0);
+          const double fv = std::clamp((at.z - z0) / kCausticTile, 0.0, 1.0);
+          at.u = caustic.u.first + (fu * (caustic.u.second - caustic.u.first));
+          at.v = caustic.v.first + (fv * (caustic.v.second - caustic.v.first));
+          corners[n] = project(at, kCausticShare * at.caustic, kCausticLift);
+        }
+        // The piece's fan from its first point, two triangles a quad: corners (n, 0, n + 1, n + 2).
+        std::size_t n = 1;
+        for (; n + 2 < piece.size; n += 2) {
+          emitHosted<kGt4Words>({&corners[n], &corners[0], &corners[n + 1], &corners[n + 2]}, code_ | kQuadCommandBit);
+        }
+        if (n + 1 < piece.size) {
+          emitHosted<kGt3Words>({&corners[0], &corners[n], &corners[n + 1]}, code_ & ~kQuadCommandBit);
+        }
+      }
+    }
   }
 
   // The record's tile along u (`shift` 0) or v (8): the least and greatest of its corners'.
@@ -487,28 +777,6 @@ private:
       high = std::max(high, t);
     }
     return {low, high};
-  }
-
-  // What of `piece` lies on the inner side of the outline edge a -> b.
-  static std::vector<Xz> cut(const std::vector<Xz> &piece, const Xz &a, const Xz &b, double winding) {
-    const auto side = [&](const Xz &p) {
-      return winding * cross(sub(b, a), sub(p, a));
-    };
-    std::vector<Xz> out;
-    for (std::size_t n = 0; n < piece.size(); ++n) {
-      const Xz &p = piece[n];
-      const Xz &q = piece[(n + 1) % piece.size()];
-      const double sp = side(p);
-      const double sq = side(q);
-      if (sp >= 0.0) {
-        out.push_back(p);
-      }
-      if ((sp >= 0.0) != (sq >= 0.0)) {
-        const double t = sp / (sp - sq);
-        out.push_back({p[0] + ((q[0] - p[0]) * t), p[1] + ((q[1] - p[1]) * t)});
-      }
-    }
-    return out;
   }
 
   template <std::uint32_t Words, typename Sink>
@@ -561,6 +829,13 @@ private:
   ViewClip::Projection projection_;
   ViewClip::Pose pose_;
   double ticks_;
+  SwellAt swellAt_;
+  // The record's lattice corners, by index(i, j).
+  std::array<Lit, kLatticeCorners> lits_{};
+  std::array<Lit, kLatticeCorners> exact_{}; // lits_ before morphing
+  // The record's corners on screen, none past the near limit.
+  std::array<std::optional<ViewClip::Screen>, 4> screen_{};
+  std::array<Corner, kLatticeCorners> corners_{};
   std::uint32_t code_ = 0;
   std::uint32_t clut_ = 0;
   std::uint32_t page_ = 0;
@@ -584,7 +859,6 @@ void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw
   } else {
     lattice.triangles();
   }
-  lattice.caustics();
 }
 
 } // namespace tomba::render
