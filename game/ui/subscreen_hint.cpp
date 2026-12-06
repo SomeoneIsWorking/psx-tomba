@@ -5,6 +5,7 @@
 #include "entry/session.h"
 #include "guest_abi.h"
 #include "guest_call.h"
+#include "items/item_text.h"
 #include "render/crop_layers.h"
 #include "ui/font.h"
 #include "ui/items_tab.h"
@@ -34,8 +35,6 @@ constexpr std::uint32_t kEventsEnteredHint = 0x800A3A80u;
 constexpr std::uint32_t kEquipmentHint = 0x800A3A6Cu; // kind 0
 constexpr std::uint32_t kCommandHint = 0x800A3A70u;   // kind 1
 constexpr std::uint32_t kOtherHint = 0x800A3A74u;     // kind 2
-constexpr std::uint32_t kItemNotes = 0x800A2BF0u;     // g_ItemText[id] + 8: the item's note
-constexpr std::uint32_t kItemTextStride = 12u;
 constexpr std::uint8_t kNoteKind = 4u;
 
 constexpr GuestFrameSpill kSpills[] = {{31, 0x5C}};
@@ -67,7 +66,7 @@ std::uint32_t hintText(Core &core, std::uint32_t state) {
   case kNoteKind: {
     const std::uint32_t item = psx::cpu::callGuestNowResult(
         core, __func__, kItemAt, state, core.mem_r8(state + kRow), core.mem_r8(state + kColumn));
-    return core.mem_r32(kItemNotes + item * kItemTextStride);
+    return ItemText::note(core, item);
   }
   default:
     return 0u;
