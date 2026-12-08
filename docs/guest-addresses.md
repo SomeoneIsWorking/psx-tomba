@@ -29,7 +29,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80024794 | LIVE | `interact_scan` | game/player/interact_scan.cpp |  | (player) -> 1 if something was activated this call, else 0. |
 | 0x80025588 | LIVE | `Engine::sceneEventFifo` | game/core/engine/engine_task_machine.cpp |  | Native FUN_80025588 — the field EVENT/COMMAND-QUEUE state machine (str… |
 | 0x80025744 | LIVE | `GuestUiDraws::footGauge` | game/ui/guest_ui_draws.cpp | 0x80025744 0x8007E1B8 | HUD foot gauge at (32,200); guest body, crop UI scope. |
-| 0x80025934 | LIVE | `GuestUiDraws::vitalityGauge` | game/ui/guest_ui_draws.cpp | 0x80025934 0x8007E1B8 0x8007E6DC | HUD vitality gauge (0x800E7FEE of 0x800BF87D); guest body, crop UI scope; `VitalityGauge` finishes its packets. |
+| 0x80025934 | LIVE | `GuestUiDraws::vitalityGauge` | game/ui/guest_ui_draws.cpp | 0x80025934 0x8007E1B8 0x8007E6DC | HUD vitality gauge (0x800E7FEE of 0x800BF87D); guest body, crop UI scope; `VitalityGauge` finishes its packets; `BossGauge` follows it in a boss fight under the mod. |
 | 0x80025B78 | LIVE | `GuestUiDraws::itemStrip` | game/ui/guest_ui_draws.cpp | 0x80025B78 0x80081CF8 0x8007E938 | HUD item strip at y 0xD4 between two DR_AREA clips; guest body, crop UI scope. |
 | 0x800263E8 | LIVE | `Pool::seedAreaObjects` | game/world/pool.cpp |  | area object-record seeding. Selects a per-area byte sequence (table 0x… |
 | 0x80026470 | LIVE | `BgSceneTransitionSm::midTransitionGate` | game/scene/bg_scene_transition_sm.cpp |  | Common guard shared by FUN_80026470/80026510/800264BC — three inline a… |
@@ -533,6 +533,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80108B0C | LIVE | `Engine::devTeleportApply` | game/core/engine/engine_scene_frame.cpp |  | FIELD PER-FRAME UPDATE 0x80108b0c — native control flow (the field fra… |
 | 0x80109164 | LIVE | `Sop::areaLoad` | game/scene/sop.cpp | 0x8001DC40 | Owned synchronous area-DATA load (replaces the body of LAB_80109164 |
 | 0x801092B4 | LIVE | `Sop::fieldUpdate` | game/scene/sop.cpp |  | SOP per-frame FIELD UPDATE — native ownership of FUN_801092b4 (decomp |
+| 0x8010944C | LIVE | `BossFight::tombaContact` (A0A) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x80109450 | LIVE | `Sop::fieldMode` | game/scene/sop.cpp |  | SOP FIELD-MODE MACHINE — native ownership of FUN_80109450 (decomp |
 | 0x8010957C | LIVE | `AreaFadeSequencer::step` | game/scene/area_fade_sequencer.cpp | 0x8007E9C8 0x8010CC68 0x8010D030 | A0L per-node fade sequencer run by `Engine::fieldRun` while sm[0x4e]==0xb. |
 | 0x801099B4 | LIVE | `UnlitModelEmitter::gt3` (SOP) | game/render/unlit_model_emitter.cpp |  | SOP unlit GT3; A0B and A0C copy its body. |
@@ -572,6 +573,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8010E258 | LIVE | `ActorObjectContact::resolveHitOrProximity` | game/ai/actor_object_contact.cpp |  | ORACLE: overlay guest 0x8010E258 |
 | 0x8010E904 | LIVE | `ActorTomba::postFrameWaterCheck` | game/player/actor_tomba.cpp |  |  |
 | 0x8010EA80 | LIVE | `ActorBump::respondToContact` | game/ai/actor_bump.cpp |  | ORACLE: overlay guest 0x8010EA80 |
+| 0x8010F238 | LIVE | `BossFight::pigTick` (A0A) | game/ai/boss_fight.cpp |  | EvilPig_tick; under the boss-fight mod hit points, stun and the landed throw before the guest body. |
 | 0x8010F97C | LIVE | `UnlitModelEmitter::gt3` (A0A) | game/render/unlit_model_emitter.cpp |  | Depth from the SZ registers, byte UV scroll on flags 4/8 (kA0a). |
 | 0x8010FD74 | LIVE | `UnlitModelEmitter::gt4` (A0A) | game/render/unlit_model_emitter.cpp |  | Depth from the SZ registers, byte UV scroll on flags 4/8 (kA0a). |
 | 0x80110094 | LIVE | `UnlitModelEmitter::gt3` (A03) | game/render/unlit_model_emitter.cpp |  | SOP projection, always averaged, band from depth - 0xE9, two-sided on flag bit 0 (kA03). |

@@ -1,5 +1,6 @@
 #include "debug/debug_menu.h"
 
+#include "ai/boss_fight.h"
 #include "core.h"
 #include "debug/dev_gate.h"
 #include "debug/dev_warp.h"
@@ -10,6 +11,7 @@
 #include "frame/frame_driver.h"
 #include "game.h"
 #include "items/item_text.h"
+#include "scene/scene_flags.h"
 #include "sched/task_slot_layout.h"
 #include "world/area_entries.h"
 
@@ -159,6 +161,23 @@ DebugMenu::DebugMenu() {
                 devControl(call.core).warp().armThrough(call.core,
                                                         {.area = call.values.u32(0), .entry = call.values.u32(1)},
                                                         static_cast<std::uint8_t>(call.values.u32(2)));
+          },
+      .refusal = fieldRefusal,
+      .inMenu = false,
+  });
+  verb({
+      .name = "boss",
+      .summary = "Warp into an Evil Pig fight, its intro seen (0 Flame, 1 Ice, 2 Ghost, 3 Earth, 4 Water, 5 Last)",
+      .params = {DebugParam::integer("fight", 0, BossFight::kFightCount - 1)},
+      .run =
+          [](const DebugCall &call) {
+            const std::uint32_t fight = call.values.u32(0);
+            const std::uint32_t seen =
+                call.core.mem_r8(scene_flags::flagAddr(static_cast<std::int32_t>(BossFight::kIntroSeenFlag))) |
+                (1u << fight);
+            DevControl &dev = devControl(call.core);
+            dev.flags().armSet(BossFight::kIntroSeenFlag, seen);
+            call.reply = dev.warp().arm(call.core, {.area = BossFight::kFirstArenaArea + fight, .entry = 0});
           },
       .refusal = fieldRefusal,
       .inMenu = false,

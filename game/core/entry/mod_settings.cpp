@@ -24,6 +24,10 @@ psx::config::Var<long> cvBetterWater("PSXPORT_TOMBA2_BETTER_WATER", 0, psx::conf
 psx::config::Var<long> cvBetterFire("PSXPORT_TOMBA2_BETTER_FIRE", 0, psx::config::kSaved);
 psx::config::Var<long> cvSeaSwim("PSXPORT_TOMBA2_SEA_SWIM", 0, psx::config::kSaved);
 psx::config::Var<long> cvCharlesCoop("PSXPORT_TOMBA2_CHARLES_COOP", 0, psx::config::kSaved);
+psx::config::Var<long> cvBossFights("PSXPORT_TOMBA2_BOSS_FIGHTS", 0, psx::config::kSaved);
+psx::config::Var<long> cvBossHitPoints("PSXPORT_TOMBA2_BOSS_HIT_POINTS",
+                                       ModSettings::kBossHitPointsDefault,
+                                       psx::config::kSaved);
 psx::config::Var<long> cvBirdFlutter("PSXPORT_TOMBA2_SUIT_BIRD_FLUTTER", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdAirControl("PSXPORT_TOMBA2_SUIT_BIRD_AIR_CONTROL", 0, psx::config::kSaved);
 psx::config::Var<long> cvSquirrelGlide("PSXPORT_TOMBA2_SUIT_SQUIRREL_GLIDE", 0, psx::config::kSaved);
@@ -40,11 +44,11 @@ psx::config::Var<long> cvFreezeGuard("PSXPORT_TOMBA2_SUIT_FREEZE_GUARD", 0, psx:
 psx::config::Var<long> cvSquirrelUpdraft("PSXPORT_TOMBA2_SUIT_SQUIRREL_UPDRAFT", 0, psx::config::kSaved);
 psx::config::Var<long> cvFlameRobeFreeze("PSXPORT_TOMBA2_SUIT_FLAME_ROBE_FREEZE", 0, psx::config::kSaved);
 const psx::config::Registration kRegistration{
-    cvDrawDistance,       cvPitVoidOut,       cvSeaAndSky,     cvVectorHud,      cvSunShadows,
-    cvSolidObjects,       cvSeaSwim,          cvBirdFlutter,   cvBirdAirControl, cvSquirrelGlide,
-    cvSquirrelAirControl, cvSquirrelCold,     cvPigJump,       cvPigStomp,       cvSwimmingPigSwim,
-    cvSwimmingPigJump,    cvSwimmingPigStomp, cvFlameRobeCold, cvSnowGrip,       cvFreezeGuard,
-    cvSquirrelUpdraft,    cvFlameRobeFreeze,  cvBetterWater,   cvBetterFire,     cvCharlesCoop};
+    cvDrawDistance, cvPitVoidOut,  cvSeaAndSky,       cvVectorHud,       cvSunShadows,         cvSolidObjects,
+    cvSeaSwim,      cvBirdFlutter, cvBirdAirControl,  cvSquirrelGlide,   cvSquirrelAirControl, cvSquirrelCold,
+    cvPigJump,      cvPigStomp,    cvSwimmingPigSwim, cvSwimmingPigJump, cvSwimmingPigStomp,   cvFlameRobeCold,
+    cvSnowGrip,     cvFreezeGuard, cvSquirrelUpdraft, cvFlameRobeFreeze, cvBetterWater,        cvBetterFire,
+    cvCharlesCoop,  cvBossFights,  cvBossHitPoints};
 
 // In SuitEffect order.
 const std::array<psx::config::Var<long> *, 15> kSuitEffects{
@@ -67,6 +71,7 @@ const std::array<psx::config::Var<long> *, 15> kSuitEffects{
 
 const std::array<const char *, 2> kOffOn{"Off", "On"};
 constexpr std::size_t kExtras = 5;
+constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
 constexpr const char *kBirdRow = "Bird Clothes";
 constexpr const char *kSquirrelRow = "Squirrel Clothes";
 constexpr const char *kPigRow = "Pig Suit";
@@ -75,7 +80,7 @@ constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
 constexpr const char *kHeavierRow = "Any heavier suit";
 // One row per suit, each effect a part of it; an owned suit lends the effects that are on.
 // The game's Options -> Extras rows lead (kExtras); all but co-op leave the overlay for them.
-const std::array<psx::game::TitleIntSetting, 25> kTitleIntSettings{{
+const std::array<psx::game::TitleIntSetting, 27> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
      .unit = "",
@@ -139,6 +144,17 @@ const std::array<psx::game::TitleIntSetting, 25> kTitleIntSettings{{
      .var = &cvSolidObjects,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
+    {.id = "boss_fights",
+     .label = "Boss fights you fight",
+     .unit = "",
+     .var = &cvBossFights,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn},
+    {.id = "boss_hit_points",
+     .label = "Boss hit points",
+     .unit = "",
+     .var = &cvBossHitPoints,
+     .range = kBossHitPointsRange},
     {.id = "suit_bird_flutter",
      .label = "Flutter",
      .unit = "",
@@ -308,6 +324,14 @@ bool ModSettings::solidObjects() {
 
 bool ModSettings::charlesCoop() {
   return psx::config::enh_int(cvCharlesCoop) != 0;
+}
+
+bool ModSettings::bossFights() {
+  return psx::config::enh_int(cvBossFights) != 0;
+}
+
+int ModSettings::bossHitPoints() {
+  return static_cast<int>(kBossHitPointsRange.clamp(cvBossHitPoints.get()));
 }
 
 bool ModSettings::suitEffect(SuitEffect effect) {

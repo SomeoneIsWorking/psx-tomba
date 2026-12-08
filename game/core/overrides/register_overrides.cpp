@@ -17,6 +17,7 @@
 #include "player/climb_step.h"      // class ClimbStep — the climb step and the winged boost off a moving climbable
 #include "player/cold_field.h"      // class ColdField — area 5's cold field tick and ice crust, their cold gates
 #include "player/freeze_touch.h"    // class FreezeTouch — area 4's contact loop and the ice monster's freeze gate
+#include "ai/boss_fight.h"         // class BossFight — Evil Pig battles under the boss-fight mod (plan 0076)
 #include "player/hazard_fall.h"     // class HazardFall — the death floor substate and the pit void-out mod (0x800678E8)
 #include "player/pipe_area_tick.h"  // class PipeAreaTick — area 1's floor tick and the fluttering Bird's column sink
 #include "player/run_speed.h"       // class RunSpeed — the x speed step and its winged and snow-grip gates
@@ -180,6 +181,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   id_routed_leaves_install(natives);          // id-routed state-1 common tail (0x80122BF4)
   PlacedPropSm::registerOverrides(natives);   // placed scene-prop behaviour handler (0x80040558)
   ActorTargeting::registerOverrides(natives); // acquire a target: reach, band, arc (0x8001FAE0)
+  BossFight::registerOverrides(natives);      // Evil Pig tick and Tomba contact per arena (plan 0076)
   HazardFall::registerOverrides(natives);     // death floor substate; pit void-out mod (0x800678E8)
   Airborne::registerOverrides(natives);       // airborne step and ledge drop; suit gates (0x800574E0, 0x80056C00)
   ActionModes::registerOverrides(natives);    // action modes 3, 6, 0x10; glide gates

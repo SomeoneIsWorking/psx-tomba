@@ -32,6 +32,8 @@ enum class SuitEffect : std::uint8_t {
 class ModSettings {
 public:
   static constexpr long kDrawDistanceDefaultPercent = 100;
+  static constexpr long kBossHitPointsDefault = 6;
+  static constexpr long kBossHitPointsMax = 8; // the vitality gauge's eight segments
 
   // PSXPORT_TOMBA2_DRAW_DISTANCE: how much farther than retail an object in view is kept.
   static psx::game::DrawDistance drawDistance();
@@ -53,6 +55,10 @@ public:
   static bool solidObjects();
   // PSXPORT_TOMBA2_CHARLES_COOP: a second controller plays Charles alongside Tomba (plan 0064).
   static bool charlesCoop();
+  // PSXPORT_TOMBA2_BOSS_FIGHTS: an Evil Pig is worn down by hits, stunned, then grabbed and thrown without aiming.
+  static bool bossFights();
+  // PSXPORT_TOMBA2_BOSS_HIT_POINTS: the hits each round of a boss fight takes.
+  static int bossHitPoints();
   // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
   static bool suitEffect(SuitEffect effect);
 

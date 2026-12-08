@@ -18,6 +18,8 @@ In a running field, `warp <area>/<entry>` (`warp` alone lists the places) arrive
 `room <key>` swaps through the door node with that key (+3) as a script does (0x800BF818 5, then 6 once the door
 waits). `flag set <index> <value>` writes a scene flag; a negative index reaches the area events' progress bytes
 below the table as scripts do (A05's Charles room: `warp 5/0`, `flag set -152 255`, `flag set -151 0`, `room 7`).
+`boss <n>` (0 Flame to 5 Last) sets the arena's intro-seen bit and warps to area 10 + n, entry 0, so the
+Evil Pig fight is running when the area has loaded.
 
 ## The title menu and the opening
 

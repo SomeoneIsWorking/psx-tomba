@@ -1,6 +1,9 @@
 #include "guest_ui_draws.h"
 
+#include "ai/boss_fight.h"
+#include "boss_gauge.h"
 #include "core.h"
+#include "core/entry/session.h"
 #include "core/overrides/native_override_catalog.h"
 #include "frame/frame_driver.h"
 #include "guest_call.h"
@@ -27,17 +30,40 @@ template <std::uint32_t Entry> void original(Core *c) {
 
 using Finish = void (*)(Core &, std::uint32_t, psx::present::HudElementPackets, int);
 
-// The element at its authored 4:3 place, moved to the drawn picture's edge under a widening, then `Done` given its
-// packets and the columns they moved.
-template <std::uint32_t Entry, Finish Done = nullptr> void anchored(Core *c) {
-  const render::PacketPool pool(*c);
+// What `draw` emits at its authored 4:3 place, moved to the drawn picture's edge under a widening, then `done` given
+// its packets and the columns they moved.
+template <class Draw> void anchorDrawn(Core &c, Draw draw, Finish done) {
+  const render::PacketPool pool(c);
   const std::uint32_t first = pool.cursor();
-  original<Entry>(c);
-  const std::uint32_t root = FrameDriver::otHead(*c);
+  draw();
+  const std::uint32_t root = FrameDriver::otHead(c);
   const psx::present::HudElementPackets element{.first = first, .end = pool.cursor()};
-  const int dx = psx::present::anchorHudElement(*c, root, element, kCentreColumn);
-  if constexpr (Done != nullptr) {
-    Done(*c, root, element, dx);
+  const int dx = psx::present::anchorHudElement(c, root, element, kCentreColumn);
+  if (done != nullptr) {
+    done(c, root, element, dx);
+  }
+}
+
+template <std::uint32_t Entry, Finish Done = nullptr> void anchored(Core *c) {
+  anchorDrawn(
+      *c,
+      [c] {
+        original<Entry>(c);
+      },
+      Done);
+}
+
+// The player's gauge, then a boss fight's hit points in the same art at the right.
+void vitalityGauge(Core *c) {
+  const std::uint32_t block = c->r[psx::cpu::kA0];
+  anchored<kVitalityGauge, VitalityGauge::finish>(c);
+  if (const auto gauge = sessionOf(c).bossFight.gauge(*c)) {
+    anchorDrawn(
+        *c,
+        [c, block, gauge] {
+          BossGauge::draw(*c, block, gauge->left, gauge->round);
+        },
+        VitalityGauge::finish);
   }
 }
 
@@ -45,8 +71,7 @@ template <std::uint32_t Entry, Finish Done = nullptr> void anchored(Core *c) {
 
 void GuestUiDraws::install(native::NativeOverrideCatalog &natives) {
   natives.declare(kFootGauge, "GuestUiDraws::footGauge", render::uiDraw<anchored<kFootGauge>>);
-  natives.declare(
-      kVitalityGauge, "GuestUiDraws::vitalityGauge", render::uiDraw<anchored<kVitalityGauge, VitalityGauge::finish>>);
+  natives.declare(kVitalityGauge, "GuestUiDraws::vitalityGauge", render::uiDraw<vitalityGauge>);
   natives.declare(kItemStrip, "GuestUiDraws::itemStrip", render::uiDraw<original<kItemStrip>>);
 }
 

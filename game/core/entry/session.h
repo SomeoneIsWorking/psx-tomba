@@ -1,6 +1,7 @@
 // game/core/entry/session.h — Tomba! 2's per-Core state and its accessors (eng, fade, rngOf, ...).
 #pragma once
 
+#include "ai/boss_fight.h"
 #include "audio/audio.h"
 #include "audio/music_list.h"
 #include "audio/native_music.h"
@@ -64,6 +65,7 @@ public:
   render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   render::BetterFire betterFire;     // its flames, under ModSettings::betterFire
+  BossFight bossFight;               // an Evil Pig's hit points and stun, under ModSettings::bossFights
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for
   BootCards bootCards;        // the publisher cards before the first game frame
