@@ -133,6 +133,10 @@ void Runtime::deliverPad(Core &core, const psx::input::PadDelivery &delivery) {
   pad_.deliver(core, delivery);
 }
 
+std::uint32_t Runtime::padPorts() const {
+  return ModSettings::charlesCoop() ? psx::input::kPadPorts : 1u;
+}
+
 std::optional<psx::gpu::PacketPoolExtent> Runtime::packetPool(Core &core) const {
   return kPacketPool.extent(core);
 }

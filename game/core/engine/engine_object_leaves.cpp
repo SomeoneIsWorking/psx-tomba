@@ -4,7 +4,7 @@
 // Split out of game/core/engine.cpp on 2026-09-28. `Engine` is one class and stays one class: this
 // is a change of TRANSLATION UNIT, not of ownership, and nothing here moved to a different class or
 // to a different subsystem. The split is by the level of the guest's own three-level state machine
-// the bodies serve, so a reader looking for "what runs in the running sub-mode" has one file to open.
+// the bodies serve, so a reader looking for "[quote removed]" has one file to open.
 //
 // The class's own header (game/core/engine.h) remains the single declaration of every method below;
 // nothing is redeclared here.
@@ -49,6 +49,7 @@ void Engine::fieldFrame() {
     eng(c).frameStartTick();
     eng(c).objectList.walkAux(); // 0x80059d28/0x80069b28 NATIVE
     eng(c).array8Dispatch.tick();
+    eng(c).charles.frame(*c);
     eng(c).objectList.walkAll(); // 0x80026368/0x8007a904 NATIVE
     eng(c).sceneEventFifo();
     eng(c).sceneRenderListBuilder(); // 0x80025588/0x8004fe84 NATIVE (Engine

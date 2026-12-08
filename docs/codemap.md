@@ -55,6 +55,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `WaterEntry` | `game/player/water_entry.h`, `water_area_ticks.cpp` | The water landing FUN_800665F4, A00's floor tick FUN_8010E408 and the overlay areas' floor ticks (A06 FUN_8010B334, A08 FUN_8010B328, A0E FUN_8010967C) and A08's waterfall contact FUN_8010D334: swim with bit 0x100, else the hazard fall |
 | `FreezeTouch` | `game/player/freeze_touch.h` | A04's Tomba contact loop FUN_8010F1CC; the ice monster's freeze in light clothes, lifted by an owned heavier suit (`FREEZE_GUARD`) |
 | `SnowFieldTick` | `game/player/snow_field_tick.h` | A04's Tomba tick FUN_8010B024: entry 7's exit floor, the death floor, the winged-suit angle-wrap countdown |
+| `Charles` | `game/player/charles.h` | Charles on controller 2 (plan 0064): his node spawned with FUN_8011C52C's init, his model and record template in the title data window, pad-2 drop-in and steering |
 | `UpdraftContact` | `game/player/updraft_contact.h` | A01's steam vents FUN_8010D90C and A0B's updraft FUN_8010A93C: the lift, the Squirrel's longer reach (`SQUIRREL_UPDRAFT`), A0B's freeze and the robe's immunity (`FLAME_ROBE_FREEZE`) |
 | `PipeAreaTick` | `game/player/pipe_area_tick.h` | A01's Tomba tick FUN_8010C7BC: the exits, the death floor, the fluttering Bird's sink in one column |
 | `ClimbStep` | `game/player/climb_step.h` | Tomba's climb step FUN_80062A30: his place along a climbable, the drop off a moving rope's end and the winged suits' lower start (0x60) |

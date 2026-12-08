@@ -40,6 +40,7 @@
 #include "overrides/native_override_catalog.h"
 #include "parallax_bg.h"             // Engine owns the SOP parallax-BG state machine
 #include "player/actor_tomba.h"      // Engine owns Tomba's per-frame logic + growth/movement
+#include "player/charles.h"          // Engine owns Charles on controller 2
 #include "player/collision.h"        // Engine owns the Collision grid-family subsystem
 #include "render/cull.h"             // Engine owns the Cull visibility subsystem
 #include "render/ground_footprint.h" // Engine owns the GroundFootprint ground-cell reach
@@ -153,6 +154,7 @@ public:
   Ending ending;                           // GAME sub-mode 3: the ending movies (guest FUN_80106A24)
   Sop sop;                                 // SOP intro-cutscene FIELD stage machine (guest 0x80109450)
   FieldTransition fieldTransition;         // sm[0x4a]==5 sub-scene/door/area FADE transition
+  player::Charles charles;                 // Charles on controller 2 (plan 0064)
   scene::AreaAutosave areaAutosave;        // the autosave on arrival after a field transition
                                            // machine (guest FUN_80108A60 + workers)
   BgSceneTransitionSm bgSceneTransitionSm; // BG scene-transition fade manager
