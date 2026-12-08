@@ -1,7 +1,7 @@
 ---
 id: 0076
 title: Boss fights you fight (G009, optional mod)
-status: in-progress
+status: done
 created: 2026-12-06
 ---
 
@@ -141,4 +141,13 @@ keeps retail's shield branch). The stun sends every attack to the idle, so the s
 one hit stuns it, a landing grabs it, the throw lands and captures it; "Capture Evil Water Pig!", "Clear!" and
 "Evil Water Pig Robe acquired!" follow (`scratch/boss/b14l/sheet.jpg`). Off, presents 20-195 from the A0E state
 byte-identical to the A0D build, each build run twice (`scratch/boss/id14/`).
-Next: step 6, A0F.
+Step 6 (A0F) landed 2026-12-08: A0F's row. Its tick is its own body (`801123F0`) but keeps the battle's modes: 0
+decide, 1 burrow (`8010EDF8`), 4 the idle inline with its `+0x40` clock (`80112788`), state 2 the shared
+`EvilPig_caught` (`8010FE34`); its bag tick is its own too, and takes the catch `+0x29` in its mode 1 (`8011923C`)
+into the shared `PigBag_catch` (`801192C8`). So the row is all it needs. Its state 0 sets 5 throws
+(`0x801125F0`), and the fight reads them: with 5 points the marks are 4, 3, 2, 1 and 0, and one hit stuns it at 4
+(`scratch/boss/b15q/`). Shown as A0B with throws left set to 1: one hit stuns it, a landing grabs it, the throw
+lands and captures it; "Capture the Last Evil Pig!", "Clear!" and its closing scene follow
+(`scratch/boss/b15l/sheet.jpg`). Its platforms sit over a void: Tomba falling in restarts the fight as retail does,
+the bar with it. Off, presents 20-195 from the A0F state byte-identical to main 963e7d9c, each build run twice
+(`scratch/boss/id15/`).
