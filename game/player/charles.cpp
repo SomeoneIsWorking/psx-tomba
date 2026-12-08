@@ -7,17 +7,22 @@
 #include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
+#include "gte_registers.h"
 #include "guest_call.h"
 #include "host_input.h"
 #include "player/actor_tomba.h"
+#include "render/camera_lattice.h"
 #include "render/render.h"
+#include "render/wide_window.h"
 
 #include <lucent/log.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace tomba::player {
@@ -40,8 +45,20 @@ constexpr std::uint32_t kWindowModel = Charles::kHandler;
 
 constexpr std::uint32_t kPadBuf2 = 0x800BF51Au; // g_PadBuf2: status byte, id, buttons (active-low)
 constexpr std::uint32_t kCameraYaw = 0x1F8000F2u;
-constexpr std::uint32_t kSpeedRows = 0x800A455Cu; // Tomba's {accel, step, cap, brake}; row 0 is his walk
-constexpr std::uint32_t kFloorY = 0x1F8001A4u;    // Collision_floorAt's floor height
+constexpr std::uint32_t kFloorY = 0x1F8001A4u; // Collision_floorAt's floor height
+constexpr std::uint32_t kCameraTranslation = render::CameraLattice::kCameraMatrix + 0x14u; // s32 x, y, z
+constexpr std::uint32_t kAreaByte = 0x800BF870u;  // the area, and A0x is its mode overlay
+constexpr std::uint32_t kEntryByte = 0x800BF871u; // the entry it was reached by
+constexpr std::uint32_t kHitRadiusField = 0x80u;  // an actor's XZ hitbox radius
+constexpr std::int16_t kHitRadius = 0xAA;         // his, from FUN_8011C52C
+
+// The handlers of the nodes his own scenes spawn (tomba2-decomp docs/notes/charles.md), by area overlay.
+struct RetailCharles {
+  std::uint8_t area;
+  std::uint32_t handler;
+};
+constexpr RetailCharles kRetailCharles[] = {{1u, 0x8011A27Cu}, {2u, 0x8011C52Cu}, {5u, 0x80113348u}, {6u, 0x80127C28u}};
+constexpr std::uint32_t kListHeads[] = {T2_OBJLIST_HEAD_1, T2_OBJLIST_HEAD_2, 0x800F2738u};
 
 // Actor leaves, each as FUN_8011C52C and its sub-handlers call it.
 constexpr std::uint32_t kActorTableSet = 0x800416A8u; // (node, -1, 0): resident sequence table + scene slot 4 poses
@@ -49,9 +66,10 @@ constexpr std::uint32_t kActorAnimSet = 0x80041718u;
 constexpr std::uint32_t kActorAnimSelect = 0x80041768u;
 constexpr std::uint32_t kFloorAt = 0x800489E4u; // (node, y): nonzero with a floor under the node
 
-// Sequence ids in the resident table 0x80017FE8. The script mover FUN_8007101C walks a body on 0 (1 from afar,
-// which leads into 0) and FUN_800707E0 stands it on 2 when it arrives; 0x58, his A02 init, is his captive pose.
-constexpr std::uint32_t kAnimWalk = 0x00u;
+// His A01 script (0x80135C48, handler FUN_8011A27C) walks him with op36 on sequence 8 at speed byte 0x10, units a
+// frame, and stands him on 2 when he arrives; 0x58, his A02 init, is his captive pose. Speed here is 8.8.
+constexpr std::uint32_t kAnimWalk = 0x08u;
+constexpr std::int32_t kWalkSpeed = 0x10 << 8;
 constexpr std::uint32_t kAnimIdle = 0x02u;
 constexpr std::uint32_t kAnimJump = 0x14u; // his freed jump's launch
 constexpr std::uint32_t kBlend = 4u;
@@ -59,6 +77,19 @@ constexpr std::uint32_t kBlend = 4u;
 // FUN_8011C2A0's jump: launch speed and gravity per frame, 8.8 added to the 16.16 position.
 constexpr std::int16_t kJumpSpeed = -0x2800;
 constexpr std::int16_t kGravity = 0x380;
+constexpr std::int16_t kFallCap = 0x3E00; // Tomba_deathFloorFall's cap: with no floor under him, he has fallen out
+
+// Collision_floorAt's attribute: a hazard floor's type, water or death (tomba2-decomp docs/notes/hazard-falls.md).
+constexpr std::uint32_t kFloorAttribute = 0x1F8001A6u;
+constexpr std::uint16_t kHazard = 0x8000u;
+constexpr std::uint16_t kHazardType = 0xF00u;
+
+bool hazardFloor(std::uint16_t attribute) {
+  const std::uint16_t type = attribute & kHazardType;
+  return (attribute & kHazard) != 0u && (type == 0x100u || type == 0x200u || type == 0x700u);
+}
+
+constexpr std::uint8_t kMover = 1u;
 
 enum : std::uint8_t { kStateInit = 0, kStateRun = 1, kStateGone = 3 };
 enum : std::uint8_t { kGrounded = 0, kAirborne = 1 };
@@ -109,6 +140,23 @@ std::uint32_t Charles::findNode(Core &core) const {
   return 0u;
 }
 
+bool Charles::retailPresent(Core &core) const {
+  const std::uint8_t area = core.mem_r8(kAreaByte);
+  for (const RetailCharles &retail : kRetailCharles) {
+    if (retail.area != area) {
+      continue;
+    }
+    for (const std::uint32_t head : kListHeads) {
+      for (std::uint32_t node = core.mem_r32(head); node != 0u; node = core.mem_r32(node + 0x24u)) {
+        if (core.mem_r32(node + 0x1Cu) == retail.handler) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 void Charles::frame(Core &core) {
   const std::uint32_t node = findNode(core);
   if (!ModSettings::charlesCoop()) {
@@ -123,13 +171,25 @@ void Charles::frame(Core &core) {
       core.mem_r8(kPadBuf2) == 0u ? static_cast<std::uint16_t>(~core.mem_r16(kPadBuf2 + 2u)) : std::uint16_t{0};
   if ((held & ~held_ & psx::input::kButtonStart) != 0u) {
     joined_ = !joined_;
+    dropped_ = !joined_;
     lucent::info("charles", "controller 2 {}", joined_ ? "joins as Charles" : "drops out");
   }
   held_ = held;
-  if (joined_ && node == 0u) {
+  if (node != 0u && !joined_ && !dropped_) {
+    joined_ = true; // a restored state brought him in
+  }
+  dropped_ = false;
+  const std::uint16_t place = static_cast<std::uint16_t>(core.mem_r8(kAreaByte) << 8 | core.mem_r8(kEntryByte));
+  const bool moved = place != place_;
+  place_ = place;
+  // A scene of his own spawns its Charles; ours steps aside until it ends.
+  const bool want = joined_ && !retailPresent(core);
+  if (want && node == 0u) {
     spawn(core);
-  } else if (!joined_ && node != 0u) {
+  } else if (!want && node != 0u) {
     eng(&core).spawn.despawn(node);
+  } else if (node != 0u && moved) {
+    placeBeside(core, node);
   }
 }
 
@@ -138,17 +198,57 @@ void Charles::spawn(Core &core) {
   if (node == 0u) {
     return; // the area's pool is full; try again next frame
   }
-  const std::uint32_t g = ActorTomba::G_ADDR;
   core.mem_w32(node + 0x1Cu, kHandler);
   core.mem_w8(node + 3u, 0u);
   core.mem_w8(node + 4u, kStateInit);
+  placeBeside(core, node);
+}
+
+// Beside Tomba, both hitboxes apart: along the camera's right axis on the side he faces away from, then the other
+// side, then behind and ahead of him for a path the camera looks along; the first the terrain snap leaves apart.
+void Charles::placeBeside(Core &core, std::uint32_t node) {
+  const std::uint32_t g = ActorTomba::G_ADDR;
+  const Trig &trig = trigOf(&core);
+  const std::int32_t facing = s16(core, g + 0x56u);
+  const std::uint32_t m = render::CameraLattice::kCameraMatrix;
+  const double rx = s16(core, m);
+  const double rz = s16(core, m + 4u);
+  const double length = std::sqrt(rx * rx + rz * rz);
+  placePending_ = length == 0.0; // no scene camera yet (a load): his next step places him
+  if (placePending_) {
+    return;
+  }
+  const double fx = trig.rcos(facing) / 4096.0; // facing is ratan2(-dz, dx)
+  const double fz = -trig.rsin(facing) / 4096.0;
+  const double away = fx * rx + fz * rz > 0.0 ? -1.0 : 1.0;
+  const double gap = s16(core, g + kHitRadiusField) + kHitRadius;
+  const bool snaps = core.mem_r8(node + 4u) != kStateInit;
   core.mem_w8(node + 6u, kGrounded);
   core.mem_w8(node + 0x2Au, core.mem_r8(g + 0x2Au));
-  for (const std::uint32_t axis : {0x2Cu, 0x30u, 0x34u}) {
-    core.mem_w32(node + axis, core.mem_r32(g + axis));
-  }
-  core.mem_w16(node + 0x56u, core.mem_r16(g + 0x56u));
+  core.mem_w16(node + 0x56u, static_cast<std::uint16_t>(facing));
   core.mem_w16(node + 0x4Au, 0u);
+  struct Direction {
+    double x;
+    double z;
+  };
+  const Direction directions[] = {
+      {away * rx / length, away * rz / length}, {-away * rx / length, -away * rz / length}, {-fx, -fz}, {fx, fz}};
+  for (const Direction &direction : directions) {
+    core.mem_w32(node + 0x30u, core.mem_r32(g + 0x30u));
+    for (const auto [axis, along] : {std::pair{0x2Cu, direction.x}, std::pair{0x34u, direction.z}}) {
+      const auto step = static_cast<std::int32_t>(gap * along * 65536.0);
+      core.mem_w32(node + axis, core.mem_r32(g + axis) + static_cast<std::uint32_t>(step));
+    }
+    if (!snaps) {
+      return;
+    }
+    eng(&core).collision.snapObjectToTerrain(node);
+    const double dx = s16(core, node + 0x2Eu) - s16(core, g + 0x2Eu);
+    const double dz = s16(core, node + 0x36u) - s16(core, g + 0x36u);
+    if (std::sqrt(dx * dx + dz * dz) >= gap / 2.0) {
+      return;
+    }
+  }
 }
 
 // FUN_8011C52C state 0, with the A02 script left out: nothing but the pad steers him.
@@ -159,8 +259,11 @@ void Charles::init(Core &core, std::uint32_t node) {
     return; // the record pool is short: recordArrayInit marked the node gone
   }
   core.mem_w8(node + 0xBu, 0x40u);
-  core.mem_w8(node + 0u, 9u);
-  core.mem_w16(node + 0x80u, 0xAAu);
+  // FUN_8011C52C writes 9; bit 3 keeps the pair pass (FUN_80112C0C) from moving him, so he runs as 1: a mover the
+  // area's solid objects push out, never a collider. Kind 0 (+2) takes no kind-3 hurt switch.
+  core.mem_w8(node + 0u, kMover);
+  core.mem_w8(node + 2u, 0u);
+  core.mem_w16(node + kHitRadiusField, static_cast<std::uint16_t>(kHitRadius));
   core.mem_w16(node + 0x82u, 0x154u);
   core.mem_w16(node + 0x84u, 0x80u);
   core.mem_w16(node + 0x86u, 0xF0u);
@@ -172,6 +275,7 @@ void Charles::init(Core &core, std::uint32_t node) {
   core.mem_w16(node + 0x58u, 0u);
   core.mem_w16(node + 0x54u, 0u);
   core.mem_w8(node + 4u, kStateRun);
+  placeBeside(core, node); // with the terrain snap, now that he runs
 }
 
 // Where his scripts would move him: the d-pad walks him on the camera's axes, the collision grid keeps him on the
@@ -189,7 +293,7 @@ void Charles::steer(Core &core, std::uint32_t node) {
     dz = dz * 2896 / 4096;
   }
   const bool walking = dx != 0 || dz != 0;
-  const std::int32_t speed = s16(core, kSpeedRows + 4u);
+  const std::int32_t speed = kWalkSpeed;
   const std::int32_t step = speed >> 8; // a slope he walks down drops at most a stride a frame
   if (walking) {
     core.mem_w32(node + 0x2Cu, core.mem_r32(node + 0x2Cu) + ((dx * speed) >> 12) * 0x100);
@@ -203,11 +307,18 @@ void Charles::steer(Core &core, std::uint32_t node) {
       psx::cpu::callGuestNowResult(
           core, "Charles::steer", kFloorAt, node, static_cast<std::uint32_t>(static_cast<std::int32_t>(y))) != 0u;
   const std::int16_t floorY = floor ? s16(core, kFloorY) : y;
+  if (floor && floorY - y <= 0 && hazardFloor(core.mem_r16(kFloorAttribute))) {
+    placeBeside(core, node); // water or a death floor: no penalty, back beside Tomba
+    return;
+  }
   if (core.mem_r8(node + 6u) == kGrounded) {
     if ((held & ~jumpHeld_ & psx::input::kButtonCross) != 0u) {
       core.mem_w8(node + 6u, kAirborne);
       core.mem_w16(node + 0x4Au, static_cast<std::uint16_t>(kJumpSpeed));
       psx::cpu::callGuestNow(core, "Charles::steer", kActorAnimSelect, node, kAnimJump, kBlend);
+    } else if (core.mem_r8(node + 0x29u) != 0u) {
+      // the pair pass stood him on an object last frame
+      psx::cpu::callGuestNow(core, "Charles::steer", kActorAnimSelect, node, walking ? kAnimWalk : kAnimIdle, kBlend);
     } else if (floorY - y > step) {
       core.mem_w8(node + 6u, kAirborne); // walked off a ledge
       core.mem_w16(node + 0x4Au, 0u);
@@ -218,16 +329,70 @@ void Charles::steer(Core &core, std::uint32_t node) {
   }
   jumpHeld_ = held;
   if (core.mem_r8(node + 6u) == kAirborne) {
-    const std::int16_t vy = static_cast<std::int16_t>(s16(core, node + 0x4Au) + kGravity);
+    const std::int16_t vy =
+        static_cast<std::int16_t>(std::min<std::int32_t>(s16(core, node + 0x4Au) + kGravity, kFallCap));
+    if (vy == kFallCap && !floor) {
+      placeBeside(core, node);
+      return;
+    }
     core.mem_w16(node + 0x4Au, static_cast<std::uint16_t>(vy));
     core.mem_w32(node + 0x30u, core.mem_r32(node + 0x30u) + static_cast<std::uint32_t>(vy * 0x100));
-    if (vy > 0 && floor && s16(core, node + 0x32u) >= floorY) {
-      core.mem_w32(node + 0x30u, static_cast<std::uint32_t>(static_cast<std::int32_t>(floorY)) << 16);
+    const bool onObject = vy > 0 && core.mem_r8(node + 0x29u) != 0u;
+    if (onObject || (vy > 0 && floor && s16(core, node + 0x32u) >= floorY)) {
+      if (!onObject) {
+        core.mem_w32(node + 0x30u, static_cast<std::uint32_t>(static_cast<std::int32_t>(floorY)) << 16);
+      }
       core.mem_w16(node + 0x4Au, 0u);
       core.mem_w8(node + 6u, kGrounded);
       psx::cpu::callGuestNow(core, "Charles::steer", kActorAnimSelect, node, kAnimIdle, kBlend);
     }
   }
+}
+
+// The camera stays Tomba's, so the screen edge holds Charles: his hitbox stays inside the draw window (the wide
+// canvas when wide), moved along the camera's right axis, as the scene camera and the GTE project him.
+void Charles::holdOnScreen(Core &core, std::uint32_t node) {
+  psx::cpu::Gte &gte = core.gte();
+  const double h = static_cast<double>(gte.readControl(psx::gte::kH) & 0xFFFFu);
+  const double ofx = static_cast<double>(static_cast<std::int32_t>(gte.readControl(psx::gte::kOfx))) / 65536.0;
+  const std::uint32_t m = render::CameraLattice::kCameraMatrix;
+  const double p[3] = {static_cast<double>(s16(core, node + 0x2Eu)),
+                       static_cast<double>(s16(core, node + 0x32u)),
+                       static_cast<double>(s16(core, node + 0x36u))};
+  auto view = [&](std::uint32_t row) {
+    double v = static_cast<std::int32_t>(core.mem_r32(kCameraTranslation + row * 4u));
+    for (std::uint32_t col = 0; col < 3u; ++col) {
+      v += s16(core, m + (row * 3u + col) * 2u) * p[col] / 4096.0;
+    }
+    return v;
+  };
+  const double vx = view(0u);
+  const double vz = view(2u);
+  if (h == 0.0 || vz <= 0.0) {
+    return;
+  }
+  const psx::present::CullWindow window = wide_window::drawWindow(&core);
+  const double radius = s16(core, node + kHitRadiusField);
+  // The view x that puts his hitbox's edge on each side of the window.
+  const double lo = (window.left - ofx) * vz / h + radius;
+  const double hi = (window.right - ofx) * vz / h - radius;
+  const double target = lo > hi ? (lo + hi) / 2.0 : std::clamp(vx, lo, hi);
+  const double shift = target - vx;
+  if (shift == 0.0) {
+    return;
+  }
+  // Along the view's first row in x and z, scaled so view x moves by the shift; the floor keeps his height.
+  const double rx = s16(core, m);
+  const double rz = s16(core, m + 4u);
+  const double flat = rx * rx + rz * rz;
+  if (flat == 0.0) {
+    return;
+  }
+  for (const auto [axis, along] : {std::pair{0x2Cu, rx}, std::pair{0x34u, rz}}) {
+    const std::int32_t step = static_cast<std::int32_t>(shift * along * 4096.0 / flat * 65536.0);
+    core.mem_w32(node + axis, core.mem_r32(node + axis) + static_cast<std::uint32_t>(step));
+  }
+  eng(&core).collision.snapObjectToTerrain(node);
 }
 
 // FUN_8011C52C state 1 and 3.
@@ -241,7 +406,11 @@ void Charles::tick(Core &core, std::uint32_t node) {
   case kStateRun:
     core.mem_w8(node + 1u, 1u);
     engine.cull.enqueueQueueA(node);
+    if (placePending_) {
+      placeBeside(core, node);
+    }
     steer(core, node);
+    holdOnScreen(core, node);
     engine.animTick(node);
     rend(&core)->mNodeXform.buildWithOffset(node);
     core.mem_w8(node + 0x29u, 0u);
