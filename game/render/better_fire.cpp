@@ -26,8 +26,15 @@
 namespace tomba::render {
 namespace {
 
-// tomba2-decomp docs/notes/fire.md: A01's flame kinds 0x201-0x203 (FUN_80028E10's table 0x8013882C).
-constexpr std::uint32_t kFlameUpdate = 0x8012E1B4u;
+// tomba2-decomp docs/notes/fire.md: the flames, by their update routine, its overlay and the ticks their script holds
+// each frame (A01's kinds 0x201-0x203, script 0x8013881C; A06's, script 0x8014C818).
+struct FlameKind {
+  std::uint32_t update;
+  const char *overlay;
+  std::uint32_t hold;
+};
+constexpr std::array kFlameKinds{FlameKind{.update = 0x8012E1B4u, .overlay = "A01", .hold = 1},
+                                 FlameKind{.update = 0x8013FBD0u, .overlay = "A06", .hold = 2}};
 constexpr std::uint32_t kFlameDraw = 0x800286CCu;
 
 // Effect node fields.
@@ -167,9 +174,14 @@ float unit(std::uint32_t hash) {
   return static_cast<float>(hash >> 8) / static_cast<float>(1u << 24);
 }
 
-bool isFlame(const psx::present::EmitMemory &memory, std::uint32_t node, std::uint32_t records) {
-  return memory.mem_r32(node + kUpdate) == kFlameUpdate && imageHolds(memory.core(), kFlameUpdate, "A01") &&
-         PackedRecord::count(memory, records) == 1u;
+const FlameKind *flameKind(const psx::present::EmitMemory &memory, std::uint32_t node, std::uint32_t records) {
+  const std::uint32_t update = memory.mem_r32(node + kUpdate);
+  const auto *kind = std::ranges::find(kFlameKinds, update, &FlameKind::update);
+  if (kind == kFlameKinds.end() || !imageHolds(memory.core(), update, kind->overlay) ||
+      PackedRecord::count(memory, records) != 1u) {
+    return nullptr;
+  }
+  return kind;
 }
 
 } // namespace
@@ -186,12 +198,18 @@ const BetterFire::Notes *BetterFire::earlierNotes(std::uint16_t tick) const {
 
 std::optional<BetterFire::Flame>
 BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, std::uint32_t records) {
-  if (memory.hosted() || !isFlame(memory, node, records)) {
+  const FlameKind *kind = memory.hosted() ? nullptr : flameKind(memory, node, records);
+  if (kind == nullptr) {
     return std::nullopt;
   }
   Core &core = memory.core();
   const std::optional<float> t = sessionOf(&core).drawReplay.frame().replaying();
   const std::uint16_t tick = memory.mem_r16(kFrameTick);
+  if (run_ != std::pair{tick, t}) {
+    run_ = std::pair{tick, t};
+    runMoment_ = t.value_or(1.0f);
+    moments_.clear();
+  }
   if (!t && notingTick_ != tick) {
     const bool follows = notingTick_ && static_cast<std::uint16_t>(tick - *notingTick_) <= kLongestStep;
     previous_.swap(noting_);
@@ -201,18 +219,24 @@ BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, st
     noting_.clear();
     notingTick_ = tick;
   }
-  const Note now{.update = kFlameUpdate,
-                 .table = memory.mem_r32(node + kFrames),
-                 .records = records,
-                 .yScale = static_cast<std::int32_t>(memory.mem_r32(node + kScales) >> 16),
-                 .firstTick = tick};
+  const std::uint32_t scales = memory.mem_r32(node + kScales);
+  Note now{.update = kind->update,
+           .table = memory.mem_r32(node + kFrames),
+           .records = records,
+           .xScale = static_cast<std::int32_t>(scales & 0xFFFFu),
+           .yScale = static_cast<std::int32_t>(scales >> 16),
+           .shown = 1,
+           .firstTick = tick};
   Flame flame{.node = node,
               .records = records,
               .earlier = std::nullopt,
               .weight = 1.0f,
+              .xScale = now.xScale,
               .yScale = now.yScale,
+              .hold = kind->hold,
+              .shown = 1,
               .firstTick = std::nullopt,
-              .baked = baked(memory, now.table, !t)};
+              .baked = baked(memory, now.table, kind->hold, !t)};
   const Notes *notes = earlierNotes(tick);
   const auto found = notes != nullptr ? notes->find(node) : Notes::const_iterator{};
   if (notes != nullptr && found != notes->end() && found->second.update == now.update &&
@@ -222,18 +246,23 @@ BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, st
     if (earlier.records != records) {
       flame.earlier = earlier.records;
       flame.weight = t ? std::clamp(*t - kPhaseLag, 0.0f, 1.0f) : 1.0f - kPhaseLag;
+    } else {
+      flame.shown = earlier.shown + 1u;
     }
     if (t) {
-      flame.yScale = static_cast<std::int32_t>(
-          std::lround(static_cast<float>(earlier.yScale) + static_cast<float>(now.yScale - earlier.yScale) * *t));
+      const auto blend = [&t](std::int32_t from, std::int32_t to) {
+        return static_cast<std::int32_t>(std::lround(static_cast<float>(from) + (static_cast<float>(to - from) * *t)));
+      };
+      flame.xScale = blend(earlier.xScale, now.xScale);
+      flame.yScale = blend(earlier.yScale, now.yScale);
     }
   }
   if (!t) {
-    Note noted = now;
+    now.shown = flame.shown;
     if (flame.firstTick) {
-      noted.firstTick = *flame.firstTick;
+      now.firstTick = *flame.firstTick;
     }
-    noting_[node] = noted;
+    noting_[node] = now;
   }
   return flame;
 }
@@ -265,7 +294,22 @@ void BetterFire::dress(const psx::present::EmitMemory &memory,
   }
   embers(memory, flame, {.root = root, .packet = packet, .shade = shade, .scaleX = scaleX});
   if (flame.baked) {
+    nameMoment(flame, packet);
     sway(memory, flame, root, packet, static_cast<float>(scaleX) / 65536.0f);
+  }
+}
+
+void BetterFire::nameMoment(const Flame &flame, std::uint32_t packet) {
+  if (flame.hold <= 1u) {
+    return;
+  }
+  const float moment =
+      std::min((static_cast<float>(flame.shown - 1u) + runMoment_) / static_cast<float>(flame.hold), 1.0f);
+  const auto at = std::ranges::lower_bound(moments_, packet, {}, &psx::present::ArtMoment::packet);
+  if (at != moments_.end() && at->packet == packet) {
+    at->moment = moment;
+  } else {
+    moments_.insert(at, {.packet = packet, .moment = moment});
   }
 }
 
@@ -435,7 +479,7 @@ void BetterFire::dropArt(Core &core) {
   }
 }
 
-bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t table, bool make) {
+bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t table, std::uint32_t hold, bool make) {
   using psx::present::TextureReplacements;
   Core &core = memory.core();
   TextureReplacements &replacements = core.game->textureReplacements;
@@ -506,7 +550,8 @@ bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t tab
   std::array<std::uint16_t, 16> palette{};
   vram.read({clutAt.x, clutAt.y, 16, 1}, palette);
   const std::uint64_t clutHash = TextureReplacements::clutHash(palette);
-  if (sheet_ && sheet_->key.upload == upload->hash && sheet_->key.clut == clutHash && sheet_->cells == cells) {
+  if (sheet_ && sheet_->key.upload == upload->hash && sheet_->key.clut == clutHash && sheet_->cells == cells &&
+      sheet_->hold == hold) {
     return true;
   }
   if (!make || refused_ == upload->hash) {
@@ -565,9 +610,12 @@ bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t tab
   art.rgba.assign(static_cast<std::size_t>(art.width * art.height * kArtPhases) * 4u, 0);
   const int cellPixels = cellWidth * kArtScale;
   for (int phase = 0; phase < kArtPhases; ++phase) {
-    // Phase i is drawn at moments up to (i + 1) / phases: this frame's share there, a quarter tick behind.
-    const float share =
-        std::clamp((static_cast<float>(phase + 1) / static_cast<float>(kArtPhases)) - kPhaseLag, 0.0f, 1.0f);
+    // Phase i is drawn at moments up to (i + 1) / phases of the frame's hold: this frame's share there, a quarter tick
+    // behind, so each present of the hold moves the fade on by the same step.
+    const float share = std::clamp((static_cast<float>(phase + 1) / static_cast<float>(kArtPhases)) -
+                                       (kPhaseLag / static_cast<float>(hold)),
+                                   0.0f,
+                                   1.0f);
     std::uint8_t *image = art.rgba.data() + (static_cast<std::size_t>(phase * art.width * art.height) * 4u);
     for (std::size_t frame = 0; frame < kSheetFrames; ++frame) {
       const std::vector<Rgb> &now = smoothed.at(frame);
@@ -592,7 +640,8 @@ bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t tab
   }
   dropArt(core);
   sheet_ = Sheet{.key = {.upload = art.upload, .texMode = art.texMode, .clut = art.clut, .indexed = art.indexed},
-                 .cells = cells};
+                 .cells = cells,
+                 .hold = hold};
   replacements.add(std::move(art));
   return true;
 }

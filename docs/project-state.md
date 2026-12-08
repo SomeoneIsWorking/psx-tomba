@@ -274,14 +274,15 @@ mirrored across the fall, which put the tile's transparent ragged edge into the 
 
 ### S030 — Tomba! 2 better fire (setting, default off)
 
-Partial: plan 0077 steps 1-3. `better_fire` (Settings row "Better fire", `ModSettings::betterFire`, off in faithful mode)
-draws A01's flames (effect kinds 0x201-0x203, `BetterFire`) as a cross-fade of the last two ticks' flipbook frames a
+Partial: plan 0077 steps 1-3 and 6 (4 and 5 dropped). `better_fire` (Settings row "Better fire", `ModSettings::betterFire`, off in faithful mode)
+draws A01's flames (effect kinds 0x201-0x203) and A06's blue fire (`BetterFire`) as a cross-fade of the last two ticks' flipbook frames a
 quarter tick behind the guest, their re-rolled height blended across an in-between, with embers: small copies of the
 frame rising from the flame, as many as its projected width allows (at most 12), each a function of the frame tick and
 the node. Since step 2 the flames' sheet is smoothed at run time into replacement art (psxport `TextureReplacements`)
 with the cross-fade baked in per phase of the logic frame, so the guest's own packet draws it; embers rise in lanes
-from above the flame. Since step 3 the flame sways in rows. A06's blue fire is step 6 (steps 4 and 5 dropped: A01's kind
-0x200 is a bubble, MAIN's kind 6 a starburst).
+from above the flame. Since step 3 the flame sways in rows. Since step 6 A06's blue fire, whose script holds each frame two ticks, takes the same art and its own
+moment through the hold (psxport `DrawPrimitive::artMoment`). Not covered: fire drawn by other routines than the
+animated-quads draw (fire attacks were not searched); A01's kind 0x200 is a bubble and MAIN's kind 6 a starburst.
 
 Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, at `warp 1/14`, 8 consecutive presents):
 off, byte-identical to main, main and the change each run twice; on, a different mix of frames on every present and

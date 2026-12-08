@@ -1,7 +1,7 @@
 ---
 id: 0077
 title: Better fire
-status: active
+status: done
 created: 2026-12-06
 ---
 
@@ -68,8 +68,10 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
    phase cannot come from the record's moment, since a cell's two ticks look alike and each node's script starts at
    its own tick, so psxport gains a per-primitive art moment: the title names it by packet address as the draw runs
    (`(ticks since the cell changed + t) / hold`, from BetterFire's per-node notes), the frame record copies it to the
-   primitive as `outlineFont` is, and the planner picks the phase by it. The bake's share for a held sheet is
-   `clamp((phase + 1) / phases * hold - 0.25)`, so its four presents show 0.25, 0.75, 1, 1 of the new frame.
+   primitive as `outlineFont` is, and the planner picks the phase by it. The bake's share is
+   `clamp((phase + 1) / phases - 0.25 / hold)`, a quarter tick behind across the whole hold: A01's presents show 0.25
+   and 0.75 of the new frame, A06's four show 0.125, 0.375, 0.625 and 0.875, each the same step from the last. Done
+   2026-12-08 (below); the moment is not saved, as the record's own is not.
 
 ## Cost
 
@@ -145,6 +147,25 @@ Step 3, Ally, 2026-12-08, on main 2f5a9ec7, same place, settings and runs:
 
 Shown: off byte-identical to main 2f5a9ec7, main and the change each run twice, each pair identical; on, two runs
 identical; the large flame's rows move present to present with no seam between them (`scratch/fire/sway8.png`, 8 presents on).
+
+Step 6, Ally, 2026-12-08, on main b25c6454 (psxport 3c397ad2), A06 at `warp 6/3` (one blue fire, drawn large on
+the face at the left of the screen), 300 logic frames from a state there, same settings:
+
+| | off | on |
+|---|---|---|
+| cpu frame, total | 11424.6 Minsn | 11612.8 Minsn (+1.6 %, the bake included) |
+| cpu render thread, total | 4248.7 Minsn | 4404.3 Minsn (+3.7 %) |
+| gpu draws, p50 per present | 63 | 63 |
+| gpu pipeline binds, p50 per present | 23 | 23 |
+| gpu render passes, p50 per present | 12 | 12 |
+| gpu texture copies, p50 per present | 112 | 113 |
+
+Shown: off byte-identical to main at A06 and at A01 (`warp 1/14`), main and the change each run twice, each pair
+identical; on, three runs identical. The blue fire's glow is smooth where off shows its texels as blocks, and its
+change from present to present is even across the hold (mean change over the flame, 8 presents, on Fedora: off 0, 11.5, 1.2,
+3.0, 1.8, 10.3, 0.8, a step each time the guest changes frame; on 4.1, 8.0, 4.2, 4.2, 4.5, 5.0, 5.1;
+`scratch/fire/blue8.png`). Spyro 1, built on the same psxport, ran 474 fence steps hidden at 60 fps with 36 replayed
+in-betweens and no fault.
 
 ## Limits
 

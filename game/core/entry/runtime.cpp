@@ -181,6 +181,10 @@ const psx::present::OutlineGlyphs *Runtime::outlineGlyphs(Core &core) const {
   return &sessionOf(&core).cropLayers;
 }
 
+std::span<const psx::present::ArtMoment> Runtime::artMoments(Core &core) const {
+  return sessionOf(&core).betterFire.artMoments();
+}
+
 void Runtime::bootInit(Core &core) {
   Core *c = &core;
   lucent::info("native_boot", "FUN_80050b08: running init prefix");
