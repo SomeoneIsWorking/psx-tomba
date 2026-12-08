@@ -11,15 +11,16 @@ and 12-13-14 (thigh, shin, foot), hair tail 15-16.
 Torso, head, pelvis, upper arms and legs keep the original's own faces, rounded (each cut in four, its edges bowed
 along the surface), so their painted art (his face, shorts, toes) stays on the face it was drawn for. On that: a knee
 is a ball about the shin's pivot, so the joint stays closed through its swing; the feet get five toes out of their
-front edge; the head gets ears raised over the painted ones and a small nose. Hands are a palm, four fingers curled
-into a fist and a thumb. Forearms keep the original, inside the wristband the game draws around them; his hair tail
-too.
+front edge; the head's spikes are drawn in to a round cap under the chunky locks of LOCKS, with round ears over the
+painted ones and a small nose. Hands are a palm, four fingers and a thumb, curled into a fist or, on the game's
+open-hand block, spread. Forearms keep the original, inside the wristband the game draws around them. The hair tail
+cards become locks.
 
 New shapes are textured from the original: each triangle is projected back along its piece's own direction (out of
 the head's centre, across a palm) and samples the face it lands on, its corners where they land when the texels
 between them run on unbroken, else that face's own plane when it stays inside the face; anything else (a triangle
-across a UV seam) takes the colour its middle lands on. Fingers, toes and joints are flat, the colour of the nearest
-face's most used palette entry. No face's texels stretch past it. Their corner colours carry a soft key light and
+across a UV seam) takes the colour its middle lands on. Toes and joints are flat, the colour of the nearest face's most
+used palette entry; fingers, ears and locks take set entries of his skin and hair palettes. No face's texels stretch past it. Their corner colours carry a soft key light and
 occlusion, so the new shapes read in an unlit emitter.
 """
 
@@ -44,6 +45,9 @@ FORWARD, DOWN, ACROSS = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)) 
 LIGHT = Vector((0.5, -1.0, 0.35)).normalized()  # above, in front and to one side
 SEAM = (0.5, 2.0)  # texels per unit across a triangle, against its face's, that still read as one unbroken run
 REACH = 0.2  # how far past its face's edge (in barycentric weight) a corner may sample
+HAIR = 10  # his hair's mid palette entry
+ROOT_TO_TIP = (0.7, 1.2)  # a lock's brightness at its root and its tip
+STRANDS = (1.12, 0.85, 1.06, 0.8, 1.0)  # brightness round a lock: light and dark strands along it
 
 
 def barycentric(p: Vector, a: Vector, b: Vector, c: Vector) -> tuple[float, float, float]:
@@ -121,6 +125,19 @@ class Source:
         area = (p[1] - p[0]).cross(p[2] - p[0]).length
         return math.sqrt((t[1] - t[0]).cross(t[2] - t[0]).length / area) if area > 1e-6 else 1.0
 
+    def shade(self, face: int, index: int) -> tuple[float, float]:
+        """The middle of a texel of palette entry `index` in the face's CLUT: in the face, else in any face of that CLUT,
+        else the face's own colour."""
+        clut = self.clut(face)
+        for f in [face] + [g for g in range(len(self.faces)) if g != face and self.clut(g) == clut]:
+            t = [self.corner(f, k)["t"] for k in range(3)]
+            for y in range(math.floor(min(c[1] for c in t)), math.ceil(max(c[1] for c in t)) + 1):
+                for x in range(math.floor(min(c[0] for c in t)), math.ceil(max(c[0] for c in t)) + 1):
+                    w = barycentric(Vector((x + 0.5, y + 0.5, 0)), *(Vector((*c, 0)) for c in t))
+                    if min(w) >= -1e-6 and self.index((x + 0.5, y + 0.5)) == index:
+                        return (x + 0.5, y + 0.5)
+        return self.texel(face)
+
     def texel(self, face: int) -> tuple[float, float]:
         """The middle of a texel of the face's most used palette entry: its flat colour."""
         if face not in self._texel:
@@ -143,26 +160,29 @@ Direction = Callable[[Vector], Vector]
 
 class Mesh:
     """Triangles under construction, each with how it takes its texture: ("project", direction of a point),
-    ("flat", a point on the original) or ("retail", the original's corner records, texels and colours)."""
+    ("flat", a point on the original), ("shade", a face of the original, an entry of its palette) or ("retail", the
+    original's corner records, texels and colours)."""
 
     def __init__(self):
         self.points: list[Vector] = []
         self.faces: list[tuple[int, int, int]] = []
         self.modes: list[tuple] = []
+        self.inside: list[Vector | None] = []  # a point inside each face's piece, where its piece is not convex
         self.mode: tuple = ("flat", Vector())
-        self.retail: list[bool] = []
+        self.tone: dict[int, float] = {}  # a point's brightness beside its light and occlusion
 
     def add(self, p: Vector) -> int:
         self.points.append(Vector(p))
         return len(self.points) - 1
 
-    def tri(self, a: int, b: int, c: int) -> None:
+    def tri(self, a: int, b: int, c: int, inside: Vector | None = None) -> None:
         self.faces.append((a, b, c))
         self.modes.append(self.mode)
+        self.inside.append(inside)
 
-    def quad(self, a: int, b: int, c: int, d: int) -> None:
-        self.tri(a, b, c)
-        self.tri(a, c, d)
+    def quad(self, a: int, b: int, c: int, d: int, inside: Vector | None = None) -> None:
+        self.tri(a, b, c, inside)
+        self.tri(a, c, d, inside)
 
 
 def frame(axis: Vector, hint: Vector | None = None) -> tuple[Vector, Vector]:
@@ -186,15 +206,17 @@ def tube(mesh: Mesh, centres: list[Vector], radii: list[tuple[float, float]], *,
                                     v * (rv * math.sin(2 * math.pi * k / ring))))
                       for k in range(ring)])
     for s in range(count - 1):
+        middle = (centres[s] + centres[s + 1]) / 2.0
         for k in range(ring):
-            mesh.quad(rings[s][k], rings[s + 1][k], rings[s + 1][(k + 1) % ring], rings[s][(k + 1) % ring])
-    for end, sign in ((0, -1.0), (count - 1, 1.0)):
+            mesh.quad(rings[s][k], rings[s + 1][k], rings[s + 1][(k + 1) % ring], rings[s][(k + 1) % ring], middle)
+    for end in (0, count - 1):
         depth = caps[0 if end == 0 else 1]
         if depth < 0.0 and not (point and end == count - 1):
             continue
         c = centres[end]
-        direction = (centres[-1] - centres[0]).normalized() * sign
+        direction = (centres[end] - centres[end + 1 if end == 0 else end - 1]).normalized()
         r = sum(radii[end]) / 2.0
+        inside = c - direction * r * 0.5
         edge = rings[end]
         if point and end == count - 1:
             tip = mesh.add(c + direction * max(depth * r, 0.5))
@@ -202,14 +224,14 @@ def tube(mesh: Mesh, centres: list[Vector], radii: list[tuple[float, float]], *,
             mid = [mesh.add(c + (mesh.points[i] - c) * 0.72 + direction * (depth * r * 0.7)) for i in edge]
             for k in range(ring):
                 a, b, m0, m1 = edge[k], edge[(k + 1) % ring], mid[k], mid[(k + 1) % ring]
-                mesh.quad(a, m0, m1, b) if sign > 0 else mesh.quad(a, b, m1, m0)
+                mesh.quad(a, m0, m1, b, inside)
             edge = mid
             tip = mesh.add(c + direction * (depth * r))
         else:
             tip = mesh.add(c)
         for k in range(ring):
             a, b = edge[k], edge[(k + 1) % ring]
-            mesh.tri(a, tip, b) if sign > 0 else mesh.tri(a, b, tip)
+            mesh.tri(a, tip, b, inside)
 
 
 def ellipsoid(mesh: Mesh, centre: Vector, axes: tuple[Vector, Vector, Vector], radii: tuple[float, float, float],
@@ -227,17 +249,17 @@ def ellipsoid(mesh: Mesh, centre: Vector, axes: tuple[Vector, Vector, Vector], r
                       for k in range(ring)])
     bottom = mesh.add(centre - a0 * radii[0])
     for k in range(ring):
-        mesh.tri(top, bands[0][k], bands[0][(k + 1) % ring])
-        mesh.tri(bottom, bands[-1][(k + 1) % ring], bands[-1][k])
+        mesh.tri(top, bands[0][k], bands[0][(k + 1) % ring], centre)
+        mesh.tri(bottom, bands[-1][(k + 1) % ring], bands[-1][k], centre)
     for s in range(len(bands) - 1):
         for k in range(ring):
-            mesh.quad(bands[s][k], bands[s + 1][k], bands[s + 1][(k + 1) % ring], bands[s][(k + 1) % ring])
+            mesh.quad(bands[s][k], bands[s + 1][k], bands[s + 1][(k + 1) % ring], bands[s][(k + 1) % ring], centre)
     return list(range(first, len(mesh.points)))
 
 
 def orient(mesh: Mesh) -> None:
-    """Winds every new face so its edge cross points into the piece it belongs to (the original's convention); a
-    piece is a connected run of faces and its centroid lies inside it."""
+    """Winds every new face so its edge cross points into the piece it belongs to (the original's convention): toward
+    the point inside it the face was made with, else its piece's centroid (a piece is a connected run of faces)."""
     parent = list(range(len(mesh.points)))
 
     def find(x):
@@ -255,11 +277,11 @@ def orient(mesh: Mesh) -> None:
     for i in range(len(mesh.points)):
         members.setdefault(find(i), []).append(i)
     centre = {g: sum((mesh.points[i] for i in m), Vector()) / len(m) for g, m in members.items()}
-    for n, ((a, b, c), mode) in enumerate(zip(mesh.faces, mesh.modes)):
+    for n, ((a, b, c), mode, inside) in enumerate(zip(mesh.faces, mesh.modes, mesh.inside)):
         if mode[0] == "retail":
             continue
         pa, pb, pc = mesh.points[a], mesh.points[b], mesh.points[c]
-        inward = (pb - pa).cross(pc - pa).dot((pa + pb + pc) / 3.0 - centre[find(a)]) < 0.0
+        inward = (pb - pa).cross(pc - pa).dot((pa + pb + pc) / 3.0 - (inside if inside is not None else centre[find(a)])) < 0.0
         if not inward:
             mesh.faces[n] = (a, c, b)
 
@@ -285,7 +307,7 @@ def brightness(mesh: Mesh, source: Source) -> list[float]:
         light.append((0.7 + 0.4 * max(n.dot(-LIGHT), 0.0)) * (0.75 + 0.25 * open_ / len(dirs)))
     original = sum(sum(v["c"]) / 3.0 for v in source.vertices) / len(source.vertices)
     scale = original / (sum(light) / len(light))
-    return [min(x * scale, 255.0) for x in light]
+    return [min(x * scale * mesh.tone.get(i, 1.0), 255.0) for i, x in enumerate(light)]
 
 
 def projected(source: Source, corners: list[Vector], direction: Direction) -> tuple[int, list]:
@@ -336,6 +358,9 @@ def textured(mesh: Mesh, source: Source) -> tuple[list[dict], list[int]]:
         corners = [mesh.points[a], mesh.points[b], mesh.points[c]]
         if mode[0] == "project":
             face, uvs = projected(source, corners, mode[1])
+        elif mode[0] == "shade":
+            face = mode[1]
+            uvs = [source.shade(face, mode[2])] * 3
         else:
             face = source.nearest(mode[1])
             uvs = [source.texel(face)] * 3
@@ -368,53 +393,81 @@ def joint(mesh: Mesh, source: Source, axis: Vector) -> None:
     ellipsoid(mesh, Vector(), (axis, *frame(axis)), (r * 0.85,) * 3, rings=4, ring=6)
 
 
-def hand(source: Source) -> Mesh:
+def hand_frame(source: Source) -> tuple[Vector, Vector, Vector]:
+    """A hand's axes: along the fingers (away from the wrist, his pivot), across to the thumb, and out of the palm."""
     length, width, thick = source.axes()
     lo, hi = source.span(length)
-    if abs(lo) > abs(hi):  # fingers point away from the wrist (the pivot)
-        length, (lo, hi) = -length, (-hi, -lo)
-    if width.x < 0.0:  # the thumb's side faces forward
+    if abs(lo) > abs(hi):
+        length = -length
+    # the thumb is the far point off the fingers' line, nearer the wrist than the fingertips
+    lo, hi = source.span(length)
+    mid = source.centre - length * source.centre.dot(length)
+    near = [p for p in source.unique if p.dot(length) < lo + (hi - lo) * 0.75]
+    thumb = max(near, key=lambda p: abs((p - mid).dot(width)))
+    if (thumb - mid).dot(width) < 0.0:
         width = -width
-    if thick.y < 0.0:  # the palm faces down
+    if length.cross(width).dot(thick) < 0.0:  # one handedness for both hands: the palm then faces `thick`
         thick = -thick
+    return length, width, thick
+
+
+def finger(mesh: Mesh, knuckle: Vector, bends: list[tuple[Vector, float]], radius: float, across: Vector) -> None:
+    """A finger from its knuckle through each (direction, length) bone, a little bulge at each joint, a rounded tip."""
+    points, radii = [knuckle], [(radius * 1.15, radius)]
+    for k, (direction, length) in enumerate(bends):
+        points.append(points[-1] + direction.normalized() * length)
+        radii.append((radius * (1.05 - 0.1 * k), radius * (0.95 - 0.1 * k)))
+    tube(mesh, points, radii, ring=5, across=across, caps=(-1.0, 0.7), point=True)
+
+
+def hand(source: Source) -> Mesh:
+    """A fist (four fingers curled tight under the knuckles, the thumb across them) or, for the game's open-hand
+    block, an open hand (fingers spread a little and the thumb out to the side); both a palm with volume, skin
+    from his palette, and held to the original's extent so they sit where the game draws its hand."""
+    length, width, thick = hand_frame(source)
+    lo, hi = source.span(length)
+    w_lo, w_hi = source.span(width)
+    t_lo, t_hi = source.span(thick)
+    open_hand = (t_hi - t_lo) < 0.3 * (hi - lo)
     mesh = Mesh()
+    centre = source.centre
+    base = centre + length * (lo - centre.dot(length))
     span = hi - lo
-    base = source.centre - length * source.centre.dot(length)
-    # palm: the original's back half, its texture straight across its thickness
-    centres, radii = [], []
-    for t in (0.08, 0.32, 0.56):
-        c = base + length * (lo + span * t)
-        rw = max(source.radius(c, width, 4.0), source.radius(c, -width, 4.0))
-        rt = max(min(source.radius(c, thick, 3.0), source.radius(c, -thick, 3.0)), 2.5)
-        centres.append(c)
-        radii.append((rw * 0.95, rt * 0.9))
+    w = (w_hi - w_lo) * (0.36 if open_hand else 0.42)
+    t = max((t_hi - t_lo) * 0.45, w * 0.35)
+    skin = source.nearest(centre)
+    palm_end = 0.48 if open_hand else 0.55
     mesh.mode = ("project", lambda p: thick)
-    tube(mesh, centres, radii, ring=8, across=width, caps=(0.0, 0.0))
-    w = radii[-1][0]
-    finger = max(w / 4.2, 1.6)
-    knuckle = base + length * (lo + span * 0.58)
-    reach = (hi - (lo + span * 0.58)) + span * 0.12
-    mesh.mode = ("flat", source.tree.find_nearest(base + length * hi)[0])
-    for f, scale in enumerate((0.92, 1.0, 0.95, 0.8)):
-        p = knuckle + width * ((-0.75 + 0.5 * f) * w) - length * (finger * 0.8)
-        joints, curl = [p.copy()], 0.0
-        for frac, turn in ((0.6, 0.6), (0.5, 1.2)):  # curled into a fist
-            curl += turn
-            p = p + (length * math.cos(curl) + thick * math.sin(curl)).normalized() * (reach * scale * frac)
-            joints.append(p.copy())
-        tube(mesh, joints, [(finger, finger * 0.85), (finger * 0.9, finger * 0.78), (finger * 0.75, finger * 0.65)],
-             ring=4, across=width, caps=(-1.0, 0.6), point=True)
-    root = base + length * (lo + span * 0.3) + width * (w * 0.75)
-    j1 = root + (length * 0.55 + width * 0.6 + thick * 0.35).normalized() * (reach * 0.45)
-    j2 = j1 + (length * 0.85 + width * 0.25 + thick * 0.45).normalized() * (reach * 0.38)
-    tube(mesh, [root, j1, j2], [(finger * 1.2, finger), (finger * 1.05, finger * 0.9), (finger * 0.9, finger * 0.8)],
-         ring=4, across=width, caps=(-1.0, 0.6), point=True)
-    # held to the original's extent on each axis: where the game tucks the fist inside the arm (an open-hand pose
-    # draws another hand over it), the new one stays tucked too
+    tube(mesh, [base + length * (span * f) for f in (0.0, 0.3, palm_end)],
+         [(w * 0.8, t * 0.8), (w, t), (w * 1.02, t * 0.95)], ring=8, across=width, caps=(0.3, 0.4))
+    radius = w / 4.0
+    knuckle_l = span * palm_end
+    mesh.mode = ("shade", skin, 13)
+    for f, scale in enumerate((0.95, 1.0, 0.95, 0.8)):
+        at = base + length * knuckle_l + width * (w * (0.68 - 0.45 * f)) - thick * (t * 0.2)
+        reach = (span - knuckle_l) * scale * (1.1 if open_hand else 1.4)
+        if open_hand:
+            spread = (length + width * (0.12 - 0.08 * f)).normalized()
+            bends = [(spread, reach * 0.5), ((spread + thick * 0.15).normalized(), reach * 0.35),
+                     ((spread + thick * 0.3).normalized(), reach * 0.25)]
+        else:
+            bends = [(length + thick * 0.2, reach * 0.55), (thick + length * 0.1, reach * 0.5),
+                     (-length + thick * 0.4, reach * 0.4)]
+        finger(mesh, at, bends, radius * scale, width)
+    thumb_root = base + length * (span * 0.2) + width * (w * 0.8) + thick * (t * 0.3)
+    if open_hand:
+        bends = [((width + length * 0.6).normalized(), span * 0.25), ((width * 0.6 + length).normalized(), span * 0.2)]
+    else:
+        bends = [((length + thick * 0.8).normalized(), span * 0.28), ((-width + thick * 0.4).normalized(), span * 0.25)]
+    finger(mesh, thumb_root, bends, radius * 1.15, thick)
+    # held to the original's extent on each axis
     for axis in (length, width, thick):
         want, have = source.span(axis), (min(p.dot(axis) for p in mesh.points), max(p.dot(axis) for p in mesh.points))
         scale = (want[1] - want[0]) / (have[1] - have[0])
-        mesh.points = [p + axis * ((want[0] + (p.dot(axis) - have[0]) * scale) - p.dot(axis)) for p in mesh.points]
+        def fit(p: Vector) -> Vector:
+            return p + axis * ((want[0] + (p.dot(axis) - have[0]) * scale) - p.dot(axis))
+        mesh.points = [fit(p) for p in mesh.points]
+        mesh.inside = [None if p is None else fit(p) for p in mesh.inside]
     return mesh
 
 
@@ -443,20 +496,21 @@ def foot(source: Source) -> Mesh:
     return mesh
 
 
-def rounded(mesh: Mesh, source: Source) -> None:
+def rounded(mesh: Mesh, source: Source, points: list[Vector] | None = None) -> None:
     """The original's own faces, each cut in four with its edges bowed out along the surface (a PN triangle's edge
     curve from the corners' smoothed normals), so the shape rounds while every texel stays on the face it was painted
-    for."""
+    for; `points` moves its corners first."""
+    points = points or source.points
     key = [tuple(round(x, 3) for x in p) for p in source.points]
     normal: dict[tuple, Vector] = {}
     for a, b, c in source.faces:
-        n = -(source.points[b] - source.points[a]).cross(source.points[c] - source.points[a])
+        n = -(points[b] - points[a]).cross(points[c] - points[a])
         for i in (a, b, c):
             normal[key[i]] = normal.get(key[i], Vector()) + n
     normal = {k: n.normalized() if n.length > 0 else -DOWN for k, n in normal.items()}
 
     def bowed(i: int, j: int) -> Vector:
-        a, b = source.points[i], source.points[j]
+        a, b = points[i], points[j]
         na, nb = normal[key[i]], normal[key[j]]
         b1 = (2 * a + b - na * (b - a).dot(na)) / 3.0
         b2 = (2 * b + a - nb * (a - b).dot(nb)) / 3.0
@@ -470,7 +524,7 @@ def rounded(mesh: Mesh, source: Source) -> None:
         corner = [source.corner(f, k) for k in range(3)]
         mids = [bowed(a, b), bowed(b, c), bowed(c, a)]
         edge = [blend(corner[0], corner[1]), blend(corner[1], corner[2]), blend(corner[2], corner[0])]
-        pa, pb, pc = (mesh.add(source.points[i]) for i in (a, b, c))
+        pa, pb, pc = (mesh.add(points[i]) for i in (a, b, c))
         mab, mbc, mca = (mesh.add(m) for m in mids)
         for tri, records in (((pa, mab, mca), (corner[0], edge[0], edge[2])),
                              ((mab, pb, mbc), (edge[0], corner[1], edge[1])),
@@ -480,23 +534,157 @@ def rounded(mesh: Mesh, source: Source) -> None:
             mesh.tri(*tri)
 
 
+UP = -DOWN
+def lock(mesh: Mesh, path: list[Vector], width: float, flat: Vector, face: int, ring: int = 5) -> None:
+    """A lock of hair along `path`: `width` across and three quarters as thick (across `flat`), closing round at its
+    tip and open at its root inside the head; his hair's mid colour from `face`'s CLUT, brightening from root to tip
+    with light and dark strands (STRANDS) running along it."""
+    count = len(path)
+    rings = []
+    for s, c in enumerate(path):
+        ahead = (path[min(s + 1, count - 1)] - path[max(s - 1, 0)]).normalized()
+        u, v = frame(ahead, flat)
+        taper = (1.0 - (s / count) ** 2) ** 0.5  # full most of the way, closing round at the tip
+        rings.append([mesh.add(c + u * (width * taper * math.cos(2 * math.pi * k / ring)) +
+                               v * (width * 0.75 * taper * math.sin(2 * math.pi * k / ring))) for k in range(ring)])
+        for k, i in enumerate(rings[-1]):
+            mesh.tone[i] = STRANDS[k % len(STRANDS)] * (ROOT_TO_TIP[0] + (ROOT_TO_TIP[1] - ROOT_TO_TIP[0]) * s / count)
+    tip = mesh.add(path[-1] + (path[-1] - path[-2]).normalized() * width * 0.6)
+    mesh.tone[tip] = ROOT_TO_TIP[1]
+    mesh.mode = ("shade", face, HAIR)
+    for s in range(count - 1):
+        middle = (path[s] + path[s + 1]) / 2.0
+        for k in range(ring):
+            mesh.quad(rings[s][k], rings[s + 1][k], rings[s + 1][(k + 1) % ring], rings[s][(k + 1) % ring], middle)
+    for k in range(ring):
+        mesh.tri(rings[-1][k], tip, rings[-1][(k + 1) % ring], path[-1])
+
+
+def sweep(root: Vector, start: Vector, end: Vector, length: float, curl: Vector, stations: int = 4) -> list[Vector]:
+    """A lock's spine: out of `root` along `start`, turning toward `end`, its last stretch curling toward `curl`."""
+    path, p = [root], root.copy()
+    for s in range(1, stations):
+        t = s / (stations - 1)
+        direction = (start * (1.0 - t) + end * t).normalized()
+        if t > 0.6:
+            direction = (direction + curl * (t - 0.6) * 2.0).normalized()
+        p = p + direction * (length / (stations - 1))
+        path.append(p.copy())
+    return path
+
+
+# His hair (after the FMV design): chunky locks sweeping back and up from the forehead, a tall crest, a crown ring
+# flaring out, locks hanging down the back. Each: azimuth (0 ahead, 90 his left), elevation, length and width in head
+# radii, then its start and end directions as (out, up, ahead) weights.
+LOCKS = (
+    (-30, 35, 0.95, 0.5, (0.2, 1.0, 0.3), (0.2, 0.5, -1.0)),   # off the forehead, up and back
+    (0, 40, 1.05, 0.52, (0.0, 1.0, 0.3), (0.0, 0.6, -1.0)),
+    (30, 35, 0.95, 0.5, (0.2, 1.0, 0.3), (0.2, 0.5, -1.0)),
+    (0, 70, 1.05, 0.55, (0.0, 1.0, 0.0), (0.0, 0.3, -1.0)),    # the crest
+    (-60, 50, 1.1, 0.5, (0.4, 0.8, -0.2), (0.5, -0.1, -1.0)),   # over the crown, back and out
+    (60, 50, 1.1, 0.5, (0.4, 0.8, -0.2), (0.5, -0.1, -1.0)),
+    (-90, 20, 0.95, 0.46, (0.8, 0.5, 0.0), (0.8, -0.2, -0.4)),  # flaring out over the temples
+    (90, 20, 0.95, 0.46, (0.8, 0.5, 0.0), (0.8, -0.2, -0.4)),
+    (-115, 40, 1.1, 0.5, (0.6, 0.5, -0.4), (0.5, -0.5, -0.9)),
+    (115, 40, 1.1, 0.5, (0.6, 0.5, -0.4), (0.5, -0.5, -0.9)),
+    (180, 55, 1.1, 0.5, (0.3, 0.7, -0.6), (0.2, -0.4, -1.0)),
+    (-150, 28, 1.1, 0.48, (0.6, 0.2, -0.6), (0.4, -0.6, -0.6)),  # flaring behind the ears
+    (150, 28, 1.1, 0.48, (0.6, 0.2, -0.6), (0.4, -0.6, -0.6)),
+    (-165, 10, 1.2, 0.46, (0.4, 0.0, -0.8), (0.2, -0.9, -0.3)),  # hanging down the back
+    (180, 15, 1.25, 0.5, (0.4, 0.0, -0.8), (0.1, -0.9, -0.3)),
+    (165, 10, 1.2, 0.46, (0.4, 0.0, -0.8), (0.2, -0.9, -0.3)),
+)
+
+
+def lathe(mesh: Mesh, base: Vector, axis: Vector, up: Vector, radius: float, profile: list[tuple[float, float, int]],
+          face: int, ring: int = 8, tall: float = 1.15) -> None:
+    """A turned shape about `axis` from `base`: each profile ring (radius, height in `radius`, palette entry), taller
+    along `up` by `tall`; consecutive rings joined, the last closed at the axis. Flat colours from `face`'s CLUT."""
+    side = axis.cross(up).normalized()
+    up = side.cross(axis).normalized()
+    rim = max(range(len(profile)), key=lambda k: profile[k][0])
+    rings = []
+    for rho, h, _ in profile:
+        rings.append([mesh.add(base + axis * (h * radius) + up * (rho * radius * tall * math.cos(2 * math.pi * k / ring))
+                               + side * (rho * radius * math.sin(2 * math.pi * k / ring))) for k in range(ring)])
+    for s in range(len(profile) - 1):
+        mesh.mode = ("shade", face, profile[s + 1][2])
+        middle = base + axis * ((profile[s][1] + profile[s + 1][1]) / 2.0 * radius)
+        for k in range(ring):
+            quad = (rings[s][k], rings[s + 1][k], rings[s + 1][(k + 1) % ring], rings[s][(k + 1) % ring])
+            if s < rim:  # the outside wall: its inside is the axis
+                inside = middle
+            else:  # the bowl: its inside is behind it, out from the axis and down
+                at = sum((mesh.points[i] for i in quad), Vector()) / 4.0
+                inside = at + (at - middle).normalized() * (radius * 0.2) - axis * (radius * 0.2)
+            mesh.quad(*quad, inside)
+    bottom = base + axis * (profile[-1][1] * radius)
+    centre = mesh.add(bottom)
+    for k in range(ring):
+        mesh.tri(rings[-1][k], centre, rings[-1][(k + 1) % ring], bottom - axis * (radius * 0.2))
+
+
 def head(source: Source) -> Mesh:
+    """The head as painted, rounded, its spikes drawn in to a round cap; on it the locks of LOCKS, large round ears
+    standing out at eye height behind the cheeks, each with an inner bowl, and a small nose. The face, its painted
+    eyes and mouth, is the original's."""
     mesh = Mesh()
     centre = source.centre
     radius = sorted((p - centre).length for p in source.unique)[len(source.unique) // 2]
-    # the head as painted, rounded: the face keeps its eyes and mouth where they were drawn
-    rounded(mesh, source)
-    # ears, painted on the sides: a low shell over each painting, taking its texture
-    mesh.mode = ("project", out_of(centre))
-    for side in (ACROSS, -ACROSS):
-        at = centre + side * (source.radius(centre, side, radius) + radius * 0.04) + DOWN * (radius * 0.15)
-        ellipsoid(mesh, at, (DOWN, FORWARD, side), (radius * 0.22, radius * 0.15, radius * 0.06), rings=3, ring=6)
+    hair = source.nearest(centre + UP * (radius * 2.0))
+    capped = [centre + (p - centre) * min(1.0, radius * 1.1 / max((p - centre).length, 1e-6)) for p in source.points]
+    rounded(mesh, source, capped)
+
+    def direction(azimuth: float, elevation: float) -> Vector:
+        a, e = math.radians(azimuth), math.radians(elevation)
+        return FORWARD * (math.cos(e) * math.cos(a)) + ACROSS * (math.cos(e) * math.sin(a)) + UP * math.sin(e)
+
+    def surface(d: Vector) -> float:
+        return min(source.radius(centre, d, radius), radius * 1.1)
+
+    # ears: a turned cup, skin outside, a darker bowl in
+    cheek = source.nearest(centre + (FORWARD + DOWN) * (radius * 0.7))
+    for side in (1.0, -1.0):
+        out = direction(108.0 * side, -15.0)  # over the painted ear
+        base = centre + out * (surface(out) * 0.95)
+        axis = direction(95.0 * side, -5.0)
+        lathe(mesh, base, axis, UP, radius * 0.36,
+              [(0.35, 0.0, 14), (0.8, 0.35, 14), (1.0, 0.6, 13), (0.92, 0.85, 13), (0.72, 0.9, 10), (0.4, 0.7, 7),
+               (0.0, 0.62, 7)], cheek)
+    # locks
+    for azimuth, elevation, length, width, start, end in LOCKS:
+        out = direction(azimuth, elevation)
+        root = centre + out * (surface(out) * 0.8)
+        side = (out - UP * out.dot(UP))
+        side = side.normalized() if side.length > 1e-3 else FORWARD
+        weights = [Vector(w) for w in (start, end)]
+        start_d, end_d = ((side * w.x + UP * w.y + FORWARD * w.z).normalized() for w in weights)
+        curl = (end_d + UP * 0.5).normalized()
+        path = sweep(root, start_d, end_d, length * radius, curl)
+        flat = side.cross(UP).normalized() if abs(side.dot(UP)) < 0.9 else ACROSS
+        lock(mesh, path, width * radius * 0.75, flat, hair)
     # a small nose on the face, below the eyes
     at = centre + DOWN * (radius * 0.3)
     hit = source.radius(at, FORWARD, radius * 0.8)
     mesh.mode = ("flat", at + FORWARD * hit)
     ellipsoid(mesh, at + FORWARD * (hit - radius * 0.03), (FORWARD, DOWN, ACROSS),
               (radius * 0.08, radius * 0.07, radius * 0.06), rings=3, ring=6)
+    return mesh
+
+
+def tail(source: Source) -> Mesh:
+    """A hair-tail card as a thick lock in the card's colours."""
+    mesh = Mesh()
+    root_y = min(p.y for p in source.unique)
+    top = [p for p in source.unique if p.y < root_y + 2.0]
+    root = sum(top, Vector()) / len(top)
+    tip = max(source.unique, key=lambda p: (p - root).length)
+    width = max((p - root).cross((tip - root).normalized()).length for p in source.unique)
+    face = max(range(len(source.faces)), key=lambda f: (source.points[source.faces[f][1]] - source.points[
+        source.faces[f][0]]).cross(source.points[source.faces[f][2]] - source.points[source.faces[f][0]]).length)
+    path = sweep(root, (tip - root).normalized(), ((tip - root).normalized() - FORWARD * 0.4).normalized(),
+                 (tip - root).length, -FORWARD, stations=4)
+    lock(mesh, path, max(width * 0.6, 2.0), ACROSS, face)
     return mesh
 
 
@@ -509,7 +697,9 @@ def build(part: int, source: Source) -> Mesh | None:
         return hand(source)
     if part in (11, 14):
         return foot(source)
-    if part in (3, 6, 15, 16):  # a forearm keeps its shape, inside the wristband the game draws around it
+    if part in (15, 16):
+        return tail(source)
+    if part in (3, 6):  # a forearm keeps its shape, inside the wristband the game draws around it
         return None
     # the rest as painted, rounded; a shin also closes the knee above it
     mesh = Mesh()

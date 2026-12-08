@@ -337,12 +337,14 @@ projects each replaced part's mesh once and walks its triangles through the area
 (overlay, unlit, lit) as `HostRecord`s, so the replay moves the parts, the OT orders them and his CLUTs still colour
 him. `tools/better_tomba_pack.py` exports him from the running port (exports at several moments gather every block)
 and builds the "better Tomba" pack: parts from `tools/better_tomba_detail.py` in Blender (retail faces rounded so the
-painted face, shorts and toes stay put; knee balls, toes, raised ears, a nose, fist hands; new shapes textured by
-projection onto the retail face they land on; colours baked) and his page at 4x indexed through Real-ESRGAN; nothing
-game-derived is committed. Shown 2026-12-08 on the Ally (off byte-identical to main over two runs each) and, for this
-second pass, on Fedora: crops `scratch/model/q_*.png` (main checkout), cost and evidence in plan 0204. Not covered: an
-area whose list emitter is still guest code draws him retail; suits draw retail; his open hand is a separate draw, not
-one of the model's blocks, and stays retail (plan 0204, Open).
+painted face, shorts and toes stay put; knee balls, toes, a nose; after the user's reference images, chunky hair locks
+sweeping back with a crest and locks down the back, round ears with an inner bowl, hands with four fingers and a thumb
+as a fist or, on the game's open-hand block, spread; new shapes textured by projection onto the retail face they land
+on or in his palette's colours; colours baked) and his page at 4x indexed through Real-ESRGAN; nothing
+game-derived is committed. Shown 2026-12-08 on the Ally (off byte-identical to main over two runs each) and, for the
+second and third passes, on Fedora: crops `scratch/model/q_*.png` and `p3_*.png` (main checkout), cost and evidence in
+plan 0204. His open hands and mouth-open head are block swaps the export gathers like the rest. Not covered: an area
+whose list emitter is still guest code draws him retail; suits draw retail.
 
 ### S034 — Tomba! 2 downward and diagonal-down attacks (setting, default off)
 
