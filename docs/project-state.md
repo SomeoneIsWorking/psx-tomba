@@ -61,7 +61,7 @@ and 2D layout.
 | S030 | Tomba! 2 better fire (setting, default off) | partial | — | G007 |
 | S031 | Tomba! 2's own pause menu and Options pages carry the port's rows | partial | — | — |
 | S032 | Tomba! 2 boss fights you fight (setting, default off) | verified | — | G009 |
-| S034 | Tomba! 2 downward and diagonal-down attacks (setting, default off) | partial | — | G010 |
+| S034 | Tomba! 2 downward and diagonal-down attacks (setting, default off) | verified | — | G010 |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
 
@@ -346,10 +346,12 @@ per-triangle record cost of the extra triangles; textures stretch where a new su
 
 ### S034 — Tomba! 2 downward and diagonal-down attacks (setting, default off)
 
-Partial: plan 0079 steps 1-4. `down_attacks` (Options → Extras row "Down attacks", `ModSettings::downAttacks`, off in
+Verified: plan 0079 steps 1-4. `down_attacks` (Options → Extras row "Down attacks", `ModSettings::downAttacks`, off in
 faithful mode): in the air, down with the attack sends the blackjack, the boomerang family and kind 11 straight down,
 and down with a side diagonally down, through the game's own flight, hit pass and return (`WeaponSwing`:
 FUN_80069BEC, FUN_8006B124, FUN_8006923C); on the ground they go level, as a down swing there would be lost in the
 floor. Kinds 7-9 take no aim. Shown: a down swing knocking a field walker (area 0) with each aimed weapon, a
 down-forward one with the blackjack, the ground swing hitting level, and off equal to the original by the override
-differential and over two runs. Not shown: a switch struck from above.
+differential and over two runs. A down attack from a jump strikes the Laughing Crying Forest's stake from above
+through A06's weapon pass, which refuses every aimed weapon there by the game's own mask (the stakes take only the
+hammer, whose strike already comes down), as it refuses a level swing; plan 0079 State.
