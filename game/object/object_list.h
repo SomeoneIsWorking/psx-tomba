@@ -23,6 +23,9 @@
 class Core;
 
 namespace tomba {
+namespace native {
+class NativeOverrideCatalog;
+} // namespace native
 
 class ObjectList {
 public:
@@ -42,6 +45,10 @@ public:
 
   void walkAll();
   void walkAux();
+
+  // Guest FUN_8007A904 and FUN_8007B04C: the field run calls the walks natively, and the GAME image's own area
+  // machines (areas 2, 3, 7 and 20) call them by address.
+  static void registerOverrides(native::NativeOverrideCatalog &natives);
 
   // == walkList2 (guest FUN_8007B008) ==
   //   Same shape as walkAll's second loop: walks ONLY T2_OBJLIST_HEAD_2 (list-2), clears the

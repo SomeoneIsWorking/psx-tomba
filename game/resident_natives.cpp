@@ -198,7 +198,7 @@ void installResidentNatives(native::NativeOverrideCatalog &natives) {
   ItemsTab::registerOverrides(natives);
   SubscreenHint::registerOverrides(natives);
   GameMenus::registerOverrides(natives);
-  lucent::debug("engine", "native object-list walk active (FUN_8007a904)");
+  ObjectList::registerOverrides(natives); // FUN_8007A904/8007B04C object walks, for the GAME image's area machines
 }
 
 } // namespace tomba

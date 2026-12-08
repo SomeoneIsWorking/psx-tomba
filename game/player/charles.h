@@ -39,11 +39,19 @@ private:
   void steer(Core &core, std::uint32_t node);
   void holdOnScreen(Core &core, std::uint32_t node);
   void placeBeside(Core &core, std::uint32_t node);
+  struct Spot {
+    std::uint32_t position[3]; // 16.16 x, y, z
+    std::uint8_t sector;
+  };
+  Spot entrySpot(Core &core) const;
+  bool spotClear(Core &core, const Spot &spot) const;
+  void placeAtEntry(Core &core, std::uint32_t node);
   bool retailPresent(Core &core) const;
 
   bool joined_ = false;
   bool dropped_ = false;       // controller 2 dropped out this frame
   bool placePending_ = false;  // placed before the scene had a camera
+  bool arriving_ = false;      // an area or entry change: he starts where Tomba's arrival started
   std::uint16_t place_ = 0;    // area and entry, to put him beside Tomba when they change
   std::uint16_t held_ = 0;     // controller 2's buttons this frame, active-high
   std::uint16_t jumpHeld_ = 0; // the buttons his last step saw, for Cross's edge

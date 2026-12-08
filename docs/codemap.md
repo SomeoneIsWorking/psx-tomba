@@ -44,7 +44,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `Asset`, `Str` | `game/core/assets/` | LZ decompress, texture groups, VRAM upload through the GPU device, stage preloads; resident string leaves |
 | `Engine::padEdgeFence`, `PadEdges` | `game/input/pad_edge_fence.cpp`, `game/input/pad_edges.h` | FUN_800788AC, the per-frame pad edge fence; the pressed-edge word its readers test (`PadEdges::startPressed`) |
 | `Behaviors`, `tomba::ai::*` | `game/ai/` | Per-object and per-area behaviours, one `beh_*` file per handler; `zoned_attacker_abi.h` |
-| `Actor`, `BehaviorDispatch`, `ObjectList`, `Animation` | `game/object/` | The guest object lens, behaviour dispatch, entity-list walks, animation VM, rewards, cube text |
+| `Actor`, `BehaviorDispatch`, `ObjectList`, `Animation` | `game/object/` | The guest object lens, behaviour dispatch, entity-list walks (also bound at FUN_8007A904 and FUN_8007B04C for the GAME image's area machines), animation VM, rewards, cube text |
 | `ActorTomba`, `ActorInteraction`, `Collision`, `ActorTargeting` | `game/player/` | Tomba's actor (G block), item interaction, collision grid, targeting |
 | `SuitAbilities`, `TombaStep` | `game/player/suit_abilities.h`, `game/player/tomba_step.h` | The suit word's ability bits and the owned-suit effect settings (`ModSettings::suitEffect`): a gate asks its `SuitAbility`, the light-clothes handicaps `lightlyDressed`; the shared frame of a native Tomba step (his fields, guest calls, the logged suit gate, channel `suits`) |
 | `Airborne` | `game/player/airborne.h` | The airborne step FUN_800574E0, the ledge drop FUN_80056C00, the launch FUN_80055F48 and air actions FUN_80057C08, with their suit gates (Squirrel glide, Pig jump and stomp) |

@@ -6,6 +6,7 @@
 // is preserved in the main walk since it feeds top-down ownership decisions.
 #include "object_list.h"
 #include "core.h"
+#include "core/overrides/native_override_catalog.h"
 #include "engine_types.h" // T2_OBJLIST_HEAD_1/2, T2OBJ_HANDLER/NEXT/RENDER_FLAG
 #include "entry/session.h"
 #include "game.h"
@@ -66,6 +67,7 @@ inline void walk_list(Core *c, uint32_t head, long *count) {
 
 void ObjectList::walkAll() {
   Core *c = core;
+  eng(c).charles.frame(*c); // before the walk that steps his node, whichever machine runs the frame
   long nodes = 0;
   walk_list(c, c->mem_r32(T2_OBJLIST_HEAD_1), &nodes);
   walk_list(c, c->mem_r32(T2_OBJLIST_HEAD_2), &nodes);
@@ -96,6 +98,20 @@ void ObjectList::walkAux() {
     eng(c).behaviors.dispatchObj({.object = n, .handler = h});
     n = next;
   }
+}
+
+namespace {
+void ov_walkAll(Core *c) {
+  eng(c).objectList.walkAll();
+}
+void ov_transitionWalk(Core *c) {
+  eng(c).transitionState3.walkOnce();
+}
+} // namespace
+
+void ObjectList::registerOverrides(native::NativeOverrideCatalog &natives) {
+  natives.declare(T2_OBJWALK_FN, "ObjectList::walkAll", ov_walkAll, psx::cpu::NativeReturn::Void);
+  natives.declare(0x8007B04Cu, "TransitionState3::walkOnce", ov_transitionWalk, psx::cpu::NativeReturn::Void);
 }
 
 } // namespace tomba
