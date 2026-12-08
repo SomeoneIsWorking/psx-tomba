@@ -41,7 +41,7 @@ Other areas' gathers are still the guest's, capped as on retail.
 From the report's state, unpaced at ires 0 and 3840x2160, frame 30: `scratch/water/x1.png` (before on the left, the
 fix on the right). The fix's picture is byte-identical over two runs. CPU all threads there rose 11.6% with better
 water on and 8.4% off: the near ground is drawn again. Better water costs 1.82x water-off in this view before the fix
-and 1.88x after (all-threads total), far over 0121's 1.05x at the pump; not addressed here.
+and 1.88x after (all-threads total), far over 0121's 1.05x at the pump; brought to 1.03x by 0121's Per pixel.
 
 ## Status
 

@@ -3,6 +3,8 @@
 #pragma once
 
 #include "emit_memory.h"
+#include "frame_record.h"
+#include "overlay_ground_gt3gt4.h"
 #include "replay_clock.h"
 
 #include <cstdint>
@@ -10,10 +12,12 @@
 namespace tomba::render {
 
 // A water surface is ground records the entity loop lists (tomba2-decomp docs/notes/water-surfaces.md): B+F on page
-// (960,0) in a CLUT row the area's palette cycle animates. Each is drawn as a lattice of cells over its corners in its
-// own ordering-table slot, the guest's packet the first cell; the lattice swells by waves of world x, z and the frame
-// tick, pinned where the record's shade fades to the patch's rim, and each corner is lit by the wave's slope. Over it
-// the record's tile again on a drifting world lattice at about half its scale, cut to the record, for a second scale.
+// (960,0) in a CLUT row the area's palette cycle animates. A water or foam record stays the guest's one packet, shaded
+// per pixel by record.frag on its plane, or a bent quad's two (psx::present::SurfaceScene): lit by the slope of waves
+// of world x, z and the frame tick, pinned where the record's shade fades to the patch's rim, water with the record's
+// tile again on a drifting world lattice at about half its scale over it. A fall flows: its tile carried down it in
+// two layers, the record split only where the tile wraps. A record too steep for a plane is drawn as a swelling lattice
+// of cells in its own ordering-table slot, the guest's packet the first cell.
 class WaterSurface {
 public:
   struct Draw {
@@ -24,11 +28,17 @@ public:
   };
   // Whether `record` is a water surface of the resident area.
   [[nodiscard]] static bool isSurface(const psx::present::EmitMemory &memory, std::uint32_t record);
-  // The lattice in place of the record's packet.
+  // The record drawn as better water in place of its packet.
   void draw(const psx::present::EmitMemory &memory, const Draw &draw);
 
 private:
+  // The record's packet as the surface `plane`, after the walk's scene.
+  void shade(const psx::present::EmitMemory &memory, const Draw &draw, const psx::present::SurfacePolygon &plane);
+
   ReplayClock clock_{kFrameTick};
+  // The host packets' revision and the table the last scene went into.
+  std::uint64_t sceneRevision_ = ~std::uint64_t{0};
+  std::uint32_t sceneTable_ = 0;
 };
 
 } // namespace tomba::render

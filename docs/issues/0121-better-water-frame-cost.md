@@ -81,3 +81,30 @@ Same machine and settings, clean build (Minsn per logic frame, p50, with p99 whe
 
 There were no refusals or watchdog stops. Two runs with it on gave byte-identical presents. The fall and pool crops look
 the same as the installed build's.
+
+## Per pixel (2026-12-08)
+
+The report of issue 0126 (the waterfall area past the town) measured 1.98x water-off with better water on, against
+1.05x at the pump. Its view holds many water, foam and fall records behind the cliffs. They are never seen, but each
+was still cut into its lattice and caustic cells. The cost was in the cells, not in the pixels.
+
+Now water and foam records stay the guest's one packet and record.frag shades them per pixel (plan 0075 Cost, Per
+pixel). Bent quads get one plane per triangle. Falls are split only where their carried tile wraps.
+
+Fedora, from the 0126 report's state (r1) and the 0127 report's state (r2, the open sea), unpaced, `ires=0`, fps60,
+sink 3840x2160, 40 frames, `PSXPORT_DEBUG=perf`. Figures are Minsn per logic frame (p50) and draws per present:
+
+| | all threads | render thread | draws |
+|---|---|---|---|
+| r1, off | 97.5 | 37.7 | 623 |
+| r1, lattice | 192.9 | | |
+| r1, level water per pixel | 146.8 | | |
+| r1, water and foam per pixel | 124.8 | 52.4 | 679 |
+| r1, bent quads and falls too | 100.7 (1.03x) | 38.8 | 671 |
+| r2, off | 46.7 | 19.1 | 149 |
+| r2, on | 47.7 (1.02x) | 19.4 | 169 |
+
+Each state was run twice with better water on and twice with it off. Each pair gave byte-identical presents.
+
+The near sea matches the lattice's in a crop. The falls at A00 entry 2 flow with no seams, and the foam is as white as
+the guest's.

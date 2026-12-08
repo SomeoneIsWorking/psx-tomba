@@ -5,6 +5,7 @@
 #include "frame/image_residency.h"
 #include "gp0_primitive_decode.h"
 #include "guest_ordering_table.h"
+#include "host_entry_words.h"
 #include "overlay_ground_gt3gt4.h"
 #include "view_clip.h"
 
@@ -190,6 +191,28 @@ private:
   std::array<double, kWaves.size()> shift_{};
 };
 
+// The caustic lattice's corner on world x and z at `ticks`: it drifts by whole lattices over the tick's wrap.
+std::array<double, 2> causticOrigin(double ticks) {
+  std::array<double, 2> origin{};
+  for (std::size_t k = 0; k < origin.size(); ++k) {
+    const double lattices = ticks / kTickWrap * kCausticDriftPerWrap[k];
+    origin[k] = kCausticTile * (lattices - std::floor(lattices));
+  }
+  return origin;
+}
+
+// The record's tile along u (`shift` 0) or v (8): the least and greatest of its corners'.
+std::pair<double, double> tileSpan(const OverlayGroundGt3Gt4::Record &record, std::uint32_t shift) {
+  double low = 255.0;
+  double high = 0.0;
+  for (std::size_t n = 0; n < static_cast<std::size_t>(record.corners); ++n) {
+    const double t = static_cast<double>((record.corner[n].uv >> shift) & 0xFFu);
+    low = std::min(low, t);
+    high = std::max(high, t);
+  }
+  return {low, high};
+}
+
 // A lattice corner as a packet carries it.
 struct Corner {
   psx::gte::ProjectedVertex vertex;
@@ -251,14 +274,27 @@ public:
     up_ = {-r[0][1] / upLength, -r[1][1] / upLength, -r[2][1] / upLength};
   }
 
+  // A fall drawn as a GT3: the record still, at its share.
+  void still() {
+    std::array<Corner, 3> c{};
+    for (std::size_t n = 0; n < c.size(); ++n) {
+      std::array<double, 4> weight{};
+      weight.at(n) = 1.0;
+      const Point p = point(weight);
+      c.at(n) = place(p, p.u, p.v, style_.share);
+    }
+    emit<kGt3Words>({&c[0], &c[1], &c[2]});
+  }
+
   // A fall: two layers of the record's tile flowing down it.
   void fall() {
     flow(kFallRecordsPerWrap, style_.share);
     flow(kFallFastRecordsPerWrap, kCausticShare);
   }
 
-  // One layer: the record's lattice with its tile carried down the record by the frame tick, the row where the tile
-  // wraps split so each side samples its own end of the tile.
+  // One layer: the record with its tile carried down it by the frame tick, split at the row where the tile wraps so
+  // each side samples its own end of the tile. A fall does not swell, so its neighbours' edges are straight and it
+  // needs no more pieces.
   void flow(double recordsPerWrap, double share) {
     // The record's axis that drops most in world Y is the flow; `downward` when its parameter grows down.
     const auto drop = [&](std::size_t from, std::size_t to) {
@@ -268,77 +304,33 @@ public:
     const double fallDrop = alongT ? drop(0, 2) + drop(1, 3) : drop(0, 1) + drop(2, 3);
     const double lattices = ticks_ / kTickWrap * recordsPerWrap;
     const double phase = (fallDrop >= 0.0 ? 1.0 : -1.0) * (lattices - std::floor(lattices));
-    const auto wrap = [](double f) {
-      return f - std::floor(f);
-    };
-    // The record's edges across the flow at its start and end, and along it at either side, each in its own cells
-    // (edge()); the lattice takes the most each way, and its corners on an edge with fewer merge into the edge's own
-    // point before them, so a neighbour sharing the edge meets the same points.
-    const Edge acrossFirst = alongT ? edge(0, 1) : edge(0, 2);
-    const Edge acrossLast = alongT ? edge(2, 3) : edge(1, 3);
-    const Edge alongFirst = alongT ? edge(0, 2) : edge(0, 1);
-    const Edge alongLast = alongT ? edge(1, 3) : edge(2, 3);
-    const int columns = std::max(acrossFirst.cells, acrossLast.cells);
-    const int lines = std::max(alongFirst.cells, alongLast.cells);
-    // Row edges along the flow: the lattice's, and the seam where the carried tile wraps.
-    const double seam = wrap(phase);
-    std::vector<double> rows;
-    for (int j = 0; j <= lines; ++j) {
-      rows.push_back(static_cast<double>(j) / lines);
-    }
-    if (seam > 0.0) {
-      rows.push_back(seam);
-    }
-    std::ranges::sort(rows);
+    const double seam = phase - std::floor(phase);
     const auto weights = [&](double across, double along) {
       const double s = alongT ? across : along;
       const double t = alongT ? along : across;
       return std::array{(1.0 - s) * (1.0 - t), s * (1.0 - t), (1.0 - s) * t, s * t};
     };
-    // Column i's place across, on the flow's first or last row merged as that edge's cells do.
-    const auto acrossAt = [&](int i, double along) {
-      const Edge *e = along <= 0.0 ? &acrossFirst : along >= 1.0 ? &acrossLast : nullptr;
-      const int step = e != nullptr ? columns / e->cells : 1;
-      return static_cast<double>(i - (i % step)) / columns;
-    };
-    // Row place `along` on column i, on either side merged as that edge's cells do, never back over the seam.
-    const auto alongAt = [&](int i, double along) {
-      const Edge *e = i == 0 ? &alongFirst : i == columns ? &alongLast : nullptr;
-      if (e == nullptr) {
-        return along;
-      }
-      const double own = std::floor(along * e->cells) / e->cells;
-      return seam > 0.0 && seam <= along ? std::max(own, seam) : own;
-    };
-    for (std::size_t r = 0; r + 1 < rows.size(); ++r) {
-      const double from = rows[r];
-      const double to = rows[r + 1];
-      if (to <= from) {
-        continue;
-      }
-      // The tile's place along the row, read from the row's start so the seam's far side ends the tile.
-      const double tileFrom = wrap(from - phase);
-      const auto corner = [&](int i, double along) {
-        const double at = alongAt(i, along);
-        const double across = acrossAt(i, along);
-        const Point p = point(weights(across, at));
-        const Point tile = point(weights(across, tileFrom + (at - from)));
+    const auto piece = [&](double from, double to) {
+      // The tile's place along the piece, read from its start so the seam's far side ends the tile.
+      const double tileFrom = (from - phase) - std::floor(from - phase);
+      const auto corner = [&](double across, double along) {
+        const Point p = point(weights(across, along));
+        const Point tile = point(weights(across, tileFrom + (along - from)));
         return place(p, tile.u, tile.v, share);
       };
-      std::array<Corner, kCells + 1> top{};
-      std::array<Corner, kCells + 1> bottom{};
-      for (int i = 0; i <= columns; ++i) {
-        top[static_cast<std::size_t>(i)] = corner(i, from);
-        bottom[static_cast<std::size_t>(i)] = corner(i, to);
+      const std::array<Corner, 4> c{corner(0.0, from), corner(1.0, from), corner(0.0, to), corner(1.0, to)};
+      // Packet order: corner 0 to 1 is s, 0 to 2 is t.
+      if (alongT) {
+        emit<kGt4Words>({&c[0], &c[1], &c[2], &c[3]});
+      } else {
+        emit<kGt4Words>({&c[0], &c[2], &c[1], &c[3]});
       }
-      for (std::size_t i = 0; i < static_cast<std::size_t>(columns); ++i) {
-        // Packet order: corner 0 to 1 is s, 0 to 2 is t.
-        if (alongT) {
-          emit<kGt4Words>({&top[i], &top[i + 1], &bottom[i], &bottom[i + 1]});
-        } else {
-          emit<kGt4Words>({&top[i], &bottom[i], &top[i + 1], &bottom[i + 1]});
-        }
-      }
+    };
+    if (seam > 0.0) {
+      piece(0.0, seam);
+      piece(seam, 1.0);
+    } else {
+      piece(0.0, 1.0);
     }
   }
 
@@ -699,12 +691,7 @@ private:
     std::pair<double, double> v;
   };
   [[nodiscard]] Caustic caustic() const {
-    Caustic out{.origin = {}, .u = tileSpan(0u), .v = tileSpan(8u)};
-    for (std::size_t k = 0; k < 2; ++k) {
-      const double lattices = ticks_ / kTickWrap * kCausticDriftPerWrap[k];
-      out.origin[k] = kCausticTile * (lattices - std::floor(lattices));
-    }
-    return out;
+    return {.origin = causticOrigin(ticks_), .u = tileSpan(record_, 0u), .v = tileSpan(record_, 8u)};
   }
 
   // A convex piece of a cell, at most its three or four corners and one point per cut.
@@ -808,18 +795,6 @@ private:
     }
   }
 
-  // The record's tile along u (`shift` 0) or v (8): the least and greatest of its corners'.
-  [[nodiscard]] std::pair<double, double> tileSpan(std::uint32_t shift) const {
-    double low = 255.0;
-    double high = 0.0;
-    for (std::size_t n = 0; n < static_cast<std::size_t>(record_.corners); ++n) {
-      const double t = static_cast<double>((record_.corner[n].uv >> shift) & 0xFFu);
-      low = std::min(low, t);
-      high = std::max(high, t);
-    }
-    return {low, high};
-  }
-
   template <std::uint32_t Words, typename Sink>
   void fill(Sink &sink, const std::array<const Corner *, Words / 3> &corners, std::uint32_t code) const {
     for (std::size_t n = 0; n < corners.size(); ++n) {
@@ -886,6 +861,89 @@ private:
   bool ownPacketUsed_ = false;
 };
 
+// A quad's fourth corner may lie off its first three's plane by its whole-unit coordinates' rounding.
+constexpr double kPlaneUnits = 1.0;
+
+// The plane world Y = height + slopeX x + slopeZ z through three record corners; none for corners in a line or a plane
+// too steep to be seen from above along it (a fall's face).
+std::optional<psx::present::SurfacePlane> planeThrough(const OverlayGroundGt3Gt4::RecordCorner &a,
+                                                       const OverlayGroundGt3Gt4::RecordCorner &b,
+                                                       const OverlayGroundGt3Gt4::RecordCorner &c) {
+  const double bx = b.x - a.x;
+  const double bz = b.z - a.z;
+  const double cx = c.x - a.x;
+  const double cz = c.z - a.z;
+  const double area = (bx * cz) - (bz * cx);
+  if (std::abs(area) < 1.0) {
+    return std::nullopt;
+  }
+  const double by = b.y - a.y;
+  const double cy = c.y - a.y;
+  const double slopeX = ((by * cz) - (bz * cy)) / area;
+  const double slopeZ = ((bx * cy) - (by * cx)) / area;
+  // Steeper than one unit of rise a unit across, the plane is a wall.
+  if (std::hypot(slopeX, slopeZ) > 1.0) {
+    return std::nullopt;
+  }
+  return psx::present::SurfacePlane{.height = static_cast<float>(a.y - (slopeX * a.x) - (slopeZ * a.z)),
+                                    .slopeX = static_cast<float>(slopeX),
+                                    .slopeZ = static_cast<float>(slopeZ)};
+}
+
+// The record's planes, a bent quad's one a triangle as the GPU splits it (packet corners 0, 1, 2 and 1, 2, 3); none
+// when either stands too steep.
+std::optional<psx::present::SurfacePolygon> planeOf(const OverlayGroundGt3Gt4::Record &record) {
+  const auto &corner = record.corner;
+  const std::optional<psx::present::SurfacePlane> first = planeThrough(corner[0], corner[1], corner[2]);
+  if (!first) {
+    return std::nullopt;
+  }
+  psx::present::SurfacePolygon polygon{.planes = {*first, *first}};
+  if (record.corners == 4) {
+    const auto &d = corner[3];
+    if (std::abs(first->height + (first->slopeX * d.x) + (first->slopeZ * d.z) - d.y) > kPlaneUnits) {
+      const std::optional<psx::present::SurfacePlane> second = planeThrough(corner[1], corner[2], corner[3]);
+      if (!second) {
+        return std::nullopt;
+      }
+      polygon.planes[1] = *second;
+    }
+  }
+  return polygon;
+}
+
+// The swell, its light and the caustic layer at `ticks` for record.frag to shade level water with (plan 0075 Cost),
+// under the scene camera.
+psx::present::SurfaceScene surfaceScene(Core &core, double ticks) {
+  const ViewClip::Projection projection = ViewClip::Projection::read(core.gte());
+  const ViewClip::Pose pose = ViewClip::Pose::read(core.gte());
+  psx::present::SurfaceScene scene;
+  for (std::size_t r = 0; r < 3; ++r) {
+    for (std::size_t c = 0; c < 3; ++c) {
+      scene.view.rotation.at(r * 3 + c) = static_cast<float>(pose.rotation[r][c]);
+    }
+    scene.view.translation.at(r) = static_cast<float>(pose.translation.at(r));
+  }
+  scene.view.focal = static_cast<float>(projection.h);
+  scene.view.centreX = static_cast<float>(projection.ofx);
+  scene.view.centreY = static_cast<float>(projection.ofy);
+  for (std::size_t n = 0; n < kWaves.size(); ++n) {
+    const WaveTerm &wave = waveTerms()[n];
+    scene.waves.at(n) = {static_cast<float>(wave.amplitude),
+                         static_cast<float>(wave.kx),
+                         static_cast<float>(wave.kz),
+                         static_cast<float>(std::remainder(wave.omega * ticks, 2.0 * std::numbers::pi))};
+  }
+  scene.lightHeading = {static_cast<float>(kLightHeading[0]), static_cast<float>(kLightHeading[1])};
+  scene.slopeLight = static_cast<float>(kSlopeLight);
+  scene.fullShade = static_cast<float>(kFullShade);
+  scene.causticTile = static_cast<float>(kCausticTile);
+  const std::array<double, 2> origin = causticOrigin(ticks);
+  scene.causticOrigin = {static_cast<float>(origin[0]), static_cast<float>(origin[1])};
+  scene.causticFadePixels = static_cast<float>(kCausticFadePixels);
+  return scene;
+}
+
 } // namespace
 
 bool WaterSurface::isSurface(const psx::present::EmitMemory &memory, std::uint32_t record) {
@@ -894,14 +952,50 @@ bool WaterSurface::isSurface(const psx::present::EmitMemory &memory, std::uint32
 
 void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw) {
   const Kind kind = surfaceOf(memory, draw.record)->kind;
+  if (kind != Kind::Fall) {
+    const OverlayGroundGt3Gt4::Record record = OverlayGroundGt3Gt4::record(memory, draw.record, draw.quad);
+    if (std::optional<psx::present::SurfacePolygon> plane = planeOf(record)) {
+      const Style style = styleOf(kind);
+      plane->ownShare = static_cast<float>(style.share);
+      plane->causticShare = style.caustics ? static_cast<float>(kCausticShare) : 0.0f;
+      const auto [u0, u1] = tileSpan(record, 0u);
+      const auto [v0, v1] = tileSpan(record, 8u);
+      plane->causticTexels = {static_cast<std::uint8_t>(u0),
+                              static_cast<std::uint8_t>(v0),
+                              static_cast<std::uint8_t>(u1),
+                              static_cast<std::uint8_t>(v1)};
+      shade(memory, draw, *plane);
+      return;
+    }
+  }
   Lattice lattice(memory, draw, clock_.ticks(memory.core()), styleOf(kind));
-  if (kind == Kind::Fall && draw.quad) {
-    lattice.fall();
+  if (kind == Kind::Fall) {
+    if (draw.quad) {
+      lattice.fall();
+    } else {
+      lattice.still();
+    }
   } else if (draw.quad) {
     lattice.quads();
   } else {
     lattice.triangles();
   }
+}
+
+void WaterSurface::shade(const psx::present::EmitMemory &memory,
+                         const Draw &draw,
+                         const psx::present::SurfacePolygon &plane) {
+  Core &core = memory.core();
+  const std::uint32_t root = OrderingTable(memory, draw.ot).slot(OrderingTable::kFarthestBucket);
+  // One scene a walk, at its start.
+  if (core.hostPackets.revision() != sceneRevision_ || draw.ot != sceneTable_) {
+    const auto words = psx::gpu::HostEntryWords::surfaceScene(surfaceScene(core, clock_.ticks(core)));
+    core.hostPackets.insertBefore(core, root, root, words);
+    sceneRevision_ = core.hostPackets.revision();
+    sceneTable_ = draw.ot;
+  }
+  const auto words = psx::gpu::HostEntryWords::surfacePolygon(plane);
+  core.hostPackets.insertBefore(core, root, draw.packet, words);
 }
 
 } // namespace tomba::render
