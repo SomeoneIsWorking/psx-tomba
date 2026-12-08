@@ -49,8 +49,21 @@ a comparison run, an Extras row):
 3. **Ground.** On the ground a swing aimed down meets the floor in its first steps (`FUN_80069948`, the flight's
    collision step) and is lost before it reaches anything, so the down rule is for the air only (`G+0x145`, Tomba's
    air state, nonzero). On the ground down with the attack swings level, as retail does.
-4. **The other weapons.** The boomerang family (kinds 4-6, `FUN_8006BB6C`), kinds 7-9 (`FUN_8006C478`) and kind 11
-   (`FUN_80069300`) do not use `FUN_80069BEC`; read each for its aim, then give it the same down angles.
+4. **The other weapons.** The selection `G+0x176` (= `G+0x6C`, the equipped item id that `FUN_8004B4B0` and a
+   weapon pickup in `FUN_8004A3D4` write with `0x800BF88C`) picks the kind in `FUN_80053670`: 0-2 the blackjack
+   family, 3-5 the boomerang family (kinds 4-6), 6-8 kinds 7-9, 9 kind 11.
+   - The boomerang family (tick `FUN_8006BB6C`) starts each throw in `FUN_8006B124`, from its flight
+     (`FUN_8006B494`) and its held release (`FUN_8006B9DC`). It reads the aim as `FUN_80069BEC` does: `0xE40`
+     diagonal up, `0xC20` up, else level, then `+0x46 &= 7`. Its `+0x58` is the spin, so only the pitch is set:
+     `0x3E0` down, `0x1C0` diagonal down.
+   - Kind 11 (tick `FUN_80069300`) starts in `FUN_8006923C`, its only caller that tick: `0xE80` diagonal up,
+     `0xC00` up. Down `0x400`, diagonal down `0x180`.
+   - Kinds 7-9 (tick `FUN_8006C478`) take no aim: their start `FUN_8006BDF0` keeps only the side bit of `+0x46` and
+     sets the pitch to `0x400` itself, and the strike (`FUN_8006C0C4`, ground impact `FUN_8006BE88`) reads neither.
+     Nothing to change.
+
+   Each down pitch is that start's own up pitch mirrored below level; the air-only rule of step 3 holds for all
+   three. `WeaponSwing` owns the three starts with one rule.
 
 ## Proof
 
@@ -81,4 +94,13 @@ swings give the same trace and presents over two runs (`g3_off_*`, `a3_off_*`), 
 (`PSXPORT_OVERRIDE_DIFF=0x80069BEC`) finds the native start equal to the original's on each (`g3_diff/`, `a3_diff/`:
 1 match, 0 mismatch).
 
-Next: step 4, the other weapons.
+Step 4: with the boomerang equipped (`G+0x6C` and `0x800BF88C` set to 3, as `FUN_8004B4B0` equips it), the same
+jump over the walker sends it down at `0x3E0` and knocks the walker on the fourth frame; off, it flies level over it.
+With kind 11 (9) the down shot starts at `0x400` and knocks the walker out on the fifth frame. Down-forward starts
+the boomerang at `0x1C0` and kind 11 at `0x180`, below and ahead (`scratch/boss/weapons_sheet.jpg`: rows boomerang
+down, down-forward, off, then kind 11 the same; `bm_*.out`, `k11*.out`). Off, two runs per weapon give the same
+trace, and the override differential over all three starts finds each equal to its original (`bj_diff/`,
+`bm_diff/`, `k11_diff/`: 1 match, 0 mismatch each). The presents of two off runs differ only in the spinning gem
+pickup, the same way for both weapons, which is the probe's `pshot` landing on a different present, not the swing.
+
+Not shown: a switch struck from above.

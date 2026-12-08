@@ -346,9 +346,10 @@ per-triangle record cost of the extra triangles; textures stretch where a new su
 
 ### S034 — Tomba! 2 downward and diagonal-down attacks (setting, default off)
 
-Partial: plan 0079 steps 1-3. `down_attacks` (Options → Extras row "Down attacks", `ModSettings::downAttacks`, off in
-faithful mode): in the air, down with the attack swings the blackjack family straight down, and down with a side
-swings it diagonally down, through the game's own flight, hit pass and return (`WeaponSwing`, FUN_80069BEC); on the
-ground it swings level, as a down swing there would be lost in the floor. Shown: down and down-forward swings
-knocking a field walker (area 0), the ground swing hitting level, and off byte-identical over two runs with the
-override differential equal to the original. The other weapon families are still to do (plan 0079 step 4).
+Partial: plan 0079 steps 1-4. `down_attacks` (Options → Extras row "Down attacks", `ModSettings::downAttacks`, off in
+faithful mode): in the air, down with the attack sends the blackjack, the boomerang family and kind 11 straight down,
+and down with a side diagonally down, through the game's own flight, hit pass and return (`WeaponSwing`:
+FUN_80069BEC, FUN_8006B124, FUN_8006923C); on the ground they go level, as a down swing there would be lost in the
+floor. Kinds 7-9 take no aim. Shown: a down swing knocking a field walker (area 0) with each aimed weapon, a
+down-forward one with the blackjack, the ground swing hitting level, and off equal to the original by the override
+differential and over two runs. Not shown: a switch struck from above.
