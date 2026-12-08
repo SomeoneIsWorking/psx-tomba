@@ -80,6 +80,16 @@ tile's size (step 5). A fall's two layers split their edges the same way, plus t
 points on its sides are merged as the lattice's are, never back over the seam. About 11 packets per record remain at
 the pump; the cost follows screen size, not record count.
 
+Per pixel (2026-12-08). The lattice still cost 1.98x water-off at the report-1 waterfall spot (issue 0121, Per
+pixel), where much of the water lies behind the cliffs and only costs. Now a water or foam record stays the guest's one
+packet: `WaterSurface::shade` puts one psxport `SurfaceScene` a walk at the table's far end (the GTE camera, the three
+waves' phases from `ReplayClock`, the slope light, the caustic tile's drift and fade) and a `SurfacePolygon` before the
+record's packet (its plane, or a bent quad's two as the GPU splits it, its shares and its caustic tile). record.frag
+casts each pixel's view ray onto the plane, steps once toward the swelled surface, lights the shade by the slope, and
+draws the record's texel and the caustic tile repeated on world x and z through the record's own blend, so the swell
+moves the light and the caustic without moving geometry. A fall does not swell, so its two flowing layers are split only
+where the carried tile wraps (at most four packets). Only records too steep for a plane keep the lattice.
+
 Tried and dropped: drawing each depth slot's caustics after its run of water records (runs of water records sharing a
 slot are short, about 3% fewer target syncs), and redrawing cells that fold on screen around another diagonal (the far
 folds come from snapping, which the floats cannot see).
