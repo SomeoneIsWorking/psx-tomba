@@ -133,4 +133,12 @@ restarts the fight (the pig's state 0, throws left 3) as retail does, and the ba
 hit stuns the Earth Pig, a landing grabs it, the throw lands and captures it; "Capture Evil Earth Pig!", "Clear!" and
 "Evil Earth Pig Robe acquired!" follow (`scratch/boss/b13l/sheet.jpg`). Off, presents 20-195 from the A0D state
 byte-identical to main d548a570, each build run twice (`scratch/boss/id13/`).
-Next: step 5, A0E.
+Step 5 (A0E) landed 2026-12-08: A0E's row. The Water Pig's shield `+0xBF` rises only inside its own attack (set
+and cleared in the attack's mode function `8010F1EC`), so a hit on the shield is retail's: `Weapon_hitShielded`
+(`8001E860`) spends the weapon and knocks the pig only for the weapons it lets through (bit 0x400 of its fourth
+argument: state 2 mode 2), and a point is lost only on that knock; a landing on the shield hurts Tomba (the contact
+keeps retail's shield branch). The stun sends every attack to the idle, so the shield is never up while the pig is stunned. Shown as A0B:
+one hit stuns it, a landing grabs it, the throw lands and captures it; "Capture Evil Water Pig!", "Clear!" and
+"Evil Water Pig Robe acquired!" follow (`scratch/boss/b14l/sheet.jpg`). Off, presents 20-195 from the A0E state
+byte-identical to the A0D build, each build run twice (`scratch/boss/id14/`).
+Next: step 6, A0F.
