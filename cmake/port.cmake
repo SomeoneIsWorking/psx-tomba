@@ -213,6 +213,7 @@ set(GAME_SRC
   game/items/inventory.cpp
   game/items/item_grant.cpp
   game/ui/items_tab.cpp
+  game/ui/game_menus.cpp
   game/ui/subscreen_hint.cpp
   game/audio/music_coord.cpp
   game/scene/startup.cpp

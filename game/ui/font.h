@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <stdint.h>
+#include <string_view>
 class Core;
 
 namespace tomba::native {
@@ -87,7 +88,7 @@ public:
   //                                                  likely a packed 16/8 draw-attribute pair)
   //     a2' = (int16)w                            — sign-extended low16(w) ONLY.
   //   BUG FIX (verify pass, 2026-07-10): the original wide-RE draft invented a 6th "h" parameter and
-  //   OR'd `h << 16` into a2' ("[quote removed]"). Traced every call site
+  //   OR'd `h << 16` into a2' ("packed size {w:lo16, h:hi16}"). Traced every call site
   //   (authenticated executable/overlay evidence, shard_6.c:13960/13987/14010/14031, shard_7.c:11935/12062/12102/
   //   12132/12143, shard_2.c:10751/10776, shard_5.c:13279/13303/13363/13371/13394) — the REAL guest
   //   ABI is 5 args: a0=x, a1=y, a2=w, a3=str (a pointer, e.g. shard_0.c:11405 `r7 =
@@ -122,6 +123,10 @@ public:
   //   stack[+16] = color; mirrors the guest frame (sp-=32, ra spilled at sp+24) and tail-calls
   //   FUN_80078CA8 with ra = 0x80079364. See drawText's doc above for the full ABI trace.
   static void drawTextSmall(Core *c, const TextBoxArgs &args);
+
+  enum class Size : std::uint8_t { Large, Small };
+  // Host text in the game's font: written NUL-ended to the guest buffer `args.str`, then drawn from it.
+  static void drawString(Core *c, const TextBoxArgs &args, std::string_view text, Size size);
 
   // iconGlyphEmit(): FUN_80078988 — fully-owned SJIS/token icon string emitter used by glyphEmit's
   //   0x01..0x04 control-byte arms; reproduces the guest scratchpad/packet-pool/OT writes. Ghidra source:

@@ -306,6 +306,18 @@ void Font::drawTextSmall(Core *c, const TextBoxArgs &args) {
       *c, {.target = 0x80078CA8u, .returnAddress = 0x80079364u}); // ra=0x80079364; FUN_80078CA8 (still unowned)
 }
 
+void Font::drawString(Core *c, const TextBoxArgs &args, std::string_view text, Size size) {
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    c->mem_w8(args.str + static_cast<std::uint32_t>(i), static_cast<std::uint8_t>(text[i]));
+  }
+  c->mem_w8(args.str + static_cast<std::uint32_t>(text.size()), 0u);
+  if (size == Size::Small) {
+    drawTextSmall(c, args);
+  } else {
+    drawText(c, args);
+  }
+}
+
 // FUN_80078CA8 — the font/glyph emitter drawText() tail-calls. WIDE-RE TIER DRAFT (2026-07-10,
 // disjoint band), UNWIRED/UNVERIFIED. Faithful to guest 0x80078CA8 (authenticated executable/overlay evidence),
 // LIVE BODY ONLY (gen-C lines 1-210; 211-402 is confirmed-unreachable dead code, no label targets

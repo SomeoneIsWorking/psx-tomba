@@ -381,6 +381,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8007B2C0 | LIVE | `Engine::seedDirectionMasks` | game/scene/startup.cpp |  | direction-mask seeder. Called with 0 at boot (initEntityPool above) an… |
 | 0x8007B328 | LIVE | `Engine::initEntityPool` | game/scene/startup.cpp |  | engine SUBSYSTEM init (init-prefix slot, dispatched at native_boot.cpp… |
 | 0x8007B3F4 | LIVE | `Engine::reloadEntityPool` | game/scene/startup.cpp |  | re-copy the staged per-area entity-pool control bytes onto the live he… |
+| 0x8007B45C | LIVE | `GameMenus::optionsStep` | game/ui/game_menus.cpp | 0x8007F078 0x8007FC24 | OptionsMenu_step: the guest step, but page 0's Down to Extras and page 5 (Extras) native. |
 | 0x8007CDD4 | LIVE | `DialogGlyphs::prompt` | game/ui/dialog_glyphs.cpp |  | The blinking button prompt in a dialog box's corner (FUN_8007D594 case 3); producer, object = box. |
 | 0x8007D0D0 | LIVE | `DialogTextStream::applyRenderMode` | game/ui/dialog_text_stream.cpp |  | (obj a0) -- LEAF (guest 0x8007D0D0 has no `sp` descent). Cross-checked… |
 | 0x8007DC38 | LIVE | `beh_variant_overlay_lifecycle` | game/ai/beh_variant_overlay_lifecycle.cpp | 0x8007C0D0 | NOT port_check-able as it stands: this is a hand-written REBUILD, not … |
@@ -394,7 +395,8 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8007E998 | LIVE | `UiSprite::drawFixedDef152` | game/ui/ui_sprite.cpp | 0x8007E8DC | (x r4, y r5, attr r6) — drawFromTable with the definition index pinned… |
 | 0x8007E9C8 | LIVE | `ScreenFade::draw` | game/render/screen_fade.cpp | 0x80083DE0 | The fade leaf: a fill across the draw window and a DR_MODE in the caller's OT slot. |
 | 0x8007E9C8 | LIVE | `BgSceneTransitionSm::fadeRect` | game/scene/bg_scene_transition_sm.cpp | 0x8007E9C8 | Guest FUN_8007E9C8(color, P[3], 4). |
-| 0x8007EAE4 | LIVE | `GuestUiDraws::pauseMainPage` | game/ui/guest_ui_draws.cpp | 0x8007EAE4 0x80079374 0x8007E998 0x8007E1B8 | Pause menu main page: item rows, cursor, nine frame sprites; guest body, crop UI scope. |
+| 0x8007EAE4 | LIVE | `GameMenus::pauseDraw` | game/ui/game_menus.cpp | 0x80079374 0x8007E998 0x8007E1B8 | Pause menu main page: retail rows and the shown port rows, cursor, nine frame pieces grown past three rows; crop UI scope. |
+| 0x8007F104 | LIVE | `GameMenus::optionsTopDraw` | game/ui/game_menus.cpp | 0x80078988 0x80079324 0x80079374 0x8007E998 0x8007FC24 | OptionsMenu_drawTop: Select Options with the Extras row. |
 | 0x8007FC24 | LIVE | `OptionsPage::pushBackdrop` | game/ui/options_page.cpp |  | ORACLE: guest 0x8007FC24 |
 | 0x8007FC24 | LIVE | `OptionsPage::install` | game/ui/options_page.cpp |  |  |
 | 0x8007FCC8 | LIVE | `Panel::pushDialogBackdrop` | game/ui/dialog_backdrop.cpp |  | ORACLE: guest 0x8007FCC8 |
@@ -521,6 +523,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80107E20 | LIVE | `FieldTransition::e20` | game/scene/field_transition.cpp |  | transition variant (sm[0x4c]==7). sm[0x4e]: 0 setup+load, 1 |
 | 0x80107F3C | LIVE | `FieldTransition::f3c` | game/scene/field_transition.cpp |  | transition variant (sm[0x4c]==8), a 7-state machine. NB case 0 |
 | 0x8010810C | LIVE | `Engine::submitPage810c` | game/core/engine/engine_task_machine.cpp | 0x801084F8 | page-1 dim-fade branch (task+0x6B == 1, "[quote removed]" — |
+| 0x801084F8 | LIVE | `GameMenus::pauseStep` | game/ui/game_menus.cpp | 0x8007EAE4 0x80074BF8 0x8005082C | PauseMenu_step (GAME): retail rows then port rows; Cross on a port row acts and resumes play. |
 | 0x801086E0 | LIVE | `Engine::stageAreaInit` | game/core/engine/engine_task_machine.cpp |  | sm[0x48] == 0 — area INIT: advance to running (sm[0x48]=2), reset the |
 | 0x80108720 | LIVE | `Engine::stageResumeInit` | game/core/engine/engine_task_machine.cpp |  | sm[0x48] == 1 — area RESUME-INIT (re-enter a running area, sub-mode 1)… |
 | 0x8010882C | LIVE | `Engine::stageRunning` | game/core/engine/engine_task_machine.cpp |  | sm[0x48]==2 RUNNING, per-frame variant: dispatch sm[0x4a] handler. han… |

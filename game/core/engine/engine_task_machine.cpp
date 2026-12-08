@@ -5,7 +5,7 @@
 // Split out of game/core/engine.cpp on 2026-09-28. `Engine` is one class and stays one class: this
 // is a change of TRANSLATION UNIT, not of ownership, and nothing here moved to a different class or
 // to a different subsystem. The split is by the level of the guest's own three-level state machine
-// the bodies serve, so a reader looking for "[quote removed]" has one file to open.
+// the bodies serve, so a reader looking for "what runs in the running sub-mode" has one file to open.
 //
 // The class's own header (game/core/engine.h) remains the single declaration of every method below;
 // nothing is redeclared here.
@@ -345,8 +345,7 @@ void Engine::submitPage810c() {
   uint32_t task = c->mem_r32(0x1F800138u);
   if (task && c->mem_r8(task + 0x6Bu) == 1) {
     fade(c).applyLeafCall(0x808080u, ScreenFade::kSubtractive, 4);
-    psx::cpu::callGuestNow(
-        *c, __func__, 0x801084F8u); // still guest instruction path: menu draw + cursor/page transitions
+    psx::cpu::callGuestNow(*c, __func__, 0x801084F8u); // GameMenus::pauseStep: menu draw + cursor/page transitions
     return;
   }
   psx::cpu::callGuestNow(*c, __func__, 0x8010810cu);

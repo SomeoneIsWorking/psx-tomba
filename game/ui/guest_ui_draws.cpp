@@ -18,7 +18,6 @@ namespace {
 constexpr std::uint32_t kFootGauge = 0x80025744u;
 constexpr std::uint32_t kVitalityGauge = 0x80025934u;
 constexpr std::uint32_t kItemStrip = 0x80025B78u;
-constexpr std::uint32_t kPauseMainPage = 0x8007EAE4u;
 // The picture's centre column: a HUD element wholly on one side of it belongs to that edge.
 constexpr int kCentreColumn = 160;
 
@@ -49,7 +48,6 @@ void GuestUiDraws::install(native::NativeOverrideCatalog &natives) {
   natives.declare(
       kVitalityGauge, "GuestUiDraws::vitalityGauge", render::uiDraw<anchored<kVitalityGauge, VitalityGauge::finish>>);
   natives.declare(kItemStrip, "GuestUiDraws::itemStrip", render::uiDraw<original<kItemStrip>>);
-  natives.declare(kPauseMainPage, "GuestUiDraws::pauseMainPage", render::uiDraw<original<kPauseMainPage>>);
 }
 
 } // namespace tomba

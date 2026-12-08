@@ -43,7 +43,8 @@
 #include "mathlib.h"           // PC-native math/PRNG leaf primitives (rand, trig LUTs, bit-test)
 #include "ui/dialog_glyphs.h"  // DialogGlyphs::registerOverrides — FUN_8007CC00 dialog box text
 #include "ui/font.h"           // Font::registerOverrides — drawText/glyphEmit
-#include "ui/guest_ui_draws.h" // GuestUiDraws::install — guest HUD and pause-menu draws crop shows as UI
+#include "ui/game_menus.h"     // GameMenus — the pause menu and Options pages with the port's rows
+#include "ui/guest_ui_draws.h" // GuestUiDraws::install — guest HUD draws crop shows as UI
 #include "ui/items_tab.h"      // ItemsTab — the subscreen Items tab and its suit effects
 #include "ui/options_page.h"   // OptionsPage::install — the OPTIONS page backdrop (FUN_8007FC24)
 #include "ui/panel.h"          // Panel::install — FUN_8005019C panel, FUN_8004FFB4 its fill quad
@@ -191,11 +192,12 @@ void installResidentNatives(native::NativeOverrideCatalog &natives) {
   Panel::install(natives);                  // FUN_8005019C panel, FUN_8004FFB4 its fill quad
   DialogGlyphs::registerOverrides(natives); // FUN_8007CC00 dialog box text
   OptionsPage::install(natives);            // FUN_8007FC24 OPTIONS page backdrop packet
-  GuestUiDraws::install(natives);           // HUD FUN_80025744/934/B78, pause page FUN_8007EAE4
+  GuestUiDraws::install(natives);           // HUD FUN_80025744/934/B78
   pad_edge_fence_install(natives);          // FUN_800788AC per-frame input-edge fence (banked draft, §9-verified)
 
   ItemsTab::registerOverrides(natives);
   SubscreenHint::registerOverrides(natives);
+  GameMenus::registerOverrides(natives);
   lucent::debug("engine", "native object-list walk active (FUN_8007a904)");
 }
 

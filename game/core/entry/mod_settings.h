@@ -57,6 +57,8 @@ public:
   static bool suitEffect(SuitEffect effect);
 
   static std::span<const psx::game::TitleIntSetting> titleIntSettings();
+  // The rows of the game's Options -> Extras page (plan 0078): better water, better fire, sea swim, pits, co-op.
+  static std::span<const psx::game::TitleIntSetting> extras();
   // The settings row of the effects an owned item lends, empty for an item that lends none.
   static std::span<const psx::game::TitleIntSetting> suitEffects(std::uint8_t item);
   // The row every heavier suit shares (snow grip, freeze guard), empty for an item that is not one.
