@@ -39,6 +39,12 @@ public:
   // 0x800BF890/94/98: the saved position (16.16 x, y, z) a save point writes; 0x800BFE38 its collision sector.
   inline static constexpr uint32_t kSavedPosition = 0x800bf890u;
   inline static constexpr uint32_t kSavedSector = 0x800bfe38u;
+  // 0x800BF9E5: A00's pig-basket quest byte. At 6 Tomba carries the basket, and his init (FUN_800682C4) rebuilds it
+  // through A00's 0x8011740C, which no other overlay holds; 4 is the basket at rest in A00 (tomba2-decomp
+  // a00-pig-basket.md). A warp out of A00 sets the basket down so the next area's init runs its own code.
+  inline static constexpr uint32_t kPigBasketQuest = 0x800bf9e5u;
+  inline static constexpr uint8_t kBasketCarried = 6;
+  inline static constexpr uint8_t kBasketAtRest = 4;
   // Where the field machine is, as far as a request is concerned.
   enum class Phase : uint8_t {
     Unavailable, // not in a state that consumes a request
