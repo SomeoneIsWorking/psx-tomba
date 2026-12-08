@@ -78,7 +78,11 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
   areas 2, 3, 7 and 20 through the next-machine table `0x80108F60`) call the guest walks `FUN_8007A904` and
   `FUN_8007B04C`, which are bound to `ObjectList::walkAll` and `TransitionState3::walkOnce`. Those areas have no
   sector runs (Tomba's sector `G+0x2A` is 0, `*0x1F8001C8` is not a table): there he moves in X/Z on Tomba's floor
-  height, with no terrain snap, floor query or falls.
+  height, with no terrain snap, floor query or falls. Walls there are the area overlay's own: Tomba's walk modes in
+  those overlays (`FUN_8010D6B4` in A02) push his position out of the overlay's wall faces through
+  `FUN_801258A4` (A02), `FUN_8012EE08` (A07, skipped while he stands on an object) or `FUN_8011778C` (A0K), with the
+  probe (0, G+0x62, 0) at 0x1F8000C0. Charles runs through the same call after each step, with Tomba's probe height;
+  A03 has no such call (Tomba rides there).
 - **Arrival.** On an area or entry change he comes in where Tomba came in: the entry's record (`AreaEntries`, as
   `FUN_800783DC` reads it) or the saved position and sector a card load or save point spawned Tomba at. The spot
   is Tomba's until he has walked off it by both hitboxes (the contact push would otherwise put Charles beside him
@@ -111,5 +115,5 @@ swap spawns A05's own Charles, the mod's node is gone for as long as that node e
 `TransitionState3::walkOnce`, removes it too) and returns beside Tomba after. With the setting off, presents
 60/120/180/240 from the town state and from area 2 entry 0 match origin/main over two runs of each.
 Still open: the A05 room swap requested that way shows the room's black swap screen while his node exists, so the
-scene itself is not seen; in areas without sector runs (2, 3, 7, 20) walls do not stop him; an enemy hit has no path
+scene itself is not seen; an enemy hit has no path
 to him.
