@@ -73,6 +73,8 @@
 //    unlike the field pair's exclusive (4, 0x7FF) in overlay_gt3gt4.cpp.
 namespace tomba {
 
+constexpr auto kGround = tomba::render::WaterSurface::Source::Ground;
+
 static int32_t ground_otz_index(int32_t z) {
   using tomba::render::OrderingTable;
   return OrderingTable::bucketOf(z);
@@ -116,9 +118,9 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
         gt3Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, Facing::Words);
     if (emitted.bucket) {
       table.link({.packet = pool, .words = TAG_WORDS_GT3, .bucket = *emitted.bucket});
-      if (water && tomba::render::WaterSurface::isSurface(memory, rec)) {
+      if (water && tomba::render::WaterSurface::isSurface(memory, rec, kGround)) {
         sessionOf(&memory.core())
-            .waterSurface.draw(memory, {.record = rec, .quad = false, .packet = pool, .ot = call.ot});
+            .waterSurface.draw(memory, {.record = rec, .quad = false, .packet = pool, .ot = call.ot}, kGround);
       }
       pool += 40;
     } else if (emitted.sliver) {
@@ -162,9 +164,9 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
       table.link({.packet = pool, .words = TAG_WORDS_GT4, .bucket = *emitted.bucket});
       const uint32_t packet = pool;
       pool += 52;
-      if (water && tomba::render::WaterSurface::isSurface(memory, rec)) {
+      if (water && tomba::render::WaterSurface::isSurface(memory, rec, kGround)) {
         sessionOf(&memory.core())
-            .waterSurface.draw(memory, {.record = rec, .quad = true, .packet = packet, .ot = call.ot});
+            .waterSurface.draw(memory, {.record = rec, .quad = true, .packet = packet, .ot = call.ot}, kGround);
       } else if (fences && tomba::render::FenceSlab::isFence(memory, rec)) {
         pool =
             sessionOf(&memory.core())

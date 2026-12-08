@@ -31,35 +31,78 @@ enum class Kind : std::uint8_t { Water, Foam, Fall };
 struct Surface {
   std::string_view image;
   std::uint32_t code; // resident while `image` holds it
+  WaterSurface::Source source;
   std::uint16_t clut;
   std::uint16_t page;
   Kind kind;
 };
-// tomba2-decomp docs/notes/water-surfaces.md: A00's sea, the town's upper pool, the waterfall and its foam.
+constexpr std::uint32_t kA0LGroundGt4 = 0x8010AD40u;
+constexpr std::uint32_t kA08FieldGt4 = 0x801411D8u;
+// tomba2-decomp docs/notes/water-surfaces.md: A00's sea, the town's upper pool, the waterfall and its foam; A08's
+// water over its opaque rows; A0L's pool at world Y -901 (its row 490 records are the rock around it, plan 0075).
 constexpr std::array kSurfaces{
     Surface{.image = "A00",
             .code = OverlayGroundGt3Gt4::kEntityLoop,
+            .source = WaterSurface::Source::Ground,
             .clut = 0x3AFFu,
             .page = 0x002Fu,
             .kind = Kind::Water},
     Surface{.image = "A00",
             .code = OverlayGroundGt3Gt4::kEntityLoop,
+            .source = WaterSurface::Source::Ground,
             .clut = 0x38FFu,
             .page = 0x002Fu,
             .kind = Kind::Water},
-    Surface{
-        .image = "A00", .code = OverlayGroundGt3Gt4::kEntityLoop, .clut = 0x3ABFu, .page = 0x002Fu, .kind = Kind::Fall},
-    Surface{
-        .image = "A00", .code = OverlayGroundGt3Gt4::kEntityLoop, .clut = 0x34BFu, .page = 0x002Fu, .kind = Kind::Foam},
+    Surface{.image = "A00",
+            .code = OverlayGroundGt3Gt4::kEntityLoop,
+            .source = WaterSurface::Source::Ground,
+            .clut = 0x3ABFu,
+            .page = 0x002Fu,
+            .kind = Kind::Fall},
+    Surface{.image = "A00",
+            .code = OverlayGroundGt3Gt4::kEntityLoop,
+            .source = WaterSurface::Source::Ground,
+            .clut = 0x34BFu,
+            .page = 0x002Fu,
+            .kind = Kind::Foam},
+    Surface{.image = "A08",
+            .code = kA08FieldGt4,
+            .source = WaterSurface::Source::FieldObject,
+            .clut = 0x7DEFu,
+            .page = 0x0039u,
+            .kind = Kind::Water},
+    Surface{.image = "A08",
+            .code = kA08FieldGt4,
+            .source = WaterSurface::Source::FieldObject,
+            .clut = 0x7E6Fu,
+            .page = 0x0039u,
+            .kind = Kind::Water},
+    Surface{.image = "A0L",
+            .code = kA0LGroundGt4,
+            .source = WaterSurface::Source::Ground,
+            .clut = 0x3DFFu,
+            .page = 0x002Fu,
+            .kind = Kind::Water},
 };
 
-const Surface *surfaceOf(const psx::present::EmitMemory &memory, std::uint32_t record) {
+const Surface *surfaceOf(const psx::present::EmitMemory &memory, std::uint32_t record, WaterSurface::Source source) {
   const std::uint16_t clut = memory.mem_r16(record + 10u);
   const std::uint16_t page = memory.mem_r16(record + 14u);
   const auto found = std::ranges::find_if(kSurfaces, [&](const Surface &surface) {
-    return surface.clut == clut && surface.page == page && imageHolds(memory.core(), surface.code, surface.image);
+    return surface.source == source && surface.clut == clut && surface.page == page &&
+           imageHolds(memory.core(), surface.code, surface.image);
   });
   return found == kSurfaces.end() ? nullptr : &*found;
+}
+
+// The record as its packet draws it: a field-object pair scrolls the UVs into the packet (OverlayGt3Gt4::kA08Scroll),
+// so each corner's UV is the packet's (GP0 GT3/GT4: corner n's UV in the low half of word 3 + 3n).
+OverlayGroundGt3Gt4::Record drawnRecord(const psx::present::EmitMemory &memory, const WaterSurface::Draw &draw) {
+  OverlayGroundGt3Gt4::Record record = OverlayGroundGt3Gt4::record(memory, draw.record, draw.quad);
+  for (std::size_t n = 0; n < static_cast<std::size_t>(record.corners); ++n) {
+    record.corner[n].uv = memory.mem_r16(draw.packet + 12u + static_cast<std::uint32_t>(n * 12u));
+  }
+  return record;
 }
 
 // The most cells along a record edge, and the world length of one: an edge takes the fewest cells, a power of two up
@@ -241,7 +284,7 @@ class Lattice {
 public:
   Lattice(const psx::present::EmitMemory &memory, const WaterSurface::Draw &draw, double ticks, Style style)
       : memory_(memory), core_(memory.core()), draw_(draw), style_(style),
-        record_(OverlayGroundGt3Gt4::record(memory, draw.record, draw.quad)),
+        record_(drawnRecord(memory, draw)),
         projection_(ViewClip::Projection::read(core_.gte())), pose_(ViewClip::Pose::read(core_.gte())), ticks_(ticks),
         swellAt_(ticks) {
     const std::uint32_t head = memory.mem_r32(draw.packet + 4u);
@@ -249,6 +292,12 @@ public:
     clut_ = memory.mem_r32(draw.packet + 12u) & 0xFFFF0000u;
     page_ = memory.mem_r32(draw.packet + 24u) & 0xFFFF0000u;
     root_ = OrderingTable(memory, draw.ot).slot(OrderingTable::kFarthestBucket);
+    std::array<std::uint32_t, kGt4Words> words{};
+    const std::span<std::uint32_t> body = std::span(words).first(draw.quad ? kGt4Words : kGt3Words);
+    for (std::size_t n = 0; n < body.size(); ++n) {
+      body[n] = memory.mem_r32(draw.packet + 4u + static_cast<std::uint32_t>(n * 4u));
+    }
+    site_ = memory.placingSite(draw.packet + 4u, body);
     for (std::size_t n = 0; n < static_cast<std::size_t>(record_.corners); ++n) {
       const auto &c = record_.corner[n];
       std::array<ClipPoint, 1> placed{{{static_cast<double>(c.x),
@@ -834,7 +883,7 @@ private:
     }
     psx::gpu::PacketBuffer<Words> packet;
     fill<Words>(packet, corners, code);
-    core_.hostPackets.insertAfter(core_, root_, draw_.packet, packet.view(), OverlayGroundGt3Gt4::kEntityLoop);
+    core_.hostPackets.insertAfter(core_, root_, draw_.packet, packet.view(), site_);
   }
 
   const psx::present::EmitMemory &memory_;
@@ -858,6 +907,7 @@ private:
   std::uint32_t clut_ = 0;
   std::uint32_t page_ = 0;
   std::uint32_t root_ = 0;
+  std::uint32_t site_ = 0; // the draw site that placed the guest packet's vertices, the inserts' too
   bool ownPacketUsed_ = false;
 };
 
@@ -946,14 +996,14 @@ psx::present::SurfaceScene surfaceScene(Core &core, double ticks) {
 
 } // namespace
 
-bool WaterSurface::isSurface(const psx::present::EmitMemory &memory, std::uint32_t record) {
-  return surfaceOf(memory, record) != nullptr;
+bool WaterSurface::isSurface(const psx::present::EmitMemory &memory, std::uint32_t record, Source source) {
+  return surfaceOf(memory, record, source) != nullptr;
 }
 
-void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw) {
-  const Kind kind = surfaceOf(memory, draw.record)->kind;
+void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw, Source source) {
+  const Kind kind = surfaceOf(memory, draw.record, source)->kind;
   if (kind != Kind::Fall) {
-    const OverlayGroundGt3Gt4::Record record = OverlayGroundGt3Gt4::record(memory, draw.record, draw.quad);
+    const OverlayGroundGt3Gt4::Record record = drawnRecord(memory, draw);
     if (std::optional<psx::present::SurfacePolygon> plane = planeOf(record)) {
       const Style style = styleOf(kind);
       plane->ownShare = static_cast<float>(style.share);

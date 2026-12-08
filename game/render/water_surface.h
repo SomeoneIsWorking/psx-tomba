@@ -20,16 +20,19 @@ namespace tomba::render {
 // of cells in its own ordering-table slot, the guest's packet the first cell.
 class WaterSurface {
 public:
+  // The leaves that list water records: the ground emitter's copies, or a field-object pair whose walker loads the
+  // scene camera (A08's 0x8012A7CC) and scrolls the records' UVs into the packet.
+  enum class Source : std::uint8_t { Ground, FieldObject };
   struct Draw {
-    std::uint32_t record; // the ground GT3 or GT4 record
+    std::uint32_t record; // the GT3 or GT4 record, world-space under the scene camera
     bool quad;
     std::uint32_t packet; // its packet, linked into the ordering table at `ot`
     std::uint32_t ot;
   };
-  // Whether `record` is a water surface of the resident area.
-  [[nodiscard]] static bool isSurface(const psx::present::EmitMemory &memory, std::uint32_t record);
-  // The record drawn as better water in place of its packet.
-  void draw(const psx::present::EmitMemory &memory, const Draw &draw);
+  // Whether `record`, listed by `source`, is a water surface of the resident area.
+  [[nodiscard]] static bool isSurface(const psx::present::EmitMemory &memory, std::uint32_t record, Source source);
+  // The record drawn as better water in place of its packet; `isSurface` named it for `source`.
+  void draw(const psx::present::EmitMemory &memory, const Draw &draw, Source source);
 
 private:
   // The record's packet as the surface `plane`, after the walk's scene.
