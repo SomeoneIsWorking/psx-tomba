@@ -66,10 +66,9 @@ namespace {
 // beh_lift_platform.cpp names by absolute address (0x800BF854 etc); role of individual byte
 // offsets used here (0x82=130 dec, 0x183=387 dec) is NOT yet confirmed against a RAM dump.
 constexpr uint32_t GBASE = 0x800BF870u;
-// The table pointer constant every spawned child's [+0x1C]/[+0x1C]-adjacent field gets seeded
-// with (32786<<16 + 25188 == 0x80019064) — same literal beh_lift_platform.cpp and
-// beh_a06_script_fades.cpp neighbors use for their own per-child table hookup.
-constexpr uint32_t CHILD_TABLE_PTR = 0x80019064u;
+// The spawned child's handler (+0x1C): FUN_80126264, the cluster's state dispatcher (lui 0x8012; addiu 0x6264
+// at 0x80127564, 0x80127674 and 0x80127764).
+constexpr uint32_t CHILD_HANDLER = 0x80126264u;
 
 } // namespace
 
@@ -113,7 +112,7 @@ int32_t beh_distance_band_predicate_801274bc(Core *c, uint32_t obj) {
 //   FUN_8004D604(84, 1)   -- ground truth passes the LITERAL constant 84 as a0, NOT child; that
 //                            function (guest 0x8004D604) indexes GBASE+a0 as a flag-byte array,
 //                            it is not an object-pointer callee. (draft originally guessed `child`)
-//   child[+0x1C]=CHILD_TABLE_PTR; child[+3]=5; child[+0x5C]=0; owner[+0x24]=30
+//   child[+0x1C]=CHILD_HANDLER; child[+3]=5; child[+0x5C]=0; owner[+0x24]=30
 //   return 1     -- ground truth returns the success flag, NOT the child pointer (draft originally
 //                   returned `child`)
 uint32_t beh_spawn_toy_child_type5_80127720(Core *c, uint32_t owner) {
@@ -123,7 +122,7 @@ uint32_t beh_spawn_toy_child_type5_80127720(Core *c, uint32_t owner) {
     return 0;
   }
   psx::cpu::callGuestNow(*c, "beh_toy_spawn_family", 0x8004D604u, 84u, 1u);
-  c->mem_w32(child + 0x1Cu, CHILD_TABLE_PTR);
+  c->mem_w32(child + 0x1Cu, CHILD_HANDLER);
   c->mem_w8(child + 0x03u, 5u);
   c->mem_w16(child + 0x5Cu, 0u);
   c->mem_w32(owner + 0x24u, 30u);
@@ -138,7 +137,7 @@ uint32_t beh_spawn_toy_child_type5_80127720(Core *c, uint32_t owner) {
 //     reloads r4/a0 between the two calls, so a0 for this call is whatever guest 0x80072DDC left
 //     in r4 at return (real MIPS a0 is caller-saved / not respilled here). NOT `child` and NOT
 //     FUN_8004D604 (draft originally guessed both wrong: wrong callee address AND wrong arg).
-//   child[+0x1C]=CHILD_TABLE_PTR; child[+3]=4; child[+0x5C]=0
+//   child[+0x1C]=CHILD_HANDLER; child[+3]=4; child[+0x5C]=0
 //   if (GBASE[+0x82] == 1):
 //     child[+0x68]=0; GBASE[+0x82] |= 0x10; child[+0x5E] = GBASE[+0x183] & 4
 //   else:
@@ -157,7 +156,7 @@ uint32_t beh_spawn_toy_child_type4_8012763c(Core *c, uint32_t owner) {
   // the same typed runtime address dispatch, which mutates the same shared Core register file).
   c->r[5] = 1u;
   psx::cpu::callGuestNow(*c, __func__, 0x8004D650u);
-  c->mem_w32(child + 0x1Cu, CHILD_TABLE_PTR);
+  c->mem_w32(child + 0x1Cu, CHILD_HANDLER);
   c->mem_w8(child + 0x03u, 4u);
   c->mem_w16(child + 0x5Cu, 0u);
 
@@ -185,7 +184,7 @@ struct BehSpawnToyChildType280127510Args {
 //   child = FUN_80072DDC(owner, 0, 2, 20)
 //   if (!child) return 0
 //   FUN_8004D650(subtype, 1); FUN_8004ED0C(subtype, 5)          -- per-subtype global setup calls
-//   child[+0x1C]=CHILD_TABLE_PTR; child[+3]=2
+//   child[+0x1C]=CHILD_HANDLER; child[+3]=2
 //   if (subtype == 57): child[+0x5C]=13439; child[+0x5E]=0; GBASE[+0x1D8]++       -- 0x1D8==472
 //   else:                child[+0x5C]=13375; child[+0x5E]=4
 //   combined = 1 | child[+0x5E]
@@ -208,7 +207,7 @@ uint32_t beh_spawn_toy_child_type2_80127510(Core *c, const BehSpawnToyChildType2
   psx::cpu::callGuestNow(*c, "beh_toy_spawn_family", 0x8004D650u, subtype, 1u);
   psx::cpu::callGuestNow(*c, "beh_toy_spawn_family", 0x8004ED0Cu, subtype, 5u);
 
-  c->mem_w32(child + 0x1Cu, CHILD_TABLE_PTR);
+  c->mem_w32(child + 0x1Cu, CHILD_HANDLER);
   c->mem_w8(child + 0x03u, 2u);
 
   if (subtype == 57u) {
