@@ -57,8 +57,8 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
    none at the base and 3 frame units at the tip; row edges lie on whole texel rows, so each row's texture runs
    exactly as the whole quad's. The guest's packet becomes the top row (its vertices keep their places) and the rest
    follow it in its slot; rows share edges only, so none reads what another wrote.
-4. **A01's rising particles** (kind 0x200, `0x8012E014`, drawn by `0x800288AC`): the draw owned natively, then
-   cross-faded and given embers' trails.
+4. **Dropped 2026-12-08: A01's kind 0x200 is not fire.** Its cell is a grey bubble with a highlight that rises and
+   swells as its palette fades to the rim (tomba2-decomp `docs/notes/fire.md`), so it is not part of this plan.
 5. **The fire burst** (MAIN kind 6, update `0x800330AC`): its multi-quad frames cross-faded per quad.
 6. **Every area's fire.** The per-overlay kind tables of `0x80028E10` read for fire kinds (the town's torches in A00,
    the fire pig's arena, fire attacks), each added as its own row, as water's per-area table.
