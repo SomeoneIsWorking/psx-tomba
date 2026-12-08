@@ -2,6 +2,7 @@
 #include "player/charles.h"
 
 #include "core.h"
+#include "core/debug/dev_warp.h"
 #include "disc_file.h"
 #include "engine_types.h"
 #include "entry/mod_settings.h"
@@ -14,6 +15,7 @@
 #include "render/camera_lattice.h"
 #include "render/render.h"
 #include "render/wide_window.h"
+#include "world/area_entries.h"
 
 #include <lucent/log.h>
 
@@ -57,7 +59,7 @@ struct RetailCharles {
   std::uint8_t area;
   std::uint32_t handler;
 };
-constexpr RetailCharles kRetailCharles[] = {{1u, 0x8011A27Cu}, {2u, 0x8011C52Cu}, {5u, 0x80113348u}, {6u, 0x80127C28u}};
+constexpr RetailCharles kRetailCharles[] = {{1u, 0x8011A27Cu}, {2u, 0x8011C52Cu}, {5u, 0x80113D24u}, {6u, 0x80127C28u}};
 constexpr std::uint32_t kListHeads[] = {T2_OBJLIST_HEAD_1, T2_OBJLIST_HEAD_2, 0x800F2738u};
 
 // Actor leaves, each as FUN_8011C52C and its sub-handlers call it.
@@ -83,6 +85,12 @@ constexpr std::int16_t kFallCap = 0x3E00; // Tomba_deathFloorFall's cap: with no
 constexpr std::uint32_t kFloorAttribute = 0x1F8001A6u;
 constexpr std::uint16_t kHazard = 0x8000u;
 constexpr std::uint16_t kHazardType = 0xF00u;
+
+// Sector runs (*0x1F8001C8, 1-based) carry the side-on areas; Tomba's sector 0 means the area has none (the
+// GAME image's own area machines: areas 2, 3, 7 and 20 move him without them).
+bool onSectors(Core &core) {
+  return core.mem_r8(ActorTomba::G_ADDR + 0x2Au) != 0u;
+}
 
 bool hazardFloor(std::uint16_t attribute) {
   const std::uint16_t type = attribute & kHazardType;
@@ -185,14 +193,18 @@ void Charles::frame(Core &core) {
   const std::uint16_t place = static_cast<std::uint16_t>(core.mem_r8(kAreaByte) << 8 | core.mem_r8(kEntryByte));
   const bool moved = place != place_;
   place_ = place;
+  arriving_ = arriving_ || moved;
   // A scene of his own spawns its Charles; ours steps aside until it ends.
   const bool want = joined_ && !retailPresent(core);
+  if (want && arriving_ && !spotClear(core, entrySpot(core))) {
+    return; // Tomba still stands where he arrived
+  }
   if (want && node == 0u) {
     spawn(core);
   } else if (!want && node != 0u) {
     eng(&core).spawn.despawn(node);
-  } else if (node != 0u && moved) {
-    placeBeside(core, node);
+  } else if (node != 0u && arriving_) {
+    placeAtEntry(core, node);
   }
 }
 
@@ -210,7 +222,59 @@ void Charles::spawn(Core &core) {
   core.mem_w32(node + 0x1Cu, kHandler);
   core.mem_w8(node + 3u, 0u);
   core.mem_w8(node + 4u, kStateInit);
-  placeBeside(core, node);
+  if (arriving_) {
+    placeAtEntry(core, node);
+  } else {
+    placeBeside(core, node);
+  }
+}
+
+// Where the arrival placed Tomba (FUN_800783DC): the entry's record, or the saved position a card load or save point
+// spawned him at, with its sector. 16.16 position words.
+Charles::Spot Charles::entrySpot(Core &core) const {
+  const std::uint32_t g = ActorTomba::G_ADDR;
+  const std::uint32_t saved = DevWarp::kSavedPosition;
+  Spot spot{};
+  if (core.mem_r32(g + 0x2Cu) == core.mem_r32(saved) && core.mem_r32(g + 0x34u) == core.mem_r32(saved + 8u)) {
+    for (std::uint32_t axis = 0; axis < 3u; ++axis) {
+      spot.position[axis] = core.mem_r32(saved + axis * 4u);
+    }
+    spot.sector = core.mem_r8(DevWarp::kSavedSector);
+    return spot;
+  }
+  const std::uint32_t record = AreaEntries::record(core, core.mem_r8(kAreaByte), core.mem_r8(kEntryByte));
+  for (std::uint32_t axis = 0; axis < 3u; ++axis) {
+    spot.position[axis] = static_cast<std::uint32_t>(s16(core, record + axis * 2u)) << 16;
+  }
+  spot.sector = static_cast<std::uint8_t>(core.mem_r16(record + 6u) & 0x7Fu);
+  return spot;
+}
+
+// The spot is Tomba's until he has left it: the game's contact push would put Charles beside him wherever that is.
+bool Charles::spotClear(Core &core, const Spot &spot) const {
+  const std::uint32_t g = ActorTomba::G_ADDR;
+  const double dx = s16(core, g + 0x2Eu) - static_cast<std::int16_t>(spot.position[0] >> 16);
+  const double dz = s16(core, g + 0x36u) - static_cast<std::int16_t>(spot.position[2] >> 16);
+  return std::sqrt(dx * dx + dz * dz) >= s16(core, g + kHitRadiusField) + kHitRadius;
+}
+
+// He comes in where Tomba came in, once Tomba has walked off it.
+void Charles::placeAtEntry(Core &core, std::uint32_t node) {
+  const Spot spot = entrySpot(core);
+  for (std::uint32_t axis = 0; axis < 3u; ++axis) {
+    core.mem_w32(node + 0x2Cu + axis * 4u, spot.position[axis]);
+  }
+  core.mem_w8(node + 0x2Au, spot.sector);
+  core.mem_w8(node + 6u, kGrounded);
+  core.mem_w16(node + 0x56u, core.mem_r16(ActorTomba::G_ADDR + 0x56u));
+  core.mem_w16(node + 0x4Au, 0u);
+  placePending_ = false;
+  if (core.mem_r8(node + 4u) != kStateInit) {
+    arriving_ = false;
+    if (onSectors(core)) {
+      eng(&core).collision.snapObjectToTerrain(node);
+    }
+  }
 }
 
 // Beside Tomba, both hitboxes apart: along the camera's right axis on the side he faces away from, then the other
@@ -248,7 +312,7 @@ void Charles::placeBeside(Core &core, std::uint32_t node) {
       const auto step = static_cast<std::int32_t>(gap * along * 65536.0);
       core.mem_w32(node + axis, core.mem_r32(g + axis) + static_cast<std::uint32_t>(step));
     }
-    if (!snaps) {
+    if (!snaps || !onSectors(core)) {
       return;
     }
     eng(&core).collision.snapObjectToTerrain(node);
@@ -284,7 +348,11 @@ void Charles::init(Core &core, std::uint32_t node) {
   core.mem_w16(node + 0x58u, 0u);
   core.mem_w16(node + 0x54u, 0u);
   core.mem_w8(node + 4u, kStateRun);
-  placeBeside(core, node); // with the terrain snap, now that he runs
+  if (arriving_) {
+    placeAtEntry(core, node); // with the terrain snap, now that he runs
+  } else {
+    placeBeside(core, node);
+  }
 }
 
 // Where his scripts would move him: the d-pad walks him on the camera's axes, the collision grid keeps him on the
@@ -302,21 +370,26 @@ void Charles::steer(Core &core, std::uint32_t node) {
     dz = dz * 2896 / 4096;
   }
   const bool walking = dx != 0 || dz != 0;
+  const bool sectors = onSectors(core);
   const std::int32_t speed = kWalkSpeed;
   const std::int32_t step = speed >> 8; // a slope he walks down drops at most a stride a frame
   if (walking) {
     core.mem_w32(node + 0x2Cu, core.mem_r32(node + 0x2Cu) + ((dx * speed) >> 12) * 0x100);
     core.mem_w32(node + 0x34u, core.mem_r32(node + 0x34u) + ((dz * speed) >> 12) * 0x100);
     core.mem_w16(node + 0x56u, static_cast<std::uint16_t>(trig.ratan2(-dz, dx) & 0xFFF));
-    eng(&core).collision.snapObjectToTerrain(node);
+    if (sectors) {
+      eng(&core).collision.snapObjectToTerrain(node);
+    }
   }
 
   const std::int16_t y = s16(core, node + 0x32u);
+  // Without sectors the floor is Tomba's.
   const bool floor =
+      !sectors ||
       psx::cpu::callGuestNowResult(
           core, "Charles::steer", kFloorAt, node, static_cast<std::uint32_t>(static_cast<std::int32_t>(y))) != 0u;
-  const std::int16_t floorY = floor ? s16(core, kFloorY) : y;
-  if (floor && floorY - y <= 0 && hazardFloor(core.mem_r16(kFloorAttribute))) {
+  const std::int16_t floorY = !sectors ? s16(core, ActorTomba::G_ADDR + 0x32u) : floor ? s16(core, kFloorY) : y;
+  if (sectors && floor && floorY - y <= 0 && hazardFloor(core.mem_r16(kFloorAttribute))) {
     placeBeside(core, node); // water or a death floor: no penalty, back beside Tomba
     return;
   }
@@ -401,7 +474,9 @@ void Charles::holdOnScreen(Core &core, std::uint32_t node) {
     const std::int32_t step = static_cast<std::int32_t>(shift * along * 4096.0 / flat * 65536.0);
     core.mem_w32(node + axis, core.mem_r32(node + axis) + static_cast<std::uint32_t>(step));
   }
-  eng(&core).collision.snapObjectToTerrain(node);
+  if (onSectors(core)) {
+    eng(&core).collision.snapObjectToTerrain(node);
+  }
 }
 
 // FUN_8011C52C state 1 and 3.

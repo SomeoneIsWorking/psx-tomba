@@ -73,6 +73,16 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
   or entry change (0x800BF870/871) and a spawn: both hitboxes apart along the camera's right axis on the side Tomba
   faces away from, else the other side, else behind or ahead of Tomba where the camera looks along the path; then the
   terrain snap. While a load has no scene camera the placement waits for his next step.
+- **Where he runs.** `Charles::frame` runs at the head of `ObjectList::walkAll`, the walk that steps his node. The
+  field run calls it natively; the GAME image's own area machines (`0x80107230`, `0x8010766C`, `0x80107790`, run by
+  areas 2, 3, 7 and 20 through the next-machine table `0x80108F60`) call the guest walks `FUN_8007A904` and
+  `FUN_8007B04C`, which are bound to `ObjectList::walkAll` and `TransitionState3::walkOnce`. Those areas have no
+  sector runs (Tomba's sector `G+0x2A` is 0, `*0x1F8001C8` is not a table): there he moves in X/Z on Tomba's floor
+  height, with no terrain snap, floor query or falls.
+- **Arrival.** On an area or entry change he comes in where Tomba came in: the entry's record (`AreaEntries`, as
+  `FUN_800783DC` reads it) or the saved position and sector a card load or save point spawned Tomba at. The spot
+  is Tomba's until he has walked off it by both hitboxes (the contact push would otherwise put Charles beside him
+  wherever that is), so the spawn waits for that.
 - **Story scenes.** A01 `FUN_8011A27C`, A02 `FUN_8011C52C` (spawned by `FUN_8011C94C` as class 3 type 9, kind 1, from
   the scene owner `FUN_80119E68`), A05 `FUN_80113348` and A06 `FUN_80127C28` are his scene nodes. While the area's own
   Charles is in any object list, the mod's node is removed; it comes back beside Tomba when the scene's node is gone.
