@@ -46,8 +46,9 @@ a comparison run, an Extras row):
    and the return are retail's, so what a down swing hits it hits through the game's own tests.
 2. **Pose.** The forward pose is the closest of the game's own to a swing below him (no new art). Diagonal down and
    straight down keep it, so `FUN_8005490C` is untouched.
-3. **Ground.** A down swing on the ground starts into the floor; read `FUN_80069948` (the flight's collision step)
-   for what a floor hit does before choosing whether a down swing on the ground stays level.
+3. **Ground.** On the ground a swing aimed down meets the floor in its first steps (`FUN_80069948`, the flight's
+   collision step) and is lost before it reaches anything, so the down rule is for the air only (`G+0x145`, Tomba's
+   air state, nonzero). On the ground down with the attack swings level, as retail does.
 4. **The other weapons.** The boomerang family (kinds 4-6, `FUN_8006BB6C`), kinds 7-9 (`FUN_8006C478`) and kind 11
    (`FUN_80069300`) do not use `FUN_80069BEC`; read each for its aim, then give it the same down angles.
 
@@ -68,7 +69,16 @@ down-held swing run on main b26d878e's build and on this one gives the same trac
 each (`scratch/boss/sw_base_*`, `sw_off_*`), and presents 20-195 from the arena state are byte-identical
 (`scratch/boss/id_dn/`).
 
-Not yet shown: a down swing landing a hit. The Evil Pig is a poor target, because it burrows (`EvilPig_dodgeTest`)
-as soon as Tomba jumps above it within reach, before the swing arrives. A run that `spot`s into area 0 takes no
-input there. Next: a field enemy below a ledge, reached by a `warp` state, for the hit and the down-forward hit, then
-step 3 (the ground) and step 4 (the other weapons).
+A down hit on a field enemy: `warp 0/0` (area 0, where input works), Tomba set near the walker `0x800FD220` so
+it wakes, a jump, and at the jump's top Tomba set above it. The down swing knocks it on the fourth frame and the
+down-forward swing on the sixth; off, the same input swings level over it (`scratch/boss/hit_sheet.jpg`: rows down,
+down-forward, off; `e2_on.out`, `e2d_on.out`, `e2_off.out`). That walker could not be the Evil Pig: it burrows
+(`EvilPig_dodgeTest`) as soon as Tomba jumps above it within reach.
+
+Step 3: on the ground down with the attack swings level and knocks the walker as an unmodded swing does (`g3_on.out`);
+in the air the down swing still starts at `0x400` and knocks it (`a3_on.out`). Off, the ground and air down-held
+swings give the same trace and presents over two runs (`g3_off_*`, `a3_off_*`), and the override differential
+(`PSXPORT_OVERRIDE_DIFF=0x80069BEC`) finds the native start equal to the original's on each (`g3_diff/`, `a3_diff/`:
+1 match, 0 mismatch).
+
+Next: step 4, the other weapons.

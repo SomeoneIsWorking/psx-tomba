@@ -4,6 +4,8 @@
 #include "entry/mod_settings.h"
 #include "native_dispatch.h"
 #include "overrides/native_override_catalog.h"
+#include "player/actor_tomba.h"
+#include "player/tomba_step.h"
 
 #include <cstdint>
 
@@ -30,7 +32,9 @@ void WeaponSwing::start(Core *core) {
   const std::uint32_t weapon = core->r[4];
   const std::uint8_t aim = core->mem_r8(weapon + kAim);
   psx::cpu::callOriginalToReturn(*core, kSwingStart, psx::cpu::ExecutionBudget::currentTurn(*core), kOwner);
-  if (!ModSettings::downAttacks() || (aim & kDown) == 0u || (aim & kUp) != 0u) {
+  // On the ground a swing aimed down strikes the floor at once and is lost, so it stays level there.
+  const bool airborne = core->mem_r8(player::ActorTomba::G_ADDR + tomba_field::kAirState) != 0u;
+  if (!ModSettings::downAttacks() || !airborne || (aim & kDown) == 0u || (aim & kUp) != 0u) {
     return;
   }
   const std::uint16_t pitch = (aim & kNoSide) != 0u ? kPitchDown : kPitchDiagonalDown;
