@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Make the "better Tomba" visual pack (psxport plan 0204) from the player's own running Tomba! 2.
+"""Make the "better Tomba" visual pack (psxport plan 0204) from the player's own Tomba! 2, in two steps.
 
-Talks to a running tomba2_port's debug channel (PSXPORT_DEBUG_SERVER=<port>) while Tomba is drawn in a field:
-exports his 17 parts (`model export`), his texture page as palette indices (`tex export ... indexed`) and VRAM
-(`vramraw`), then writes into the player's user data (`<data>/tomba2/mods/better-tomba/`):
+`export` talks to a running tomba2_port's debug channel (PSXPORT_DEBUG_SERVER=<port>) while Tomba is drawn in a field:
+his 17 parts (`model export`), his texture page as palette indices (`tex export ... indexed`) and VRAM (`vramraw`) go to
+`<data>/tomba2/mods/better-tomba/source/`, with the slots that name them.
 
-- each part's mesh as PN triangles, level 3: nine triangles a triangle, its curved patch from normals welded per part,
-  edges past the crease angle, open edges and quad diagonals of a folded quad kept straight, so every part's rim is
-  the game's own and no joint opens; texels and colours barycentric in each source face;
-- his page at 4x as palette indices, each texel's index picked among the source texels around it (in its own UV
-  island, by colour under that island's CLUT) by a smooth upscale, so no colour is invented and every CLUT keeps
-  working.
+`build` makes the pack beside it from that export:
 
-Nothing game-derived is kept anywhere else. The Visual Packs setting (Mods tab) loads it.
+- each part's detailed mesh, built in Blender by tools/better_tomba_detail.py in the part's own frame;
+- his page at 4x as palette indices: the page in each UV island's CLUT colours, upscaled by Real-ESRGAN
+  (realesrgan-ncnn-vulkan, anime model), each pixel then the index of its island's CLUT nearest its colour, so every
+  CLUT keeps working.
+
+Nothing game-derived is kept anywhere but the player's user data. The Visual Packs setting (Mods tab) loads it.
 """
 
 from __future__ import annotations
@@ -22,16 +22,14 @@ import json
 import math
 import os
 import struct
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
 PACK = "better-tomba"
-LEVEL = 3          # each edge cut in three: nine triangles a triangle
-CREASE_DEG = 70.0  # faces meeting sharper than this keep their shared edge straight (an art parameter, not RE)
 SCALE = 4          # art pixels a texel
 PAGE = 256         # texels across his 4-bit page
 
@@ -109,144 +107,6 @@ def write_glb(path: Path, vertices: list[dict], indices: list[int]) -> None:
     path.write_bytes(out)
 
 
-# ---------------------------------------------------------------------------------------------- PN triangles
-
-def sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def mul(a, s):
-    return (a[0] * s, a[1] * s, a[2] * s)
-
-
-def dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def unit(a):
-    length = math.sqrt(dot(a, a))
-    return mul(a, 1.0 / length) if length > 0 else (0.0, 0.0, 0.0)
-
-
-def pn_part(vertices: list[dict], indices: list[int]) -> tuple[list[dict], list[int]]:
-    faces = [indices[i:i + 3] for i in range(0, len(indices), 3)]
-    key = [tuple(vertices[i]["p"]) for i in range(len(vertices))]
-    normal = []
-    for f in faces:
-        n = cross(sub(key[f[1]], key[f[0]]), sub(key[f[2]], key[f[0]]))
-        normal.append(n)
-    edges: dict[tuple, list[int]] = {}
-    for fi, f in enumerate(faces):
-        for k in range(3):
-            a, b = key[f[k]], key[f[(k + 1) % 3]]
-            edges.setdefault((min(a, b), max(a, b)), []).append(fi)
-    cos_crease = math.cos(math.radians(CREASE_DEG))
-
-    def smooth(edge) -> bool:
-        around = edges[edge]
-        if len(around) != 2:
-            return False
-        a, b = (unit(normal[around[0]]), unit(normal[around[1]]))
-        return dot(a, b) >= cos_crease
-
-    # A corner's normal: the faces around its point reachable through smooth edges, area-weighted.
-    def corner_normal(fi: int, point) -> tuple:
-        seen, todo, total = {fi}, [fi], (0.0, 0.0, 0.0)
-        while todo:
-            f = todo.pop()
-            total = add(total, normal[f])
-            for k in range(3):
-                a, b = key[faces[f][k]], key[faces[f][(k + 1) % 3]]
-                if point not in (a, b):
-                    continue
-                edge = (min(a, b), max(a, b))
-                if not smooth(edge):
-                    continue
-                for g in edges[edge]:
-                    if g not in seen:
-                        seen.add(g)
-                        todo.append(g)
-        return unit(total)
-
-    # Edge control points from (p, n) to q, straight on an edge that is not smooth.
-    def control(p, n, q, straight):
-        if straight:
-            return mul(add(mul(p, 2.0), q), 1.0 / 3.0)
-        w = dot(sub(q, p), n)
-        return mul(sub(add(mul(p, 2.0), q), mul(n, w)), 1.0 / 3.0)
-
-    edge_points: dict[tuple, list] = {}
-    out_vertices: list[dict] = []
-    out_indices: list[int] = []
-    for fi, f in enumerate(faces):
-        P = [key[i] for i in f]
-        N = [corner_normal(fi, p) for p in P]
-        straight = [not smooth((min(P[k], P[(k + 1) % 3]), max(P[k], P[(k + 1) % 3]))) for k in range(3)]
-        b = {}
-        b[(3, 0, 0)], b[(0, 3, 0)], b[(0, 0, 3)] = P
-        b[(2, 1, 0)] = control(P[0], N[0], P[1], straight[0])
-        b[(1, 2, 0)] = control(P[1], N[1], P[0], straight[0])
-        b[(0, 2, 1)] = control(P[1], N[1], P[2], straight[1])
-        b[(0, 1, 2)] = control(P[2], N[2], P[1], straight[1])
-        b[(1, 0, 2)] = control(P[2], N[2], P[0], straight[2])
-        b[(2, 0, 1)] = control(P[0], N[0], P[2], straight[2])
-        e = mul(add(add(add(b[(2, 1, 0)], b[(1, 2, 0)]), add(b[(0, 2, 1)], b[(0, 1, 2)])),
-                    add(b[(1, 0, 2)], b[(2, 0, 1)])), 1.0 / 6.0)
-        v = mul(add(add(P[0], P[1]), P[2]), 1.0 / 3.0)
-        b[(1, 1, 1)] = add(e, mul(sub(e, v), 0.5))
-
-        def bezier(u, vv, w):
-            total = (0.0, 0.0, 0.0)
-            for (i, j, k), point in b.items():
-                coeff = math.factorial(3) / (math.factorial(i) * math.factorial(j) * math.factorial(k))
-                total = add(total, mul(point, coeff * (u ** i) * (vv ** j) * (w ** k)))
-            return total
-
-        # A point on an edge is computed once, from the edge's lower end, so both faces that share it place it alike.
-        def point_at(i, j, k):
-            weights = (i, j, k)
-            if weights.count(0) == 1:
-                a = (weights.index(0) + 1) % 3
-                bb = (a + 1) % 3
-                pa, pb, step = P[a], P[bb], weights[bb]
-                if pa > pb:
-                    pa, pb, step = pb, pa, LEVEL - step
-                cached = edge_points.setdefault((pa, pb), {})
-                if step not in cached:
-                    cached[step] = tuple(float(round(c)) for c in bezier(*(w / LEVEL for w in weights)))
-                return cached[step]
-            return tuple(float(round(c)) for c in bezier(*(w / LEVEL for w in weights)))
-
-        corner = [vertices[i] for i in f]
-        grid = {}
-        for j in range(LEVEL + 1):
-            for k in range(LEVEL + 1 - j):
-                i = LEVEL - j - k
-                u, vv, w = i / LEVEL, j / LEVEL, k / LEVEL
-                texel = tuple(u * corner[0]["t"][a] + vv * corner[1]["t"][a] + w * corner[2]["t"][a] for a in range(2))
-                colour = tuple(int(round(u * corner[0]["c"][a] + vv * corner[1]["c"][a] + w * corner[2]["c"][a]))
-                               for a in range(3))
-                grid[(j, k)] = len(out_vertices)
-                out_vertices.append({"p": point_at(i, j, k), "t": texel, "c": colour, "r": corner[0]["r"]})
-        # Nine triangles wound as the face: j steps toward corner 1, k toward corner 2.
-        for j in range(LEVEL):
-            for k in range(LEVEL - j):
-                out_indices += [grid[(j, k)], grid[(j + 1, k)], grid[(j, k + 1)]]
-                if j + k <= LEVEL - 2:
-                    out_indices += [grid[(j + 1, k)], grid[(j + 1, k + 1)], grid[(j, k + 1)]]
-    return out_vertices, out_indices
-
-
-# ---------------------------------------------------------------------------------------------- 4x indexed art
-
 def clut_colours(vram: np.ndarray, clut: int) -> np.ndarray:
     x, y = (clut & 0x3F) * 16, (clut >> 6) & 0x1FF
     words = vram[y, x:x + 16].astype(np.uint32)
@@ -264,8 +124,8 @@ def islands(parts: list[tuple[list[dict], list[int], dict]]) -> np.ndarray:
             clut = records[corners[0]["r"]][2] >> 16
             xs = [c["t"][0] for c in corners]
             ys = [c["t"][1] for c in corners]
-            x0, x1 = int(math.floor(min(xs))), int(math.ceil(max(xs)))
-            y0, y1 = int(math.floor(min(ys))), int(math.ceil(max(ys)))
+            x0, x1 = math.floor(min(xs)), math.ceil(max(xs))
+            y0, y1 = math.floor(min(ys)), math.ceil(max(ys))
             (ax, ay), (bx, by), (cx, cy) = [c["t"] for c in corners]
             area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
             if area == 0:
@@ -281,7 +141,11 @@ def islands(parts: list[tuple[list[dict], list[int], dict]]) -> np.ndarray:
     return owner
 
 
-def upscale(index: np.ndarray, owner: np.ndarray, vram: np.ndarray) -> np.ndarray:
+def upscale(index: np.ndarray, owner: np.ndarray, vram: np.ndarray, upscaler: str, work: Path) -> np.ndarray:
+    """His page at SCALE x as palette indices: the page in its islands' colours, upscaled by Real-ESRGAN, each pixel
+    then the index of its island's CLUT nearest its colour (transparent where the texel under it is)."""
+    from PIL import Image
+
     covered = owner[owner >= 0]
     fallback = int(np.bincount(covered).argmax()) if covered.size else 0
     clut = np.where(owner >= 0, owner, fallback)
@@ -290,32 +154,25 @@ def upscale(index: np.ndarray, owner: np.ndarray, vram: np.ndarray) -> np.ndarra
     for c, palette in palettes.items():
         mask = clut == c
         colour[mask] = palette[index[mask]]
-    opaque = (index != 0).astype(np.float32) * 255.0
-    big = PAGE * SCALE
-    smooth = np.stack([np.asarray(Image.fromarray(colour[..., a]).resize((big, big), Image.BICUBIC)) for a in range(3)],
-                      axis=-1)
-    alpha = np.asarray(Image.fromarray(opaque).resize((big, big), Image.BICUBIC))
-    out = np.zeros((big, big), dtype=np.uint8)
-    ys, xs = np.mgrid[0:big, 0:big]
-    sy, sx = ys // SCALE, xs // SCALE
-    best = np.full((big, big), np.inf, dtype=np.float32)
-    keep = alpha >= 127.5
-    # Candidates: the source texel and its eight neighbours that share its island.
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            ny, nx = np.clip(sy + dy, 0, PAGE - 1), np.clip(sx + dx, 0, PAGE - 1)
-            candidate = index[ny, nx]
-            same = clut[ny, nx] == clut[sy, sx]
-            usable = same & ((candidate != 0) == keep)
-            if dy == 0 and dx == 0:
-                usable = usable | ~np.isfinite(best)
-            distance = np.sum((smooth - colour[ny, nx]) ** 2, axis=-1)
-            if dy == 0 and dx == 0:
-                distance = distance - 1e-3  # the texel's own index wins a tie
-            better = usable & (distance < best)
-            best = np.where(better, distance, best)
-            out = np.where(better, candidate, out)
-    return out.astype(np.uint8)
+    work.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(colour.astype(np.uint8), "RGB").save(work / "page-rgb.png")
+    models = Path(upscaler).resolve().parent / "models"
+    subprocess.run([upscaler, "-i", str(work / "page-rgb.png"), "-o", str(work / "page-big.png"), "-s", str(SCALE),
+                    "-n", "realesrgan-x4plus-anime", "-m", str(models)], check=True, capture_output=True)
+    big = np.asarray(Image.open(work / "page-big.png").convert("RGB")).astype(np.float32)
+    size = PAGE * SCALE
+    ys, xs = np.mgrid[0:size, 0:size]
+    under = (ys // SCALE, xs // SCALE)
+    island = clut[under]
+    keep = index[under] != 0
+    out = np.zeros((size, size), dtype=np.uint8)
+    for c, palette in palettes.items():
+        mask = (island == c) & keep
+        if not mask.any():
+            continue
+        distance = ((big[mask][:, None, :] - palette[None, 1:, :]) ** 2).sum(-1)  # index 0 is transparent
+        out[mask] = (distance.argmin(1) + 1).astype(np.uint8)
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- main
@@ -329,61 +186,78 @@ def user_data() -> Path:
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "tomba2"
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--port", type=int, required=True, help="the running port's PSXPORT_DEBUG_SERVER")
-    parser.add_argument("--user-data", type=Path, default=None, help="the title's user data (default: the OS's)")
-    args = parser.parse_args()
-    pack = (args.user_data or user_data()) / "mods" / PACK
-    raw = pack / "source"
-    raw.mkdir(parents=True, exist_ok=True)
-
+def export(port: int, source: Path) -> None:
+    """His parts, page (indexed) and VRAM from the running port into `source`, and the slots that name them."""
+    source.mkdir(parents=True, exist_ok=True)
     slots = []
-    for line in command(args.port, "model list").splitlines()[1:]:
-        name, source, *_ = line.split()
-        slots.append((name, source))
+    for line in command(port, "model list").splitlines()[1:]:
+        name, hash_, *_ = line.split()
+        exported = source / (name.replace("/", "_") + ".glb")
+        print(command(port, f"model export {name} {exported}"))
+        slots.append({"slot": name, "source": hash_, "file": exported.name})
     if not slots:
         sys.exit("no model slots: is Tomba drawn in a field?")
-    parts = []
-    models = []
-    for name, source in slots:
-        exported = raw / (name.replace("/", "_") + ".glb")
-        print(command(args.port, f"model export {name} {exported}"))
-        vertices, indices, extras = read_glb(exported)
-        parts.append((vertices, indices, extras))
-        smooth_vertices, smooth_indices = pn_part(vertices, indices)
-        file = f"models/{name}.glb"
-        write_glb(pack / file, smooth_vertices, smooth_indices)
-        models.append({"slot": name, "source": source, "file": file})
-        print(f"{name}: {len(indices) // 3} -> {len(smooth_indices) // 3} triangles")
-
-    tpage = parts[0][2]["records"][0][3] >> 16
+    tpage = read_glb(source / slots[0]["file"])[2]["records"][0][3] >> 16
     page_x, page_y = (tpage & 0xF) * 64, ((tpage >> 4) & 1) * 256
     upload = None
-    for line in command(args.port, "tex list").splitlines()[1:]:
+    for line in command(port, "tex list").splitlines()[1:]:
         fields = line.replace("(", " ").replace(",", " ").split()
         if int(fields[1]) == page_x and int(fields[2]) == page_y:
             upload = fields[0]
             break
     if upload is None:
         sys.exit(f"no live upload starts at his page ({page_x}, {page_y})")
-    print(command(args.port, f"tex export {upload} 4 {raw / 'page.png'} indexed"))
-    print(command(args.port, f"vramraw {raw / 'vram.bin'}"))
-    index = np.asarray(Image.open(raw / "page.png").convert("RGBA"))[..., 0].astype(np.int64)
-    vram = np.frombuffer((raw / "vram.bin").read_bytes(), dtype="<u2").reshape(512, 1024)
-    art = upscale(index, islands(parts), vram)
+    print(command(port, f"tex export {upload} 4 {source / 'page.png'} indexed"))
+    print(command(port, f"vramraw {source / 'vram.bin'}"))
+    (source / "slots.json").write_text(json.dumps({"upload": upload, "slots": slots}, indent=1) + "\n")
+
+
+def build(source: Path, pack: Path, blender: str, upscaler: str) -> None:
+    """The pack from an export: Blender's detailed parts (tools/better_tomba_detail.py) and the 4x indexed page."""
+    from PIL import Image
+
+    exported = json.loads((source / "slots.json").read_text())
+    (pack / "models").mkdir(parents=True, exist_ok=True)
+    detail = Path(__file__).with_name("better_tomba_detail.py")
+    subprocess.run([blender, "-b", "--factory-startup", "--python", str(detail), "--", str(source), str(pack / "models")],
+                   check=True)
+    parts, models = [], []
+    for slot in exported["slots"]:
+        parts.append(read_glb(source / slot["file"]))
+        file = f"models/{slot['slot']}.glb"
+        if (pack / file).exists():  # parts the detail script leaves alone draw as the game's
+            models.append({"slot": slot["slot"], "source": slot["source"], "file": file})
+    index = np.asarray(Image.open(source / "page.png").convert("RGBA"))[..., 0].astype(np.int64)
+    vram = np.frombuffer((source / "vram.bin").read_bytes(), dtype="<u2").reshape(512, 1024)
+    art = upscale(index, islands(parts), vram, upscaler, source)
+    upload = exported["upload"]
     texture = f"textures/{upload}-4-indexed.png"
     (pack / "textures").mkdir(parents=True, exist_ok=True)
     rgba = np.stack([art, art, art, np.full_like(art, 255)], axis=-1)
     Image.fromarray(rgba, "RGBA").save(pack / texture)
-
     manifest = {"textures": [{"upload": upload, "bits": 4, "scale": SCALE, "indexed": True, "file": texture}],
                 "models": models}
     (pack / "pack.json").write_text(json.dumps(manifest, indent=1) + "\n")
-    for leftover in raw.iterdir():
-        leftover.unlink()
-    raw.rmdir()
     print(f"wrote {pack}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--user-data", type=Path, default=None, help="the title's user data (default: the OS's)")
+    steps = parser.add_subparsers(dest="step", required=True)
+    step = steps.add_parser("export", help="read his parts, page and VRAM from a running port")
+    step.add_argument("--port", type=int, required=True, help="the running port's PSXPORT_DEBUG_SERVER")
+    step = steps.add_parser("build", help="make the pack from an export")
+    step.add_argument("--blender", default=os.environ.get("BLENDER", "blender"), help="Blender 5.1 (default: $BLENDER)")
+    step.add_argument("--upscaler", default=os.environ.get("REALESRGAN", "realesrgan-ncnn-vulkan"),
+                      help="realesrgan-ncnn-vulkan, its models beside it (default: $REALESRGAN)")
+    args = parser.parse_args()
+    pack = (args.user_data or user_data()) / "mods" / PACK
+    source = pack / "source"
+    if args.step == "export":
+        export(args.port, source)
+    else:
+        build(source, pack, args.blender, args.upscaler)
     return 0
 
 
