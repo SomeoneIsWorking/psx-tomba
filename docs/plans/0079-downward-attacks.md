@@ -1,7 +1,7 @@
 ---
 id: 0079
 title: Downward and diagonal-down attacks (G010, optional mod)
-status: in-progress
+status: done
 created: 2026-12-08
 ---
 
@@ -68,7 +68,7 @@ a comparison run, an Extras row):
 ## Proof
 
 Hidden runs (`ires=0`, `fps60=1`, sink 3840x2160): in the air above an enemy, down plus attack sends the blackjack
-straight down and hits the enemy; down-forward hits one below and ahead; a switch below is struck. Off, presents
+straight down and hits the enemy; down-forward hits one below and ahead; a switch below is struck through the game's own hit test. Off, presents
 from the same state are byte-identical to main over two runs per build.
 
 ## State (2026-12-08)
@@ -103,4 +103,15 @@ trace, and the override differential over all three starts finds each equal to i
 `bm_diff/`, `k11_diff/`: 1 match, 0 mismatch each). The presents of two off runs differ only in the spinning gem
 pickup, the same way for both weapons, which is the probe's `pshot` landing on a different present, not the swing.
 
-Not shown: a switch struck from above.
+The switch: the Laughing Crying Forest's three stakes (A06 `FUN_801223DC`, object kind `0x1A`; struck, one sinks and
+sets its bit in `0x800BF9CB`, and the three open a door). `warp 6/13` sets Tomba down beside the third stake
+(`0x800F0E80`); that arrival is saved as a state (`scratch/boss/stake13/`, and `stake13_k11.state` with kind 11 equipped
+by `FUN_8004B4B0`'s two writes), and every run below starts from it with no position written. A06's weapon pass
+(`FUN_8011065C`) hands a stake to `Weapon_hitActor` with the mask `0x81`, which only the hammer family (kinds 7-9,
+mask test `0x7E`/`0x7A`) passes: the blackjack (`0xDE`) and the boomerang (`0xBE`/`0xBC`) refuse on bit 7, and
+kind 11 strikes only a target with `0x800`. So the game takes a stake only from the hammer, whose strike already
+comes down (`FUN_8006BDF0` sets its pitch to `0x400`). A jump beside the stake and a down attack at its top: the
+blackjack and kind 11 come straight down onto the stake's top and strike it, and the game answers with its own
+refusal, the spark and the bounce back that a level swing at it from the ground gets; off, the same jump swings
+level over it. The hammer from the ground sinks it (`scratch/boss/stake_sheet.jpg`: rows blackjack down, kind 11
+down, kind 11 off, hammer; `st_probe.out`, `stk_on.out`, `stk_off.out`, `stw6.out`).
