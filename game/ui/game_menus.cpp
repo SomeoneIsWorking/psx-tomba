@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace tomba {
@@ -89,6 +90,11 @@ constexpr int kExtrasLeft = 0x40;
 constexpr int kExtrasTop = 0x40;
 constexpr int kExtrasCursorX = 0x2C;
 constexpr int kValueRaise = 3;
+constexpr int kFooterY = 200; // OptionsMenu_drawFooter's ":Return" and ":Exit"
+constexpr int kLargeRowHeight = 16;
+// Rows past a page's count go on the next Extras page, shown while the cursor is on one of them.
+constexpr std::size_t kExtrasPageRows =
+    static_cast<std::size_t>(((kFooterY - kLargeRowHeight - kValueRaise - kExtrasTop) / kOptionsPitch) + 1);
 constexpr int kOnX = 0xC4;
 constexpr int kSlashX = 0xE0;
 constexpr int kOffX = 0xF4;
@@ -345,10 +351,17 @@ void GameMenus::extrasDraw(Core &core) {
   const RowText title{.port = kExtrasLabel};
   title.draw(core, kExtrasTitleX, kExtrasTitleY, 0u);
   const std::uint8_t selected = entry(core, rows.size());
-  for (std::size_t i = 0; i < rows.size(); ++i) {
-    const int y = kExtrasTop + (static_cast<int>(i) * kOptionsPitch);
+  const std::size_t first = selected - (selected % kExtrasPageRows);
+  for (std::size_t i = first; i < std::min(rows.size(), first + kExtrasPageRows); ++i) {
+    const int y = kExtrasTop + (static_cast<int>(i - first) * kOptionsPitch);
     const RowText label{.port = rows[i].label};
     label.draw(core, kExtrasLeft, y, i == selected ? kSelectedOption : 0u);
+    if (rows[i].labels.empty()) {
+      const std::string value = rows[i].text();
+      const RowText number{.port = value};
+      number.draw(core, kOnX, y + kValueRaise, kChosenValue);
+      continue;
+    }
     Font::drawText(&core, {.x = kSlashX, .y = y + kValueRaise, .w = 0, .str = g_OptionsSlash, .color = 0u});
     const bool on = rows[i].on();
     const RowText onText{.retail = g_OptionsOnOff};
@@ -356,7 +369,7 @@ void GameMenus::extrasDraw(Core &core) {
     onText.draw(core, kOnX, y + kValueRaise, on ? kChosenValue : 0u);
     offText.draw(core, kOffX, y + kValueRaise, on ? 0u : kChosenValue);
   }
-  cursor(core, kExtrasCursorX, kExtrasTop + (selected * kOptionsPitch), 0u);
+  cursor(core, kExtrasCursorX, kExtrasTop + (static_cast<int>(selected - first) * kOptionsPitch), 0u);
   psx::cpu::callGuestNow(core, __func__, OptionsPage_pushBackdrop);
 }
 
@@ -391,14 +404,16 @@ void GameMenus::extrasStep(Core &core, bool replay) {
     }
     return;
   }
-  // On is the left choice, Off the right.
   const psx::game::TitleIntSetting &setting = rows[row];
-  const bool toOff = (pressed & PadEdges::kRight) != 0u && setting.on();
-  const bool toOn = (pressed & PadEdges::kLeft) != 0u && !setting.on();
-  if (!toOff && !toOn) {
+  // On is an on/off row's left choice, Off its right; a number steps down on Left and up on Right. Both hold at
+  // their ends.
+  const int dir = ((pressed & PadEdges::kRight) != 0u ? 1 : 0) - ((pressed & PadEdges::kLeft) != 0u ? 1 : 0);
+  const long value = setting.range.clamp(setting.var->get());
+  const long next = setting.range.clamp(value + ((setting.labels.empty() ? dir : -dir) * setting.range.step));
+  if (next == value) {
     return;
   }
-  setting.cycle();
+  setting.var->set(next, psx::config::Layer::Value);
   core.game->mods.save();
   lucent::info("game-menus", "{} {}", setting.id, setting.text());
   sound(core, kCursorSound);

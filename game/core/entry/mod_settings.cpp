@@ -70,7 +70,7 @@ const std::array<psx::config::Var<long> *, 15> kSuitEffects{
 };
 
 const std::array<const char *, 2> kOffOn{"Off", "On"};
-constexpr std::size_t kExtras = 5;
+constexpr std::size_t kExtras = 7;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
 constexpr const char *kBirdRow = "Bird Clothes";
 constexpr const char *kSquirrelRow = "Squirrel Clothes";
@@ -115,6 +115,19 @@ const std::array<psx::game::TitleIntSetting, 27> kTitleIntSettings{{
      .var = &cvCharlesCoop,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
+    {.id = "boss_fights",
+     .label = "Boss fights",
+     .unit = "",
+     .var = &cvBossFights,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn,
+     .gameMenu = true},
+    {.id = "boss_hit_points",
+     .label = "Boss hit points",
+     .unit = "",
+     .var = &cvBossHitPoints,
+     .range = kBossHitPointsRange,
+     .gameMenu = true},
     {.id = "draw_distance",
      .label = "Draw Distance",
      .unit = "%",
@@ -144,17 +157,6 @@ const std::array<psx::game::TitleIntSetting, 27> kTitleIntSettings{{
      .var = &cvSolidObjects,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
-    {.id = "boss_fights",
-     .label = "Boss fights you fight",
-     .unit = "",
-     .var = &cvBossFights,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn},
-    {.id = "boss_hit_points",
-     .label = "Boss hit points",
-     .unit = "",
-     .var = &cvBossHitPoints,
-     .range = kBossHitPointsRange},
     {.id = "suit_bird_flutter",
      .label = "Flutter",
      .unit = "",

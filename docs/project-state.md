@@ -305,10 +305,15 @@ four rows in a frame one row taller, Cross on "Drop out Charles" returns to play
 to three rows, and controller 2's Start brings him back (`scratch/gamemenu/drop1/*_s.jpg`). The three-row pause page is
 byte-identical to main 3ea84958 with Options and with Load data selected, each build run twice (`scratch/gamemenu/id/`).
 
+Step 5 (2026-12-08, Fedora, same settings, from the boss lane's A0A arena state): Boss fights and Boss hit points open
+a second Extras page (five rows fit above the footer); Left turns Boss fights on, Right steps the hit points 6 to 8
+and holds there, Left steps back to 5, all saved to the run's settings file; the first page is byte-identical to main
+092dc5df, each build run twice (`psx-tomba/scratch/boss/menu/`).
+
 ### S032 — Tomba! 2 boss fights you fight (setting, default off)
 
-Partial: plan 0076 step 1, the Flame Pig (A0A). `boss_fights` (Settings row "Boss fights you fight", `ModSettings::bossFights`,
-off in faithful mode) gives the pig `boss_hit_points` hit points (default 6), shown as a second vitality gauge at the
+Partial: plan 0076 step 1, the Flame Pig (A0A). `boss_fights` (Options → Extras row "Boss fights", `ModSettings::bossFights`,
+off in faithful mode) gives the pig `boss_hit_points` hit points (Extras row "Boss hit points", default 6), shown as a second vitality gauge at the
 screen's right in the game's own art (`BossGauge`). Each blackjack, weapon or jump hit (`BossFight::beforeTick`)
 takes one; at zero the pig is stunned: it no longer attacks, idles near Tomba and only then can be grabbed, and its
 throw lands in the bag without aiming. A round that ends refills the points. Bosses A0B-A0F are later steps.
