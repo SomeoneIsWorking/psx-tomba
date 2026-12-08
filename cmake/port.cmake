@@ -94,6 +94,7 @@ set(GAME_SRC
   game/object/actor_sm_reward.cpp
   game/object/cube_text_ledger.cpp
   game/ai/beh_scene_ui_trigger.cpp
+  game/ai/boss_fight.cpp                # plan 0076: Evil Pig hit points, stun and the throw that lands
   game/ai/beh_typed_init_scene_trigger.cpp
   game/ai/beh_pickup_collect_trigger.cpp
   game/ai/beh_substate_edge_orchestrator.cpp
@@ -206,6 +207,7 @@ set(GAME_SRC
   game/ui/ui_sprite_quads.cpp
   game/ui/dialog_glyphs.cpp
   game/ui/vitality_gauge.cpp
+  game/ui/boss_gauge.cpp
   game/ui/panel_build.cpp
   game/ui/panel_fill.cpp
   game/ui/dialog_backdrop.cpp
