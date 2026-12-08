@@ -12,6 +12,7 @@ namespace tomba {
 
 void TransitionState3::walkOnce() {
   Core *c = core;
+  eng(c).charles.sceneFrame(*c);
   uint32_t l2 = c->mem_r32(T2_OBJLIST_HEAD_2); // captured up-front (decomp: iVar3 = DAT_800f2624)
   uint32_t n = c->mem_r32(T2_OBJLIST_HEAD_1);
   while (n) {

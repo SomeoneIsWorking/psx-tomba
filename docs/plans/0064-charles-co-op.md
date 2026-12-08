@@ -84,8 +84,10 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
   is Tomba's until he has walked off it by both hitboxes (the contact push would otherwise put Charles beside him
   wherever that is), so the spawn waits for that.
 - **Story scenes.** A01 `FUN_8011A27C`, A02 `FUN_8011C52C` (spawned by `FUN_8011C94C` as class 3 type 9, kind 1, from
-  the scene owner `FUN_80119E68`), A05 `FUN_80113348` and A06 `FUN_80127C28` are his scene nodes. While the area's own
+  the scene owner `FUN_80119E68`), A05 `FUN_80113D24` and A06 `FUN_80127C28` are his scene nodes. While the area's own
   Charles is in any object list, the mod's node is removed; it comes back beside Tomba when the scene's node is gone.
+  A05's stands in the room behind the door with key 7: the room swap spawns that room's list (`FUN_80111B48`, list
+  `0x8013BEB4`), whose Charles record (kind 0x13) is taken while event byte 0x800BF91C is 0xFF and 0x800BF91D is not.
 - **Setting.** `PSXPORT_TOMBA2_CHARLES_COOP`, saved, default off. Off maps no window, spawns no node and reports one
   pad port, so the retail path is unchanged.
 
@@ -102,5 +104,12 @@ Tomba, walks on 8, and the screen edge holds him on both sides; a state saved wi
 over the town's water (entry 8) he walks off the ledge, lands on the water floor and is back beside Tomba; through
 `door 1 0` he arrives with Tomba in area 1 and is pushed out by the burning log there; he spawns in areas 5 and 6.
 With the setting off, presents 60/120/180/240 from the town state match origin/main over two runs of each.
-Still open: no run has reached a scene that spawns his own node (A02's is spawned by `FUN_80119E68`'s character
-swap), so the story-scene priority is shown only by its RE; an enemy hit has no path to him.
+Then, with the GAME image's area machines bound: through `warp 2/0` he arrives at area 2's entry and walks on pad
+2, and through `door 1 0` he appears on area 1's entry ledge once Tomba has walked off it. The story-scene yield is
+shown in A05 by the debug options alone (`warp 5/0`, `flag set -152 255`, `flag set -151 0`, `room 7`): the room
+swap spawns A05's own Charles, the mod's node is gone for as long as that node exists (the scene's walk,
+`TransitionState3::walkOnce`, removes it too) and returns beside Tomba after. With the setting off, presents
+60/120/180/240 from the town state and from area 2 entry 0 match origin/main over two runs of each.
+Still open: the A05 room swap requested that way shows the room's black swap screen while his node exists, so the
+scene itself is not seen; in areas without sector runs (2, 3, 7, 20) walls do not stop him; an enemy hit has no path
+to him.

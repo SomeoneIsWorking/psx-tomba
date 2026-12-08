@@ -3,6 +3,7 @@
 #include "core.h"
 #include "core/engine/task_sm.h"
 #include "debug/dev_gate.h"
+#include "engine_types.h"
 #include "frame/frame_cut.h"
 #include "scene/field_transition.h"
 
@@ -24,6 +25,18 @@ constexpr uint16_t kFieldRunning = 1;
 constexpr uint16_t kOpeningScript = 9;
 constexpr uint16_t kAreaChange = 6;
 constexpr uint16_t kGameOver = 2;
+
+// The door node of a script's room swap, once its waiter stands at the release.
+bool doorAwaitsRelease(Core &core, uint8_t key) {
+  for (const uint32_t head : {T2_OBJLIST_HEAD_1, T2_OBJLIST_HEAD_2}) {
+    for (uint32_t node = core.mem_r32(head); node != 0u; node = core.mem_r32(node + 0x24u)) {
+      if (core.mem_r8(node + 3u) == key && core.mem_r8(node + 6u) == DevWarp::kDoorAwaitsRelease) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 } // namespace
 
@@ -65,6 +78,7 @@ std::string DevWarp::arm(Core &core, Destination destination) {
   ending_ = false;
   gameOver_ = false;
   spot_.reset();
+  room_.reset();
   return lucent::format("ok: warp armed for area {} entry {}", area_, entry_);
 }
 
@@ -95,6 +109,7 @@ std::string DevWarp::armEnding() {
   ending_ = true;
   gameOver_ = false;
   spot_.reset();
+  room_.reset();
   return "ok: ending armed";
 }
 
@@ -104,14 +119,46 @@ std::string DevWarp::armGameOver() {
   ending_ = false;
   gameOver_ = true;
   spot_.reset();
+  room_.reset();
   return "ok: game over armed";
 }
 
+std::string DevWarp::armRoom(Core &core, uint8_t key) {
+  if (phase(core) != Phase::Running) {
+    return "refused: the field is not running";
+  }
+  armed_ = true;
+  transition_.reset();
+  ending_ = false;
+  gameOver_ = false;
+  spot_.reset();
+  room_ = key;
+  return lucent::format("ok: room {} armed", key);
+}
+
 void DevWarp::applyArmed(Core &core, uint32_t frame) {
+  if (roomRelease_ && core.mem_r8(kRoomPhase) == kSwappedOut && doorAwaitsRelease(core, core.mem_r8(kRoomKey))) {
+    roomRelease_ = false;
+    core.mem_w8(kRoomPhase, kSwapRelease);
+    lucent::info("warp", "room {} released at f{}", core.mem_r8(kRoomKey), frame);
+  }
   if (!armed_) {
     return;
   }
   armed_ = false;
+  const std::optional<uint8_t> room = room_;
+  room_.reset();
+  if (room) {
+    if (phase(core) != Phase::Running || core.mem_r8(kRoomPhase) != 0) {
+      lucent::error("warp", "room {} dropped at f{}: a swap is under way or the field is not running", *room, frame);
+      return;
+    }
+    core.mem_w8(kRoomKey, *room);
+    core.mem_w8(kRoomPhase, kSwapRequest);
+    roomRelease_ = true;
+    lucent::info("warp", "room {} requested at f{}", *room, frame);
+    return;
+  }
   const Phase now = phase(core);
   if (now == Phase::Unavailable) {
     lucent::error("warp", "area {} entry {} dropped at f{}: the field is no longer running", area_, entry_, frame);

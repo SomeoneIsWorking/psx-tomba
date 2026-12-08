@@ -207,6 +207,17 @@ DebugMenu::DebugMenu() {
       .refusal = fieldRefusal,
       .inMenu = false,
   });
+  verb({
+      .name = "room",
+      .summary = "Swap through the door with this key, into its room or back out, as a script's request",
+      .params = {DebugParam::integer("key", 0, 0xFF)},
+      .run =
+          [](const DebugCall &call) {
+            call.reply = devControl(call.core).warp().armRoom(call.core, static_cast<std::uint8_t>(call.values.u32(0)));
+          },
+      .refusal = fieldRefusal,
+      .inMenu = false,
+  });
   section("Player");
   readout("Position", [](Core &core) {
     return lucent::format("({}, {}, {})  stage {}",
@@ -252,16 +263,16 @@ DebugMenu::DebugMenu() {
       .name = "flag",
       .summary = "Read or write an event flag",
       .params = {DebugParam::word("op", DebugNames::of(kFlagOps)),
-                 DebugParam::integer("index", 0, DevFlags::kFlagCount - 1),
+                 DebugParam::integer("index", DevFlags::kFirstFlag, DevFlags::kFlagCount - 1),
                  DebugParam::integer("value", 0, 0xFF).orAbsent()},
       .run =
           [](const DebugCall &call) {
             if (call.values.word(0) == kFlagOps[0]) {
-              call.reply = DevFlags::get(call.core, call.values.u32(1));
+              call.reply = DevFlags::get(call.core, static_cast<int32_t>(call.values.value(1)));
             } else if (!call.values.has(2)) {
               call.reply = "usage: flag set <index> <value>";
             } else {
-              call.reply = devControl(call.core).flags().armSet(call.values.u32(1), call.values.u32(2));
+              call.reply = devControl(call.core).flags().armSet(static_cast<int32_t>(call.values.value(1)), call.values.u32(2));
             }
           },
   });

@@ -7,11 +7,11 @@
 
 namespace tomba {
 
-std::string DevFlags::get(Core &core, uint32_t index) {
-  return lucent::format("flag {} = {}", index, core.mem_r8(scene_flags::flagAddr(static_cast<int32_t>(index))));
+std::string DevFlags::get(Core &core, int32_t index) {
+  return lucent::format("flag {} = {}", index, core.mem_r8(scene_flags::flagAddr(index)));
 }
 
-std::string DevFlags::armSet(uint32_t index, uint32_t value) {
+std::string DevFlags::armSet(int32_t index, uint32_t value) {
   index_ = index;
   value_ = value;
   armed_ = true;
@@ -23,7 +23,7 @@ void DevFlags::applyArmed(Core &core, uint32_t frame) {
     return;
   }
   armed_ = false;
-  core.mem_w8(scene_flags::flagAddr(static_cast<int32_t>(index_)), static_cast<uint8_t>(value_));
+  core.mem_w8(scene_flags::flagAddr(index_), static_cast<uint8_t>(value_));
   lucent::info("flag", "flag {} = {} written at f{}", index_, value_, frame);
 }
 
