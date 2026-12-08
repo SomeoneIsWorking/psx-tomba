@@ -112,4 +112,12 @@ grab and throw take it into the bag, the next phase starts at 4 left with its ma
 again (`scratch/boss/ph6/`); with 2 points and throws left set to 1 the last mark is 0, two hits stun it and
 that throw captures it, "Capture Evil Flame Pig!" following (`scratch/boss/ph_last/capture_sheet.jpg`); with 1 point every mark is 0, so one hit stuns it and it comes back from the bag still
 stunned, grabbed and thrown again with no hit between (`scratch/boss/ph1/`). Off, presents 20-195 byte-identical to
-main a13b0907, each build run twice (`scratch/boss/id6/`). Next: step 2, A0B.
+main a13b0907, each build run twice (`scratch/boss/id6/`).
+
+Step 2 (A0B) landed 2026-12-08: A0B's row, nothing else; its copy of the battle is A0A's. Shown the same way from an
+A0B arena state with 1 point and throws left set to 1: one hit stuns the Ice Pig, a landing grabs it (the run moves
+Tomba over the idling pig at the top of his own jump, as its spots sit on ledges the run cannot walk to), the throw
+lands in the bag and captures it, then "Capture Evil Ice Pig!", "Clear!" and "Evil Ice Pig Robe acquired!"
+(`scratch/boss/b11p/sheet.jpg`). Its whirlwind (mode 6) never starts while stunned: the stun sends each attack to the
+idle. Off, presents 20-195 from the A0B state byte-identical to main 039b7483, each build run twice
+(`scratch/boss/id11b/`). Next: step 3, A0C.
