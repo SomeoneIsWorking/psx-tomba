@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <numbers>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace tomba::render {
@@ -99,8 +100,9 @@ std::uint32_t rgb(double r, double g, double b) {
 class Painter {
 public:
   Painter(const psx::present::EmitMemory &memory, std::uint32_t header, ShoreWater &shore)
-      : core_(memory.core()), root_(OrderingTable::active(memory).slot(kBackdropBucket)), header_(header),
-        shore_(shore), projection_(ViewClip::Projection::read(core_.gte())), pose_(ViewClip::Pose::read(core_.gte())) {
+      : core_(memory.core()), table_(OrderingTable::active(memory)), root_(table_.slot(kBackdropBucket)),
+        header_(header), shore_(shore), projection_(ViewClip::Projection::read(core_.gte())),
+        pose_(ViewClip::Pose::read(core_.gte())) {
     const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core_);
     columns_ = {static_cast<double>(window.left), static_cast<double>(window.right)};
     const std::array<double, 3> &t = pose_.translation;
@@ -257,7 +259,7 @@ public:
       fade(tile);
     }
     for (const Tile &tile : tiles) {
-      textured(tile, kSurface, kSurfaceShade, tile.caustic, 0x36u);
+      textured(tile, kSurface, kSurfaceShade, tile.caustic, 0x36u, Slot::ByDepth);
     }
   }
 
@@ -310,9 +312,17 @@ private:
     return corners(static_cast<double>(tile.i) * kTile, static_cast<double>(tile.k) * kTile, kTile);
   }
 
+  // Where a textured layer's triangles go: under everything in the backdrop bucket, or in the ground bucket their
+  // depth sorts them to, as the shore records' own surface is, so it covers the records' seabed under it.
+  enum class Slot : std::uint8_t { Backdrop, ByDepth };
+
   // The tile in `layer`'s texture, each corner modulated by `full` times its weight.
-  void
-  textured(const Tile &tile, const Layer &layer, double full, const std::array<double, 4> &weight, std::uint32_t code) {
+  void textured(const Tile &tile,
+                const Layer &layer,
+                double full,
+                const std::array<double, 4> &weight,
+                std::uint32_t code,
+                Slot slot = Slot::Backdrop) {
     if (std::ranges::all_of(weight, [](double w) {
           return w <= 0.0;
         })) {
@@ -328,6 +338,7 @@ private:
       polygon.push({x, layer.y, z, uv[n][0], uv[n][1], shade, shade, shade, 0.0, 0.0, 0.0});
     }
     ViewClip::placeExact(pose_, polygon.points());
+    const std::optional<std::uint32_t> bucket = slot == Slot::ByDepth ? groundBucket(polygon) : std::nullopt;
     const ClipPolygon shown = ViewClip::visible(projection_, polygon, columns_);
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
@@ -344,8 +355,34 @@ private:
         packet.storeVertex(v * 3 + 1, vertex(p));
         packet.store(v * 3 + 2, uvWord | (attribute << 16u));
       }
-      insert(packet);
+      if (bucket) {
+        core_.hostPackets.insertAfter(core_, root_, table_.slot(*bucket), packet.view(), kSite);
+      } else {
+        insert(packet);
+      }
     }
+  }
+
+  // The ground bucket a ground leaf sorts a quad with these corners' view depths to (AVSZ4, then the bucket
+  // compression), so the tile's triangles draw together; nearer than the nearest, the nearest; none past the farthest,
+  // where the backdrop already lies.
+  [[nodiscard]] std::optional<std::uint32_t> groundBucket(const ClipPolygon &quad) const {
+    psx::cpu::Gte &gte = core_.gte();
+    const std::span<const ClipPoint> corners = quad.points();
+    for (std::size_t v = 0; v < corners.size(); ++v) {
+      gte.writeData(psx::gte::kSz0 + static_cast<std::uint32_t>(v),
+                    static_cast<std::uint32_t>(std::clamp(std::lround(corners[v].viewZ), 0L, 0xFFFFL)));
+    }
+    gte.execute(psx::gte::kAvsz4);
+    const auto depth = static_cast<std::int32_t>(gte.readData(psx::gte::kOtz));
+    const std::int32_t bucket = OrderingTable::bucketOf(depth);
+    if (bucket != OrderingTable::kNoBucket) {
+      return static_cast<std::uint32_t>(bucket);
+    }
+    if (OrderingTable::compressDepth(depth) < OrderingTable::kNearestBucket) {
+      return static_cast<std::uint32_t>(OrderingTable::kNearestBucket);
+    }
+    return std::nullopt;
   }
 
   // The flat sea's colour added over the seabed as its modulation falls, so the two meet at kDetailEnd.
@@ -390,6 +427,7 @@ private:
   }
 
   Core &core_;
+  OrderingTable table_;
   std::uint32_t root_;
   std::uint32_t header_;
   ShoreWater &shore_;

@@ -7,7 +7,8 @@
 // the panorama's horizon colour. The sky is one screen quad psxport shades per pixel (psx::present::SkyShade): the
 // horizon colour rising to the panorama's sky colour, a sun low over the sea and a drifting cloud layer. Everything is
 // projected in float under the scene camera, so the replay's blended camera moves it, and drawn before
-// the grid's draw mode packet in the background bucket.
+// the grid's draw mode packet in the background bucket, but for the continued caustics: they sort into the ground
+// buckets as the records' own surface quads do, over the records' seabed where a near surface record was dropped (0127).
 #pragma once
 
 #include "emit_memory.h"

@@ -23,7 +23,8 @@ console's whole pixels), so the record's own water reaches the eye.
 
 ## Status
 
-Open: no fix has landed; the dropped near surface record is still not drawn near-clipped.
+Open: OpenSea's caustics now sort over the records' seabed (0127), which covers this gap; not re-checked at
+sector 52, and the dropped near surface record is still not drawn near-clipped.
 
 ## Transcripts (2026-12-05)
 
