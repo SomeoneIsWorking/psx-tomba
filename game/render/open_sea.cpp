@@ -65,9 +65,11 @@ constexpr double kTile = 576.0;
 // The continued water fades into the flat sea between these distances from the eye.
 constexpr double kDetailStart = 8.0 * kTile;
 constexpr double kDetailEnd = 15.0 * kTile;
-// The flat sea deepens from the water's colour to the panorama's sea by this distance.
+// Past the continued water the flat sea deepens from the water's colour to the panorama's sea by this distance, or by
+// this share of the way to the haze's end if that is nearer, so the change is the sky op's per pixel alone.
 constexpr double kDeepSea = 60.0 * kTile;
-// The far sea's flat colour is whole horizon colour by here.
+constexpr double kDeepShare = 0.3;
+// The far sea's flat colour is whole horizon colour by here, or by its curved horizon if that is nearer.
 constexpr double kHazeEnd = 320.0 * kTile;
 // Elevation (radians) at which the sky has shaded fully to the zenith colour: the painted sky's 30 rows at H 350.
 constexpr double kZenithElevation = 0.09;
@@ -80,10 +82,16 @@ struct Chop {
   double slope;
   double periodTicks;
 };
+// Lengths with no common measure and headings spread round one wind, so the sum never repeats as stripes.
 constexpr std::array kChop{
-    Chop{.wavelength = 900.0, .heading = 0.35, .slope = 0.1, .periodTicks = 256.0},
-    Chop{.wavelength = 520.0, .heading = 1.9, .slope = 0.08, .periodTicks = 128.0},
-    Chop{.wavelength = 310.0, .heading = -1.1, .slope = 0.06, .periodTicks = 64.0},
+    Chop{.wavelength = 1100.0, .heading = 0.35, .slope = 0.09, .periodTicks = 512.0},
+    Chop{.wavelength = 760.0, .heading = -0.25, .slope = 0.08, .periodTicks = 256.0},
+    Chop{.wavelength = 610.0, .heading = 1.0, .slope = 0.07, .periodTicks = 256.0},
+    Chop{.wavelength = 450.0, .heading = 0.6, .slope = 0.065, .periodTicks = 128.0},
+    Chop{.wavelength = 340.0, .heading = -0.7, .slope = 0.06, .periodTicks = 128.0},
+    Chop{.wavelength = 260.0, .heading = 1.6, .slope = 0.05, .periodTicks = 128.0},
+    Chop{.wavelength = 190.0, .heading = 0.1, .slope = 0.045, .periodTicks = 64.0},
+    Chop{.wavelength = 140.0, .heading = -1.3, .slope = 0.04, .periodTicks = 64.0},
 };
 static_assert(kChop.size() == psx::present::SkyScene::kWaves, "the sky scene's waves");
 // The sun's glint in the far sea: its strength and the reflection's power.
@@ -171,9 +179,10 @@ public:
     shade.centreX = static_cast<float>(projection_.ofx);
     shade.centreY = static_cast<float>(projection_.ofy);
     const double sunLength = std::hypot(kSeasideSun[0], kSeasideSun[1], kSeasideSun[2]);
+    const double eyeHeight = kSurface.y - eye_[1];
     for (std::size_t c = 0; c < 3; ++c) {
       const double up = c == 1 ? -1.0 : 1.0;
-      shade.eye.at(c) = static_cast<float>(up * (c == 1 ? eye_[c] - kSurface.y : eye_[c]));
+      shade.eye.at(c) = static_cast<float>(c == 1 ? eyeHeight : eye_[c]);
       shade.sun.at(c) = static_cast<float>(up * kSeasideSun.at(c) / sunLength);
     }
     shade.horizon = rgb(kHorizon.r, kHorizon.g, kHorizon.b);
@@ -182,7 +191,15 @@ public:
     shade.zenithElevation = static_cast<float>(kZenithElevation);
     shade.polygons = static_cast<std::uint32_t>(shown.size() - 2);
     const double ticks = sessionOf(&core_).skyClock.ticks(core_);
-    psx::present::SkyScene scene = SkyClouds::scene(memory_, TileGridLayer::kNode, ticks);
+    SkyClouds::Sky clouds = SkyClouds::read(
+        memory_,
+        TileGridLayer::kNode,
+        ticks,
+        {.eyeHeight = eyeHeight, .focal = projection_.h, .centreY = static_cast<double>(projection_.ofy)});
+    shade.horizonDip = static_cast<float>(clouds.horizonDip);
+    hazeEnd_ = hazeEnd(eyeHeight, clouds.horizonDip);
+    deepSea_ = std::clamp(kDeepShare * hazeEnd_, 2.0 * kDetailEnd, kDeepSea);
+    psx::present::SkyScene &scene = clouds.scene;
     farSea(scene, ticks);
     const auto sceneWords = psx::gpu::HostEntryWords::skyScene(scene);
     insert(psx::gpu::PacketBuffer<psx::gpu::HostEntryWords::kSkySceneWords>(std::span(sceneWords)));
@@ -192,16 +209,16 @@ public:
   }
 
   // The far sea the sky op shades per pixel: the flat sea's colours by distance (seaColour), the chop and the glint.
-  static void farSea(psx::present::SkyScene &scene, double ticks) {
+  void farSea(psx::present::SkyScene &scene, double ticks) const {
     scene.seaNear = {static_cast<float>(kWater.r),
                      static_cast<float>(kWater.g),
                      static_cast<float>(kWater.b),
-                     static_cast<float>(kDetailStart)};
+                     static_cast<float>(kDetailEnd)};
     scene.seaDeep = {static_cast<float>(kSea.r),
                      static_cast<float>(kSea.g),
                      static_cast<float>(kSea.b),
-                     static_cast<float>(kDeepSea)};
-    scene.seaLight = {static_cast<float>(kHazeEnd), static_cast<float>(kGlint), static_cast<float>(kGlintPower), 0.0F};
+                     static_cast<float>(deepSea_)};
+    scene.seaLight = {static_cast<float>(hazeEnd_), static_cast<float>(kGlint), static_cast<float>(kGlintPower), 0.0F};
     for (std::size_t n = 0; n < kChop.size(); ++n) {
       const Chop &chop = kChop.at(n);
       const double k = 2.0 * std::numbers::pi / chop.wavelength;
@@ -287,10 +304,21 @@ private:
     return std::hypot(x - eye_[0], z - eye_[2]);
   }
 
-  // The flat sea's colour at distance `d`: the continued water's, hazing toward the horizon.
-  [[nodiscard]] static Colour seaColour(double d) {
-    const Colour deep = mix(kWater, kSea, smoothstep(kDetailStart, kDeepSea, d));
-    return mix(deep, kHorizon, std::sqrt(std::clamp(d / kHazeEnd, 0.0, 1.0)));
+  // The flat sea's colour at distance `d`: the continued water's deepening to the panorama's sea, hazing only toward
+  // the horizon, as the painted sea stays deep up to a thin light line.
+  [[nodiscard]] Colour seaColour(double d) const {
+    const Colour deep = mix(kWater, kSea, smoothstep(kDetailEnd, deepSea_, d));
+    return mix(deep, kHorizon, std::pow(std::clamp(d / hazeEnd_, 0.0, 1.0), 4.0));
+  }
+
+  // Where the sea is all horizon colour: kHazeEnd, or nearer the curved sea's horizon from `eyeHeight` over it, the
+  // sky op's sphere whose horizon lies `dip` below level.
+  [[nodiscard]] static double hazeEnd(double eyeHeight, double dip) {
+    if (eyeHeight <= 0.0 || dip <= 0.0) {
+      return kHazeEnd;
+    }
+    const double radius = eyeHeight * std::cos(dip) / (1.0 - std::cos(dip));
+    return std::min(kHazeEnd, radius * std::sin(dip));
   }
 
   [[nodiscard]] double detail(double x, double z) const {
@@ -443,6 +471,8 @@ private:
   ViewClip::Pose pose_;
   ViewClip::Columns columns_{};
   std::array<double, 3> eye_{};
+  double hazeEnd_ = kHazeEnd; // where the flat sea is all horizon colour this draw
+  double deepSea_ = kDeepSea; // where it is all the panorama's sea
 };
 
 } // namespace

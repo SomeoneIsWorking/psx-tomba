@@ -6,7 +6,8 @@
 // the records there leave them (ShoreWater). With distance the seabed fades into the flat sea's colour. One screen
 // quad psxport shades per pixel (psx::present::SkyShade, SkyScene) holds the rest: above the horizon its colour rising
 // to the panorama's sky colour, the sun, and the grid's cloud sprites as 3D puffs (SkyClouds); below it the far sea,
-// the same colour by distance hazing into the horizon, under a chop that tilts the sky's reflection and the sun's glint.
+// curving away so its horizon stands where the painted one did, the same colour by distance hazing into that horizon,
+// under a chop that tilts the sky's reflection and the sun's glint.
 // Everything is projected in float under the scene camera, so the replay's blended camera moves it, and drawn before
 // the grid's draw mode packet in the background bucket, but for the continued caustics: they sort into the ground
 // buckets as the records' own surface quads do, over the records' seabed where a near surface record was dropped
