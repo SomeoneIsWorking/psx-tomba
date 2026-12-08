@@ -27,6 +27,7 @@
 #include "render/crop_layers.h"
 #include "render/fence_slab.h"
 #include "render/player_model.h"
+#include "render/replay_clock.h"
 #include "render/screen_fade.h"
 #include "render/shore_water.h"
 #include "render/subdivided_ground.h"
@@ -62,7 +63,8 @@ public:
   MusicList music_list;     // the Sound Test catalogue and the area BGM driver
   std::unique_ptr<Render> render;
   render::GroundClipTally groundClip;
-  render::ShoreWater shoreWater;     // the shore water records the ground emitter draws, for OpenSea
+  render::ShoreWater shoreWater;                    // the shore water records the ground emitter draws, for OpenSea
+  render::ReplayClock skyClock{render::kFrameTick}; // the frame tick OpenSea's clouds drift by
   render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   render::BetterFire betterFire;     // its flames, under ModSettings::betterFire

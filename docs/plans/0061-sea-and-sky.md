@@ -167,3 +167,41 @@ So the clouds are not a ray-marched cover layer: each of the game's own atlas cl
 replaced by a 3D puffy cloud of that look, standing where the sprite stood and drawn as solid shaded geometry lit from
 the sky's sun. The ray-marched layer built on 2026-12-02 is removed. The gradient sky, the sun and the no-asset
 constraint stand (the cloud shape is built from spheres, not an authored model).
+
+## Decision: the clouds' host path (2026-12-08)
+
+Two ways were open for the 3D clouds: extend the per-pixel shade op (the sky's own op, as the surface shade did for
+water) or ray-march at native resolution into a side target composited with dither (step 3 design, 2026-12-01).
+Consulted Fable (2026-12-08); decided the first. The puffs ride a per-record psxport `SkyScene` (host GP0 words like
+`SurfaceScene`, the record's last one holds) into record.frag's Params, and the sky op's `RECORD_SKY` shader meets
+each puff along the pixel's ray and composites it over the gradient in the same op. So the clouds are in the sky's own
+OT bucket and op, need no extra target or pass, keep the 8x sink's sharp silhouettes (a native-resolution side target
+magnified 8x is the blur the user rejected), and come through the replay's redraw with the blended camera for free.
+The rejected noise cover layer is removed with its four `SkyShade` words and its time word.
+
+## Step 3, clouds on A00 (2026-12-08)
+
+Each of the backdrop grid's cloud sprites is a puff (`SkyClouds`, `game/render/sky_clouds.cpp`). RE correction: A00's
+grid has two cloud bands, not one (tomba2-decomp `field-tile-grid.md`): rows 30-32 (palette 0) are thin high clouds at
+the top of the view, rows 34-35 (palette 2, not a far shore) the puffy cumulus just above the painted horizon (row
+36). A sky row's clouds are its cells that differ from the row's commonest tile; each connected run of them (seven
+per map repeat, four repeats a turn: 28 puffs) is one puff: its centre column and lowest edge give its direction (the
+scroll step's own mapping of camera yaw and pitch to the panorama, 2304 and 2280 px a turn), the elevation measured
+up from the painted horizon row so it sits over the sea as the sprite did; its width in columns its half-width, its
+rows over columns its height; its first cell its seed, so a puff keeps its shape. Puffs stand 60000 units out from
+the middle of the ground map (`g_GroundMap` 34 x 20 cells of 640), so walking the field shows parallax, and drift
+round that middle by the frame tick through a `ReplayClock` (one map repeat over the tick's wrap, so it carries over
+it). The shader's puff is six spheres on a flat underside, white toward the sun and a grey from the sky's own colours
+away from it; A00 has no time of day in the RE, so the cloud colours follow the sky's panorama colours.
+
+Proof (2026-12-08, start entry walking left to the cliff, ires 0, fps60, sink 3840x2160; crops in
+`scratch/clouds/`): setting off, main and this build each twice, presents 150-152 byte-identical across all four;
+setting on, two runs identical. 4:3 and 16:9 crops at the cliff against the setting-off sprites. Presents 76-78
+while the camera pans: the tall puff's left edge steps +73 then +65 px (4K), the middle 2.5 to 4 px off halfway; the
+guest's own tree canopy edge steps +69 then +66 (1.5 to 2 px off) in the same presents, so the puff follows the
+blended camera. Cost against main with the setting on (the noise layer): GPU draws, binds, passes and shaded pixels
+unchanged; CPU +0.12 Minsn a logic frame in game-logic and +0.25 in replay (the map read and the 513-word scene
+packet, the same at any resolution); on the GPU one bound test per puff per sky pixel.
+
+Next: the sea's sun-glint path and per-pixel waves far out, through the same sky op (below the horizon it shades the
+far sea instead of the flat rings), then A0E's `GradientBackdrop` sky.
