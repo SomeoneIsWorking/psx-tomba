@@ -44,7 +44,7 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    and one per 20 ticks at 0.35, both reading the tile at the same place across the fall (read mirrored, the tile's
    transparent ragged edge holed the fall's bright side). The foam (row 210) swells with
    the pool at its full shade, without the caustic layer. Falls drawn as GT3s keep a still lattice. Cells as Cost says.
-3. **Every area's water.** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
+3. **Every area's water (done 2026-12-08).** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
    ground lists, and the surfaces drawn by area routines other than the entity loop, owned at their draw sites).
    Found 2026-12-06 (`otattr packets` after `door`): A08's water (entries 0 and 1) is drawn by A08's field-object
    pair `0x80140FBC`/`0x801411D8` (`overlay_gt3gt4.cpp`, A00's object pair plus a UV scroll), 26 B+F GT4s at entry 1.
@@ -52,6 +52,19 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    lattice's UVs. A0L's pool goes through the ground emitter's A0L copy. Its inserts must take the site the guest
    packet's vertices were stored under (`EmitMemory::placingSite`), not A00's entity loop. A06's lake is not in view
    at entries 0-3.
+   Done: `WaterSurface::Source` names the leaf that listed a record. A08's scenery walker `0x8012A7CC` loads the
+   scene camera block `0x1F8000F8` into GTE CR0-7 as entityLoop does, so the field pair's records are world-space;
+   `OverlayGt3Gt4` hands a water record to WaterSurface only while the GTE holds that camera. The pair's scroll is a
+   3x3 flipbook of 64-texel tiles (`0x80145A6E`, flag bit 2) the guest writes into the packet, so the shade reads each
+   corner's UV from the packet, not the record. A0L's pool (row 247, Y -901) takes `placingSite` of its packet; row
+   490, once listed with it, is the rock walls around it and is dropped. A0L is the ending: the pool is the water
+   around its island, in view at entries 4 and 5. Open: A06's lake and A04's stream (not seen in view), and A0D's and
+   A0E's lakes, opaque and drawn by their own leaves, where the caustic share does not apply and only the swell's
+   light could.
+   Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, 120 frames from warp states, presents
+   100-103, two runs each): off, byte-identical to main d548a570 at the town, sea, A08 entry 1 and fall, A00 sea
+   fall and A0L entries 4 and 5; on, the two runs identical. On against off, all-threads instructions a logic frame: A08 entry 1 1.010x,
+   A08 fall 1.000x, A0L entries 4 and 5 1.000x (`scratch/water2/look/a8-cmp.png`, `a21-4-cmp.png`, `a21-5-cmp.png`).
 4. **Objects in the water.** Ripple rings from what the game places in it: Tomba's water floor contact
    (`Tomba_waterFall` 0x8006762C splashes, A08 `Waterfall_tombaContact` 0x8010D334) and the splash objects, as
    damped circular waves added to the swell at their world place and tick.
