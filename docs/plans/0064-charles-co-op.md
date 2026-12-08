@@ -53,16 +53,29 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
   node's handler key; no guest code jumps there. A saved state with Charles restores his node, and the window is
   refilled from the disc. Fable was consulted on the choice (the expansion window over a guest-RAM carve-out or a
   host-drawn Charles), as it keeps his own model, animations and the game's actor routines.
-- **Moves.** Walk on the d-pad along the camera's axes at Tomba's walk cap (speed row 0), facing by
-  `ratan2` as script op 36 sets it, kept on the path by `Collision::snapObjectToTerrain` and on the floor by
-  `Collision_floorAt` (0x800489E4). Cross jumps with his freed jump's launch (-0x2800) and gravity (0x380) from
-  `FUN_8011C2A0`. Sequences: 0 walk and 2 stand, as the script mover `FUN_8007101C` and its arrival `FUN_800707E0`
-  play them; 0x14 jump (his freed jump). 0x58, his A02 init, is his captive pose.
+- **Moves.** Walk on the d-pad along the camera's axes at his own script speed, facing by `ratan2` as script op 36
+  sets it, kept on the path by `Collision::snapObjectToTerrain` and on the floor by `Collision_floorAt` (0x800489E4).
+  His A01 script (0x80135C48, handler `FUN_8011A27C`) walks him with op 36 at speed byte 0x10 (16 units a frame) on
+  sequence 8 and stands him on 2 when he arrives; Tomba's speed table is not his. Cross jumps with his freed jump's
+  launch (-0x2800) and gravity (0x380) from `FUN_8011C2A0`, on 0x14. 0x58, his A02 init, is his captive pose.
 - **Pad 2.** `g_PadBuf2` (0x800BF51A), which `Engine_initSubsystems` registers and nothing reads; the title reports
-  two pad ports only while the setting is on. Start on pad 2 drops in and out.
-- **Still to design.** The screen-edge hold (the camera stays Tomba's), the knockback without damage through the
-  pair pass (byte 0 is 9, which the pair pass skips as a mover), the fall return beside Tomba, and script priority
-  where a retail scene spawns his own node.
+  two pad ports only while the setting is on. Start on pad 2 drops in and out. A restored state that holds his node
+  counts as joined.
+- **Screen edge.** The camera stays Tomba's. Each step projects him through the scene camera (0x1F8000F8, its
+  translation at +0x14) and the GTE's H and OFX, and moves him along the camera's right axis until his hitbox
+  (+0x80, 0xAA) is inside the draw window (`wide_window::drawWindow`, the wide canvas when wide).
+- **Collisions.** `FUN_8011C52C` writes byte 0 = 9, and the pair pass (`FUN_80112C0C`) skips a mover with bit 3 set,
+  so he runs as 1 with kind (+2) 0: the area's solid objects push him out (cylinders, ramps, bridges) and stand him on
+  top (+0x29), and the kind-3 hurt switch never applies. No path writes his vitality; he has none. Enemies' contact
+  walks test against G only, so no enemy knocks him back.
+- **Falls.** A water or death floor under him (`Collision_floorAt`'s attribute 0x1F8001A6, `0x8000` with type 0x100,
+  0x200 or 0x700) or a fall with no floor that reaches Tomba's fall cap (0x3E00) puts him beside Tomba. So does an area
+  or entry change (0x800BF870/871) and a spawn: both hitboxes apart along the camera's right axis on the side Tomba
+  faces away from, else the other side, else behind or ahead of Tomba where the camera looks along the path; then the
+  terrain snap. While a load has no scene camera the placement waits for his next step.
+- **Story scenes.** A01 `FUN_8011A27C`, A02 `FUN_8011C52C` (spawned by `FUN_8011C94C` as class 3 type 9, kind 1, from
+  the scene owner `FUN_80119E68`), A05 `FUN_80113348` and A06 `FUN_80127C28` are his scene nodes. While the area's own
+  Charles is in any object list, the mod's node is removed; it comes back beside Tomba when the scene's node is gone.
 - **Setting.** `PSXPORT_TOMBA2_CHARLES_COOP`, saved, default off. Off maps no window, spawns no node and reports one
   pad port, so the retail path is unchanged.
 
@@ -73,3 +86,11 @@ animations and drops out. He stops at the screen edge when Tomba walks away, is 
 with no HP change anywhere, and a pit or water fall puts him beside Tomba. A scripted scene still moves
 Charles as retail.
 With the setting off, pad 2 does nothing, as retail.
+
+Shown 2026-12-08 on the final build (`ires=0`, `fps60=1`, sink 3840x2160, unpaced): in the town he joins beside
+Tomba, walks on 8, and the screen edge holds him on both sides; a state saved with him loads with him in it;
+over the town's water (entry 8) he walks off the ledge, lands on the water floor and is back beside Tomba; through
+`door 1 0` he arrives with Tomba in area 1 and is pushed out by the burning log there; he spawns in areas 5 and 6.
+With the setting off, presents 60/120/180/240 from the town state match origin/main over two runs of each.
+Still open: no run has reached a scene that spawns his own node (A02's is spawned by `FUN_80119E68`'s character
+swap), so the story-scene priority is shown only by its RE; an enemy hit has no path to him.
