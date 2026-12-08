@@ -11,8 +11,8 @@ and 12-13-14 (thigh, shin, foot), hair tail 15-16.
 Torso, head, pelvis, upper arms and legs keep the original's own faces, rounded (each cut in four, its edges bowed
 along the surface), so their painted art (his face, shorts, toes) stays on the face it was drawn for. On that: a knee
 is a ball about the shin's pivot, so the joint stays closed through its swing; the feet get five toes out of their
-front edge; the head's spikes are drawn in to a round cap under the chunky locks of LOCKS, with round ears over the
-painted ones and a small nose. Hands are a palm, four fingers and a thumb, curled into a fist or, on the game's
+front edge; the head's spikes are drawn in to a round cap under the chunky locks of LOCKS, with ears (EAR) over
+the painted ones, found by their brown texels, and a small nose. Hands are a palm, four fingers and a thumb, curled into a fist or, on the game's
 open-hand block, spread. Forearms keep the original, inside the wristband the game draws around them. The hair tail
 cards become locks.
 
@@ -21,7 +21,8 @@ the head's centre, across a palm) and samples the face it lands on, its corners 
 between them run on unbroken, else that face's own plane when it stays inside the face; anything else (a triangle
 across a UV seam) takes the colour its middle lands on. Toes and joints are flat, the colour of the nearest face's most
 used palette entry; fingers, ears and locks take set entries of his skin and hair palettes. No face's texels stretch past it. Their corner colours carry a soft key light and
-occlusion, so the new shapes read in an unlit emitter.
+ambient occlusion baked by Cycles over the whole part, so the new shapes read in an unlit emitter and the gaps between
+locks and an ear's bowl fall into shadow.
 """
 
 from __future__ import annotations
@@ -39,15 +40,18 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from better_tomba_pack import PAGE, read_glb, write_glb
+from better_tomba_pack import PAGE, clut_colours, read_glb, write_glb
 
 FORWARD, DOWN, ACROSS = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))  # his frame: he faces +x, y is down
 LIGHT = Vector((0.5, -1.0, 0.35)).normalized()  # above, in front and to one side
 SEAM = (0.5, 2.0)  # texels per unit across a triangle, against its face's, that still read as one unbroken run
 REACH = 0.2  # how far past its face's edge (in barycentric weight) a corner may sample
-HAIR = 10  # his hair's mid palette entry
-ROOT_TO_TIP = (0.7, 1.2)  # a lock's brightness at its root and its tip
-STRANDS = (1.12, 0.85, 1.06, 0.8, 1.0)  # brightness round a lock: light and dark strands along it
+HAIR = (7, 9, 8)  # his hair's mid palette entries, one per lock in turn, so neighbouring locks differ
+ROOT_TO_TIP = (0.55, 1.2)  # a lock's brightness at its root and its tip
+STRANDS = (1.22, 0.74, 1.1, 0.68, 1.0)  # brightness round a lock: light and dark strands along it
+LOCK_STATIONS = 3  # rings along a lock: at play distance a third reads no rounder
+OCCLUSION_SAMPLES = 64
+OCCLUDED = 0.25  # brightness left where the occlusion bake finds a point shut in
 
 
 def barycentric(p: Vector, a: Vector, b: Vector, c: Vector) -> tuple[float, float, float]:
@@ -66,9 +70,10 @@ def barycentric(p: Vector, a: Vector, b: Vector, c: Vector) -> tuple[float, floa
 class Source:
     """An original block: its faces, records and texels, and a BVH over them."""
 
-    def __init__(self, path: Path, page: np.ndarray):
+    def __init__(self, path: Path, page: np.ndarray, vram: np.ndarray):
         self.vertices, self.indices, self.extras = read_glb(path)
         self.page = page
+        self.vram = vram
         self.points = [Vector(v["p"]) for v in self.vertices]
         self.faces = [tuple(self.indices[i:i + 3]) for i in range(0, len(self.indices), 3)]
         self.tree = BVHTree.FromPolygons(self.points, self.faces, all_triangles=True, epsilon=0.0)
@@ -114,6 +119,10 @@ class Source:
 
     def clut(self, face: int) -> int:
         return self.extras["records"][self.corner(face, 0)["r"]][2] >> 16
+
+    def colour(self, face: int, index: int) -> np.ndarray:
+        """Palette entry `index` of the face's CLUT as RGB."""
+        return clut_colours(self.vram, self.clut(face))[index]
 
     def index(self, uv: tuple[float, float]) -> int:
         return int(self.page[min(max(int(uv[1]), 0), PAGE - 1), min(max(int(uv[0]), 0), PAGE - 1)])
@@ -286,27 +295,50 @@ def orient(mesh: Mesh) -> None:
             mesh.faces[n] = (a, c, b)
 
 
+def occlusion(mesh: Mesh, reach: float) -> list[float]:
+    """Each point's ambient occlusion (1 open, 0 shut in), baked by Cycles over the whole part, so locks shade the
+    gaps between them and an ear its bowl."""
+    scene = bpy.context.scene
+    data = bpy.data.meshes.new("occlusion")
+    data.from_pydata([tuple(p) for p in mesh.points], [], [(a, c, b) for a, b, c in mesh.faces])  # normals out
+    data.update()
+    data.materials.append(bpy.data.materials.new("occlusion"))
+    baked = data.color_attributes.new("occlusion", "FLOAT_COLOR", "POINT")
+    data.color_attributes.active_color = baked
+    piece = bpy.data.objects.new("occlusion", data)
+    scene.collection.objects.link(piece)
+    scene.world = scene.world or bpy.data.worlds.new("world")
+    scene.world.light_settings.distance = reach
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = OCCLUSION_SAMPLES
+    for other in scene.objects:
+        other.select_set(other is piece)
+    bpy.context.view_layer.objects.active = piece
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+    values = [d.color[0] for d in baked.data]
+    bpy.data.objects.remove(piece)
+    bpy.data.meshes.remove(data)
+    return values
+
+
 def brightness(mesh: Mesh, source: Source) -> list[float]:
-    """Each point's brightness, 128 = the art as drawn: a soft key light on its smoothed normal, darkened a little in
-    its hollows (rays out of the surface that hit the part again), scaled to the original's mean."""
+    """Each point's brightness, 128 = the art as drawn: a soft key light on its smoothed normal, darkened by its baked
+    occlusion, scaled to the original's mean."""
     normals = [Vector() for _ in mesh.points]
     for a, b, c in mesh.faces:
         n = -(mesh.points[b] - mesh.points[a]).cross(mesh.points[c] - mesh.points[a])
         for i in (a, b, c):
             normals[i] += n
-    tree = BVHTree.FromPolygons(mesh.points, mesh.faces, all_triangles=True, epsilon=0.0)
     reach = max(max(abs(x) for p in source.unique for x in (p - source.centre)) * 0.35, 4.0)
-    dirs = [Vector((math.cos(2.4 * k) * math.sqrt(1 - ((k + 0.5) / 12) ** 2),
-                    math.sin(2.4 * k) * math.sqrt(1 - ((k + 0.5) / 12) ** 2), (k + 0.5) / 12)) for k in range(12)]
+    shut = occlusion(mesh, reach)
     light = []
-    for p, n in zip(mesh.points, normals):
+    for n, open_ in zip(normals, shut):
         n = n.normalized() if n.length > 0 else -DOWN
-        u, v = frame(n)
-        open_ = sum(tree.ray_cast(p + n * 0.25, (u * d.x + v * d.y + n * d.z).normalized(), reach)[0] is None
-                    for d in dirs)
-        light.append((0.7 + 0.4 * max(n.dot(-LIGHT), 0.0)) * (0.75 + 0.25 * open_ / len(dirs)))
+        light.append((0.7 + 0.4 * max(n.dot(-LIGHT), 0.0)) * (OCCLUDED + (1.0 - OCCLUDED) * open_))
     original = sum(sum(v["c"]) / 3.0 for v in source.vertices) / len(source.vertices)
-    scale = original / (sum(light) / len(light))
+    seen = [x for x, open_ in zip(light, shut) if open_ > 0.3] or light  # points buried in the part don't count
+    scale = original / (sum(seen) / len(seen))
     return [min(x * scale * mesh.tone.get(i, 1.0), 255.0) for i, x in enumerate(light)]
 
 
@@ -417,7 +449,7 @@ def finger(mesh: Mesh, knuckle: Vector, bends: list[tuple[Vector, float]], radiu
     for k, (direction, length) in enumerate(bends):
         points.append(points[-1] + direction.normalized() * length)
         radii.append((radius * (1.05 - 0.1 * k), radius * (0.95 - 0.1 * k)))
-    tube(mesh, points, radii, ring=5, across=across, caps=(-1.0, 0.7), point=True)
+    tube(mesh, points, radii, ring=4, across=across, caps=(-1.0, 0.7), point=True)
 
 
 def hand(source: Source) -> Mesh:
@@ -439,7 +471,7 @@ def hand(source: Source) -> Mesh:
     palm_end = 0.48 if open_hand else 0.55
     mesh.mode = ("project", lambda p: thick)
     tube(mesh, [base + length * (span * f) for f in (0.0, 0.3, palm_end)],
-         [(w * 0.8, t * 0.8), (w, t), (w * 1.02, t * 0.95)], ring=8, across=width, caps=(0.3, 0.4))
+         [(w * 0.8, t * 0.8), (w, t), (w * 1.02, t * 0.95)], ring=6, across=width, caps=(0.3, 0.4))
     radius = w / 4.0
     knuckle_l = span * palm_end
     mesh.mode = ("shade", skin, 13)
@@ -535,9 +567,9 @@ def rounded(mesh: Mesh, source: Source, points: list[Vector] | None = None) -> N
 
 
 UP = -DOWN
-def lock(mesh: Mesh, path: list[Vector], width: float, flat: Vector, face: int, ring: int = 5) -> None:
+def lock(mesh: Mesh, path: list[Vector], width: float, flat: Vector, face: int, entry: int, ring: int = 5) -> None:
     """A lock of hair along `path`: `width` across and three quarters as thick (across `flat`), closing round at its
-    tip and open at its root inside the head; his hair's mid colour from `face`'s CLUT, brightening from root to tip
+    tip and open at its root inside the head; palette `entry` of `face`'s CLUT, brightening from root to tip
     with light and dark strands (STRANDS) running along it."""
     count = len(path)
     rings = []
@@ -551,7 +583,7 @@ def lock(mesh: Mesh, path: list[Vector], width: float, flat: Vector, face: int, 
             mesh.tone[i] = STRANDS[k % len(STRANDS)] * (ROOT_TO_TIP[0] + (ROOT_TO_TIP[1] - ROOT_TO_TIP[0]) * s / count)
     tip = mesh.add(path[-1] + (path[-1] - path[-2]).normalized() * width * 0.6)
     mesh.tone[tip] = ROOT_TO_TIP[1]
-    mesh.mode = ("shade", face, HAIR)
+    mesh.mode = ("shade", face, entry)
     for s in range(count - 1):
         middle = (path[s] + path[s + 1]) / 2.0
         for k in range(ring):
@@ -573,20 +605,20 @@ def sweep(root: Vector, start: Vector, end: Vector, length: float, curl: Vector,
     return path
 
 
-# His hair (after the FMV design): chunky locks sweeping back and up from the forehead, a tall crest, a crown ring
-# flaring out, locks hanging down the back. Each: azimuth (0 ahead, 90 his left), elevation, length and width in head
-# radii, then its start and end directions as (out, up, ahead) weights.
+# His hair (after the FMV design): chunky locks rising off the forehead and flaring out to both sides into a round mop,
+# a crest lying back, locks hanging down the back. Each: azimuth (0 ahead, 90 his left), elevation, length and width
+# in head radii, then its start and end directions as (out, up, ahead) weights.
 LOCKS = (
-    (-30, 35, 0.95, 0.5, (0.2, 1.0, 0.3), (0.2, 0.5, -1.0)),   # off the forehead, up and back
+    (-35, 35, 1.0, 0.52, (0.5, 1.0, 0.3), (0.7, 0.4, -0.8)),   # off the forehead, up and out
     (0, 40, 1.05, 0.52, (0.0, 1.0, 0.3), (0.0, 0.6, -1.0)),
-    (30, 35, 0.95, 0.5, (0.2, 1.0, 0.3), (0.2, 0.5, -1.0)),
-    (0, 70, 1.05, 0.55, (0.0, 1.0, 0.0), (0.0, 0.3, -1.0)),    # the crest
-    (-60, 50, 1.1, 0.5, (0.4, 0.8, -0.2), (0.5, -0.1, -1.0)),   # over the crown, back and out
-    (60, 50, 1.1, 0.5, (0.4, 0.8, -0.2), (0.5, -0.1, -1.0)),
-    (-90, 20, 0.95, 0.46, (0.8, 0.5, 0.0), (0.8, -0.2, -0.4)),  # flaring out over the temples
-    (90, 20, 0.95, 0.46, (0.8, 0.5, 0.0), (0.8, -0.2, -0.4)),
-    (-115, 40, 1.1, 0.5, (0.6, 0.5, -0.4), (0.5, -0.5, -0.9)),
-    (115, 40, 1.1, 0.5, (0.6, 0.5, -0.4), (0.5, -0.5, -0.9)),
+    (35, 35, 1.0, 0.52, (0.5, 1.0, 0.3), (0.7, 0.4, -0.8)),
+    (0, 70, 0.9, 0.55, (0.0, 1.0, -0.2), (0.0, 0.2, -1.0)),    # the crest, lying back
+    (-55, 55, 1.1, 0.52, (0.7, 0.8, -0.1), (0.9, 0.0, -0.8)),  # over the crown, out to the sides
+    (55, 55, 1.1, 0.52, (0.7, 0.8, -0.1), (0.9, 0.0, -0.8)),
+    (-85, 30, 1.0, 0.5, (1.0, 0.5, 0.0), (0.9, -0.1, -0.4)),   # flaring out over the temples
+    (85, 30, 1.0, 0.5, (1.0, 0.5, 0.0), (0.9, -0.1, -0.4)),
+    (-120, 40, 1.1, 0.5, (0.6, 0.5, -0.4), (0.5, -0.5, -0.9)),
+    (120, 40, 1.1, 0.5, (0.6, 0.5, -0.4), (0.5, -0.5, -0.9)),
     (180, 55, 1.1, 0.5, (0.3, 0.7, -0.6), (0.2, -0.4, -1.0)),
     (-150, 28, 1.1, 0.48, (0.6, 0.2, -0.6), (0.4, -0.6, -0.6)),  # flaring behind the ears
     (150, 28, 1.1, 0.48, (0.6, 0.2, -0.6), (0.4, -0.6, -0.6)),
@@ -595,38 +627,70 @@ LOCKS = (
     (165, 10, 1.2, 0.46, (0.4, 0.0, -0.8), (0.2, -0.9, -0.3)),
 )
 
+# An ear from its root out: (radius, height along its axis, both in the ear's radius, entry of his skin palette): a
+# wide root sunk into the head, the outer wall, the rolled rim (EAR_RIM), the lip into the bowl and the bowl's floor.
+EAR = ((1.25, -0.45, 13), (1.0, 0.25, 13), (0.85, 0.55, 14), (0.55, 0.45, 10), (0.0, 0.05, 7))
+EAR_RIM = 2
+EAR_OPEN = 0.45  # how far the rim drops toward the face, so it reads as a C
+EAR_TALL = 1.2
 
-def lathe(mesh: Mesh, base: Vector, axis: Vector, up: Vector, radius: float, profile: list[tuple[float, float, int]],
-          face: int, ring: int = 8, tall: float = 1.15) -> None:
-    """A turned shape about `axis` from `base`: each profile ring (radius, height in `radius`, palette entry), taller
-    along `up` by `tall`; consecutive rings joined, the last closed at the axis. Flat colours from `face`'s CLUT."""
-    side = axis.cross(up).normalized()
-    up = side.cross(axis).normalized()
-    rim = max(range(len(profile)), key=lambda k: profile[k][0])
-    rings = []
-    for rho, h, _ in profile:
-        rings.append([mesh.add(base + axis * (h * radius) + up * (rho * radius * tall * math.cos(2 * math.pi * k / ring))
-                               + side * (rho * radius * math.sin(2 * math.pi * k / ring))) for k in range(ring)])
-    for s in range(len(profile) - 1):
-        mesh.mode = ("shade", face, profile[s + 1][2])
-        middle = base + axis * ((profile[s][1] + profile[s + 1][1]) / 2.0 * radius)
+
+def painted_ear(source: Source, side: float, skin: int, radius: float) -> tuple[Vector, float]:
+    """Where the original paints his ear on this side, and how far its texels spread: the brown texels (red over
+    green over blue, darker than his skin's light) of the faces off the face's skin CLUT on that side."""
+    found = []
+    for f, corners in enumerate(source.faces):
+        middle = sum((source.points[i] for i in corners), Vector()) / 3.0
+        if source.clut(f) == skin or (middle - source.centre).dot(ACROSS) * side < radius * 0.5:
+            continue
+        for i in range(7):
+            for j in range(7 - i):
+                w = (i / 6.0, j / 6.0, 1.0 - (i + j) / 6.0)
+                index = source.index(source.uv(f, w))
+                if index == 0:
+                    continue
+                r, g, b = source.colour(f, index)
+                if r > g > b + 15 and r < 215:
+                    found.append(sum((source.points[c] * w[k] for k, c in enumerate(corners)), Vector()))
+    mean = sum(found, Vector()) / len(found)
+    return mean, math.sqrt(sum((p - mean).length_squared for p in found) / len(found))
+
+
+def ear(mesh: Mesh, base: Vector, axis: Vector, front: Vector, radius: float, face: int, ring: int = 8) -> None:
+    """An ear standing out of the head at `base` along `axis` (EAR), its rim open toward `front`; flat colours of
+    `face`'s CLUT."""
+    up = axis.cross(front).normalized()
+    ahead = up.cross(axis).normalized()
+    rows = []
+    for s, (rho, h, _) in enumerate(EAR[:-1]):
+        row = []
         for k in range(ring):
-            quad = (rings[s][k], rings[s + 1][k], rings[s + 1][(k + 1) % ring], rings[s][(k + 1) % ring])
-            if s < rim:  # the outside wall: its inside is the axis
+            t = 2 * math.pi * k / ring
+            drop = 1.0 - EAR_OPEN * max(math.cos(t), 0.0) ** 2 if s >= EAR_RIM else 1.0
+            row.append(mesh.add(base + axis * (h * radius * drop) +
+                                (ahead * math.cos(t) + up * (math.sin(t) * EAR_TALL)) * (rho * radius)))
+        rows.append(row)
+    for s in range(len(rows) - 1):
+        mesh.mode = ("shade", face, EAR[s + 1][2])
+        middle = base + axis * ((EAR[s][1] + EAR[s + 1][1]) / 2.0 * radius)
+        for k in range(ring):
+            quad = (rows[s][k], rows[s + 1][k], rows[s + 1][(k + 1) % ring], rows[s][(k + 1) % ring])
+            if s < EAR_RIM:  # the outside wall: its inside is the axis
                 inside = middle
             else:  # the bowl: its inside is behind it, out from the axis and down
                 at = sum((mesh.points[i] for i in quad), Vector()) / 4.0
                 inside = at + (at - middle).normalized() * (radius * 0.2) - axis * (radius * 0.2)
             mesh.quad(*quad, inside)
-    bottom = base + axis * (profile[-1][1] * radius)
-    centre = mesh.add(bottom)
+    floor = base + axis * (EAR[-1][1] * radius)
+    centre = mesh.add(floor)
+    mesh.mode = ("shade", face, EAR[-1][2])
     for k in range(ring):
-        mesh.tri(rings[-1][k], centre, rings[-1][(k + 1) % ring], bottom - axis * (radius * 0.2))
+        mesh.tri(rows[-1][k], centre, rows[-1][(k + 1) % ring], floor - axis * (radius * 0.2))
 
 
 def head(source: Source) -> Mesh:
-    """The head as painted, rounded, its spikes drawn in to a round cap; on it the locks of LOCKS, large round ears
-    standing out at eye height behind the cheeks, each with an inner bowl, and a small nose. The face, its painted
+    """The head as painted, rounded, its spikes drawn in to a round cap; on it the locks of LOCKS, large ears (EAR)
+    over the painted ones, and a small nose. The face, its painted
     eyes and mouth, is the original's."""
     mesh = Mesh()
     centre = source.centre
@@ -642,17 +706,15 @@ def head(source: Source) -> Mesh:
     def surface(d: Vector) -> float:
         return min(source.radius(centre, d, radius), radius * 1.1)
 
-    # ears: a turned cup, skin outside, a darker bowl in
+    # ears over the painted ones, covering them, in his skin
     cheek = source.nearest(centre + (FORWARD + DOWN) * (radius * 0.7))
     for side in (1.0, -1.0):
-        out = direction(108.0 * side, -15.0)  # over the painted ear
-        base = centre + out * (surface(out) * 0.95)
-        axis = direction(95.0 * side, -5.0)
-        lathe(mesh, base, axis, UP, radius * 0.36,
-              [(0.35, 0.0, 14), (0.8, 0.35, 14), (1.0, 0.6, 13), (0.92, 0.85, 13), (0.72, 0.9, 10), (0.4, 0.7, 7),
-               (0.0, 0.62, 7)], cheek)
+        at, spread = painted_ear(source, side, source.clut(cheek), radius)
+        axis = (ACROSS * side + FORWARD * 0.25).normalized()
+        size = max(radius * 0.34, spread)
+        ear(mesh, at - axis * (size * 0.1), axis, FORWARD, size, cheek)
     # locks
-    for azimuth, elevation, length, width, start, end in LOCKS:
+    for n, (azimuth, elevation, length, width, start, end) in enumerate(LOCKS):
         out = direction(azimuth, elevation)
         root = centre + out * (surface(out) * 0.8)
         side = (out - UP * out.dot(UP))
@@ -660,9 +722,9 @@ def head(source: Source) -> Mesh:
         weights = [Vector(w) for w in (start, end)]
         start_d, end_d = ((side * w.x + UP * w.y + FORWARD * w.z).normalized() for w in weights)
         curl = (end_d + UP * 0.5).normalized()
-        path = sweep(root, start_d, end_d, length * radius, curl)
+        path = sweep(root, start_d, end_d, length * radius, curl, stations=LOCK_STATIONS)
         flat = side.cross(UP).normalized() if abs(side.dot(UP)) < 0.9 else ACROSS
-        lock(mesh, path, width * radius * 0.75, flat, hair)
+        lock(mesh, path, width * radius * 0.75, flat, hair, HAIR[n % len(HAIR)])
     # a small nose on the face, below the eyes
     at = centre + DOWN * (radius * 0.3)
     hit = source.radius(at, FORWARD, radius * 0.8)
@@ -684,7 +746,7 @@ def tail(source: Source) -> Mesh:
         source.faces[f][0]]).cross(source.points[source.faces[f][2]] - source.points[source.faces[f][0]]).length)
     path = sweep(root, (tip - root).normalized(), ((tip - root).normalized() - FORWARD * 0.4).normalized(),
                  (tip - root).length, -FORWARD, stations=4)
-    lock(mesh, path, max(width * 0.6, 2.0), ACROSS, face)
+    lock(mesh, path, max(width * 0.6, 2.0), ACROSS, face, HAIR[0])
     return mesh
 
 
@@ -722,9 +784,10 @@ def main() -> int:
     source_dir, out_dir = Path(argv[0]), Path(argv[1])
     exported = json.loads((source_dir / "slots.json").read_text())
     page = page_indices(source_dir / "page.png")
+    vram = np.frombuffer((source_dir / "vram.bin").read_bytes(), dtype="<u2").reshape(512, 1024)
     for slot in exported["slots"]:
         part = int(slot["slot"].rsplit("part", 1)[1])
-        source = Source(source_dir / slot["file"], page)
+        source = Source(source_dir / slot["file"], page, vram)
         mesh = build(part, source)
         if mesh is None:
             continue
