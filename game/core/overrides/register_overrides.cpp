@@ -25,7 +25,7 @@
 #include "player/snow_field_tick.h" // class SnowFieldTick — area 4's floor tick and its winged-suit gate
 #include "player/updraft_contact.h" // class UpdraftContact — A01 steam vents and A0B updraft lifts, the Squirrel reach
 #include "player/water_entry.h"     // class WaterEntry — water landing and the area 0 floor tick, the swim gates
-#include "player/weapon_swing.h"    // class WeaponSwing — the blackjack swing start and the down-attack mod
+#include "player/weapon_swing.h"    // class WeaponSwing — the aimed weapons' swing starts and the down-attack mod
 #include "rope_swing.h"             // class RopeSwing — hanging rope swing + segment bend (0x801281B8)
 #include "sway_schedule.h"          // class SwaySchedule — rocking-rate schedule + sway tick (0x8012D27C)
 #include "tilt_follower.h"          // class TiltFollower — half-tilt follower leaf (0x80125FE0)
@@ -188,7 +188,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   ActionModes::registerOverrides(natives);    // action modes 3, 6, 0x10; glide gates
   SlopeSlide::registerOverrides(natives);     // mode 0x33 where no area overlay owns it
   WaterEntry::registerOverrides(natives);     // water landing, A00 floor tick; swim gates
-  WeaponSwing::registerOverrides(natives);    // blackjack swing start; down-attack mod (0x80069BEC, plan 0079)
+  WeaponSwing::registerOverrides(natives);    // swing starts; down-attack mod (0x80069BEC, 0x8006B124, 0x8006923C, plan 0079)
   RunSpeed::registerOverrides(natives);       // x speed step; winged steer and snow grip gates (0x80055FBC)
   ColdField::registerOverrides(natives);      // A05 cold field tick and ice crust; cold gates (0x8010A854, 0x8012E454)
   ClimbStep::registerOverrides(natives);      // climb step; winged boost (0x80062A30)
