@@ -66,6 +66,7 @@ const std::array<psx::config::Var<long> *, 15> kSuitEffects{
 };
 
 const std::array<const char *, 2> kOffOn{"Off", "On"};
+constexpr std::size_t kExtras = 5;
 constexpr const char *kBirdRow = "Bird Clothes";
 constexpr const char *kSquirrelRow = "Squirrel Clothes";
 constexpr const char *kPigRow = "Pig Suit";
@@ -73,40 +74,51 @@ constexpr const char *kSwimmingPigRow = "Swimming Pig Suit";
 constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
 constexpr const char *kHeavierRow = "Any heavier suit";
 // One row per suit, each effect a part of it; an owned suit lends the effects that are on.
+// The game's Options -> Extras rows lead (kExtras); all but co-op leave the overlay for them.
 const std::array<psx::game::TitleIntSetting, 25> kTitleIntSettings{{
-    {.id = "draw_distance",
-     .label = "Draw Distance",
-     .unit = "%",
-     .var = &cvDrawDistance,
-     .range = psx::game::kDrawDistanceRange},
-    {.id = "pit_void_out",
-     .label = "Pits void out like water",
-     .unit = "",
-     .var = &cvPitVoidOut,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn},
-    {.id = "sea_and_sky",
-     .label = "Real sea and sky",
-     .unit = "",
-     .var = &cvSeaAndSky,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn},
     {.id = "better_water",
      .label = "Better water",
      .unit = "",
      .var = &cvBetterWater,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn},
+     .labels = kOffOn,
+     .gameMenu = true},
     {.id = "better_fire",
      .label = "Better fire",
      .unit = "",
      .var = &cvBetterFire,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn},
+     .labels = kOffOn,
+     .gameMenu = true},
     {.id = "sea_swim",
-     .label = "Swim in the open sea",
+     .label = "Open sea swim",
      .unit = "",
      .var = &cvSeaSwim,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn,
+     .gameMenu = true},
+    {.id = "pit_void_out",
+     .label = "Pits void out",
+     .unit = "",
+     .var = &cvPitVoidOut,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn,
+     .gameMenu = true},
+    {.id = "charles_coop",
+     .label = "Co-op Charles",
+     .unit = "",
+     .var = &cvCharlesCoop,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn},
+    {.id = "draw_distance",
+     .label = "Draw Distance",
+     .unit = "%",
+     .var = &cvDrawDistance,
+     .range = psx::game::kDrawDistanceRange},
+    {.id = "sea_and_sky",
+     .label = "Real sea and sky",
+     .unit = "",
+     .var = &cvSeaAndSky,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
     {.id = "vector_hud",
@@ -125,12 +137,6 @@ const std::array<psx::game::TitleIntSetting, 25> kTitleIntSettings{{
      .label = "3D gems and fences",
      .unit = "",
      .var = &cvSolidObjects,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn},
-    {.id = "charles_coop",
-     .label = "Charles on controller 2",
-     .unit = "",
-     .var = &cvCharlesCoop,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
     {.id = "suit_bird_flutter",
@@ -310,6 +316,10 @@ bool ModSettings::suitEffect(SuitEffect effect) {
 
 std::span<const psx::game::TitleIntSetting> ModSettings::titleIntSettings() {
   return kTitleIntSettings;
+}
+
+std::span<const psx::game::TitleIntSetting> ModSettings::extras() {
+  return std::span<const psx::game::TitleIntSetting>(kTitleIntSettings).first(kExtras);
 }
 
 std::span<const psx::game::TitleIntSetting> ModSettings::suitEffects(std::uint8_t item) {

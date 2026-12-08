@@ -345,8 +345,7 @@ void Engine::submitPage810c() {
   uint32_t task = c->mem_r32(0x1F800138u);
   if (task && c->mem_r8(task + 0x6Bu) == 1) {
     fade(c).applyLeafCall(0x808080u, ScreenFade::kSubtractive, 4);
-    psx::cpu::callGuestNow(
-        *c, __func__, 0x801084F8u); // still guest instruction path: menu draw + cursor/page transitions
+    psx::cpu::callGuestNow(*c, __func__, 0x801084F8u); // GameMenus::pauseStep: menu draw + cursor/page transitions
     return;
   }
   psx::cpu::callGuestNow(*c, __func__, 0x8010810cu);

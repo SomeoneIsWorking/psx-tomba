@@ -76,17 +76,14 @@ std::uint32_t hintText(Core &core, std::uint32_t state) {
 } // namespace
 
 void HintWriter::text(Place place, std::uint32_t colour, std::string_view text) const {
-  const std::size_t length = text.size() < kMaxText ? text.size() : kMaxText;
-  for (std::size_t i = 0; i < length; ++i) {
-    core_.mem_w8(target_.buffer + static_cast<std::uint32_t>(i), static_cast<std::uint8_t>(text[i]));
-  }
-  core_.mem_w8(target_.buffer + static_cast<std::uint32_t>(length), 0u);
-  Font::drawTextSmall(&core_,
-                      {.x = place.x,
-                       .y = place.y,
-                       .w = static_cast<std::int32_t>(colour),
-                       .str = target_.buffer,
-                       .color = target_.bucket});
+  Font::drawString(&core_,
+                   {.x = place.x,
+                    .y = place.y,
+                    .w = static_cast<std::int32_t>(colour),
+                    .str = target_.buffer,
+                    .color = target_.bucket},
+                   text.substr(0, kMaxText),
+                   Font::Size::Small);
 }
 
 void SubscreenHint::draw(Core *c) {

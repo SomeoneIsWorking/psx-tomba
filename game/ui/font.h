@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <stdint.h>
+#include <string_view>
 class Core;
 
 namespace tomba::native {
@@ -122,6 +123,10 @@ public:
   //   stack[+16] = color; mirrors the guest frame (sp-=32, ra spilled at sp+24) and tail-calls
   //   FUN_80078CA8 with ra = 0x80079364. See drawText's doc above for the full ABI trace.
   static void drawTextSmall(Core *c, const TextBoxArgs &args);
+
+  enum class Size : std::uint8_t { Large, Small };
+  // Host text in the game's font: written NUL-ended to the guest buffer `args.str`, then drawn from it.
+  static void drawString(Core *c, const TextBoxArgs &args, std::string_view text, Size size);
 
   // iconGlyphEmit(): FUN_80078988 — fully-owned SJIS/token icon string emitter used by glyphEmit's
   //   0x01..0x04 control-byte arms; reproduces the guest scratchpad/packet-pool/OT writes. Ghidra source:

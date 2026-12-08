@@ -6,7 +6,6 @@
 //                 draw FUN_80025D98)
 //   FUN_80025934  HUD vitality gauge: vitality 0x800E7FEE of 0x800BF87D as segments in a ring (from FUN_80025D98)
 //   FUN_80025B78  HUD item strip, its DR_AREA clip included (from FUN_80025D98)
-//   FUN_8007EAE4  pause menu main page: item rows, feather cursor, frame sprites (from GAME FUN_801084F8)
 #pragma once
 class Core;
 
