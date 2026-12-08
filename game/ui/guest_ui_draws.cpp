@@ -61,7 +61,7 @@ void vitalityGauge(Core *c) {
     anchorDrawn(
         *c,
         [c, block, gauge] {
-          BossGauge::draw(*c, block, gauge->left, gauge->round);
+          BossGauge::draw(*c, block, gauge->left, gauge->full);
         },
         VitalityGauge::finish);
   }
