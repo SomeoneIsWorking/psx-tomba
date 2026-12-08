@@ -52,9 +52,11 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
    art is semi-transparent wherever it covers, so the smoothed edge adds onto what lies behind; an empty entry is
    black, which adds nothing. Done 2026-12-08 (below). The tick a flame lights shows the blend with the frame before
    it, as every other tick does.
-3. **Sway.** The flame cut into horizontal rows by its projected height (rows halve under 8 native pixels, as water's
-   cells), each row shifted by a wave of the frame tick and the node, zero at the base and largest at the tip; each
-   row a parallelogram, so its affine mapping is exact.
+3. **Sway.** Done 2026-12-08 (below). Under the art, the flame's packet cut into rows across its height (8, halved
+   while a row would be under 8 native pixels), each a parallelogram shifted by a wave of the frame tick and the node,
+   none at the base and 3 frame units at the tip; row edges lie on whole texel rows, so each row's texture runs
+   exactly as the whole quad's. The guest's packet becomes the top row (its vertices keep their places) and the rest
+   follow it in its slot; rows share edges only, so none reads what another wrote.
 4. **A01's rising particles** (kind 0x200, `0x8012E014`, drawn by `0x800288AC`): the draw owned natively, then
    cross-faded and given embers' trails.
 5. **The fire burst** (MAIN kind 6, update `0x800330AC`): its multi-quad frames cross-faded per quad.
@@ -121,6 +123,20 @@ twice, each pair identical; on, the two runs identical. The large flame shows sm
 showed its texels as 8x blocks (`scratch/fire/bigfull3.png`: top step 1, bottom step 2); embers rise above the
 torch on every present (`scratch/fire/torch.png`: top off, bottom on). Spyro 1, built on the same psxport, ran 900
 frames hidden at 60 fps with no error.
+
+Step 3, Ally, 2026-12-08, on main 2f5a9ec7, same place, settings and runs:
+
+| | off | on |
+|---|---|---|
+| cpu frame, total | 19468 Minsn | 19870 Minsn (+2.1 %, the bake's 98 Minsn included) |
+| cpu render thread, total | 5498 Minsn | 6003 Minsn (+9.2 %) |
+| gpu draws, p50 per present | 52 | 54 |
+| gpu pipeline binds, p50 per present | 36 | 46 |
+| gpu render passes, p50 per present | 12 | 12 |
+| gpu texture copies, p50 per present | 80 | 77 |
+
+Shown: off byte-identical to main 2f5a9ec7, main and the change each run twice, each pair identical; on, two runs
+identical; the large flame's rows move present to present with no seam between them (`scratch/fire/sway8.png`, 8 presents on).
 
 ## Limits
 

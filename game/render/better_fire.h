@@ -62,6 +62,13 @@ private:
     std::int32_t scaleX;
   };
   void embers(const psx::present::EmitMemory &memory, const Flame &flame, const Embers &embers);
+  // The guest packet at `packet` cut into rows across its height, each shifted by a wave of the frame tick: the packet
+  // becomes the top row and the rest follow it in its slot. `unitPixels` is the stamp's pixels per frame unit.
+  void sway(const psx::present::EmitMemory &memory,
+            const Flame &flame,
+            std::uint32_t root,
+            std::uint32_t packet,
+            float unitPixels);
   // Whether the art for the sheet `table`'s frames lie on stands, made on a real draw when it does not.
   [[nodiscard]] bool baked(const psx::present::EmitMemory &memory, std::uint32_t table, bool make);
   void dropArt(Core &core);

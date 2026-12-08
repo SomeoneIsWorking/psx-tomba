@@ -66,6 +66,13 @@ constexpr float kEmberHalfHeight = 6.0f;
 constexpr float kEmberSway = (kEmberLane / 2.0f) - kEmberHalfWidth;
 // How far an ember rises over its life, as a share of the flame's height.
 constexpr float kEmberRise = 1.0f;
+// Sway: the most rows a flame is cut into, halved while a row would be under kSwayRowPixels native pixels high; the
+// tip's shift in frame units, the waves along the flame's height and the waves a frame tick.
+constexpr int kMostSwayRows = 8;
+constexpr float kSwayRowPixels = 8.0f;
+constexpr float kSwayReach = 3.0f;
+constexpr float kSwayWaves = 0.75f;
+constexpr float kSwaySpeed = 0.06f;
 // An ember's brightest shade: brighter than the flame's own 0x40, as a spark is.
 constexpr float kEmberShade = 96.0f;
 // Life in frame ticks (fields), and the share of it an ember takes to show and to fade.
@@ -257,6 +264,79 @@ void BetterFire::dress(const psx::present::EmitMemory &memory,
     core.hostPackets.insertAfter(core, root, packet, earlier.view(), kFlameDraw);
   }
   embers(memory, flame, {.root = root, .packet = packet, .shade = shade, .scaleX = scaleX});
+  if (flame.baked) {
+    sway(memory, flame, root, packet, static_cast<float>(scaleX) / 65536.0f);
+  }
+}
+
+void BetterFire::sway(const psx::present::EmitMemory &memory,
+                      const Flame &flame,
+                      std::uint32_t root,
+                      std::uint32_t packet,
+                      float unitPixels) {
+  Core &core = memory.core();
+  // GT4 corners: 0 and 1 the top edge, 2 and 3 the bottom.
+  std::array<GtePlace, 4> corners{};
+  std::array<std::uint32_t, 4> uvs{};
+  std::array<std::uint32_t, 4> colours{};
+  for (std::uint32_t corner = 0; corner < 4u; ++corner) {
+    corners.at(corner) = memory.loadVertex(packet + PackedRecord::kPacketScreen[corner]).place();
+    uvs.at(corner) = memory.mem_r32(packet + PackedRecord::kPacketUv[corner]);
+    colours.at(corner) = memory.mem_r32(packet + PackedRecord::kPacketColour[corner]);
+  }
+  const int top = static_cast<int>((uvs[0] >> 8) & 0xFFu);
+  const int span = static_cast<int>((uvs[2] >> 8) & 0xFFu) - top;
+  const float height = std::max(corners[2].y, corners[3].y) - std::min(corners[0].y, corners[1].y);
+  int rows = kMostSwayRows;
+  while (rows > 1 && height / static_cast<float>(rows) < kSwayRowPixels) {
+    rows /= 2;
+  }
+  if (rows == 1 || span <= 0) {
+    return;
+  }
+  const double ticks = clock_.ticks(core);
+  const float phase = unit(mix(flame.node, 7u));
+  // The shift at a share `f` down the flame: none at its base, the most at its tip.
+  const auto shift = [&](float f) {
+    const double turn = (ticks * kSwaySpeed) + (static_cast<double>(f) * kSwayWaves) + phase;
+    return kSwayReach * unitPixels * (1.0f - f) * static_cast<float>(std::sin(2.0 * std::numbers::pi * turn));
+  };
+  const auto at = [&](std::uint32_t upper, std::uint32_t lower, float f) {
+    const GtePlace &a = corners.at(upper);
+    const GtePlace &b = corners.at(lower);
+    GtePlace place = a;
+    place.x = a.x + ((b.x - a.x) * f) + shift(f);
+    place.y = a.y + ((b.y - a.y) * f);
+    place.z = a.z + ((b.z - a.z) * f);
+    return psx::gte::ProjectedVertex::nearest(place);
+  };
+  const auto withV = [&uvs](std::uint32_t corner, int v) {
+    return (uvs.at(corner) & ~0xFF00u) | (static_cast<std::uint32_t>(v) << 8);
+  };
+  // Row edges on whole texel rows, so each row's texture runs exactly as the whole quad's does.
+  for (int row = rows - 1; row >= 0; --row) {
+    const int upperV = top + ((span * row) / rows);
+    const int lowerV = top + ((span * (row + 1)) / rows);
+    const float upper = static_cast<float>(upperV - top) / static_cast<float>(span);
+    const float lower = static_cast<float>(lowerV - top) / static_cast<float>(span);
+    const std::array<psx::gte::ProjectedVertex, 4> placed{
+        at(0, 2, upper), at(1, 3, upper), at(0, 2, lower), at(1, 3, lower)};
+    const std::array<int, 4> vs{upperV, upperV, lowerV, lowerV};
+    if (row == 0) {
+      for (std::uint32_t corner = 0; corner < 4u; ++corner) {
+        memory.storeVertex(packet + PackedRecord::kPacketScreen[corner], placed.at(corner));
+        memory.mem_w32(packet + PackedRecord::kPacketUv[corner], withV(corner, vs.at(corner)));
+      }
+      continue;
+    }
+    psx::gpu::PacketBuffer<kGt4Words> part;
+    for (std::uint32_t corner = 0; corner < 4u; ++corner) {
+      part.store(wordOf(PackedRecord::kPacketColour[corner]), colours.at(corner));
+      part.storeVertex(wordOf(PackedRecord::kPacketScreen[corner]), placed.at(corner));
+      part.store(wordOf(PackedRecord::kPacketUv[corner]), withV(corner, vs.at(corner)));
+    }
+    core.hostPackets.insertAfter(core, root, packet, part.view(), kFlameDraw);
+  }
 }
 
 void BetterFire::embers(const psx::present::EmitMemory &memory, const Flame &flame, const Embers &embers) {
