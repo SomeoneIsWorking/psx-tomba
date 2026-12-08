@@ -3,6 +3,7 @@
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/session.h"
 #include "gte_registers.h"
 #include "guest_abi.h"
 #include "horizontal_visibility_cull.h"
@@ -132,6 +133,16 @@ constexpr Copy kCopies[] = {
 
 std::uint32_t LitModelEmitter::emit(
     const psx::present::EmitMemory &memory, const ListCall &call, const ScreenCull &visible, FlagBits bits, bool quad) {
+  if (const std::optional<std::uint32_t> end = sessionOf(&memory.core())
+                                                   .playerModel.replace(memory,
+                                                                        call,
+                                                                        quad,
+                                                                        [&](const psx::present::EmitMemory &hosted,
+                                                                            const ListCall &record) {
+                                                                          emit(hosted, record, visible, bits, false);
+                                                                        })) {
+    return *end;
+  }
   const std::uint32_t sp = call.sp;
   const ModelShape &shape = quad ? kModelGt4 : kModelGt3;
   memory.mem_w32(sp + kOtArgument, call.ot);

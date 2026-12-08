@@ -285,6 +285,16 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
                                 const tomba::render::ListCall &call,
                                 const Leaf &leaf,
                                 const psx::present::ScreenCull &visible) {
+  if (const std::optional<uint32_t> end = sessionOf(&memory.core())
+                                             .playerModel.replace(memory,
+                                                                  call,
+                                                                  false,
+                                                                  [&](const psx::present::EmitMemory &hosted,
+                                                                      const tomba::render::ListCall &record) {
+                                                                    emitGt3(hosted, record, leaf, visible);
+                                                                  })) {
+    return *end;
+  }
   const uint32_t uvScroll = leaf.uvScroll;
   uint32_t rec = call.list;
   tomba::render::OpenParts &openParts = eng(&memory.core()).openParts;
@@ -428,6 +438,11 @@ uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
                                 const tomba::render::ListCall &call,
                                 const Leaf &leaf,
                                 const psx::present::ScreenCull &visible) {
+  if (const std::optional<uint32_t> end =
+          sessionOf(&memory.core())
+              .playerModel.replace(memory, call, true, [](const psx::present::EmitMemory &, const tomba::render::ListCall &) {})) {
+    return *end;
+  }
   const uint32_t uvScroll = leaf.uvScroll;
   uint32_t rec = call.list;
   tomba::render::OpenParts &openParts = eng(&memory.core()).openParts;

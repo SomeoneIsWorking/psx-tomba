@@ -26,6 +26,7 @@
 #include "render/better_fire.h"
 #include "render/crop_layers.h"
 #include "render/fence_slab.h"
+#include "render/player_model.h"
 #include "render/screen_fade.h"
 #include "render/shore_water.h"
 #include "render/subdivided_ground.h"
@@ -65,6 +66,7 @@ public:
   render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   render::BetterFire betterFire;     // its flames, under ModSettings::betterFire
+  render::PlayerModel playerModel;   // Tomba from a visual pack's meshes (psxport plan 0204)
   BossFight bossFight;               // an Evil Pig's hit points and stun, under ModSettings::bossFights
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for

@@ -129,6 +129,13 @@ void Render::cmdListDispatch() {
                          // on the immediate-return path below, exactly like gen.
   const uint32_t node = c->r[4];
   const uint32_t flag = c->r[5];
+  // A replaced part's packets go into the OT when the node's draw ends, however it ends.
+  struct PlayerModelDraw {
+    Core &core;
+    ~PlayerModelDraw() {
+      sessionOf(&core).playerModel.flush(core);
+    }
+  } const playerModelDraw{*c};
   if (c->mem_r8(node + 8) == 0 || c->mem_r8(node + 9) == 0) {
     return;
   }
@@ -229,7 +236,9 @@ void Render::cmdListDispatch() {
       c->r[22] = flag;
       c->r[23] = SCR;
       c->r[31] = 0x8003D07Cu; // RE'd return-address constant (guest 0x8003CDD8, right before guest 0x8003F698)
+      sessionOf(c).playerModel.arm(*c, node, static_cast<uint32_t>(i));
       perModeDispatch();
+      sessionOf(c).playerModel.disarm();
     } // if (geomblk != 0)
     i++;
     if (!(i < (int)c->mem_r8(node + 9))) {
@@ -277,7 +286,7 @@ static uint32_t perModeCaseTarget(uint32_t caseLabel) {
 // faithfulness (2026-07-09, the f118 residual root cause): a prior draft called typed runtime address dispatch without
 // ever touching c->r[31], leaving whatever STALE value the caller (perObjRenderDispatch/cmdListDispatch)
 // left there instead — a real, reproducible SBS diff at FUN_80146478's own ra spill slot
-// (0x801FE8D0..). Mirrored below per CLAUDE.md ("[quote removed]").
+// (0x801FE8D0..). Mirrored below per CLAUDE.md ("MIRROR THE GUEST STACK... register-faithfulness").
 static uint32_t perModeCaseReturnAddr(uint32_t caseLabel) {
   return caseLabel + 8u;
 }

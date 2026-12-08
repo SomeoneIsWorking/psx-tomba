@@ -327,3 +327,15 @@ first stun at 4, the throw into the bag, two more to the stun at 2; with 1 point
 with its own stun; the last phase's stun at 0 and the capture card after its throw; in A0B-A0F, stun, grab,
 the throw into the bag, the capture, "Clear!" and the robe (A0F: its closing scene); off, byte-identical to main over two runs each. Details:
 plan 0076.
+
+### S033 — Tomba! 2 better Tomba model (Visual Packs setting, default off)
+
+Partial: psxport plan 0204 steps 3-6. With the Mods tab's Visual Packs row on, a pack in the player's user data
+(`~/.config/tomba2/mods/<pack>/`) replaces Tomba's parts and page: `PlayerModel` (`game/render/player_model.h`) runs
+each replaced part's records through the area's own list emitter (overlay, unlit, lit), so the replay moves the parts,
+the OT orders them and his CLUTs still colour him. `tools/better_tomba_pack.py` makes the "better Tomba" pack from the
+running port (PN level 3 meshes, his page at 4x indexed); nothing game-derived is committed. Shown on the Ally
+(2026-12-08): off byte-identical to main, on deterministic, rounder hair and limbs, no joint opened, in-betweens
+halfway; crops `scratch/model/` (main checkout), cost and evidence in plan 0204. Not covered: an area whose list
+emitter is still guest code draws him retail; suits that swap his blocks draw retail; the CPU cost of the per-record
+body runs (plan 0204, Open).

@@ -212,6 +212,16 @@ std::uint32_t UnlitModelEmitter::emit(const psx::present::EmitMemory &memory,
                                       const ScreenCull &visible,
                                       const Variant &variant,
                                       bool quad) {
+  if (const std::optional<std::uint32_t> end = sessionOf(&memory.core())
+                                                   .playerModel.replace(memory,
+                                                                        call,
+                                                                        quad,
+                                                                        [&](const psx::present::EmitMemory &hosted,
+                                                                            const ListCall &record) {
+                                                                          emit(hosted, record, visible, variant, false);
+                                                                        })) {
+    return *end;
+  }
   const ModelShape &shape = quad ? kModelGt4 : kModelGt3;
   const std::uint32_t frame = call.sp - (quad ? variant.gt4FrameBytes : variant.gt3FrameBytes);
   if (quad && variant.gt4StoresOt) {
