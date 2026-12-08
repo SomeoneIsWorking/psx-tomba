@@ -249,7 +249,7 @@ packet), swelling by three waves of world x, z and the frame tick (`ReplayClock`
 second caustic layer: the same tile on a drifting world lattice at about half scale. A00's waterfalls
 flow down their records in two layers at two speeds and their foam swells. A08's water (its field-object pair, the
 guest's UV flipbook read from the packet) and A0L's pool take the same shade. Open: A06's lake, A04's stream, and
-A0D's and A0E's opaque lakes. Ripples from objects and the sea through the owner are steps 4 and 6.
+A0D's and A0E's opaque lakes. With sea and sky on, OpenSea's near water takes the same shade (step 6). Ripples from objects are step 4.
 
 Shown on the Ally (2026-12-06, `ires=0`, fps60, sink 3840x2160, unpaced, from the sea and town states, presents
 150-155): off, every present byte-identical to main 63d0ff94, main and the change each run twice; on, the two runs

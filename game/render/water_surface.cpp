@@ -1032,20 +1032,50 @@ void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw
   }
 }
 
+void WaterSurface::scene(Core &core, std::uint32_t ot, std::uint32_t root) {
+  // One scene a walk, at its start.
+  if (core.hostPackets.revision() != sceneRevision_ || ot != sceneTable_) {
+    const auto words = psx::gpu::HostEntryWords::surfaceScene(surfaceScene(core, clock_.ticks(core)));
+    core.hostPackets.insertBefore(core, root, root, words);
+    sceneRevision_ = core.hostPackets.revision();
+    sceneTable_ = ot;
+  }
+}
+
 void WaterSurface::shade(const psx::present::EmitMemory &memory,
                          const Draw &draw,
                          const psx::present::SurfacePolygon &plane) {
   Core &core = memory.core();
   const std::uint32_t root = OrderingTable(memory, draw.ot).slot(OrderingTable::kFarthestBucket);
-  // One scene a walk, at its start.
-  if (core.hostPackets.revision() != sceneRevision_ || draw.ot != sceneTable_) {
-    const auto words = psx::gpu::HostEntryWords::surfaceScene(surfaceScene(core, clock_.ticks(core)));
-    core.hostPackets.insertBefore(core, root, root, words);
-    sceneRevision_ = core.hostPackets.revision();
-    sceneTable_ = draw.ot;
-  }
+  scene(core, draw.ot, root);
   const auto words = psx::gpu::HostEntryWords::surfacePolygon(plane);
   core.hostPackets.insertBefore(core, root, draw.packet, words);
+}
+
+psx::present::SurfacePolygon WaterSurface::level(double height, std::array<std::uint8_t, 4> causticTexels) {
+  const psx::present::SurfacePlane plane{.height = static_cast<float>(height), .slopeX = 0.0F, .slopeZ = 0.0F};
+  const Style style = styleOf(Kind::Water);
+  return {.planes = {plane, plane},
+          .ownShare = static_cast<float>(style.share),
+          .causticShare = static_cast<float>(kCausticShare),
+          .causticTexels = causticTexels};
+}
+
+void WaterSurface::shadeHosted(const psx::present::EmitMemory &memory,
+                              const Hosted &hosted,
+                              const psx::present::SurfacePolygon &plane,
+                              psx::gpu::PacketView packet) {
+  Core &core = memory.core();
+  const std::uint32_t root = OrderingTable(memory, hosted.ot).slot(OrderingTable::kFarthestBucket);
+  scene(core, hosted.ot, root);
+  const auto words = psx::gpu::HostEntryWords::surfacePolygon(plane);
+  if (hosted.after) {
+    core.hostPackets.insertAfter(core, root, hosted.node, {words, {}}, hosted.site);
+    core.hostPackets.insertAfter(core, root, hosted.node, packet, hosted.site);
+  } else {
+    core.hostPackets.insertBefore(core, root, hosted.node, {words, {}}, hosted.site);
+    core.hostPackets.insertBefore(core, root, hosted.node, packet, hosted.site);
+  }
 }
 
 } // namespace tomba::render
