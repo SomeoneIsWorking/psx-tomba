@@ -278,8 +278,8 @@ quarter tick behind the guest, their re-rolled height blended across an in-betwe
 frame rising from the flame, as many as its projected width allows (at most 12), each a function of the frame tick and
 the node. Since step 2 the flames' sheet is smoothed at run time into replacement art (psxport `TextureReplacements`)
 with the cross-fade baked in per phase of the logic frame, so the guest's own packet draws it; embers rise in lanes
-from above the flame. Since step 3 the flame sways in rows. MAIN's fire burst and the other areas' fire are steps 5-6
-(step 4 dropped: A01's kind 0x200 is a bubble).
+from above the flame. Since step 3 the flame sways in rows. A06's blue fire is step 6 (steps 4 and 5 dropped: A01's kind
+0x200 is a bubble, MAIN's kind 6 a starburst).
 
 Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, at `warp 1/14`, 8 consecutive presents):
 off, byte-identical to main, main and the change each run twice; on, a different mix of frames on every present and
