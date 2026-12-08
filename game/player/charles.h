@@ -24,6 +24,12 @@ public:
   void frame(Core &core);
   // The node's per-frame handler (BehaviorDispatch), with the node in a0.
   void tick(Core &core, std::uint32_t node);
+  // Controller 2 plays Charles.
+  bool joined() const {
+    return joined_;
+  }
+  // Controller 2 leaves; the next frame removes Charles. Start on controller 2 brings him back.
+  void dropOut();
 
 private:
   void fillWindow(Core &core);

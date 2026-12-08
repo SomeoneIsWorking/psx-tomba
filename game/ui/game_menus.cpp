@@ -168,10 +168,19 @@ struct PauseRow {
   void (*act)(Core &) = nullptr;   // a port row: Cross, then back to play
 };
 
-constexpr std::array<PauseRow, 3> kPauseRows{{
+bool charlesJoined(Core &core) {
+  return eng(&core).charles.joined();
+}
+
+void dropOutCharles(Core &core) {
+  eng(&core).charles.dropOut();
+}
+
+constexpr std::array<PauseRow, 4> kPauseRows{{
     {.text = {.retail = g_PauseMenuRows}},
     {.text = {.retail = g_PauseMenuRows + 4u}},
     {.text = {.retail = g_PauseMenuRows + 8u}},
+    {.text = {.port = "Drop out Charles"}, .shown = charlesJoined, .act = dropOutCharles},
 }};
 
 struct PauseRows {
