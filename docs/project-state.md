@@ -58,6 +58,7 @@ and 2D layout.
 | S027 | Tomba! 2 pit void-out mod: a pit falls "[quote removed]" (setting, default off) | verified | — | — |
 | S028 | Tomba! 2 autosave and title Continue | verified | — | G008 |
 | S029 | Tomba! 2 better water (setting, default off) | partial | — | G006 |
+| S030 | Tomba! 2 better fire (setting, default off) | partial | — | G007 |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
 
@@ -268,3 +269,16 @@ mirrored across the fall, which put the tile's transparent ragged edge into the 
 `scratch/land/water/ev3/fall_spot_off_on.png`. Still, off left and on right:
 `scratch/land/water/ev3/fall_still_off_on.png`; six consecutive presents, top off and bottom on:
 `scratch/land/water/ev3/fall_motion_off_on.png`.
+
+### S030 — Tomba! 2 better fire (setting, default off)
+
+Partial: plan 0077 step 1. `better_fire` (Settings row "Better fire", `ModSettings::betterFire`, off in faithful mode)
+draws A01's flames (effect kinds 0x201-0x203, `BetterFire`) as a cross-fade of the last two ticks' flipbook frames a
+quarter tick behind the guest, their re-rolled height blended across an in-between, with embers: small copies of the
+frame rising from the flame, as many as its projected width allows (at most 12), each a function of the frame tick and
+the node. The other fire (A01's rising particles, MAIN's fire burst, the other areas' fire) and smoother cells are
+steps 2-6.
+
+Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, at `warp 1/14`, 8 consecutive presents):
+off, byte-identical to main, main and the change each run twice; on, a different mix of frames on every present and
+embers on every present. Cost and crops: plan 0077.
