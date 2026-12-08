@@ -11,10 +11,10 @@ and 12-13-14 (thigh, shin, foot), hair tail 15-16.
 Torso, head, pelvis, upper arms and legs keep the original's own faces, rounded (each cut in four, its edges bowed
 along the surface), so their painted art (his face, shorts, toes) stays on the face it was drawn for. On that: a knee
 is a ball about the shin's pivot, so the joint stays closed through its swing; the feet get five toes out of their
-front edge; the head's spikes are drawn in to a round cap under the chunky locks of LOCKS, with ears (EAR) over
-the painted ones, found by their brown texels, and a small nose. Hands are a palm, four fingers and a thumb, curled into a fist or, on the game's
-open-hand block, spread. Forearms keep the original, inside the wristband the game draws around them. The hair tail
-cards become locks.
+front edge; the head's own spikes are drawn in to a round cap under the thick spikes of LOCKS, with ears (EAR)
+over the painted ones, found by their brown texels, and a small nose. Hands are a palm, four fingers and a thumb,
+curled into a fist or, on the game's open-hand block, spread. Forearms keep the original, inside the wristband the
+game draws around them. The hair tail cards become spikes.
 
 New shapes are textured from the original: each triangle is projected back along its piece's own direction (out of
 the head's centre, across a palm) and samples the face it lands on, its corners where they land when the texels
@@ -46,9 +46,10 @@ FORWARD, DOWN, ACROSS = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)) 
 LIGHT = Vector((0.5, -1.0, 0.35)).normalized()  # above, in front and to one side
 SEAM = (0.5, 2.0)  # texels per unit across a triangle, against its face's, that still read as one unbroken run
 REACH = 0.2  # how far past its face's edge (in barycentric weight) a corner may sample
-HAIR = (7, 9, 8)  # his hair's mid palette entries, one per lock in turn, so neighbouring locks differ
+HAIR = (7, 6, 8)  # his hair's warmest mid palette entries (least blue), one per lock in turn, so neighbours differ
 ROOT_TO_TIP = (0.55, 1.2)  # a lock's brightness at its root and its tip
 STRANDS = (1.22, 0.74, 1.1, 0.68, 1.0)  # brightness round a lock: light and dark strands along it
+SPIKE = 0.7  # a lock's spine against its LOCKS length, the tip carrying it on
 LOCK_STATIONS = 3  # rings along a lock: at play distance a third reads no rounder
 OCCLUSION_SAMPLES = 64
 OCCLUDED = 0.25  # brightness left where the occlusion bake finds a point shut in
@@ -568,20 +569,20 @@ def rounded(mesh: Mesh, source: Source, points: list[Vector] | None = None) -> N
 
 UP = -DOWN
 def lock(mesh: Mesh, path: list[Vector], width: float, flat: Vector, face: int, entry: int, ring: int = 5) -> None:
-    """A lock of hair along `path`: `width` across and three quarters as thick (across `flat`), closing round at its
-    tip and open at its root inside the head; palette `entry` of `face`'s CLUT, brightening from root to tip
+    """A spike of hair along `path`: `width` across and three quarters as thick (across `flat`) at its root, open
+    inside the head, narrowing evenly to a sharp tip one more stretch of the path beyond its end; palette `entry` of `face`'s CLUT, brightening from root to tip
     with light and dark strands (STRANDS) running along it."""
     count = len(path)
     rings = []
     for s, c in enumerate(path):
         ahead = (path[min(s + 1, count - 1)] - path[max(s - 1, 0)]).normalized()
         u, v = frame(ahead, flat)
-        taper = (1.0 - (s / count) ** 2) ** 0.5  # full most of the way, closing round at the tip
+        taper = 1.0 - s / count
         rings.append([mesh.add(c + u * (width * taper * math.cos(2 * math.pi * k / ring)) +
                                v * (width * 0.75 * taper * math.sin(2 * math.pi * k / ring))) for k in range(ring)])
         for k, i in enumerate(rings[-1]):
             mesh.tone[i] = STRANDS[k % len(STRANDS)] * (ROOT_TO_TIP[0] + (ROOT_TO_TIP[1] - ROOT_TO_TIP[0]) * s / count)
-    tip = mesh.add(path[-1] + (path[-1] - path[-2]).normalized() * width * 0.6)
+    tip = mesh.add(path[-1] + (path[-1] - path[-2]))
     mesh.tone[tip] = ROOT_TO_TIP[1]
     mesh.mode = ("shade", face, entry)
     for s in range(count - 1):
@@ -605,14 +606,14 @@ def sweep(root: Vector, start: Vector, end: Vector, length: float, curl: Vector,
     return path
 
 
-# His hair (after the FMV design): chunky locks rising off the forehead and flaring out to both sides into a round mop,
-# a crest lying back, locks hanging down the back. Each: azimuth (0 ahead, 90 his left), elevation, length and width
+# His hair (after the FMV design): thick spikes rising off the forehead and flaring out to both sides, a tall crest,
+# long spikes hanging down the back. Each: azimuth (0 ahead, 90 his left), elevation, length and width
 # in head radii, then its start and end directions as (out, up, ahead) weights.
 LOCKS = (
     (-35, 35, 1.0, 0.52, (0.5, 1.0, 0.3), (0.7, 0.4, -0.8)),   # off the forehead, up and out
     (0, 40, 1.05, 0.52, (0.0, 1.0, 0.3), (0.0, 0.6, -1.0)),
     (35, 35, 1.0, 0.52, (0.5, 1.0, 0.3), (0.7, 0.4, -0.8)),
-    (0, 70, 0.9, 0.55, (0.0, 1.0, -0.2), (0.0, 0.2, -1.0)),    # the crest, lying back
+    (0, 70, 1.1, 0.55, (0.0, 1.0, 0.1), (0.0, 0.7, -0.7)),     # the crest, a tall spike
     (-55, 55, 1.1, 0.52, (0.7, 0.8, -0.1), (0.9, 0.0, -0.8)),  # over the crown, out to the sides
     (55, 55, 1.1, 0.52, (0.7, 0.8, -0.1), (0.9, 0.0, -0.8)),
     (-85, 30, 1.0, 0.5, (1.0, 0.5, 0.0), (0.9, -0.1, -0.4)),   # flaring out over the temples
@@ -722,9 +723,9 @@ def head(source: Source) -> Mesh:
         weights = [Vector(w) for w in (start, end)]
         start_d, end_d = ((side * w.x + UP * w.y + FORWARD * w.z).normalized() for w in weights)
         curl = (end_d + UP * 0.5).normalized()
-        path = sweep(root, start_d, end_d, length * radius, curl, stations=LOCK_STATIONS)
+        path = sweep(root, start_d, end_d, length * radius * SPIKE, curl, stations=LOCK_STATIONS)
         flat = side.cross(UP).normalized() if abs(side.dot(UP)) < 0.9 else ACROSS
-        lock(mesh, path, width * radius * 0.75, flat, hair, HAIR[n % len(HAIR)])
+        lock(mesh, path, width * radius, flat, hair, HAIR[n % len(HAIR)])
     # a small nose on the face, below the eyes
     at = centre + DOWN * (radius * 0.3)
     hit = source.radius(at, FORWARD, radius * 0.8)
