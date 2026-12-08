@@ -26,7 +26,7 @@ constexpr uint16_t kOpeningScript = 9;
 constexpr uint16_t kAreaChange = 6;
 constexpr uint16_t kGameOver = 2;
 
-// The door node of a script's room swap, once its waiter stands at the release.
+// The door of the room Tomba is in, waiting for him to leave (FUN_80073328 case 3).
 bool doorAwaitsRelease(Core &core, uint8_t key) {
   for (const uint32_t head : {T2_OBJLIST_HEAD_1, T2_OBJLIST_HEAD_2}) {
     for (uint32_t node = core.mem_r32(head); node != 0u; node = core.mem_r32(node + 0x24u)) {
@@ -137,11 +137,6 @@ std::string DevWarp::armRoom(Core &core, uint8_t key) {
 }
 
 void DevWarp::applyArmed(Core &core, uint32_t frame) {
-  if (roomRelease_ && core.mem_r8(kRoomPhase) == kSwappedOut && doorAwaitsRelease(core, core.mem_r8(kRoomKey))) {
-    roomRelease_ = false;
-    core.mem_w8(kRoomPhase, kSwapRelease);
-    lucent::info("warp", "room {} released at f{}", core.mem_r8(kRoomKey), frame);
-  }
   if (!armed_) {
     return;
   }
@@ -149,13 +144,22 @@ void DevWarp::applyArmed(Core &core, uint32_t frame) {
   const std::optional<uint8_t> room = room_;
   room_.reset();
   if (room) {
-    if (phase(core) != Phase::Running || core.mem_r8(kRoomPhase) != 0) {
-      lucent::error("warp", "room {} dropped at f{}: a swap is under way or the field is not running", *room, frame);
+    if (phase(core) != Phase::Running) {
+      lucent::error("warp", "room {} dropped at f{}: the field is not running", *room, frame);
+      return;
+    }
+    const uint8_t swap = core.mem_r8(kRoomPhase);
+    if (swap == kInRoom && core.mem_r8(kRoomKey) == *room && doorAwaitsRelease(core, *room)) {
+      core.mem_w8(kRoomPhase, kSwapRelease);
+      lucent::info("warp", "room {} left at f{}", *room, frame);
+      return;
+    }
+    if (swap != 0) {
+      lucent::error("warp", "room {} dropped at f{}: swap phase {} is under way", *room, frame, swap);
       return;
     }
     core.mem_w8(kRoomKey, *room);
     core.mem_w8(kRoomPhase, kSwapRequest);
-    roomRelease_ = true;
     lucent::info("warp", "room {} requested at f{}", *room, frame);
     return;
   }

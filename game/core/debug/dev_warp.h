@@ -74,16 +74,17 @@ public:
   // As arm, with Tomba spawned at `spot` through the spawn's saved-position branch, the way a card load
   // resumes at a save point.
   std::string armAt(Core &core, Destination destination, Spot spot);
-  // 0x800BF817/0x800BF818: the room swap's key and phase (SceneTransition::stepSwapWaiter). A script swaps through a
-  // door: phase 5 has the door node whose key byte (+3) matches fade out (phase 2), and 6 releases the swap once that
-  // door waits for it (its waiter case +6 is 3).
+  // 0x800BF817/0x800BF818: the room swap's key and phase (door waiter FUN_80073328, room owner FUN_80026AD0). A
+  // script enters through a door with 5: the door whose key byte (+3) matches begins (1), the owner fades out and
+  // spawns the room (2). Phase 2 is Tomba in the room, its door waiting (+6 = 3) for his contact or a script's 6 to
+  // take him out (3, 4, 0).
   inline static constexpr uint32_t kRoomKey = 0x800bf817u;
   inline static constexpr uint32_t kRoomPhase = 0x800bf818u;
-  inline static constexpr uint8_t kSwappedOut = 2;
+  inline static constexpr uint8_t kInRoom = 2;
   inline static constexpr uint8_t kSwapRequest = 5;
   inline static constexpr uint8_t kSwapRelease = 6;
   inline static constexpr uint8_t kDoorAwaitsRelease = 3;
-  // Arms the swap through the door with `key`: into its room, or out through the room's own door.
+  // Arms the swap through the door with `key`: into its room, or, from inside it, out again.
   std::string armRoom(Core &core, uint8_t key);
   // Arms the ending request, which only the field run (machine 2) consumes.
   std::string armEnding();
@@ -96,7 +97,6 @@ private:
   bool armed_ = false;
   std::optional<uint8_t> transition_;
   std::optional<uint8_t> room_;
-  bool roomRelease_ = false;
   bool ending_ = false;
   bool gameOver_ = false;
   std::optional<Spot> spot_;

@@ -17,5 +17,14 @@ area while Tomba walks on in the house he started in, and Charles (plan 0064) st
 (`scratch/coop/run/a5t/t9s.png` in the coop lane). From the door's own side (`spot 5 4 3 15095 -11404 15100`) the
 swap fades out and back the same way.
 
-Not known yet: which writer of phase 6 and which state of the area's room owner (`FUN_80112020`, its +5) a script
-pairs with the request, so the swap ends inside the room.
+**What the release was** (2026-12-08, tomba2-decomp `docs/notes/scene-transitions.md`, Room swaps): phase 6 is a
+script's request to leave the room, and phase 2 with the door waiting (+6 = 3) is the settled in-room state. Writing 6
+as soon as the door waited took Tomba straight back out, which is the fade out and back seen above. `room <key>` now
+writes only the entry request, and from inside that room a second `room <key>` writes the leave.
+
+**Still open.** From the door's spot (`spot 5 4 3 15095 -11404 15100`, `room 7`) the swap now settles in the room:
+0x800BF816 = 1, key 7, phase 2, Tomba free (G+4 = 1), placed at (15726, -9796, 12910). But nothing of the room is
+drawn, only Tomba on black (`scratch/coop/out/room/sheet.png` in the coop lane), and after `room 7` again the camera
+looks at ice while Tomba is out of view. A script that writes 5 does more than the request: what it sets for Tomba's
+place and the room's draw is not yet known. An entry inside a room (A01 entry 4) shows the in-room state the game
+draws, so the scripts around A05 room 7's entry are the next place to read.
