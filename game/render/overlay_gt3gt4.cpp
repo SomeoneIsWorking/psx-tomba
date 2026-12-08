@@ -65,15 +65,24 @@ struct ScrolledPacket {
   uint32_t uvScroll;
 };
 
+// `add(halfword, offset)` for each scrolled UV halfword.
+template <std::size_t N, typename Add>
+static void
+scrollUv(const psx::present::EmitMemory &memory, uint32_t uvScroll, const uint32_t (&halfwords)[N], Add add) {
+  const int16_t offset = static_cast<int16_t>(memory.mem_r16(uvScroll));
+  for (const uint32_t halfword : halfwords) {
+    add(halfword, offset);
+  }
+}
+
 template <std::size_t N>
 static void
 scrollUv(const psx::present::EmitMemory &memory, const ScrolledPacket &packet, const uint32_t (&halfwords)[N]) {
   const auto [pool, uvScroll] = packet;
-  const int16_t offset = static_cast<int16_t>(memory.mem_r16(uvScroll));
-  for (const uint32_t halfword : halfwords) {
+  scrollUv(memory, uvScroll, halfwords, [&](uint32_t halfword, int16_t offset) {
     memory.mem_w16(pool + halfword,
                    static_cast<uint16_t>(static_cast<int16_t>(memory.mem_r16(pool + halfword)) + offset));
-  }
+  });
 }
 
 // The camera block the scenery walkers load into GTE control registers 0-7 before their lists (A08 0x8012A7CC):
@@ -177,40 +186,17 @@ void OverlayGt3Gt4::submitBlock(Core *c) {
   c->r[29] = sp + kFrameSize;
 }
 
-// FUN_801465EC — POLY_GT3 (gouraud-textured triangle) emit, GTE-driven, guest-writing.
-// Record = 36 bytes: {+0 rgb0|code, +4 rgb1(rgb2=rgb1<<4)|flag@[31:24], +8 uv0|clut, +12 uv1|tpage,
-//   +16 VXY0, +20 VZ0(lo)|VZ1(hi), +24 VXY1, +28 VXY2, +32 VZ2(lo)|uv2hi(hi)}.
-// Output POLY_GT3 packet = 40 bytes (10 words): {+0 OT tag(len=9<<24|next), +4 rgb0|code RAW
-//   (unmasked — a real asymmetry vs the GT4 leaf below and vs submit.cpp's own GT3, verified by
-//   the guest instruction path: this record's colour0 word never passes through COL_MASK), +8 SXY0,
-//   +12 uv0|clut, +16 rgb1&MASK, +20 SXY1, +24 uv1|tpage, +28 rgb2&MASK, +32 SXY2, +36 uv2hi}.
-OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &memory,
-                                                const RecordCall &record,
-                                                const psx::present::ScreenCull &visible) {
-  Core *const c = &memory.core();
-  const uint32_t rec = record.rec;
-  const uint32_t pool = record.pool;
-  const uint32_t uvScroll = record.uvScroll;
-  c->gte().writeData(0, memory.mem_r32(rec + 16)); // VXY0
-  uint32_t vz01 = memory.mem_r32(rec + 20);
-  c->gte().writeData(2, memory.mem_r32(rec + 24)); // VXY1
-  c->gte().writeData(1, vz01);                     // VZ0
-  c->gte().writeData(4, memory.mem_r32(rec + 28)); // VXY2
-  uint32_t vz23 = memory.mem_r32(rec + 32);
-  c->gte().writeData(3, vz01 >> 16);     // VZ1
-  c->gte().writeData(5, vz23);   // VZ2
-  c->gte().execute(0x4A280030u); // RTPT (triple perspective transform)
-
-  uint32_t rgb1_src = memory.mem_r32(rec + 4);
-  uint32_t flagreg = c->gte().readControl(31);
-  if ((int32_t)flagreg < 0) {
+// The GT3 leaf's gates after its RTPT, over the guest's GTE or a host triangle: FLAG, the frustum, the back face, the
+// depth its flag byte picks and the bucket.
+template <typename Triangle>
+OverlayGt3Gt4::Emitted
+OverlayGt3Gt4::gt3Gates(const Triangle &triangle, uint32_t flagbyte, const psx::present::ScreenCull &visible) {
+  if (triangle.failed()) {
     return {}; // GTE FLAG error -> drop this record
   }
-
-  const std::array<psx::gte::ProjectedVertex, 3> screen{
-      c->gte().projected(0), c->gte().projected(1), c->gte().projected(2)};
-  int32_t sxy0 = (int32_t)c->gte().projected(0).word(), sxy1 = (int32_t)c->gte().projected(1).word(),
-          sxy2 = (int32_t)c->gte().projected(2).word();
+  const std::array<psx::gte::ProjectedVertex, 3> screen = triangle.screen();
+  const auto sxy0 = static_cast<int32_t>(screen[0].word()), sxy1 = static_cast<int32_t>(screen[1].word()),
+             sxy2 = static_cast<int32_t>(screen[2].word());
 
   // Frustum reject, the recovered predicate: unsigned-compare the packed SXY words against the
   // frame HEIGHT, then (after <<16 each) against the draw WIDTH — an OR over corners on each axis,
@@ -239,29 +225,79 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
   if (!visible.keepsX(xs, 3, psx::present::CornerDomain::Fixed16_16)) {
     return {};
   }
-
-  c->gte().execute(0x4B400006u); // NCLIP (backface / MAC0)
-  int32_t mac0 = (int32_t)c->gte().readData(24);
-  if (mac0 <= 0) {
+  if (triangle.facesAway()) {
     return {.facedAway = true}; // backface cull
   }
-
-  uint32_t flagbyte = rgb1_src >> 24;
   int32_t z;
   if (flagbyte == 0) {
-    c->gte().execute(0x4B58002Du); // AVSZ3 (straight OTZ average)
-    z = (int32_t)c->gte().readData(7);
+    z = triangle.averageDepth(); // AVSZ3 (straight OTZ average)
   } else {
-    int32_t sz1 = (int32_t)c->gte().readData(17), sz2 = (int32_t)c->gte().readData(18),
-            sz3 = (int32_t)c->gte().readData(19);
     // flag bit 1 picks the nearest SZ (additive blend), else the farthest.
-    z = tomba::render::OrderingTable::extremeDepth((flagbyte & 2u) == 0, std::array{sz1, sz2, sz3});
+    z = tomba::render::OrderingTable::extremeDepth((flagbyte & 2u) == 0, triangle.depths());
   }
-
-  int32_t idx = overlay_gt_otz_index(z);
+  const int32_t idx = overlay_gt_otz_index(z);
   if (idx < 0) {
     return {};
   }
+  return {.bucket = static_cast<uint32_t>(idx)};
+}
+
+// The GTE after the GT3 leaf's RTPT, read as the leaf reads it.
+struct GuestTriangle {
+  Core *c;
+  bool failed() const {
+    return static_cast<int32_t>(c->gte().readControl(31)) < 0;
+  }
+  std::array<psx::gte::ProjectedVertex, 3> screen() const {
+    return {c->gte().projected(0), c->gte().projected(1), c->gte().projected(2)};
+  }
+  bool facesAway() const {
+    c->gte().execute(0x4B400006u); // NCLIP (backface / MAC0)
+    return static_cast<int32_t>(c->gte().readData(24)) <= 0;
+  }
+  int32_t averageDepth() const {
+    c->gte().execute(0x4B58002Du); // AVSZ3
+    return static_cast<int32_t>(c->gte().readData(7));
+  }
+  std::array<int32_t, 3> depths() const {
+    return {static_cast<int32_t>(c->gte().readData(17)),
+            static_cast<int32_t>(c->gte().readData(18)),
+            static_cast<int32_t>(c->gte().readData(19))};
+  }
+};
+
+// FUN_801465EC — POLY_GT3 (gouraud-textured triangle) emit, GTE-driven, guest-writing.
+// Record = 36 bytes: {+0 rgb0|code, +4 rgb1(rgb2=rgb1<<4)|flag@[31:24], +8 uv0|clut, +12 uv1|tpage,
+//   +16 VXY0, +20 VZ0(lo)|VZ1(hi), +24 VXY1, +28 VXY2, +32 VZ2(lo)|uv2hi(hi)}.
+// Output POLY_GT3 packet = 40 bytes (10 words): {+0 OT tag(len=9<<24|next), +4 rgb0|code RAW
+//   (unmasked — a real asymmetry vs the GT4 leaf below and vs submit.cpp's own GT3, verified by
+//   the guest instruction path: this record's colour0 word never passes through COL_MASK), +8 SXY0,
+//   +12 uv0|clut, +16 rgb1&MASK, +20 SXY1, +24 uv1|tpage, +28 rgb2&MASK, +32 SXY2, +36 uv2hi}.
+OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &memory,
+                                                const RecordCall &record,
+                                                const psx::present::ScreenCull &visible) {
+  Core *const c = &memory.core();
+  const uint32_t rec = record.rec;
+  const uint32_t pool = record.pool;
+  const uint32_t uvScroll = record.uvScroll;
+  c->gte().writeData(0, memory.mem_r32(rec + 16)); // VXY0
+  uint32_t vz01 = memory.mem_r32(rec + 20);
+  c->gte().writeData(2, memory.mem_r32(rec + 24)); // VXY1
+  c->gte().writeData(1, vz01);                     // VZ0
+  c->gte().writeData(4, memory.mem_r32(rec + 28)); // VXY2
+  uint32_t vz23 = memory.mem_r32(rec + 32);
+  c->gte().writeData(3, vz01 >> 16); // VZ1
+  c->gte().writeData(5, vz23);       // VZ2
+  c->gte().execute(0x4A280030u);     // RTPT (triple perspective transform)
+
+  uint32_t rgb1_src = memory.mem_r32(rec + 4);
+  const uint32_t flagbyte = rgb1_src >> 24;
+  const Emitted gated = gt3Gates(GuestTriangle{c}, flagbyte, visible);
+  if (!gated.bucket) {
+    return gated;
+  }
+  const std::array<psx::gte::ProjectedVertex, 3> screen{
+      c->gte().projected(0), c->gte().projected(1), c->gte().projected(2)};
 
   // The packet, written only for a record every gate kept.
   const std::array words{memory.mem_r32(rec + 0), // rgb0|code, unmasked
@@ -278,21 +314,27 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
   if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
     scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt3ScrolledUv);
   }
-  return {.bucket = static_cast<uint32_t>(idx)};
+  return gated;
 }
 
 uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
                                 const tomba::render::ListCall &call,
                                 const Leaf &leaf,
                                 const psx::present::ScreenCull &visible) {
-  if (const std::optional<uint32_t> end = sessionOf(&memory.core())
-                                             .playerModel.replace(memory,
-                                                                  call,
-                                                                  false,
-                                                                  [&](const psx::present::EmitMemory &hosted,
-                                                                      const tomba::render::ListCall &record) {
-                                                                    emitGt3(hosted, record, leaf, visible);
-                                                                  })) {
+  const auto host = [&](const tomba::render::HostRecord &record) {
+    const Emitted gated = gt3Gates(record, record.flags(), visible);
+    if (!gated.bucket) {
+      return;
+    }
+    if (leaf.uvScroll != kNoScroll && (record.flags() & kScrollFlag) != 0) {
+      scrollUv(memory, leaf.uvScroll, kGt3ScrolledUv, [&](uint32_t halfword, int16_t offset) {
+        record.addUvHalfword(halfword, offset);
+      });
+    }
+    record.setBucket(static_cast<int32_t>(*gated.bucket));
+    record.link(call.ot);
+  };
+  if (const std::optional<uint32_t> end = sessionOf(&memory.core()).playerModel.draw(memory, call, false, host)) {
     return *end;
   }
   const uint32_t uvScroll = leaf.uvScroll;
@@ -426,7 +468,8 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &
                          (rgb2_src << 4) & COL_MASK,
                          corner3.word(),
                          uv23 >> 16};
-  const std::array<psx::present::EmitMemory::WordVertex, 4> vertices{{{1, screen[0]}, {4, screen[1]}, {7, screen[2]}, {10, corner3}}};
+  const std::array<psx::present::EmitMemory::WordVertex, 4> vertices{
+      {{1, screen[0]}, {4, screen[1]}, {7, screen[2]}, {10, corner3}}};
   memory.storeWords(pool + 4, words, vertices);
   if (uvScroll != kNoScroll && (flagbyte & kScrollFlag) != 0) {
     scrollUv(memory, {.pool = pool, .uvScroll = uvScroll}, kGt4ScrolledUv);
@@ -439,8 +482,7 @@ uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
                                 const Leaf &leaf,
                                 const psx::present::ScreenCull &visible) {
   if (const std::optional<uint32_t> end =
-          sessionOf(&memory.core())
-              .playerModel.replace(memory, call, true, [](const psx::present::EmitMemory &, const tomba::render::ListCall &) {})) {
+          sessionOf(&memory.core()).playerModel.draw(memory, call, true, [](const tomba::render::HostRecord &) {})) {
     return *end;
   }
   const uint32_t uvScroll = leaf.uvScroll;

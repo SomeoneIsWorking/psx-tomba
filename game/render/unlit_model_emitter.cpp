@@ -6,6 +6,7 @@
 #include "core/overrides/native_override_catalog.h"
 #include "entry/session.h"
 #include "horizontal_visibility_cull.h"
+#include "host_record.h"
 #include "projected_vertex.h"
 
 #include <algorithm>
@@ -41,7 +42,8 @@ scrollAmount(const psx::present::EmitMemory &memory, UnlitModelEmitter::ScrollRe
   return read == UnlitModelEmitter::ScrollRead::Byte ? memory.mem_r8(word) : memory.mem_r16(word) >> 4;
 }
 
-void cue(const ModelPacket &packet, const ModelShape &shape, UnlitModelEmitter::Cue cue, std::uint32_t staged) {
+template <typename Record>
+void cue(const Record &packet, const ModelShape &shape, UnlitModelEmitter::Cue cue, std::uint32_t staged) {
   for (int corner = 0; corner < shape.cornerCount; ++corner) {
     switch (cue) {
     case UnlitModelEmitter::Cue::None:
@@ -59,9 +61,8 @@ void cue(const ModelPacket &packet, const ModelShape &shape, UnlitModelEmitter::
   }
 }
 
-void scrollUv(const psx::present::EmitMemory &memory,
-              const ModelPacket &packet,
-              const UnlitModelEmitter::UvScroll &scroll) {
+template <typename Record>
+void scrollUv(const psx::present::EmitMemory &memory, const Record &packet, const UnlitModelEmitter::UvScroll &scroll) {
   for (const UnlitModelEmitter::ScrollBit &bit : scroll.bits) {
     if ((packet.flags() & bit.flag) == 0u) {
       continue;
@@ -84,8 +85,9 @@ std::int32_t waveRows(const psx::present::EmitMemory &memory, std::uint32_t call
 }
 
 // A replay places each corner's whole-row offset t of the way from the one the list read in the draw before.
+template <typename Record>
 void wave(const psx::present::EmitMemory &memory,
-          const ModelPacket &packet,
+          const Record &packet,
           const ModelShape &shape,
           const UnlitModelEmitter::ScreenWave &rule,
           std::uint32_t list) {
@@ -109,25 +111,90 @@ void wave(const psx::present::EmitMemory &memory,
   }
   for (int corner = 0; corner < shape.cornerCount; ++corner) {
     const auto index = static_cast<std::size_t>(corner);
-    const std::int32_t x = memory.mem_r16s(packet.record() + shape.corners[index].x);
+    const std::int32_t x = packet.modelPoint(corner)[0];
     const std::uint32_t call = shape.cornerCount == 3 ? rule.gt3Calls[index] : rule.gt4Calls[index];
     const std::int32_t from = blend ? waveRows(memory, call, blend->earlier, x) : 0;
     const std::int32_t rows = waveRows(memory, call, phase, x);
-    const std::uint32_t at = packet.packet() + ModelPacket::kScreen[index];
-    const psx::gte::ProjectedVertex vertex = memory.loadVertex(at);
+    const psx::gte::ProjectedVertex vertex = packet.vertex(corner);
     const std::uint32_t word = vertex.word();
     const auto y = static_cast<std::uint16_t>((word >> 16) + static_cast<std::uint32_t>(rows));
     const psx::gte::ProjectedVertex stepped =
         vertex.steppedTo((word & 0xFFFFu) | (static_cast<std::uint32_t>(y) << 16));
     if (!blend) {
-      memory.storeVertex(at, stepped);
+      packet.setVertex(corner, stepped);
       continue;
     }
     GtePlace place = vertex.place();
     place.y += static_cast<float>(psx::present::lerpExact(from, rows, blend->t));
-    memory.storeVertex(at, {stepped.word(), place});
+    packet.setVertex(corner, {stepped.word(), place});
   }
   packet.biasBucket(rule.bucketBias);
+}
+
+// One record's steps after the list's entry; false when it is dropped.
+struct RecordSteps {
+  const UnlitModelEmitter::Variant &variant;
+  const ScreenCull &visible;
+  const ModelShape &shape;
+  std::uint32_t frame; // the stack frame its depths stage in
+  const ListCall &call;
+};
+
+template <typename Record>
+bool emitRecord(const psx::present::EmitMemory &memory, const Record &packet, const RecordSteps &steps) {
+  const auto &[variant, visible, shape, frame, call] = steps;
+  if (packet.hiddenByX(variant.xHide)) {
+    return false;
+  }
+  bool projected = false;
+  if constexpr (Record::kTriangleOnly) {
+    projected = packet.projectGt3(
+        variant.colourMask, visible, variant.twoSidedFlag != 0u && (packet.flags() & variant.twoSidedFlag) != 0u);
+  } else {
+    if (shape.list == ModelList::Gt3) {
+      projected = packet.projectGt3(
+          variant.colourMask, visible, variant.twoSidedFlag != 0u && (packet.flags() & variant.twoSidedFlag) != 0u);
+    } else if (variant.gt4CornerThreeFirst) {
+      projected = packet.projectGt4CornerThreeFirst(variant.colourMask, visible);
+    } else {
+      projected = packet.projectGt4(
+          {.firstColourMask = variant.firstGt4ColourMask, .colourMask = variant.colourMask, .visible = visible});
+    }
+  }
+  if (!projected) {
+    return false;
+  }
+  const UnlitModelEmitter::DepthRule &rule = variant.depth;
+  const std::uint32_t flags = packet.flags() & rule.modeMask;
+  if (variant.hideFlag != 0u && ModelPacket::hidden(memory, packet.flags(), variant.hideFlag)) {
+    return false;
+  }
+  const ModelDepth mode = depthOf(rule, flags);
+  const bool perMode = rule.staging == UnlitModelEmitter::Staging::PerMode;
+  const std::uint32_t staged =
+      frame + (perMode && mode == ModelDepth::Nearest ? static_cast<std::uint32_t>(shape.cornerCount) * 4u : 0u);
+  if (rule.staging == UnlitModelEmitter::Staging::Registers) {
+    packet.depthFromRegisters(mode);
+  } else {
+    if (rule.staging == UnlitModelEmitter::Staging::Always || mode != ModelDepth::Average) {
+      packet.stageDepths(staged);
+    }
+    packet.depth(mode, staged);
+  }
+  // A sorted GT4 drops whole, its host triangles with it.
+  if (packet.sourceQuad() && rule.gt4DropsSorted && mode != ModelDepth::Average) {
+    return false;
+  }
+  packet.clampNear(rule.nearClamp);
+  if (packet.bucket(rule.bandBias) < 0) {
+    return false;
+  }
+  cue(packet, shape, variant.cue, staged);
+  packet.storeLastUv();
+  scrollUv(memory, packet, variant.uvScroll);
+  wave(memory, packet, shape, variant.wave, call.list);
+  packet.link(call.ot);
+  return true;
 }
 
 // Every copy draws inside a replayed section, so it saves nothing.
@@ -212,68 +279,20 @@ std::uint32_t UnlitModelEmitter::emit(const psx::present::EmitMemory &memory,
                                       const ScreenCull &visible,
                                       const Variant &variant,
                                       bool quad) {
-  if (const std::optional<std::uint32_t> end = sessionOf(&memory.core())
-                                                   .playerModel.replace(memory,
-                                                                        call,
-                                                                        quad,
-                                                                        [&](const psx::present::EmitMemory &hosted,
-                                                                            const ListCall &record) {
-                                                                          emit(hosted, record, visible, variant, false);
-                                                                        })) {
-    return *end;
-  }
   const ModelShape &shape = quad ? kModelGt4 : kModelGt3;
   const std::uint32_t frame = call.sp - (quad ? variant.gt4FrameBytes : variant.gt3FrameBytes);
+  const RecordSteps steps{.variant = variant, .visible = visible, .shape = shape, .frame = frame, .call = call};
+  if (const std::optional<std::uint32_t> end =
+          sessionOf(&memory.core()).playerModel.draw(memory, call, quad, [&](const HostRecord &record) {
+            emitRecord(memory, record, steps);
+          })) {
+    return *end;
+  }
   if (quad && variant.gt4StoresOt) {
     memory.mem_w32(call.sp + kOtArgument, call.ot);
   }
   return emitModelList(memory, call, shape, variant.stage, [&](const ModelPacket &packet) {
-    if (packet.hiddenByX(variant.xHide)) {
-      return false;
-    }
-    bool projected = false;
-    if (!quad) {
-      projected = packet.projectGt3(
-          variant.colourMask, visible, variant.twoSidedFlag != 0u && (packet.flags() & variant.twoSidedFlag) != 0u);
-    } else if (variant.gt4CornerThreeFirst) {
-      projected = packet.projectGt4CornerThreeFirst(variant.colourMask, visible);
-    } else {
-      projected = packet.projectGt4(
-          {.firstColourMask = variant.firstGt4ColourMask, .colourMask = variant.colourMask, .visible = visible});
-    }
-    if (!projected) {
-      return false;
-    }
-    const DepthRule &rule = variant.depth;
-    const std::uint32_t flags = packet.flags() & rule.modeMask;
-    if (variant.hideFlag != 0u && ModelPacket::hidden(memory, packet.flags(), variant.hideFlag)) {
-      return false;
-    }
-    const ModelDepth mode = depthOf(rule, flags);
-    const bool perMode = rule.staging == Staging::PerMode;
-    const std::uint32_t staged =
-        frame + (perMode && mode == ModelDepth::Nearest ? static_cast<std::uint32_t>(shape.cornerCount) * 4u : 0u);
-    if (rule.staging == Staging::Registers) {
-      packet.depthFromRegisters(mode);
-    } else {
-      if (rule.staging == Staging::Always || mode != ModelDepth::Average) {
-        packet.stageDepths(staged);
-      }
-      packet.depth(mode, staged);
-    }
-    if (quad && rule.gt4DropsSorted && mode != ModelDepth::Average) {
-      return false;
-    }
-    packet.clampNear(rule.nearClamp);
-    if (packet.bucket(rule.bandBias) < 0) {
-      return false;
-    }
-    cue(packet, shape, variant.cue, staged);
-    packet.storeLastUv();
-    scrollUv(memory, packet, variant.uvScroll);
-    wave(memory, packet, shape, variant.wave, call.list);
-    packet.link(call.ot);
-    return true;
+    return emitRecord(memory, packet, steps);
   });
 }
 

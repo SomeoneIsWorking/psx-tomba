@@ -7,6 +7,7 @@
 #include "gte_registers.h"
 #include "guest_abi.h"
 #include "horizontal_visibility_cull.h"
+#include "host_record.h"
 #include "list_job.h"
 #include "model_packet.h"
 #include "trig.h"
@@ -44,22 +45,23 @@ constexpr std::uint32_t kDeepenFlag = 8u;
 constexpr std::int32_t kDeepenBias = 0x80;
 
 // Twice the corner's distance to the light, capped.
-std::int32_t lightIntensity(const psx::present::EmitMemory &memory, std::uint32_t record, const ModelCorner &corner) {
-  const std::int32_t length = Trig::vecLen(memory.mem_r16s(record + corner.x) - memory.mem_r16s(kLight + 0u),
-                                           memory.mem_r16s(record + corner.y) - memory.mem_r16s(kLight + 2u),
-                                           memory.mem_r16s(record + corner.z) - memory.mem_r16s(kLight + 4u));
+std::int32_t lightIntensity(const psx::present::EmitMemory &memory, const std::array<std::int16_t, 3> &point) {
+  const std::int32_t length = Trig::vecLen(point[0] - memory.mem_r16s(kLight + 0u),
+                                           point[1] - memory.mem_r16s(kLight + 2u),
+                                           point[2] - memory.mem_r16s(kLight + 4u));
   const std::int32_t intensity = length * 2;
   return intensity > kMaxIntensity ? kMaxIntensity : intensity;
 }
 
+template <typename Record>
 void light(const psx::present::EmitMemory &memory,
            const ModelShape &shape,
-           const ModelPacket &packet,
+           const Record &packet,
            std::uint32_t fixedIntensity) {
   std::array<std::int32_t, 4> intensity{};
   for (int corner = 0; corner < shape.cornerCount; ++corner) {
     intensity[corner] = fixedIntensity != 0u ? static_cast<std::int32_t>(fixedIntensity)
-                                             : lightIntensity(memory, packet.record(), shape.corners[corner]);
+                                             : lightIntensity(memory, packet.modelPoint(corner));
   }
   for (int corner = 0; corner < shape.cornerCount; ++corner) {
     packet.shade({.corner = corner, .intensity = intensity[corner]});
@@ -67,11 +69,18 @@ void light(const psx::present::EmitMemory &memory,
 }
 
 // Depth, bucket, last UV, light and link once the record is on screen; false when it is dropped.
+// The list's OT and fixed intensity (a1, a3), as its arguments hold them.
+struct ListArguments {
+  std::uint32_t ot;
+  std::uint32_t intensity;
+};
+
+template <typename Record>
 bool finish(const psx::present::EmitMemory &memory,
             const ModelShape &shape,
-            const ModelPacket &packet,
+            const Record &packet,
             LitModelEmitter::FlagBits bits,
-            std::uint32_t sp) {
+            const ListArguments &arguments) {
   const std::uint32_t flags = packet.flags();
   const bool hidesBeforeStaging = shape.list == ModelList::Gt4;
   const bool hides = bits.hideFlag != 0u && ModelPacket::hidden(memory, flags, bits.hideFlag);
@@ -90,8 +99,8 @@ bool finish(const psx::present::EmitMemory &memory,
     return false;
   }
   packet.storeLastUv();
-  light(memory, shape, packet, memory.mem_r32(sp + kIntensityArgument));
-  packet.link(memory.mem_r32(sp + kOtArgument));
+  light(memory, shape, packet, arguments.intensity);
+  packet.link(arguments.ot);
   return true;
 }
 
@@ -133,14 +142,12 @@ constexpr Copy kCopies[] = {
 
 std::uint32_t LitModelEmitter::emit(
     const psx::present::EmitMemory &memory, const ListCall &call, const ScreenCull &visible, FlagBits bits, bool quad) {
-  if (const std::optional<std::uint32_t> end = sessionOf(&memory.core())
-                                                   .playerModel.replace(memory,
-                                                                        call,
-                                                                        quad,
-                                                                        [&](const psx::present::EmitMemory &hosted,
-                                                                            const ListCall &record) {
-                                                                          emit(hosted, record, visible, bits, false);
-                                                                        })) {
+  if (const std::optional<std::uint32_t> end =
+          sessionOf(&memory.core()).playerModel.draw(memory, call, quad, [&](const HostRecord &record) {
+            if (record.projectGt3(kColourMask, visible)) {
+              finish(memory, kModelGt3, record, bits, {.ot = call.ot, .intensity = call.a3});
+            }
+          })) {
     return *end;
   }
   const std::uint32_t sp = call.sp;
@@ -156,7 +163,12 @@ std::uint32_t LitModelEmitter::emit(
     const bool projected =
         quad ? packet.projectGt4({.firstColourMask = kColourCodeMask, .colourMask = kColourMask, .visible = visible})
              : packet.projectGt3(kColourMask, visible);
-    return projected && finish(memory, shape, packet, bits, sp);
+    return projected &&
+           finish(memory,
+                  shape,
+                  packet,
+                  bits,
+                  {.ot = memory.mem_r32(sp + kOtArgument), .intensity = memory.mem_r32(sp + kIntensityArgument)});
   });
 }
 
