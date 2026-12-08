@@ -239,3 +239,43 @@ three-colour profile with navy under the horizon is not the op's horizon-to-zeni
 only once one is found in its own code or data.
 
 With A0E settled, the step-1 areas are done: A06, A07 and A0A/A0B/A0D/A0F show no sea or sky.
+
+## Review fixes: whole clouds, the painted horizon, no wave aliasing (2026-12-08)
+
+Coordinator review of step 2: puffs cut flat on one line, moiré stripes in the far sea, clouds reading as flat 2D
+blobs, and the high band gone with a thin strip of sky.
+
+- **The sky's room.** The painted horizon stands below level: with the camera level the grid's walk puts the top of
+  A00's first sea row 24 native pixels under the screen's centre (`TileGridLayer::levelScreenY`: the scroll step's Y
+  at pitch 0 is 8H - 32, scroll Y lands at row 120), a dip of atan(24 / H). The real sea's horizon stood at level, so
+  the view lost that much sky and the high band (rows 30-32, 8.8 degrees over the painted horizon) left the screen.
+  The sky op now curves the sea away from the eye to a sphere whose horizon lies that dip below level
+  (`SkyShade::horizonDip`), the sky's gradient rises from it, and each puff's underside stands at its painted
+  elevation over the painted horizon seen from the eye. The flat sea hazes out by the curved horizon's distance, and
+  deepens to the panorama's sea past the continued water by 0.3 of it, so the far sea is the painting's deep blue up
+  to a light line at the horizon.
+- **Whole clouds.** The flat line was the old silhouette fallback drawing every ray that passed under a puff's base
+  at the rim's opacity. A puff is now a volume: nine spheres, each thinning to its rim, its density rising from zero
+  over its base's first 0.12 half-widths, its opacity from the optical depth along the ray, so the rim and the base
+  fade over many pixels instead of cutting. The low cumulus (palette 2) is dense, the high band (palette 0) thin.
+- **Volume light.** The light at a puff's entry point is the sun's through the puff the same way (soft
+  self-shadowing), on blended normals, plus the zenith's on the crown and a greyer horizon light on the base, and a
+  glow on thin edges toward the sun. A puff behind the curved sea's horizon is hidden by it.
+- **No aliasing.** Eight waves of unrelated lengths and headings round one wind replace the three; each fades to its
+  mean where its phase would turn more than about half a radian a target pixel, measured from the sea points of the
+  rays one pixel across and down, so the fade follows the footprint at any ires and toward the horizon. The slope
+  variance a wave loses widens the glint's lobe at the same energy.
+
+Proof (2026-12-08, the cliff left of the start entry, ires 0, fps60, sink 3840x2160; crops in `scratch/clouds/`,
+`fix-*`): setting off, main and this build each twice, presents 76-78, 150 and 200 byte-identical across all four;
+setting on, two runs identical at 4:3 and at 16:9. `fix-43-off-over-on` and `fix-169-off-over-on` set the painting
+over the setting on in the same present: the horizon stands where the painted one did and the high band is back.
+`fix-far-sea-off-over-on-full-res` shows no stripes at 8x; `fix-high-cloud-off-over-on-full-res` a whole puff with a
+soft base. `fix-motion-76-77-78`, the camera panning: a low puff's left edge steps +74 then +65 px (4K), 4.5 and 3.5 px
+off halfway; the guest's tree steps +68 then +65 (1.5 off) in the same presents. Cost against main with the setting
+on: GPU draws, triangles and shaded pixels unchanged; CPU +0.39 Minsn a logic frame in game-logic and +0.29 in replay
+(the 601-word scene packet); on the GPU two nine-sphere passes where a puff's bound is met and three sea
+intersections and eight waves per sea pixel. Spyro 1's title, 1500 frames, unchanged.
+
+Open: the painting's sparkle path below a low sun has no counterpart; the sun stands 60 degrees up (plan 0069), where
+a real sea shows no glint toward the horizon.

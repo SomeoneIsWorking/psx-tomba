@@ -222,6 +222,11 @@ constexpr uint32_t kTileBytes = 16u;
 
 } // namespace
 
+double TileGridLayer::levelScreenY(const psx::present::EmitMemory &memory, std::uint32_t node, double y) {
+  const int h8 = memory.mem_r8(node + 17u) << 3;
+  return y + kWalkCentreY - (h8 - kScrollLeadY);
+}
+
 // FUN_8011534C
 void TileGridLayer::scrollStep(Core *c) {
   const uint32_t node = c->r[4];
@@ -231,7 +236,7 @@ void TileGridLayer::scrollStep(Core *c) {
   if (state == 1u) {
     int32_t dX = c->mem_r16s(0x1F8000F2u);
     const uint16_t kX = c->mem_r16(node + 0x2Cu);
-    int32_t wrapX = (((int32_t)kX + 320) >> 1) - ((dX * (int32_t)kX) >> 12);
+    int32_t wrapX = (((int32_t)kX + 2 * kWalkCentreX) >> 1) - ((dX * (int32_t)kX) >> 12);
     const uint16_t pitchX = c->mem_r16(node + 0x30u);
     while (wrapX < 0) {
       wrapX += pitchX;
@@ -243,7 +248,7 @@ void TileGridLayer::scrollStep(Core *c) {
     int32_t dY = c->mem_r16s(0x1F8000F0u);
     const uint16_t kY = c->mem_r16(node + 0x2Eu);
     const int32_t h8 = (int32_t)c->mem_r8(node + 17u) << 3;
-    int32_t wrapY = ((dY * (int32_t)kY) >> 12) + h8 - 32;
+    int32_t wrapY = ((dY * (int32_t)kY) >> 12) + h8 - kScrollLeadY;
     const uint16_t pitchY = c->mem_r16(node + 0x32u);
     while (wrapY < 0) {
       wrapY += pitchY;
@@ -361,7 +366,7 @@ uint32_t TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const E
 
   // The guest walks columns [0, 320 + 32) of the screen; the walk spans the draw window, and the map
   // column wraps modulo W as the guest's does, so at 4:3 the packets are the guest's.
-  const int cx = 160, cy = 120, slack = 32;
+  const int cx = kWalkCentreX, cy = kWalkCentreY, slack = 32;
   const psx::present::CullWindow window = tomba::wide_window::drawWindow(&memory.core());
   const int firstColumn = scrollX - cx + window.left;
   int rowtile = ((scrollY - cy) >> 4) - rowLead;

@@ -31,6 +31,13 @@ public:
   static void drawSop(Core &core, std::uint32_t node);
   // The grid node every emitter draws and the scroll step writes.
   inline static constexpr std::uint32_t kNode = 0x800ED018u;
+  // The walk's screen centre, where the scroll words' X and Y land; the scroll step adds the screen's width,
+  // 2 * kWalkCentreX, to a turn across and takes kScrollLeadY off the map's half height.
+  inline static constexpr int kWalkCentreX = 160;
+  inline static constexpr int kWalkCentreY = 120;
+  inline static constexpr int kScrollLeadY = 32;
+  // The screen row the map's pixel row `y` shows at with the camera level (pitch 0).
+  static double levelScreenY(const psx::present::EmitMemory &memory, std::uint32_t node, double y);
   // A0B 0x801141B0 and its A0A/A0D/A0F copies: A00's emitter with no V bias (A0B's starry backdrop).
   static void emitUnbiased(Core *c);
   // A07 0x8012F938: no V bias, and its map rows start one row above the screen's top tile.

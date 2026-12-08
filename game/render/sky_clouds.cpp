@@ -1,5 +1,6 @@
 // game/render/sky_clouds.cpp — SkyClouds. See sky_clouds.h.
 #include "sky_clouds.h"
+#include "tile_grid_layer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,11 +17,14 @@ constexpr std::uint32_t kTiles = 0x14u;
 constexpr std::uint32_t kTurnAcross = 0x2Cu;
 constexpr std::uint32_t kTurnDown = 0x2Eu;
 constexpr int kTilePixels = 16;
-// The scroll step's offset across: half a turn's pixels plus half the screen (TileGridLayer::scrollStep).
-constexpr double kScreenWidth = 320.0;
 constexpr double kAngleUnits = 4096.0;
 // A00's palette cycle animates palettes 3-5, the sea (field-tile-grid.md); rows of lower palettes are sky.
 constexpr std::uint16_t kFirstSeaPalette = 3;
+// Palette 0's clouds are the high band (field-tile-grid.md): thin, where the low cumulus is dense. Optical depth per
+// half-width.
+constexpr std::uint16_t kHighPalette = 0;
+constexpr double kThinDensity = 3.0;
+constexpr double kDenseDensity = 6.0;
 // The ground map (g_GroundMap, a00-sea-and-water.md): s16 columns along world x, s16 rows along z, of these cells.
 constexpr std::uint32_t kGroundMap = 0x800ECF78u;
 constexpr double kGroundCell = 640.0;
@@ -34,16 +38,17 @@ struct Run {
   int columns;
   int highestRow;
   int lowestRow;
+  std::uint16_t palette;
 };
 
-struct Sky {
+struct CloudMap {
   std::vector<Run> runs;
   int horizonRow = 0; // the first row with sea in it
 };
 
 // The map's sky rows (above the first with a sea palette) and in them each connected run of cloud cells: those
 // that differ from their row's commonest tile, the row's plain sky.
-Sky cloudRuns(const psx::present::EmitMemory &memory, std::uint32_t node) {
+CloudMap cloudRuns(const psx::present::EmitMemory &memory, std::uint32_t node) {
   const int width = memory.mem_r8(node + kWidth);
   const int height = memory.mem_r8(node + kHeight);
   // The whole map in one read: the words from the one holding its first tile through the one holding its last.
@@ -56,13 +61,16 @@ Sky cloudRuns(const psx::present::EmitMemory &memory, std::uint32_t node) {
     const std::uint32_t half = skip + static_cast<std::uint32_t>(row * width + column);
     return static_cast<std::uint16_t>(words[half / 2u] >> (16u * (half % 2u)));
   };
-  Sky sky{.horizonRow = height};
+  CloudMap sky{.horizonRow = height};
   std::vector<bool> cloud(static_cast<std::size_t>(width * height));
+  const auto paletteOf = [](std::uint16_t tile) {
+    return static_cast<std::uint16_t>((tile >> 8u) & 0xFu);
+  };
   for (int row = 0; row < height && sky.horizonRow == height; ++row) {
     std::vector<std::uint16_t> sorted;
     for (int column = 0; column < width; ++column) {
       const std::uint16_t tile = tileAt(row, column);
-      if (((tile >> 8u) & 0xFu) >= kFirstSeaPalette) {
+      if (paletteOf(tile) >= kFirstSeaPalette) {
         sky.horizonRow = row;
         break;
       }
@@ -93,7 +101,11 @@ Sky cloudRuns(const psx::present::EmitMemory &memory, std::uint32_t node) {
     }
     const int id = static_cast<int>(sky.runs.size());
     std::vector<bool> columns(static_cast<std::size_t>(width));
-    Run run{.firstColumn = 0, .columns = 0, .highestRow = height, .lowestRow = 0};
+    Run run{.firstColumn = 0,
+            .columns = 0,
+            .highestRow = height,
+            .lowestRow = 0,
+            .palette = paletteOf(tileAt(static_cast<int>(start) / width, static_cast<int>(start) % width))};
     std::vector<std::size_t> open{start};
     label[start] = id;
     while (!open.empty()) {
@@ -130,14 +142,16 @@ Sky cloudRuns(const psx::present::EmitMemory &memory, std::uint32_t node) {
 
 } // namespace
 
-psx::present::SkyScene SkyClouds::scene(const psx::present::EmitMemory &memory, std::uint32_t node, double ticks) {
-  psx::present::SkyScene scene;
+SkyClouds::Sky
+SkyClouds::read(const psx::present::EmitMemory &memory, std::uint32_t node, double ticks, const View &view) {
+  Sky out;
+  psx::present::SkyScene &scene = out.scene;
   const int width = memory.mem_r8(node + kWidth);
   const int height = memory.mem_r8(node + kHeight);
   const double across = memory.mem_r16(node + kTurnAcross);
   const double down = memory.mem_r16(node + kTurnDown);
   if (width == 0 || height == 0 || across == 0.0 || down == 0.0) {
-    return scene;
+    return out;
   }
   const std::uint32_t ground = memory.mem_r32(kGroundMap);
   const double middleX = memory.mem_r16s(ground) * kGroundCell / 2.0;
@@ -146,37 +160,42 @@ psx::present::SkyScene SkyClouds::scene(const psx::present::EmitMemory &memory, 
   const double radiansDown = 2.0 * std::numbers::pi / down;
   // The yaw (angle units) whose screen centre shows panorama column x, and the panorama's repeat.
   const auto yawOf = [&](double x) {
-    return ((across + kScreenWidth) / 2.0 - x) * kAngleUnits / across;
+    return ((across + 2.0 * TileGridLayer::kWalkCentreX) / 2.0 - x) * kAngleUnits / across;
   };
   const double mapPixels = static_cast<double>(width * kTilePixels);
   const auto repeats = static_cast<int>(std::lround(across / mapPixels));
   const double repeatUnits = mapPixels * kAngleUnits / across;
   const double drift = repeatUnits * ticks / kTickWrap;
-  const Sky sky = cloudRuns(memory, node);
-  // The painted horizon: the middle of the first sea row, a tile's centre being its column and row times 16.
-  const double horizon = kTilePixels * sky.horizonRow;
+  const CloudMap sky = cloudRuns(memory, node);
+  // The painted horizon: the top of the first sea row, a tile's centre being its column and row times 16; with the
+  // camera level it stands this far below the screen's centre.
+  const double horizon = kTilePixels * sky.horizonRow - kTilePixels / 2.0;
+  out.horizonDip = std::atan((TileGridLayer::levelScreenY(memory, node, horizon) - view.centreY) / view.focal);
   std::size_t slot = 0;
   for (const Run &run : sky.runs) {
     const double centre = kTilePixels * (run.firstColumn + (run.columns - 1) / 2.0);
-    const double bottom = kTilePixels * run.lowestRow + kTilePixels / 2.0;
-    const double elevation = (horizon - bottom) * radiansDown;
+    // The sprites' painted undersides end about the middle of their lowest row.
+    const double bottom = kTilePixels * run.lowestRow;
+    // The underside's elevation from the eye: the painted one over the painted horizon, less the horizon's dip.
+    const double elevation = (horizon - bottom) * radiansDown - out.horizonDip;
     const double halfWidth = kDistance * std::tan(run.columns * kTilePixels * radiansAcross / 2.0);
     const double rows = run.lowestRow - run.highestRow + 1;
     const double tall = 2.0 * rows / run.columns;
+    const double density = run.palette == kHighPalette ? kThinDensity : kDenseDensity;
     for (int k = 0; k < repeats && slot < psx::present::SkyScene::kPuffs; ++k, ++slot) {
       const double yaw = (yawOf(centre) + k * repeatUnits + drift) * 2.0 * std::numbers::pi / kAngleUnits;
-      const double level = kDistance * std::cos(elevation);
-      scene.puffs.at(slot) = {static_cast<float>(middleX - std::sin(yaw) * level),
-                              static_cast<float>(kDistance * std::sin(elevation)),
-                              static_cast<float>(middleZ + std::cos(yaw) * level),
+      scene.puffs.at(slot) = {static_cast<float>(middleX - std::sin(yaw) * kDistance),
+                              static_cast<float>(view.eyeHeight + kDistance * std::tan(elevation)),
+                              static_cast<float>(middleZ + std::cos(yaw) * kDistance),
                               static_cast<float>(halfWidth)};
-      scene.shapes.at(slot) = {static_cast<float>(std::cos(yaw)),
-                               static_cast<float>(std::sin(yaw)),
+      // The long axis runs across the line of sight: heading yaw from +x toward +z.
+      scene.shapes.at(slot) = {static_cast<float>(yaw),
+                               static_cast<float>(density),
                                static_cast<float>(run.highestRow * width + run.firstColumn + 1),
                                static_cast<float>(tall)};
     }
   }
-  return scene;
+  return out;
 }
 
 } // namespace tomba::render
