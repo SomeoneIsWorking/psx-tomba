@@ -173,8 +173,9 @@ FxSpriteAnchored::draw(const psx::present::EmitMemory &memory, Variant variant, 
     const std::optional<render::BetterFire::Flame> flame =
         fire != nullptr ? fire->flame(memory, call.list, records) : std::nullopt;
     const int32_t height = flame ? flame->yScale : (int32_t)(scales >> 16);
+    const int32_t width = flame ? flame->xScale : (int32_t)(scales & 0xFFFFu);
     const auto y = (uint32_t)psx::cpu::multiply(core, scale, height);
-    const auto x = (uint32_t)psx::cpu::multiply(core, scale, (int32_t)(scales & 0xFFFFu));
+    const auto x = (uint32_t)psx::cpu::multiply(core, scale, width);
     publish.setDepthCue(fxpublish::kDepthCueOff);
     publish.setScaleY((int32_t)(y >> kScalePairShift));
     publish.setScaleX((int32_t)(x >> kScalePairShift));
