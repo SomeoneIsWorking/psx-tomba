@@ -30,7 +30,8 @@ One fire owner, `BetterFire` (`game/render/better_fire.h`), in the session, ente
   in-between, and embers: small copies of the flame's own frame rising from it, each a pure function of the
   frame tick (`ReplayClock`), the node and its index, so they need no stored state and are smooth at any rate.
 
-Nothing writes guest state; no art is added: every packet samples the flame's own cell, CLUT and blend.
+Nothing writes guest state, and no art is added: every packet samples the flame's own cell, CLUT and blend, and the
+smoothed cells (step 2) are derived at run time from the uploaded sheet.
 
 ## Steps
 
@@ -40,10 +41,17 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
 
 1. **A01's flames cross-fade, with embers.** Kinds 0x201-0x203: cross-fade, blended height, embers by flame width.
    Done 2026-12-06 (below).
-2. **Smoother cells.** The flame's 64x64 texel cell shows its texels as blocks at 8x. Each cell smoothed at run time
-   from its own texels and drawn through psxport's texture replacement (`TextureReplacements`, psxport plan 0204),
-   so the shape's edges and gradients follow the output's resolution. No new art: the replacement is derived from the
-   uploaded page.
+2. **Smoother cells, the cross-fade folded in.** The flame's 64x64 texel cell shows its texels as blocks at 8x. On
+   the first real draw of a flame whose sheet is readable (one live upload, one 4-bit page and CLUT, every used CLUT
+   entry semi-transparent), its cells are resolved through the CLUT and smoothed by a cubic B-spline at 4 atlas
+   pixels a texel, each cell clamped at its own edge, and drawn through psxport's texture replacement
+   (`TextureReplacements`, psxport plan 0204) as art covering only the sheet. The art has four phases of the logic
+   frame, each cell k holding share s of itself and 1 - s of cell k - 1 (the script's previous frame), s the phase's
+   moment a quarter tick behind; the planner picks the phase by the record's moment (1 real, t in an in-between).
+   The guest's own packet then draws the cross-fade, and step 1's second packet and colour scaling are not made. The
+   art is semi-transparent wherever it covers, so the smoothed edge adds onto what lies behind; an empty entry is
+   black, which adds nothing. Done 2026-12-08 (below). The tick a flame lights shows the blend with the frame before
+   it, as every other tick does.
 3. **Sway.** The flame cut into horizontal rows by its projected height (rows halve under 8 native pixels, as water's
    cells), each row shifted by a wave of the frame tick and the node, zero at the base and largest at the tip; each
    row a parallelogram, so its affine mapping is exact.
@@ -56,9 +64,10 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
 ## Cost
 
 Better water's first version cost 2.6 times the frame and filled the host-packet store (issue 0121) until its cells
-followed screen size (7d3aff8d). Fire's detail follows the flame's projected size from the start: a flame adds one
-host packet for the cross-fade and one per 4 native pixels of its width in embers, at most 12, and none while it is
-smaller. Its CPU is the embers' arithmetic per drawn flame; nothing scales with ires. Measured with `PSXPORT_DEBUG=perf`
+followed screen size (7d3aff8d). Fire's detail follows the flame's projected size from the start: a flame adds
+embers in one lane per 8 native pixels of its width (and per 16 frame units), at most 12, and none while it is
+smaller; since step 2 the cross-fade costs no packet (step 1's took one). Its CPU is the embers' arithmetic per drawn
+flame and the art's bake once per sheet; nothing scales with ires. Measured with `PSXPORT_DEBUG=perf`
 against the setting off at the same place (`perf-units`): `[perf] cpu` instructions per logic frame by phase, `[perf]
 gpu` draws, triangles and covered pixels per present, and the host packets per present.
 
@@ -78,14 +87,40 @@ sink 3840x2160, one run off and one on:
 The syncs are the open cost. Each added layer is additive (B+F), so it reads its destination, and on a target without
 ordered in-pass reads the record rasterizer syncs before a draw that reads what the batch already wrote
 (`RecordRasterPlan::syncs`). The cross-fade lies exactly on the guest's packet and the embers on the flame, so a flame
-adds about two syncs. Step 2 can fold the cross-fade into the flame's own draw: a derived cell per pair of frames and share
-sampled in one packet, which removes the cross-fade's sync and packet.
+adds about two syncs. Step 2 folds the cross-fade into the flame's own draw, removing its packet and sync.
 
 Step 1 shown (same place and settings, `seq.cmd`: the state loaded paused, 30 frames stepped, then 8 consecutive
 presents): off, the 8 presents byte-identical to main 399ea6e6, main and the change each run twice and each pair
 identical, and the two runs on identical to each other. On, every present shows a different mix of two frames where off repeats each frame for two presents, and
 the embers rise above each flame on every present. Crops, top row off and bottom row on: `scratch/fire/torch.png` (a
 torch), `scratch/fire/big.png` (the large flame).
+
+Step 2, Ally, 2026-12-08, on main 66e12dd4 (psxport 5367df3f), same place, settings and runs. psxport main had moved
+since step 1: a destination read the batch already wrote is now a render pass break with a copy of the target, not an
+in-pass sync, so target syncs read 0 and the cost shows as render passes and texture copies. Step 2 as first built
+(embers from 0.5-0.9 of the flame's height) took 21 render passes and 135 copies a present against off's 12 and 80,
+and 26 % more render-thread instructions: each ember read pixels its flame or another ember had just written. Embers
+now rise in lanes of 16 frame units from just above the flame's quad (its top edge read from the guest packet), each
+lane's embers sharing one life and spaced by at least their height, so none overlaps the flame or another ember:
+
+| | off | on |
+|---|---|---|
+| cpu frame, total | 19446 Minsn | 19774 Minsn (+1.7 %; the art's one-off bake about 98 Minsn of it) |
+| cpu render thread, total | 5506 Minsn | 5926 Minsn (+7.6 %) |
+| gpu draws, p50 per present | 52 | 52 |
+| gpu pipeline binds, p50 per present | 36 | 44 |
+| gpu render passes, p50 per present | 12 | 12 |
+| gpu texture copies, p50 per present | 80 | 78 |
+| gpu covered pixels, p50 per present | 15.3 M | 15.5 M |
+
+The art is 1020x512 atlas pixels a phase, four phases side by side (8 MB), uploaded once when it is made. The
+smoothed flame samples it through record.frag's full variant, so its draws bind that pipeline (the 8 binds).
+
+Step 2 shown (`seq.cmd`, 8 consecutive presents): off byte-identical to main 66e12dd4, main and the change each run
+twice, each pair identical; on, the two runs identical. The large flame shows smooth gradients and edges where step 1
+showed its texels as 8x blocks (`scratch/fire/bigfull3.png`: top step 1, bottom step 2); embers rise above the
+torch on every present (`scratch/fire/torch.png`: top off, bottom on). Spyro 1, built on the same psxport, ran 900
+frames hidden at 60 fps with no error.
 
 ## Limits
 
