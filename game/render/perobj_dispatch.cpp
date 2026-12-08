@@ -129,6 +129,13 @@ void Render::cmdListDispatch() {
                          // on the immediate-return path below, exactly like gen.
   const uint32_t node = c->r[4];
   const uint32_t flag = c->r[5];
+  // A replaced part's packets go into the OT when the node's draw ends, however it ends.
+  struct PlayerModelDraw {
+    Core &core;
+    ~PlayerModelDraw() {
+      sessionOf(&core).playerModel.flush(core);
+    }
+  } const playerModelDraw{*c};
   if (c->mem_r8(node + 8) == 0 || c->mem_r8(node + 9) == 0) {
     return;
   }
@@ -229,7 +236,9 @@ void Render::cmdListDispatch() {
       c->r[22] = flag;
       c->r[23] = SCR;
       c->r[31] = 0x8003D07Cu; // RE'd return-address constant (guest 0x8003CDD8, right before guest 0x8003F698)
+      sessionOf(c).playerModel.arm(*c, node, static_cast<uint32_t>(i));
       perModeDispatch();
+      sessionOf(c).playerModel.disarm();
     } // if (geomblk != 0)
     i++;
     if (!(i < (int)c->mem_r8(node + 9))) {

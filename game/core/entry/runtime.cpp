@@ -185,6 +185,11 @@ std::span<const psx::present::ArtMoment> Runtime::artMoments(Core &core) const {
   return sessionOf(&core).betterFire.artMoments();
 }
 
+const psx::mods::ModelSlots *Runtime::modelSlots(Core & /*core*/) const {
+  static const render::PlayerModelSlots slots;
+  return &slots;
+}
+
 void Runtime::bootInit(Core &core) {
   Core *c = &core;
   lucent::info("native_boot", "FUN_80050b08: running init prefix");
