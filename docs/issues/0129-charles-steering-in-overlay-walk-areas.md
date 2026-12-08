@@ -18,8 +18,8 @@ pad read `FUN_8010B2D0` turns the d-pad into a direction byte (+0x147, 0x20 per 
 Charles's `steer` already used that basis: right `(cos, sin)` and up `(-sin, cos)` of 0x1F8000F2, so he gets the
 heading Tomba's walk gives for the same press.
 
-**Measured** (`warp 2/0`, `warp 7/0`, pad 2 held 20 frames per direction; `scratch/coop/out/v2/sheet.png`,
-`v7/sheet.png` in the coop lane): every direction moves him the way it moves Tomba on screen. The sideways moves seen
+**Measured** (`warp 2/0`, `warp 7/0`, pad 2 held per direction; `scratch/coop/0129/v2-sheet.png`,
+`v7-sheet.png` in the main checkout: joined, then right, up, left, down): every direction moves him the way it moves Tomba on screen. The sideways moves seen
 before were the A02 wall push sliding him along the back wall he walked into.
 
 **The defect found.** Charles chose the sector snap by Tomba's sector byte (G+0x2A). The overlay walks never write
