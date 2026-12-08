@@ -40,8 +40,7 @@ psxport plan 0220 (scoped work meter). Same day: "[quote removed]"
 
 User, 2026-12-05, Fedora busy with another title: "[quote removed]"
 . The work is psxport plan 0219's software-rasterizer steps, from step 1 (count the reads of drawn
-pixels); builds and runs went to the Ally then. Superseded 2026-12-08 (user: "Why Ally?"): agent builds and runs
-are on Fedora only, the Ally gets player installs.
+pixels); builds and runs go to the Ally.
 
 ## Reproduce
 
