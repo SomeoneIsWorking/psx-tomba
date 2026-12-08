@@ -91,25 +91,7 @@ void Engine::frameStartTick() {
   // (d) if 0x800BF841 == 0: mode-keyed per-frame handler dispatch, clear
   // 0x1F800230.
   if (c->mem_r8(0x800BF841u) == 0) {
-    uint8_t mode = c->mem_r8(0x800BF870u);
-    uint32_t target;
-    switch (mode) {
-    case 2:
-      target = 0x8010F63Cu;
-      break;
-    case 3:
-      target = 0x80109024u;
-      break;
-    case 7:
-      target = 0x80112220u;
-      break;
-    case 20:
-      target = 0x8010F654u;
-      break;
-    default:
-      target = 0x8005950Cu;
-      break;
-    }
+    const uint32_t target = player::ActorTomba::frameTickFor(c->mem_r8(0x800BF870u));
     c->r[4] = G;
     psx::cpu::callGuestNow(*c, __func__, target);
     c->mem_w8(0x1F800230u, 0);

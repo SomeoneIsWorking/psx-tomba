@@ -86,10 +86,10 @@ constexpr std::uint32_t kFloorAttribute = 0x1F8001A6u;
 constexpr std::uint16_t kHazard = 0x8000u;
 constexpr std::uint16_t kHazardType = 0xF00u;
 
-// Sector runs (*0x1F8001C8, 1-based) carry the side-on areas; Tomba's sector 0 means the area has none (the
-// GAME image's own area machines: areas 2, 3, 7 and 20 move him without them).
+// Sector runs (*0x1F8001C8, 1-based) carry the side-on areas; an area whose overlay runs Tomba's walk has none, and
+// his sector byte there is whatever the area before it left.
 bool onSectors(Core &core) {
-  return core.mem_r8(ActorTomba::G_ADDR + 0x2Au) != 0u;
+  return ActorTomba::frameTickFor(core.mem_r8(kAreaByte)) == ActorTomba::kSectorTick;
 }
 
 // Without sectors the area overlay's own walk pushes Tomba out of its wall faces: FUN(position, probe), the probe
