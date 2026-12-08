@@ -123,8 +123,13 @@ public:
               const Placement &placement,
               ModelStage stage);
 
+  // A guest record may be either shape; a host record is always a triangle.
+  static constexpr bool kTriangleOnly = false;
   std::uint32_t record() const {
     return mRecord;
+  }
+  bool sourceQuad() const {
+    return mShape.list == ModelList::Gt4;
   }
   std::uint32_t packet() const {
     return mPacket;
@@ -152,8 +157,10 @@ public:
   void depthFromRegisters(ModelDepth mode) const;
   // Adds `bias` to the bucket stage, capped at the farthest bucket.
   void biasBucket(std::int32_t bias) const;
+  [[nodiscard]] static std::int32_t biased(std::int32_t depth, std::int32_t bias);
   // The near clamp on the bucket stage; nothing for kNoNearClamp.
   void clampNear(const NearClamp &clamp) const;
+  [[nodiscard]] static std::int32_t nearClamped(std::int32_t depth, const NearClamp &clamp);
   // Compresses the bucket stage into an OT bucket; kNoBucket outside [4, 0x7FF].
   std::int32_t bucket(std::int32_t bandBias = 0) const;
   // The packet's last UV word(s): GT3 its u16 at record 0x22, GT4 both halves of record 0x10.
@@ -176,6 +183,12 @@ public:
   // by the angle halfwords 0x1F8000C0/C2, both axes doubled and the second's negative side again, turned back, an
   // octagonal length * 3/4, plus |dy - 0x100|.
   void cueByFocusDistance(int corner) const;
+  [[nodiscard]] static std::int32_t focusIntensity(const psx::present::EmitMemory &memory,
+                                                   const std::array<std::int16_t, 3> &point);
+  // The corner's model coordinates, and its packet vertex.
+  [[nodiscard]] std::array<std::int16_t, 3> modelPoint(int corner) const;
+  [[nodiscard]] psx::gte::ProjectedVertex vertex(int corner) const;
+  void setVertex(int corner, const psx::gte::ProjectedVertex &vertex) const;
   // Links the packet into the bucket stage's OT bucket.
   void link(std::uint32_t orderingTable) const;
 
@@ -188,6 +201,10 @@ public:
   // `hideFlag` hides the record while the scratchpad word 0x1F80009C is set.
   static bool hidden(const psx::present::EmitMemory &memory, std::uint32_t flags, std::uint32_t hideFlag = kHideFlag);
   bool hiddenByX(const ModelXHide &rule) const;
+  static bool hiddenByX(const psx::present::EmitMemory &memory,
+                        const ModelXHide &rule,
+                        const ModelShape &shape,
+                        std::uint32_t record);
 
   // Packet offsets of each corner's colour and SXY; a corner's SY is its SX + 2.
   static constexpr std::array<std::uint32_t, 4> kColour{4u, 0x10u, 0x1Cu, 0x28u};

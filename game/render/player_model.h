@@ -2,16 +2,20 @@
 //
 // PlayerModelSlots names his 17 parts (G's render commands, tomba2-decomp docs/notes/tomba-model.md) as `tomba/partNN`,
 // each by the content hash of its geometry block, so a suit or area that draws other blocks draws them as the guest.
-// PlayerModel is the emitters' host-list seam: Render::cmdListDispatch arms a part whose block a pack mesh stands for;
-// the area's own native list emitter (overlay, unlit, lit) asks replace() at its entry, which runs the mesh's records one
-// by one through that emitter's body over host memory, so its depth mode, cue, clamps, scroll and culls stay the
-// emitter's; the part's GT4 list draws nothing. Guest RAM, the guest pool and OT are left as they were. When G's draw
-// ends, the packets go into the OT as host packets, later records first in a bucket, as the guest links them.
+// PlayerModel is the emitters' host seam: Render::cmdListDispatch arms a part whose block a pack mesh stands for; the
+// area's own native list emitter (overlay, unlit, lit) asks draw() at its entry, which projects the mesh's points once
+// and walks each triangle through that emitter's record steps as a HostRecord, so its depth mode, cue, clamps, scroll
+// and culls stay the emitter's; the part's GT4 list draws nothing. Guest RAM, the guest pool and OT are left as they
+// were. When G's draw ends, the packets go into the OT as host packets, later records first in a bucket, as the guest
+// links them.
 #pragma once
 
+#include "core.h"
 #include "emit_memory.h"
 #include "gte_state.h"
+#include "host_record.h"
 #include "list_job.h"
+#include "model_packet.h"
 #include "model_slots.h"
 
 #include <array>
@@ -54,61 +58,58 @@ public:
   void disarm() {
     armed_ = nullptr;
   }
-  // At a list emitter's entry over `memory`: the guest's end of the list when the armed part's mesh stands in for it,
-  // its GT3 list drawn through `body(hosted, call)` record by record; none otherwise.
-  template <typename Body>
+  // At a list emitter's entry: the guest's end of the list when the armed part's mesh stands in for it, each of its
+  // triangles walked through `walk(record)` as a HostRecord (its GT4 list draws nothing); none otherwise.
+  template <typename Walk>
   std::optional<std::uint32_t>
-  replace(const psx::present::EmitMemory &memory, const ListCall &call, bool quad, Body body) {
-    const Part *part = armedFor(memory, call, quad);
+  draw(const psx::present::EmitMemory &memory, const ListCall &call, bool quad, Walk walk) {
+    const Part *part = armedFor(call, quad);
     if (part == nullptr) {
       return std::nullopt;
     }
     if (!quad) {
-      const psx::present::EmitMemory hosted = begin(memory.core(), *part, call);
-      for (std::uint32_t record = 0; record != part->records.size() / kRecordBytes; ++record) {
-        body(hosted, recordCall(record, call));
+      Core &core = memory.core();
+      project(core, *part);
+      const std::uint32_t site = core.active_native_address;
+      for (const Triangle &triangle : part->triangles) {
+        walk(record(memory, *part, triangle, site));
       }
-      collect(memory.core(), *part, call);
+      core.gte().restoreRaw(gte_);
     }
-    return call.list + (call.count * (quad ? kGt4RecordBytes : kRecordBytes));
+    return call.list + (call.count * (quad ? kModelGt4.recordBytes : kModelGt3.recordBytes));
   }
   // G's draw ended: its replaced parts' packets into the OT.
   void flush(Core &core);
 
 private:
-  static constexpr std::uint32_t kRecordBytes = 0x24;    // GT3
-  static constexpr std::uint32_t kGt4RecordBytes = 0x2C; // GT4
-  static constexpr std::uint32_t kPacketBytes = 0x28;    // POLY_GT3 with its tag
-  static constexpr std::uint32_t kPacketWords = 9;
-  // A part's mesh as GT3 records, and the texel fraction of each corner.
+  // A mesh triangle: its corners' mesh points, texels and colours, and its source record's words.
+  struct Triangle {
+    HostRecord::Source source;
+    std::array<std::uint16_t, 3> points;
+    std::array<std::uint32_t, 3> colours;
+    std::array<std::uint16_t, 3> uvs;
+    std::array<float, 6> fractions;
+  };
+  // A part's mesh: its distinct points, projected once a draw, and its triangles over them.
   struct Part {
     PlayerModelSlots::Block block;
     const psx::mods::ModelMesh *mesh = nullptr;
     std::uint64_t generation = 0;
-    std::vector<std::byte> records;
-    std::vector<std::array<float, 6>> fractions;
+    std::vector<std::array<std::int16_t, 3>> points;
+    std::vector<Triangle> triangles;
   };
-  // A replaced record's packet waiting for flush.
-  struct Packet {
-    std::uint32_t order = 0; // link order across the model
-    std::uint32_t ot = 0;
-    std::uint32_t bucket = 0;
-    std::uint32_t site = 0;
-    std::array<std::uint32_t, kPacketWords> words{};
-    std::array<psx::gte::WordPlace, kPacketWords> places{};
-  };
-  [[nodiscard]] const Part *armedFor(const psx::present::EmitMemory &memory, const ListCall &call, bool quad) const;
+  [[nodiscard]] const Part *armedFor(const ListCall &call, bool quad) const;
   static void build(const psx::present::EmitMemory &memory, Part &part);
-  psx::present::EmitMemory begin(Core &core, const Part &part, const ListCall &call);
-  [[nodiscard]] ListCall recordCall(std::uint32_t record, const ListCall &call);
-  void collect(Core &core, const Part &part, const ListCall &call);
+  // Saves the GTE and projects the part's points under its matrices.
+  void project(Core &core, const Part &part);
+  HostRecord
+  record(const psx::present::EmitMemory &memory, const Part &part, const Triangle &triangle, std::uint32_t site);
 
   std::vector<Part> parts_; // by render command index
   const Part *armed_ = nullptr;
-  psx::present::HostMemory host_;
+  std::vector<psx::cpu::Gte::Corner> projected_;
   GteRawState gte_{};
-  std::vector<Packet> packets_;
-  std::uint32_t linked_ = 0;
+  std::vector<HostPacket> packets_; // in link order
 };
 
 } // namespace tomba::render

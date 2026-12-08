@@ -77,6 +77,9 @@ private:
   };
   static Emitted
   gt3Record(const psx::present::EmitMemory &memory, const RecordCall &record, const psx::present::ScreenCull &visible);
+  // The GT3 gates after RTPT over `triangle`: the guest's GTE, or a host triangle (HostRecord).
+  template <typename Triangle>
+  static Emitted gt3Gates(const Triangle &triangle, std::uint32_t flagbyte, const psx::present::ScreenCull &visible);
   static Emitted gt4Record(const psx::present::EmitMemory &memory, const RecordCall &record);
   // A GT4 run and the GT3 run held before it; classified once.
   struct Part {
