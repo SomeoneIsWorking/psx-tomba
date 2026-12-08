@@ -45,6 +45,11 @@ public:
   // cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell test is known.
   void open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right);
 
+  // The eye on the grid, in cells, as the last gather opened its triangle.
+  [[nodiscard]] Point eye() const {
+    return frame_.apex;
+  }
+
   // Whether A00's last gather drew the ground cell under a world x, z; true where no A00 gather is known.
   [[nodiscard]] bool drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const;
 
