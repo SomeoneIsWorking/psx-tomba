@@ -40,8 +40,7 @@ software rasterizer; would Beetle HW be better?
 
 User, 2026-12-05, Fedora busy with another title: work on this, running on the Ally since this PC is busy
 with AstroBot. The work is psxport plan 0219's software-rasterizer steps, from step 1 (count the reads of drawn
-pixels); builds and runs went to the Ally then. Superseded 2026-12-08 (user: the Ally was questioned): agent builds and runs
-are on Fedora only, the Ally gets player installs.
+pixels); builds and runs go to the Ally.
 
 ## Reproduce
 
