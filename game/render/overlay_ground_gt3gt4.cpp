@@ -379,8 +379,6 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
 
   // The guest's 40-byte frame only spills and restores r16-r20 and ra, which no leaf changes.
   uint8_t count = c->mem_r8(list + 6);
-  uint32_t idxCursor = list + 16;
-  uint32_t idxEnd = idxCursor + (uint32_t)count * 2;
 
   uint32_t otBase = tomba::render::OrderingTable::active(*c).base();
   uint32_t table = c->mem_r32(list + 12);
@@ -392,9 +390,11 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
     }
   }
 
-  while (idxCursor < idxEnd) {
-    uint16_t idx = c->mem_r16(idxCursor);
-    idxCursor += 2;
+  // A00's gather keeps every cell, past the list's room too (GroundFootprint::list); other lists are the guest's.
+  const std::span<const uint16_t> held = eng(c).groundFootprint.listed(c, list);
+  const std::size_t listed = held.empty() ? count : held.size();
+  for (std::size_t n = 0; n < listed; ++n) {
+    const uint16_t idx = held.empty() ? c->mem_r16(list + 16u + static_cast<uint32_t>(n) * 2u) : held[n];
     // FIX (2026-07-08): a prior draft added a spurious extra pointer dereference here
     // (`rec = mem_r32(table+idx*4); counts = mem_r32(rec+0); recBase = rec+4`). Ground truth
     // (overlay guest 0x801401B8) has only ONE dereference: `table+idx*4` IS the counts word's own
