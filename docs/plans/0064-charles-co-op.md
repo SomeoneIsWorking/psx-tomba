@@ -114,6 +114,9 @@ shown in A05 by the debug options alone (`warp 5/0`, `flag set -152 255`, `flag 
 swap spawns A05's own Charles, the mod's node is gone for as long as that node exists (the scene's walk,
 `TransitionState3::walkOnce`, removes it too) and returns beside Tomba after. With the setting off, presents
 60/120/180/240 from the town state and from area 2 entry 0 match origin/main over two runs of each.
-Still open: the A05 room swap requested that way shows the room's black swap screen while his node exists, so the
-scene itself is not seen; an enemy hit has no path
-to him.
+Walls in area 2 shown the same way: walked into the wall beside the door, he stops and slides along it as Tomba does.
+Still open: every scene node of his is in a room's list (A01 room 2, A02 room 7, A05 room 7, A06 room 8; tomba2-decomp
+`charles.md`). The A05 room swap requested through `room 7` shows the swap's black screen while his node exists
+(issue 0128); A01's room 2 is its entry 4, where a warp spawns the scene's actors (with `flag set 70 20`) but leaves
+Tomba held where the trolley ride hands him over, so its scene never starts. No shared path sends an enemy's contact
+to anyone but Tomba, so an enemy hit has none to him.
