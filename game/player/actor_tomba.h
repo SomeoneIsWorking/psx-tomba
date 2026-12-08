@@ -35,6 +35,23 @@ public:
   // Guest address of Tomba's node = the master G block.
   static constexpr uint32_t G_ADDR = 0x800E7E80u;
 
+  // His per-frame tick by area: 2, 3, 7 and 20 run their mode overlay's own walk, which has no sectors.
+  static constexpr uint32_t kSectorTick = 0x8005950Cu;
+  static constexpr uint32_t frameTickFor(uint8_t area) {
+    switch (area) {
+    case 2:
+      return 0x8010F63Cu;
+    case 3:
+      return 0x80109024u;
+    case 7:
+      return 0x80112220u;
+    case 20:
+      return 0x8010F654u;
+    default:
+      return kSectorTick;
+    }
+  }
+
   // ----------------------------------------------------------------------------
   // Per-frame
   // ----------------------------------------------------------------------------
