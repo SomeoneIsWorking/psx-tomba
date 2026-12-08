@@ -1,0 +1,92 @@
+---
+id: 0078
+title: The game's own menus carry the port's rows
+status: active
+created: 2026-12-08
+---
+
+# 0078 — The game's own menus carry the port's rows
+
+User, 2026-12-08: "[quote removed]"
+
+.
+
+Tomba! 2's Start (pause) menu and its Options pages gain rows for port features, drawn in the game's own font, frame
+and cursor and driven by the game's own input, sounds and clamps, so they look and feel retail. The RE is
+tomba2-decomp `docs/notes/pause-and-options-menus.md` (re-frontier T2-M1); prior art is its `docs/prior-art.md`
+"The game's own menus" (no Tomba! 2 menu mod exists; Perfect Dark's PC port puts its options inside the game's own
+options menus, the model here).
+
+## What the RE allows
+
+Neither menu has a row table: both row counts are immediates in the step's clamp and the draw's loop, both draws
+build their string arrays on the stack, and the pause menu's page is `g_MenuEntry + 3`. A row is added by owning
+that page's step and draw, nothing else: the leaves (`Font_drawText`, `UiSprite_drawFixedDef152`, `UiSprite_quads`,
+`Sfx_trigger`, `SongSwitch_play`, `OptionsPage_pushBackdrop`, `OptionsMenu_drawFooter`) stay the game's, at retail's
+positions, colours and sounds; the other pages stay the guest's.
+
+## Design
+
+One title-owned owner, `GameMenus` (`game/ui/game_menus.h`), with no state of its own: the cursor (`g_MenuEntry`)
+and the page (`sm[0x50]`) stay in guest RAM, so a replay and a save state carry them. The game's menu code reaches it
+through four overrides (design reviewed by Fable, 2026-12-08), and it is the only place a port row is declared:
+
+- `PauseMenu_step` (GAME `0x801084F8`): retail's three rows plus the port's (today one, "Drop out Charles", shown
+  while Charles is joined). Up/Down move and clamp as retail (no wrap); Start/Circle and Cross on a retail row do
+  exactly what retail does; Cross on a port row runs its action.
+- `GuestUiDraws_pauseMainPage` (MAIN `0x8007EAE4`): the rows centred as `MenuText_centredColumn` centres them, the
+  cursor at the selected row, and the nine-piece frame grown by 16 pixels per row past three (pieces 1, 3 and 7 move
+  down, 4, 5 and 8 stretch). With three rows it is retail's draw.
+- `OptionsMenu_drawTop` (MAIN `0x8007F104`): Select Options with five rows.
+- `OptionsMenu_step` (MAIN `0x8007B45C`), wrapped: the guest's step runs every page but page 5; on page 0 Down from
+  Controls moves to the fifth row, "Extras", after the guest's step drew the page, and the guest's own Cross opens
+  page `entry + 1` = 5. Page 5 is the port's on/off page (Triangle there runs the guest's exit), laid out as
+  retail's Controls page (label at x 0x40, rows 24 apart, "On / Off" with the chosen value in colour 3). The title's
+  Options gets the same page.
+
+Row text for a port row is written into the native's guest frame right before the drawer runs (as `HintWriter`
+does), so the game's font, and the outline lettering every text glyph gets, draw it.
+
+A replayed page step (`DrawReplay`) only draws: it takes no press and changes no setting.
+
+### Settings stay single-owned
+
+`ModSettings` (`game/core/entry/mod_settings.cpp`) keeps every setting. The Extras page's rows are
+`ModSettings::extras()`, the first five `TitleIntSetting` entries (same `Var`, id and saved key) the RmlUi Mods tab
+used; they stay declared to psxport, so they are still clamped on load and saved in the one settings file. Left/Right
+step a row through its `TitleIntSetting` without wrapping, as retail's value pages do, and save through `Mods::save`,
+the path the Items tab's suit rows take; each reader reads its setting every frame, so a change applies live.
+
+Per option:
+
+| setting | where | why |
+|---|---|---|
+| Better water, Better fire, Open sea swim, Pits void out | the game's Options → Extras only (`gameMenu`) | Tomba's own gameplay and look; the game's Options is reachable from the title menu and from pause |
+| Co-op Charles | Extras and RmlUi | a controller choice players also look for in the host settings |
+| Draw distance, Real sea and sky, Vector HP display, Sun shadows, 3D gems and fences | RmlUi for now | a later step moves them the same way |
+| suit effects | the Items tab (already in the game) and RmlUi | unchanged |
+| resolution, ires, window, aspect, fps60 | RmlUi | framework/host options |
+
+### Co-op drop-out
+
+`player::Charles` gains `joined()` and `dropOut()`: drop-out is the same transition controller 2's Start makes
+(`joined_ = false`, the node despawned by the next `Charles::frame`). Cross on "[quote removed]" calls it and closes
+the menu as Start does. Drop back in is pressing Start on controller 2, which already exists.
+
+## Steps
+
+1. RE and this plan. Done 2026-12-08 (tomba2-decomp `docs/notes/pause-and-options-menus.md`, re-frontier T2-M1,
+   symbols in `config/symbols/main.txt`, prior art).
+2. `GameMenus` with the Options page 0 "Extras" row and page 5. Done 2026-12-08, with step 3: the rows are one table
+   (`ModSettings::extras`), so the page landed with all five.
+3. The four gameplay/visual settings leave RmlUi (psxport `TitleIntSetting::gameMenu`, the Mods tab skips them);
+   co-op stays in both. Done 2026-12-08.
+4. The pause menu's port rows and "Drop out Charles". Done 2026-12-08.
+5. Next: move the remaining Tomba settings (draw distance, real sea and sky, vector HP, sun shadows, 3D gems and
+   fences) the same way, one row each, with a second Extras page once the first is full (seven rows fit above the
+   footer).
+
+Each step is shown with hidden runs at `ires=0`, `fps60=1`, sink 3840x2160, reaching the pause menu from the land
+lane's layer-14 `town.state` over the control channel (`tap`, `step`, `pshot`); captures in `scratch/gamemenu/`
+(`opt3/` the Options and Extras pages, `drop1/` the drop-out, `id/` the three-row pause page against main), reduced
+to 960x540.
