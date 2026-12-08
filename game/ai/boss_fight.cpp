@@ -20,12 +20,13 @@
 namespace tomba {
 namespace {
 
-constexpr std::array<BossArena, 5> kArenas{{
+constexpr std::array<BossArena, 6> kArenas{{
     {.image = "A0A", .area = 10, .pigTick = 0x8010F238u, .tombaContact = 0x8010944Cu},
     {.image = "A0B", .area = 11, .pigTick = 0x8010FC1Cu, .tombaContact = 0x801093F4u},
     {.image = "A0C", .area = 12, .pigTick = 0x80110FE8u, .tombaContact = 0x8010940Cu},
     {.image = "A0D", .area = 13, .pigTick = 0x8010FEBCu, .tombaContact = 0x8010943Cu},
     {.image = "A0E", .area = 14, .pigTick = 0x8010F9B4u, .tombaContact = 0x80109440u},
+    {.image = "A0F", .area = 15, .pigTick = 0x801123F0u, .tombaContact = 0x80109458u},
 }};
 
 constexpr std::uint32_t kArea = 0x800BF870u;

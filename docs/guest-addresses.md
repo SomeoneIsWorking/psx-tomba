@@ -539,6 +539,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80109440 | LIVE | `BossFight::tombaContact` (A0E) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x8010944C | LIVE | `BossFight::tombaContact` (A0A) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x80109450 | LIVE | `Sop::fieldMode` | game/scene/sop.cpp |  | SOP FIELD-MODE MACHINE — native ownership of FUN_80109450 (decomp |
+| 0x80109458 | LIVE | `BossFight::tombaContact` (A0F) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x8010957C | LIVE | `AreaFadeSequencer::step` | game/scene/area_fade_sequencer.cpp | 0x8007E9C8 0x8010CC68 0x8010D030 | A0L per-node fade sequencer run by `Engine::fieldRun` while sm[0x4e]==0xb. |
 | 0x801099B4 | LIVE | `UnlitModelEmitter::gt3` (SOP) | game/render/unlit_model_emitter.cpp |  | SOP unlit GT3; A0B and A0C copy its body. |
 | 0x80109C80 | LIVE | `UnlitModelEmitter::gt4` (SOP) | game/render/unlit_model_emitter.cpp |  | SOP unlit GT4. |
@@ -593,6 +594,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80111E14 | LIVE | `BackdropSprites::draw` (A0E) | game/render/backdrop_sprites.cpp | 0x80027A4C | Boss arena background sprites: eight seeded anchors stamped by ScaledSprites at bucket 0x7FE; producer. |
 | 0x80112188 | LIVE | `ActorMeleeEngage::doIt` | game/ai/actor_melee_engage.cpp | 0x80022C78 0x80055844 0x80084080 |  |
 | 0x80112188 | LIVE | `ActorMeleeEngage::registerOverrides` | game/ai/actor_melee_engage.cpp |  |  |
+| 0x801123F0 | LIVE | `BossFight::pigTick` (A0F) | game/ai/boss_fight.cpp |  | EvilPig_tick (A0F's own body, same modes); under the boss-fight mod hit points, stun and the landed throw before the guest body. |
 | 0x80112A24 | LIVE | `UnlitModelEmitter::gt3` (A0B) | game/render/unlit_model_emitter.cpp |  | SOP's GT3 body. |
 | 0x80112A60 | LIVE | `aux_list_walk` | game/ai/area_seaside_perframe.cpp |  | Walk the aux render list, dispatching FUN_80112A60(item) per item type… |
 | 0x80112CF0 | LIVE | `UnlitModelEmitter::gt4` (A0B) | game/render/unlit_model_emitter.cpp |  | SOP's GT4 body. |
