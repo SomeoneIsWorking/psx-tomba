@@ -191,11 +191,14 @@ public:
     shade.zenithElevation = static_cast<float>(kZenithElevation);
     shade.polygons = static_cast<std::uint32_t>(shown.size() - 2);
     const double ticks = sessionOf(&core_).skyClock.ticks(core_);
-    SkyClouds::Sky clouds = SkyClouds::read(
-        memory_,
-        TileGridLayer::kNode,
-        ticks,
-        {.eyeHeight = eyeHeight, .focal = projection_.h, .centreY = static_cast<double>(projection_.ofy)});
+    SkyClouds::Sky clouds = sessionOf(&core_).skyClouds.read(memory_,
+                                                             TileGridLayer::kNode,
+                                                             ticks,
+                                                             {.eyeX = eye_[0],
+                                                              .eyeZ = eye_[2],
+                                                              .eyeHeight = eyeHeight,
+                                                              .focal = projection_.h,
+                                                              .centreY = static_cast<double>(projection_.ofy)});
     shade.horizonDip = static_cast<float>(clouds.horizonDip);
     hazeEnd_ = hazeEnd(eyeHeight, clouds.horizonDip);
     deepSea_ = std::clamp(kDeepShare * hazeEnd_, 2.0 * kDetailEnd, kDeepSea);

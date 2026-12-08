@@ -188,7 +188,8 @@ struct GridVariant {
   int rowLead;
   bool clampRows;
 };
-constexpr GridVariant kGridVariants[] = {{8u, 0, false}, {0u, 0, false}, {0u, 1, false}, {0u, 1, true}};
+constexpr GridVariant kGridVariants[] = {
+    {TileGridLayer::kSeasideTileVBias, 0, false}, {0u, 0, false}, {0u, 1, false}, {0u, 1, true}};
 constexpr uint32_t kA00Grid = 0;
 constexpr uint32_t kUnbiasedGrid = 1;
 constexpr uint32_t kRowLeadGrid = 2;
@@ -221,6 +222,12 @@ constexpr uint32_t kHeaderBytes = 12u;
 constexpr uint32_t kTileBytes = 16u;
 
 } // namespace
+
+TileGridLayer::TileArt TileGridLayer::tileArt(std::uint16_t tile, std::uint16_t clutBase, std::uint32_t vBias) {
+  return {.u = static_cast<int>((tile & 0xFu) << 4),
+          .v = static_cast<int>(tile & 0xF0u) + static_cast<int>(vBias),
+          .clut = static_cast<std::uint16_t>(clutBase + ((tile & 0xF00u) >> 2))};
+}
 
 double TileGridLayer::levelScreenY(const psx::present::EmitMemory &memory, std::uint32_t node, double y) {
   const int h8 = memory.mem_r8(node + 17u) << 3;
@@ -401,8 +408,7 @@ uint32_t TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const E
       const int X = (int16_t)((t1 & 0xFFF0) + xoff);
       const uint32_t cell = tileTable + (uint32_t)(t6 + t0);
       const uint16_t tile = memory.mem_r16(cell);
-      const int u = (int)((tile & 0xFu) << 4);
-      const int v = (int)(tile & 0xF0u) + (int)tileVBias;
+      const TileArt art = tileArt(tile, clutBase, tileVBias);
 
       // Field offsets are relative to THE TILE'S OWN 16-byte packet base. In the guest-visible behavior the
       // data-store base register is a2 = s1 - 16 (0x80115744) while s1 advances FIRST (0x80115788),
@@ -419,8 +425,8 @@ uint32_t TileGridLayer::emitGrid(const psx::present::EmitMemory &memory, const E
       } else {
         memory.mem_w32(thisAddr + 8u, position);
       }
-      memory.mem_w16(thisAddr + 12u, (uint16_t)((u & 0xFF) | ((v & 0xFF) << 8)));
-      memory.mem_w16(thisAddr + 14u, (uint16_t)(clutBase + ((tile & 0xF00u) >> 2)));
+      memory.mem_w16(thisAddr + 12u, (uint16_t)((art.u & 0xFF) | ((art.v & 0xFF) << 8)));
+      memory.mem_w16(thisAddr + 14u, art.clut);
       pool += kTileBytes;
       memory.mem_w32(thisAddr + 0u, pool | 0x03000000u);
 

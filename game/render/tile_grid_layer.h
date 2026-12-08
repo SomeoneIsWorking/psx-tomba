@@ -38,6 +38,16 @@ public:
   inline static constexpr int kScrollLeadY = 32;
   // The screen row the map's pixel row `y` shows at with the camera level (pitch 0).
   static double levelScreenY(const psx::present::EmitMemory &memory, std::uint32_t node, double y);
+  // A00's tiles start this many rows down their atlas page.
+  inline static constexpr std::uint32_t kSeasideTileVBias = 8u;
+  // Map tile `tile`'s 16x16 atlas cell in the node's texture page, and its CLUT: the node's base CLUT a VRAM row on
+  // per palette (the tile's bits 8-11).
+  struct TileArt {
+    int u;
+    int v;
+    std::uint16_t clut;
+  };
+  static TileArt tileArt(std::uint16_t tile, std::uint16_t clutBase, std::uint32_t vBias);
   // A0B 0x801141B0 and its A0A/A0D/A0F copies: A00's emitter with no V bias (A0B's starry backdrop).
   static void emitUnbiased(Core *c);
   // A07 0x8012F938: no V bias, and its map rows start one row above the screen's top tile.
