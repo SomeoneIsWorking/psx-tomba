@@ -181,6 +181,7 @@ set(GAME_SRC
   game/player/airborne.cpp
   game/player/run_speed.cpp
   game/player/cold_field.cpp
+  game/player/charles.cpp
   game/player/freeze_touch.cpp
   game/player/snow_field_tick.cpp
   game/player/updraft_contact.cpp

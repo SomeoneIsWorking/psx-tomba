@@ -51,6 +51,8 @@ public:
   static bool sunShadows();
   // PSXPORT_TOMBA2_SOLID_OBJECTS: gems and fences drawn as solids in place of their flat art (plan 0071).
   static bool solidObjects();
+  // PSXPORT_TOMBA2_CHARLES_COOP: a second controller plays Charles alongside Tomba (plan 0064).
+  static bool charlesCoop();
   // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
   static bool suitEffect(SuitEffect effect);
 

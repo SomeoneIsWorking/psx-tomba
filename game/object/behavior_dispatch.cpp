@@ -11,6 +11,7 @@
 #include "core/overrides/guest_jal.h"
 #include "game.h"
 #include "guest_call.h"
+#include "player/charles.h"
 #include <cstdint>
 #include <lucent/log.h>
 
@@ -68,6 +69,7 @@ void beh_area_transition_machine(Core *c);    // 0x80127798 (overlay)
 void beh_rand_phase_cull(Core *c);            // 0x8002918C (resident)
 void beh_pos_history_trail(Core *c);          // 0x80029B40 (resident)
 void beh_variant_overlay_lifecycle(Core *c);  // 0x8007DC38 (resident)
+void beh_charles(Core *c);                    // player::Charles::kHandler (title data window)
 void beh_a06_multi_actor(Core *c);            // 0x801189E8 (A06 overlay — cutscene fade director)
 void beh_script_interp_step(Core *c);         // 0x80041098 (resident) — ScriptInterp::step wrapper
 void beh_a06_scripted_actor(Core *c);         // 0x8013AA14 (A06 overlay) — cutscene scripted actor,
@@ -170,6 +172,7 @@ constexpr NativeBeh kTable[] = {
     {0x8010B990u, beh_sop_intro_narration, "sop_intro_narration"}, // SOP overlay — narration-beat spawner
     {0x8013C1DCu, beh_seaside_prox_substate, "seaside_prox_substate"}, // A00 overlay — last seaside placement handler
     {0x8010AB38u, beh_sop_overlay_shadow, "sop_overlay_shadow"},       // SOP overlay — per-actor drop-shadow quad tick
+    {player::Charles::kHandler, beh_charles, "charles"},               // Charles on controller 2 (plan 0064)
 };
 } // namespace
 

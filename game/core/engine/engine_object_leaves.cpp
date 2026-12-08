@@ -49,6 +49,7 @@ void Engine::fieldFrame() {
     eng(c).frameStartTick();
     eng(c).objectList.walkAux(); // 0x80059d28/0x80069b28 NATIVE
     eng(c).array8Dispatch.tick();
+    eng(c).charles.frame(*c);
     eng(c).objectList.walkAll(); // 0x80026368/0x8007a904 NATIVE
     eng(c).sceneEventFifo();
     eng(c).sceneRenderListBuilder(); // 0x80025588/0x8004fe84 NATIVE (Engine

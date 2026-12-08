@@ -35,6 +35,7 @@ Tomba! 1 (`titles/tomba1/game/`, shortened to `t1/` below).
 |---|---|---|---|
 | 1 | T2 | psxport F-INPUT.1 | `game/core/entry/runtime.cpp:tomba::Runtime::deliverPad` — `StockPadBuffers` at `0x800BF4F8`/`0x800BF51A` |
 | 2 | T2 | title | `game/input/pad_edge_fence.cpp:Engine::padEdgeFence` — FUN_800788AC |
+| 4 | T2 | psxport F-INPUT.1 | `game/core/entry/runtime.cpp:tomba::Runtime::padPorts` — two ports while `charles_coop` is on; `game/player/charles.cpp` reads `0x800BF51A` |
 | 3 | T1 | psxport F-INPUT.1 | `t1/core/entry/runtime.cpp:tomba1::Runtime::deliverPad` — `StockPadBuffers` at `0x8009EB58`/`0x8009EB7A` |
 
 ## F-CD
