@@ -126,4 +126,11 @@ Step 3 (A0C) landed 2026-12-08: A0C's row. Shown as A0B: one hit stuns the Ghost
 lands and captures it; "Capture Evil Ghost Pig!", "Clear!" and "Evil Ghost Pig Robe acquired!" follow through the
 bag's own last-throw step, which clears the arena's part effects as retail does (`scratch/boss/b12p/sheet.jpg`). Off,
 presents 20-195 from the A0C state byte-identical to main 2cf1abea, each build run twice (`scratch/boss/id12/`).
-Next: step 4, A0D.
+Step 4 (A0D) landed 2026-12-08: A0D's row. Its bag has its own tick (`PigBag_tick`: it slides along a line,
+x 0x2980 plus a sine, z 0x1FA0, instead of orbiting) but takes the catch `+0x29` in its mode 1 (`801157D0`) and
+runs a catch (`801158FC`) that is A0A's, so the landed throw needs nothing more. Tomba falling into the water
+restarts the fight (the pig's state 0, throws left 3) as retail does, and the bar restarts with it. Shown as A0B: one
+hit stuns the Earth Pig, a landing grabs it, the throw lands and captures it; "Capture Evil Earth Pig!", "Clear!" and
+"Evil Earth Pig Robe acquired!" follow (`scratch/boss/b13l/sheet.jpg`). Off, presents 20-195 from the A0D state
+byte-identical to main d548a570, each build run twice (`scratch/boss/id13/`).
+Next: step 5, A0E.

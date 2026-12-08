@@ -535,6 +535,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x801092B4 | LIVE | `Sop::fieldUpdate` | game/scene/sop.cpp |  | SOP per-frame FIELD UPDATE — native ownership of FUN_801092b4 (decomp |
 | 0x801093F4 | LIVE | `BossFight::tombaContact` (A0B) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x8010940C | LIVE | `BossFight::tombaContact` (A0C) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
+| 0x8010943C | LIVE | `BossFight::tombaContact` (A0D) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x8010944C | LIVE | `BossFight::tombaContact` (A0A) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x80109450 | LIVE | `Sop::fieldMode` | game/scene/sop.cpp |  | SOP FIELD-MODE MACHINE — native ownership of FUN_80109450 (decomp |
 | 0x8010957C | LIVE | `AreaFadeSequencer::step` | game/scene/area_fade_sequencer.cpp | 0x8007E9C8 0x8010CC68 0x8010D030 | A0L per-node fade sequencer run by `Engine::fieldRun` while sm[0x4e]==0xb. |
@@ -579,6 +580,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8010F97C | LIVE | `UnlitModelEmitter::gt3` (A0A) | game/render/unlit_model_emitter.cpp |  | Depth from the SZ registers, byte UV scroll on flags 4/8 (kA0a). |
 | 0x8010FC1C | LIVE | `BossFight::pigTick` (A0B) | game/ai/boss_fight.cpp |  | EvilPig_tick; under the boss-fight mod hit points, stun and the landed throw before the guest body. |
 | 0x8010FD74 | LIVE | `UnlitModelEmitter::gt4` (A0A) | game/render/unlit_model_emitter.cpp |  | Depth from the SZ registers, byte UV scroll on flags 4/8 (kA0a). |
+| 0x8010FEBC | LIVE | `BossFight::pigTick` (A0D) | game/ai/boss_fight.cpp |  | EvilPig_tick; under the boss-fight mod hit points, stun and the landed throw before the guest body. |
 | 0x80110094 | LIVE | `UnlitModelEmitter::gt3` (A03) | game/render/unlit_model_emitter.cpp |  | SOP projection, always averaged, band from depth - 0xE9, two-sided on flag bit 0 (kA03). |
 | 0x80110290 | LIVE | `SubdividedGround::draw` (A03) | game/render/subdivided_ground.cpp |  | Ground GT4 with 0x8010F968 (screen split) and 0x8010F1A0 (model split) folded in; the two splits pick the band from depth - 0xE9, the averaged path from depth. |
 | 0x801103F4 | LIVE | `UnlitModelEmitter::gt3` (A0A) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |
