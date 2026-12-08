@@ -143,7 +143,8 @@ def islands(parts: list[tuple[list[dict], list[int], dict]]) -> np.ndarray:
 
 def upscale(index: np.ndarray, owner: np.ndarray, vram: np.ndarray, upscaler: str, work: Path) -> np.ndarray:
     """His page at SCALE x as palette indices: the page in its islands' colours, upscaled by Real-ESRGAN, each pixel
-    then the index of its island's CLUT nearest its colour (transparent where the texel under it is)."""
+    then the index of its island's CLUT nearest its colour among those its texel and their neighbours use (so the upscale
+    sharpens edges but brings in no colour the art did not have there), transparent where the texel under it is."""
     from PIL import Image
 
     covered = owner[owner >= 0]
@@ -165,12 +166,20 @@ def upscale(index: np.ndarray, owner: np.ndarray, vram: np.ndarray, upscaler: st
     under = (ys // SCALE, xs // SCALE)
     island = clut[under]
     keep = index[under] != 0
+    nearby = np.zeros((PAGE, PAGE, 16), dtype=bool)
+    padded = np.pad(index, 1, mode="edge")
+    rows, cols = np.mgrid[0:PAGE, 0:PAGE]
+    for dy in (0, 1, 2):
+        for dx in (0, 1, 2):
+            nearby[rows, cols, padded[dy:dy + PAGE, dx:dx + PAGE]] = True
+    allowed = nearby[under][..., 1:]
     out = np.zeros((size, size), dtype=np.uint8)
     for c, palette in palettes.items():
         mask = (island == c) & keep
         if not mask.any():
             continue
         distance = ((big[mask][:, None, :] - palette[None, 1:, :]) ** 2).sum(-1)  # index 0 is transparent
+        distance[~allowed[mask]] = np.inf
         out[mask] = (distance.argmin(1) + 1).astype(np.uint8)
     return out
 
@@ -187,12 +196,17 @@ def user_data() -> Path:
 
 
 def export(port: int, source: Path) -> None:
-    """His parts, page (indexed) and VRAM from the running port into `source`, and the slots that name them."""
+    """His parts as drawn now, page (indexed) and VRAM from the running port into `source`. Each block joins the slots
+    earlier exports found, so exports at several moments gather every block he draws."""
     source.mkdir(parents=True, exist_ok=True)
-    slots = []
+    listed = source / "slots.json"
+    slots = json.loads(listed.read_text())["slots"] if listed.exists() else []
+    known = {(slot["slot"], slot["source"]) for slot in slots}
     for line in command(port, "model list").splitlines()[1:]:
         name, hash_, *_ = line.split()
-        exported = source / (name.replace("/", "_") + ".glb")
+        if (name, hash_) in known:
+            continue
+        exported = source / f"{name.replace('/', '_')}-{hash_}.glb"
         print(command(port, f"model export {name} {exported}"))
         slots.append({"slot": name, "source": hash_, "file": exported.name})
     if not slots:
@@ -218,13 +232,15 @@ def build(source: Path, pack: Path, blender: str, upscaler: str) -> None:
 
     exported = json.loads((source / "slots.json").read_text())
     (pack / "models").mkdir(parents=True, exist_ok=True)
+    for old in (pack / "models").rglob("*.glb"):  # a part this build leaves alone must not keep an earlier mesh
+        old.unlink()
     detail = Path(__file__).with_name("better_tomba_detail.py")
     subprocess.run([blender, "-b", "--factory-startup", "--python", str(detail), "--", str(source), str(pack / "models")],
                    check=True)
     parts, models = [], []
     for slot in exported["slots"]:
         parts.append(read_glb(source / slot["file"]))
-        file = f"models/{slot['slot']}.glb"
+        file = f"models/{slot['slot']}-{slot['source']}.glb"
         if (pack / file).exists():  # parts the detail script leaves alone draw as the game's
             models.append({"slot": slot["slot"], "source": slot["source"], "file": file})
     index = np.asarray(Image.open(source / "page.png").convert("RGBA"))[..., 0].astype(np.int64)
