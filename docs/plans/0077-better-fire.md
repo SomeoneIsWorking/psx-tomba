@@ -59,9 +59,17 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
    follow it in its slot; rows share edges only, so none reads what another wrote.
 4. **Dropped 2026-12-08: A01's kind 0x200 is not fire.** Its cell is a grey bubble with a highlight that rises and
    swells as its palette fades to the rim (tomba2-decomp `docs/notes/fire.md`), so it is not part of this plan.
-5. **The fire burst** (MAIN kind 6, update `0x800330AC`): its multi-quad frames cross-faded per quad.
-6. **Every area's fire.** The per-overlay kind tables of `0x80028E10` read for fire kinds (the town's torches in A00,
-   the fire pig's arena, fire attacks), each added as its own row, as water's per-area table.
+5. **Dropped 2026-12-08: MAIN's kind 6 is not a flame.** Its cells are orange rays and pink petals added, green
+   petals subtracted: a starburst (tomba2-decomp `docs/notes/fire.md`).
+6. **Every area's fire.** Every overlay scanned for rows drawn by `0x800286CC` and for records on A01's sheet: the
+   only other flame is A06's blue fire (update `0x8013FBD0`, `warp 6/3` and `6/4`), the same 4x2 sheet of 64x64 cells
+   (page 0x2E, CLUT 0x3FBF), each frame held two ticks, its scale pair a sine wobble. Flames become a table of kinds
+   (update, overlay, ticks a frame holds); both halves of the scale pair blend in an in-between. A held frame's art
+   phase cannot come from the record's moment, since a cell's two ticks look alike and each node's script starts at
+   its own tick, so psxport gains a per-primitive art moment: the title names it by packet address as the draw runs
+   (`(ticks since the cell changed + t) / hold`, from BetterFire's per-node notes), the frame record copies it to the
+   primitive as `outlineFont` is, and the planner picks the phase by it. The bake's share for a held sheet is
+   `clamp((phase + 1) / phases * hold - 0.25)`, so its four presents show 0.25, 0.75, 1, 1 of the new frame.
 
 ## Cost
 
