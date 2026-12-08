@@ -1,7 +1,7 @@
 ---
 id: 0061
 title: Real sea and sky with clouds (optional mod)
-status: in-progress
+status: done
 created: 2026-11-12
 ---
 
@@ -227,4 +227,15 @@ another), so the chop moves at 60, not at 30. Cost against step 1 with the setti
 less (the rings' projection and clipping), 192 fewer triangles and 3.7 Mpx fewer shaded pixels a present; on the GPU,
 three waves and two gradient lookups per far-sea pixel.
 
-Next: A0E's `GradientBackdrop` sky.
+Next: A0E's `GradientBackdrop` sky (below).
+
+## Step 3, A0E's sky (2026-12-08)
+
+A0E keeps its retail sky under the setting. Its sky is FUN_80114178's four G4 bands (`GradientBackdrop`): blue
+(0xAC0606) down to lavender (0xEA9898) at the pitch row plus 120, then navy (0x390000) below it, hung from the camera
+pitch the replay blends. There is nothing in it the sky op would place from the RE: the area has no backdrop grid and
+so no cloud sprites (the clouds stand only where a sprite stood, 2026-12-03), the RE gives it no sun direction, and its
+three-colour profile with navy under the horizon is not the op's horizon-to-zenith shade. A0E gets clouds or a sun
+only once one is found in its own code or data.
+
+With A0E settled, the step-1 areas are done: A06, A07 and A0A/A0B/A0D/A0F show no sea or sky.
