@@ -15,9 +15,11 @@ frame. Reports live in `~/.config/tomba2/bug-reports/`; a run that may save one 
 
 In a running field, `warp <area>/<entry>` (`warp` alone lists the places) arrives through the game's own area change
 (`game/core/debug/dev_warp.cpp`). `spot <area> <entry> <sector> <x y z>` spawns Tomba at a point.
-`room <key>` swaps through the door node with that key (+3) as a script does (0x800BF818 5, then 6 once the door
-waits). `flag set <index> <value>` writes a scene flag; a negative index reaches the area events' progress bytes
-below the table as scripts do (A05's Charles room: `warp 5/0`, `flag set -152 255`, `flag set -151 0`, `room 7`).
+`room <key>` asks for the swap through the door node with that key (+3) as a script does (0x800BF818 = 5); from inside
+that room it asks to leave (6). It does not yet place Tomba or the room's draw as the scripts do (issue 0128).
+`flag set <index> <value>` writes a scene flag; a negative index reaches the area events' progress bytes below the
+table as scripts do (A05's Charles room: `warp 5/0`, `flag set -152 255`, `flag set -151 0`, `room 7`). A01 entry 4,
+in the trolley room, needs `flag set 71 3` before `warp 1/4`, as the trolley ride leaves it, or Tomba stays held.
 `boss <n>` (0 Flame to 5 Last) sets the arena's intro-seen bit and warps to area 10 + n, entry 0, so the
 Evil Pig fight is running when the area has loaded.
 
