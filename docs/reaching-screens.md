@@ -15,6 +15,9 @@ frame. Reports live in `~/.config/tomba2/bug-reports/`; a run that may save one 
 
 In a running field, `warp <area>/<entry>` (`warp` alone lists the places) arrives through the game's own area change
 (`game/core/debug/dev_warp.cpp`). `spot <area> <entry> <sector> <x y z>` spawns Tomba at a point.
+`room <key>` swaps through the door node with that key (+3) as a script does (0x800BF818 5, then 6 once the door
+waits). `flag set <index> <value>` writes a scene flag; a negative index reaches the area events' progress bytes
+below the table as scripts do (A05's Charles room: `warp 5/0`, `flag set -152 255`, `flag set -151 0`, `room 7`).
 
 ## The title menu and the opening
 

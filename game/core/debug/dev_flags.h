@@ -8,21 +8,24 @@ class Core;
 namespace tomba {
 
 // The debug menu's `flag get <index>` and `flag set <index> <value>` commands over the event-flag table the
-// community debug menu's EVENT FLAGS page edits: 256 bytes, the scene flags (scene_flags::kFlagTable). A set is
-// armed between frames and applied at the next frame boundary; a get answers at once.
+// community debug menu's EVENT FLAGS page edits: 256 bytes, the scene flags (scene_flags::kFlagTable). A negative
+// index reaches back into the control block the way a script's signed flag argument does, down to its base (the area
+// events' progress bytes, 0x800BF91C is -152). A set is armed between frames and applied at the next frame boundary; a
+// get answers at once.
 class DevFlags {
 public:
   inline static constexpr uint32_t kFlagCount = 256;
+  inline static constexpr int32_t kFirstFlag = -324; // scene_flags::kBlockBase
 
   // The flag now, answered at once.
-  static std::string get(Core &core, uint32_t index);
+  static std::string get(Core &core, int32_t index);
   // Arms a write for the next frame boundary; the returned text answers the client.
-  std::string armSet(uint32_t index, uint32_t value);
+  std::string armSet(int32_t index, uint32_t value);
   void applyArmed(Core &core, uint32_t frame);
 
 private:
   bool armed_ = false;
-  uint32_t index_ = 0;
+  int32_t index_ = 0;
   uint32_t value_ = 0;
 };
 

@@ -208,6 +208,13 @@ void Charles::frame(Core &core) {
   }
 }
 
+void Charles::sceneFrame(Core &core) {
+  const std::uint32_t node = findNode(core);
+  if (node != 0u && retailPresent(core)) {
+    eng(&core).spawn.despawn(node);
+  }
+}
+
 void Charles::dropOut() {
   joined_ = false;
   dropped_ = true;

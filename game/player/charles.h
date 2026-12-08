@@ -19,9 +19,12 @@ public:
   // The node's handler: the title data window holds no code, so no guest jump reaches this key.
   static constexpr std::uint32_t kHandler = 0x9F000000u;
 
-  // Engine::fieldFrame, before the object walk: drop-in and drop-out on controller 2's Start, and the node
+  // ObjectList::walkAll, before the object walk: drop-in and drop-out on controller 2's Start, and the node
   // spawned or removed to match.
   void frame(Core &core);
+  // TransitionState3::walkOnce, a scene's walk that steps only its own actors: he stands still, and steps aside for
+  // the area's own Charles.
+  void sceneFrame(Core &core);
   // The node's per-frame handler (BehaviorDispatch), with the node in a0.
   void tick(Core &core, std::uint32_t node);
   // Controller 2 plays Charles.
