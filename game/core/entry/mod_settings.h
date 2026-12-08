@@ -59,6 +59,8 @@ public:
   static bool bossFights();
   // PSXPORT_TOMBA2_BOSS_HIT_POINTS: the hits each round of a boss fight takes.
   static int bossHitPoints();
+  // PSXPORT_TOMBA2_DOWN_ATTACKS: down (or down and a side) with the attack swings the blackjack below Tomba.
+  static bool downAttacks();
   // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
   static bool suitEffect(SuitEffect effect);
 

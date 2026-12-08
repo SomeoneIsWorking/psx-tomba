@@ -181,6 +181,7 @@ set(GAME_SRC
   game/player/suit_abilities.cpp
   game/player/airborne.cpp
   game/player/run_speed.cpp
+  game/player/weapon_swing.cpp
   game/player/cold_field.cpp
   game/player/charles.cpp
   game/player/freeze_touch.cpp

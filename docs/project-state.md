@@ -61,6 +61,7 @@ and 2D layout.
 | S030 | Tomba! 2 better fire (setting, default off) | partial | — | G007 |
 | S031 | Tomba! 2's own pause menu and Options pages carry the port's rows | partial | — | — |
 | S032 | Tomba! 2 boss fights you fight (setting, default off) | verified | — | G009 |
+| S034 | Tomba! 2 downward and diagonal-down attacks (setting, default off) | partial | — | G010 |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
 
@@ -339,3 +340,11 @@ running port (PN level 3 meshes, his page at 4x indexed); nothing game-derived i
 halfway; crops `scratch/model/` (main checkout), cost and evidence in plan 0204. Not covered: an area whose list
 emitter is still guest code draws him retail; suits that swap his blocks draw retail; the CPU cost of the per-record
 body runs (plan 0204, Open).
+
+### S034 — Tomba! 2 downward and diagonal-down attacks (setting, default off)
+
+Partial: plan 0079 step 1. `down_attacks` (Options → Extras row "Down attacks", `ModSettings::downAttacks`, off in
+faithful mode): down with the attack swings the blackjack family straight down, and down with a side swings it
+diagonally down, through the game's own flight, hit pass and return (`WeaponSwing`, FUN_80069BEC). Shown: the down
+and diagonal-down flights, and off byte-identical to main over two runs. A down hit on an enemy, the ground swing
+and the other weapons are still to do (plan 0079).

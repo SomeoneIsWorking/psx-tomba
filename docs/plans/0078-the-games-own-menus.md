@@ -1,7 +1,7 @@
 ---
 id: 0078
 title: The game's own menus carry the port's rows
-status: active
+status: in-progress
 created: 2026-12-08
 ---
 

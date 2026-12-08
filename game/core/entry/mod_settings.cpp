@@ -28,6 +28,7 @@ psx::config::Var<long> cvBossFights("PSXPORT_TOMBA2_BOSS_FIGHTS", 0, psx::config
 psx::config::Var<long> cvBossHitPoints("PSXPORT_TOMBA2_BOSS_HIT_POINTS",
                                        ModSettings::kBossHitPointsDefault,
                                        psx::config::kSaved);
+psx::config::Var<long> cvDownAttacks("PSXPORT_TOMBA2_DOWN_ATTACKS", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdFlutter("PSXPORT_TOMBA2_SUIT_BIRD_FLUTTER", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdAirControl("PSXPORT_TOMBA2_SUIT_BIRD_AIR_CONTROL", 0, psx::config::kSaved);
 psx::config::Var<long> cvSquirrelGlide("PSXPORT_TOMBA2_SUIT_SQUIRREL_GLIDE", 0, psx::config::kSaved);
@@ -48,7 +49,7 @@ const psx::config::Registration kRegistration{
     cvSeaSwim,      cvBirdFlutter, cvBirdAirControl,  cvSquirrelGlide,   cvSquirrelAirControl, cvSquirrelCold,
     cvPigJump,      cvPigStomp,    cvSwimmingPigSwim, cvSwimmingPigJump, cvSwimmingPigStomp,   cvFlameRobeCold,
     cvSnowGrip,     cvFreezeGuard, cvSquirrelUpdraft, cvFlameRobeFreeze, cvBetterWater,        cvBetterFire,
-    cvCharlesCoop,  cvBossFights,  cvBossHitPoints};
+    cvCharlesCoop,  cvBossFights,  cvBossHitPoints,   cvDownAttacks};
 
 // In SuitEffect order.
 const std::array<psx::config::Var<long> *, 15> kSuitEffects{
@@ -70,7 +71,7 @@ const std::array<psx::config::Var<long> *, 15> kSuitEffects{
 };
 
 const std::array<const char *, 2> kOffOn{"Off", "On"};
-constexpr std::size_t kExtras = 7;
+constexpr std::size_t kExtras = 8;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
 constexpr const char *kBirdRow = "Bird Clothes";
 constexpr const char *kSquirrelRow = "Squirrel Clothes";
@@ -80,7 +81,7 @@ constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
 constexpr const char *kHeavierRow = "Any heavier suit";
 // One row per suit, each effect a part of it; an owned suit lends the effects that are on.
 // The game's Options -> Extras rows lead (kExtras); all but co-op leave the overlay for them.
-const std::array<psx::game::TitleIntSetting, 27> kTitleIntSettings{{
+const std::array<psx::game::TitleIntSetting, 28> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
      .unit = "",
@@ -127,6 +128,13 @@ const std::array<psx::game::TitleIntSetting, 27> kTitleIntSettings{{
      .unit = "",
      .var = &cvBossHitPoints,
      .range = kBossHitPointsRange,
+     .gameMenu = true},
+    {.id = "down_attacks",
+     .label = "Down attacks",
+     .unit = "",
+     .var = &cvDownAttacks,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn,
      .gameMenu = true},
     {.id = "draw_distance",
      .label = "Draw Distance",
@@ -330,6 +338,10 @@ bool ModSettings::charlesCoop() {
 
 bool ModSettings::bossFights() {
   return psx::config::enh_int(cvBossFights) != 0;
+}
+
+bool ModSettings::downAttacks() {
+  return psx::config::enh_int(cvDownAttacks) != 0;
 }
 
 int ModSettings::bossHitPoints() {
