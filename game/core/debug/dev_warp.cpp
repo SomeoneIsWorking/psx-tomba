@@ -210,6 +210,10 @@ void DevWarp::applyArmed(Core &core, uint32_t frame) {
     core.mem_w8(kSavedSector, spot_->sector);
     core.mem_w8(kSpawnAtSaved, 1);
   }
+  if (area_ != 0u && core.mem_r8(FrameCut::kAreaByte) == 0u && core.mem_r8(kPigBasketQuest) == kBasketCarried) {
+    core.mem_w8(kPigBasketQuest, kBasketAtRest);
+    lucent::info("warp", "pig basket set down in A00 for the warp to area {}", area_);
+  }
   core.mem_w16(kDestination, static_cast<uint16_t>((area_ << 8) | entry_));
   const bool exitCode = TaskSm(&core).stage4c() >= kExitCodeMachine;
   core.mem_w8(kPendingTransition, exitCode ? kHandlerExitRequest : kDoorRequest);
