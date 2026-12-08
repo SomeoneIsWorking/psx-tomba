@@ -4,9 +4,11 @@
 
 #include "emit_memory.h"
 #include "frame_record.h"
+#include "gp0_primitive_decode.h"
 #include "overlay_ground_gt3gt4.h"
 #include "replay_clock.h"
 
+#include <array>
 #include <cstdint>
 
 namespace tomba::render {
@@ -34,7 +36,25 @@ public:
   // The record drawn as better water in place of its packet; `isSurface` named it for `source`.
   void draw(const psx::present::EmitMemory &memory, const Draw &draw, Source source);
 
+  // A host packet of a level water surface: drawn after (or before) `node` in the walk of the table at `ot`, as
+  // `site`'s draw.
+  struct Hosted {
+    std::uint32_t ot;
+    std::uint32_t node;
+    bool after;
+    std::uint32_t site;
+  };
+  // A level surface at world Y `height`, the caustic layer's tile `causticTexels` (u0, v0, u1, v1), shared as water.
+  [[nodiscard]] static psx::present::SurfacePolygon level(double height, std::array<std::uint8_t, 4> causticTexels);
+  // `packet` inserted as `hosted` says, shaded per pixel on `plane` under the walk's scene (OpenSea's near water).
+  void shadeHosted(const psx::present::EmitMemory &memory,
+                  const Hosted &hosted,
+                  const psx::present::SurfacePolygon &plane,
+                  psx::gpu::PacketView packet);
+
 private:
+  // The walk's scene before the root of the table at `ot`, once a walk.
+  void scene(Core &core, std::uint32_t ot, std::uint32_t root);
   // The record's packet as the surface `plane`, after the walk's scene.
   void shade(const psx::present::EmitMemory &memory, const Draw &draw, const psx::present::SurfacePolygon &plane);
 

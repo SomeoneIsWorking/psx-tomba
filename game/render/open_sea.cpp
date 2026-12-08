@@ -5,6 +5,8 @@
 
 #include "camera_lattice.h"
 #include "core.h"
+#include "entry/mod_settings.h"
+#include "entry/session.h"
 #include "game.h"
 #include "gp0_primitive_decode.h"
 #include "gte_control.h"
@@ -13,6 +15,7 @@
 #include "host_entry_words.h"
 #include "sky_shade_words.h"
 #include "view_clip.h"
+#include "water_surface.h"
 #include "wide_window.h"
 
 #include <algorithm>
@@ -100,8 +103,10 @@ std::uint32_t rgb(double r, double g, double b) {
 class Painter {
 public:
   Painter(const psx::present::EmitMemory &memory, std::uint32_t header, ShoreWater &shore)
-      : core_(memory.core()), table_(OrderingTable::active(memory)), root_(table_.slot(kBackdropBucket)),
-        header_(header), shore_(shore), projection_(ViewClip::Projection::read(core_.gte())),
+      : memory_(memory), core_(memory.core()), table_(OrderingTable::active(memory)),
+        root_(table_.slot(kBackdropBucket)), header_(header), shore_(shore),
+        water_(ModSettings::betterWater() ? &sessionOf(&core_).waterSurface : nullptr),
+        projection_(ViewClip::Projection::read(core_.gte())),
         pose_(ViewClip::Pose::read(core_.gte())) {
     const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core_);
     columns_ = {static_cast<double>(window.left), static_cast<double>(window.right)};
@@ -258,8 +263,16 @@ public:
     for (const Tile &tile : tiles) {
       fade(tile);
     }
+    // With better water the continued surface is shaded per pixel as the shore records are (plan 0075 step 6).
+    const std::optional<psx::present::SurfacePolygon> surface =
+        water_ != nullptr ? std::optional(WaterSurface::level(kSurface.y,
+                                                              {static_cast<std::uint8_t>(kSurface.u0),
+                                                               static_cast<std::uint8_t>(kSurface.v0),
+                                                               static_cast<std::uint8_t>(kSurface.u1),
+                                                               static_cast<std::uint8_t>(kSurface.v1)}))
+                          : std::nullopt;
     for (const Tile &tile : tiles) {
-      textured(tile, kSurface, kSurfaceShade, tile.caustic, 0x36u, Slot::ByDepth);
+      textured(tile, kSurface, kSurfaceShade, tile.caustic, 0x36u, Slot::ByDepth, surface);
     }
   }
 
@@ -316,13 +329,15 @@ private:
   // depth sorts them to, as the shore records' own surface is, so it covers the records' seabed under it.
   enum class Slot : std::uint8_t { Backdrop, ByDepth };
 
-  // The tile in `layer`'s texture, each corner modulated by `full` times its weight.
+  // The tile in `layer`'s texture, each corner modulated by `full` times its weight; shaded per pixel as `surface`
+  // when given.
   void textured(const Tile &tile,
                 const Layer &layer,
                 double full,
                 const std::array<double, 4> &weight,
                 std::uint32_t code,
-                Slot slot = Slot::Backdrop) {
+                Slot slot = Slot::Backdrop,
+                const std::optional<psx::present::SurfacePolygon> &surface = std::nullopt) {
     if (std::ranges::all_of(weight, [](double w) {
           return w <= 0.0;
         })) {
@@ -355,7 +370,15 @@ private:
         packet.storeVertex(v * 3 + 1, vertex(p));
         packet.store(v * 3 + 2, uvWord | (attribute << 16u));
       }
-      if (bucket) {
+      if (surface) {
+        water_->shadeHosted(memory_,
+                            {.ot = table_.base(),
+                             .node = bucket ? table_.slot(*bucket) : header_,
+                             .after = bucket.has_value(),
+                             .site = kSite},
+                            *surface,
+                            packet.view());
+      } else if (bucket) {
         core_.hostPackets.insertAfter(core_, root_, table_.slot(*bucket), packet.view(), kSite);
       } else {
         insert(packet);
@@ -426,11 +449,13 @@ private:
     core_.hostPackets.insertBefore(core_, root_, header_, packet.view(), kSite);
   }
 
+  const psx::present::EmitMemory &memory_;
   Core &core_;
   OrderingTable table_;
   std::uint32_t root_;
   std::uint32_t header_;
   ShoreWater &shore_;
+  WaterSurface *water_; // better water's owner while the setting is on
   // The view, read once per draw.
   ViewClip::Projection projection_;
   ViewClip::Pose pose_;

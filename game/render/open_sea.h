@@ -9,6 +9,7 @@
 // projected in float under the scene camera, so the replay's blended camera moves it, and drawn before
 // the grid's draw mode packet in the background bucket, but for the continued caustics: they sort into the ground
 // buckets as the records' own surface quads do, over the records' seabed where a near surface record was dropped (0127).
+// With better water on too (plan 0075) those caustics take WaterSurface's per-pixel shade as a level surface.
 #pragma once
 
 #include "emit_memory.h"

@@ -78,8 +78,14 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    with room under white. Blends tried at the player's settings: B-F for the second layer tints the sea red
    (subtracting a cyan tile), mode 3 and equal additive shares wash it white; these shares keep the original's veins,
    add the second scale and show the swell.
-6. **The sea through the owner.** OpenSea's near water (`OpenSea::nearSea`) drawn by WaterSurface's lattice when both
+6. **The sea through the owner (done 2026-12-08).** OpenSea's near water (`OpenSea::nearSea`) drawn by WaterSurface's lattice when both
    settings are on, so the sea swells and is lit as the shore water is.
+   Done: the per-pixel shade replaced the lattice, so `WaterSurface::level` gives the near caustic quads a level
+   `SurfacePolygon` at their height and `shadeHosted` inserts it after the walk's scene at OpenSea's own site and slot.
+   Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, 120 frames from warp states, presents
+   100-103, two runs each): off, byte-identical to main d548a570 at the town, sea, A08 entry 1 and fall, A00 sea
+   fall and A0L entries 4 and 5; on, the two runs identical. At the sea state on against off 1.032x all-threads instructions a logic frame
+   (`scratch/water2/look/sea-cmp.png`).
 
 ## Cost
 
