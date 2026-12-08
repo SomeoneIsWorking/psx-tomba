@@ -52,7 +52,7 @@ A replayed page step (`DrawReplay`) only draws: it takes no press and changes no
 ### Settings stay single-owned
 
 `ModSettings` (`game/core/entry/mod_settings.cpp`) keeps every setting. The Extras page's rows are
-`ModSettings::extras()`, the first five `TitleIntSetting` entries (same `Var`, id and saved key) the RmlUi Mods tab
+`ModSettings::extras()`, the first seven `TitleIntSetting` entries (same `Var`, id and saved key) the RmlUi Mods tab
 used; they stay declared to psxport, so they are still clamped on load and saved in the one settings file. Left/Right
 step a row through its `TitleIntSetting` without wrapping, as retail's value pages do, and save through `Mods::save`,
 the path the Items tab's suit rows take; each reader reads its setting every frame, so a change applies live.
@@ -61,7 +61,7 @@ Per option:
 
 | setting | where | why |
 |---|---|---|
-| Better water, Better fire, Open sea swim, Pits void out | the game's Options → Extras only (`gameMenu`) | Tomba's own gameplay and look; the game's Options is reachable from the title menu and from pause |
+| Better water, Better fire, Open sea swim, Pits void out, Boss fights, Boss hit points | the game's Options → Extras only (`gameMenu`) | Tomba's own gameplay and look; the game's Options is reachable from the title menu and from pause |
 | Co-op Charles | Extras and RmlUi | a controller choice players also look for in the host settings |
 | Draw distance, Real sea and sky, Vector HP display, Sun shadows, 3D gems and fences | RmlUi for now | a later step moves them the same way |
 | suit effects | the Items tab (already in the game) and RmlUi | unchanged |
@@ -82,9 +82,13 @@ the menu as Start does. Drop back in is pressing Start on controller 2, which al
 3. The four gameplay/visual settings leave RmlUi (psxport `TitleIntSetting::gameMenu`, the Mods tab skips them);
    co-op stays in both. Done 2026-12-08.
 4. The pause menu's port rows and "Drop out Charles". Done 2026-12-08.
-5. Next: move the remaining Tomba settings (draw distance, real sea and sky, vector HP, sun shadows, 3D gems and
-   fences) the same way, one row each, with a second Extras page once the first is full (seven rows fit above the
-   footer).
+5. Boss fights and Boss hit points (plan 0076) join Extras as its sixth and seventh rows. Five rows and their
+   values fit above the footer (its ":Return" and ":Exit" at y 200), so the boss rows open a second Extras page: the
+   page shown is the one holding the cursor, and Down from the fifth row turns to it. A row with no choice names shows its number in
+   colour 3 where On / Off stand; Left and Right step it and hold at its ends, as they do an on/off row. Done
+   2026-12-08.
+6. Next: move the remaining Tomba settings (draw distance, real sea and sky, vector HP, sun shadows, 3D gems and
+   fences) the same way, one row each, on the second Extras page.
 
 Each step is shown with hidden runs at `ires=0`, `fps60=1`, sink 3840x2160, reaching the pause menu from the land
 lane's layer-14 `town.state` over the control channel (`tap`, `step`, `pshot`); captures in `scratch/gamemenu/`
