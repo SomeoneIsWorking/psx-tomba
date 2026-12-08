@@ -10,6 +10,9 @@ created: 2026-12-06
 Goal G009 (`docs/project-goals.md`) holds the user's words: fight the Evil Pig for a while to wear its hit points
 down, then it is stunned, Tomba grabs it and the throw goes into the bag without aiming.
 
+The user, 2026-12-08, on "[quote removed]": "[quote removed]"
+. And: "except the final boss I think needs to be thrown 5 times so 5 phases for him".
+
 The RE is tomba2-decomp `docs/notes/evil-pig-battles.md`: all six arenas (A0A-A0F, areas 10-15) carry their own
 copy of one battle source, so one owner serves every boss through a per-arena table of that copy's entry addresses.
 
@@ -29,14 +32,19 @@ One owner, `BossFight` (`game/ai/boss_fight.h`), per arena: the entry addresses 
 bit, and the mod's own state, the pig's hit points and whether it is stunned. It is driven only through the pig's
 own states and the game's own transitions; it writes state bytes and counters, never a position.
 
-- **Hit points.** Each round the pig has `PSXPORT_TOMBA2_BOSS_HIT_POINTS` (config owner, default 6, at most the
-  gauge's 8 segments). A hit is the pig entering its knocked state (state 2, a mode other than held or thrown) at
-  step 0, whatever knocked it: a weapon (`Weapon_hitActor`), Tomba's charge, or his jump attack below. `BossFight`
-  sees it in its override of `EvilPig_tick` before the original runs, and lowers the hit points by one.
+- **Hit points and phases.** The fight has one bar of `PSXPORT_TOMBA2_BOSS_HIT_POINTS` (config owner, default 6,
+  at most the gauge's 8 segments), split into one phase per throw the pig itself needs (`+0x6E` as its state 0 sets
+  it: 3 in A0A, `0x8010F430`; 5 in A0F, `0x801125F0`), so N throws give stuns at (N-1)/N, ..., 1/N and 0 of the bar.
+  The mark for the throw that leaves `t - 1` is `hit points × (t - 1) / N`, rounded down; N is the most throws the
+  pig has had left since its state 0 (a fight joined from a save state counts from there). A hit is the pig
+  entering its knocked state (state 2, a mode other than held or thrown) at step 0, whatever knocked it: a weapon
+  (`Weapon_hitActor`), Tomba's charge, or his jump attack below. `BossFight` sees it in its override of
+  `EvilPig_tick` before the original runs, and lowers the hit points by one; at or below the phase's mark the pig is
+  stunned.
 - **Jump attack.** While the pig has hit points, landing on it is an attack, not a grab: `BossFight`'s native port
   of `EvilPig_tombaContact` takes the knock branch the charge takes (`+0` = 3, state 2 mode 0, `+0x2B` the contact
   angle) where retail calls `Tomba_biteStart`. Every other branch is retail's.
-- **Stun.** At zero the pig is stunned and never attacks again that round. Each attack or decide it starts (any
+- **Stun.** At the phase's mark the pig is stunned and never attacks until its throw lands. Each attack or decide it starts (any
   state-1 mode other than its burrow 1, at step 0) is sent to mode 4, its own idle; only the decide that follows an
   idle is sent to the burrow, as below. On the idle's first
   step its countdown `+0x40` is set to 150 logic frames (5 s; retail draws 0x28 plus a random 0-0x30), long enough
@@ -47,10 +55,13 @@ own states and the game's own transitions; it writes state bytes and counters, n
 - **Guaranteed throw.** When a stunned pig is thrown (state 2 mode 3 step 1, `+0` = 4), `BossFight` takes the branch
   `EvilPig_bagContact` takes on a catch: bag `+0x29` = 1, pig `+0` = 10, step 2, phase 3. The bag's own catch then
   pulls the pig in (`PigBag_pull`, 0x30 a frame on each axis), lowers `+0x6E` and either spits it out or captures it.
-- **Next round.** When the bag lowers `+0x6E` the stun ends and the hit points refill; at zero throws the capture,
-  the robe and the clear step are retail's.
+- **Next phase.** When the bag lowers `+0x6E` the next phase's mark applies and the stun ends while the hit points
+  are above it; nothing refills. A hit that crosses more than one mark (few hit points, many throws: 1 hit point
+  over 3 throws puts every mark at 0) owes a stun for each: the pig comes back from the bag still stunned, so every
+  throw keeps its own grab, without another hit. A throw that misses leaves `+0x6E` and the stun as they were. At
+  zero throws the capture, the robe and the clear step are retail's.
 - **HP display.** A second vitality gauge at the picture's right, in the game's own HUD art. Segments show the
-  round's hit points and the digit shows those left. `BossGauge::draw` (`game/ui/boss_gauge.cpp`) makes the same
+  fight's hit points and the digit shows those left. `BossGauge::draw` (`game/ui/boss_gauge.cpp`) makes the same
   sprite calls as the gauge's drawer `80025934`. It uses the same layout, with the boss's count and 256 columns
   right, so it is centred on column 288 and mirrors the player's at 32. `GuestUiDraws`' vitality override draws it
   right after the player's gauge, while a fight runs under the setting. It gets the same edge anchoring and
@@ -59,7 +70,7 @@ own states and the game's own transitions; it writes state bytes and counters, n
   points row, in `ModSettings`. Off, every override calls the original and nothing is drawn: the fights are retail.
 
 The mod state lives on the host and is reset whenever the pig is in state 0 (its init) or the area changes; a save
-state restored mid-fight restarts the round at full hit points.
+state restored mid-fight restarts the bar at full hit points.
 
 ## Reaching a fight
 
@@ -81,8 +92,9 @@ skip their entrance) and warps to the arena's entry 0, so the fight is running w
 ## Proof, per boss
 
 Hidden runs (`ires=0`, `fps60=1`, sink 3840x2160) through `boss <n>`, with present crops of each stage: a hit
-lowers the gauge; at zero the pig stops in its idle; the landing grabs it; a throw made on the ground, below the
-bag's height where retail's flight passes under it, still goes into the bag; the round restarts with full hit points; the last throw captures it and the clear card and
+lowers the gauge; at each phase's mark the pig stops in its idle; the landing grabs it; a throw made on the ground,
+below the bag's height where retail's flight passes under it, still goes into the bag; the next phase needs hits down
+to its mark; the last throw captures it and the clear card and
 next area follow through the game's own path. With the setting off, presents are byte-identical to main over two
 runs.
 
@@ -94,4 +106,10 @@ jump onto it grabs it, a throw made on the ground lands in the bag (`[boss] thro
 restarts with full points and throws left 3 to 2; with throws left set to 1, that throw captures it and "Capture
 Evil Flame Pig!" and the arena's exit follow (`scratch/boss/stun/`, `scratch/boss/last/capture_sheet.jpg`). Off,
 presents 20-195 from the arena state are byte-identical to main 092dc5df, each build run twice (`scratch/boss/id5/`).
-Next: step 2, A0B.
+
+Phases (2026-12-08, same settings, A0A): with 6 points the marks are 4, 2 and 0; two hits stun the pig at 4, the
+grab and throw take it into the bag, the next phase starts at 4 left with its mark at 2 and two more hits stun it
+again (`scratch/boss/ph6/`); with 2 points and throws left set to 1 the last mark is 0, two hits stun it and
+that throw captures it, "Capture Evil Flame Pig!" following (`scratch/boss/ph_last/capture_sheet.jpg`); with 1 point every mark is 0, so one hit stuns it and it comes back from the bag still
+stunned, grabbed and thrown again with no hit between (`scratch/boss/ph1/`). Off, presents 20-195 byte-identical to
+main a13b0907, each build run twice (`scratch/boss/id6/`). Next: step 2, A0B.

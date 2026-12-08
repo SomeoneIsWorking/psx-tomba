@@ -28,7 +28,7 @@ constexpr const char *kOwner = "BossGauge::draw";
 
 } // namespace
 
-void BossGauge::draw(Core &core, std::uint32_t block, int left, int round) {
+void BossGauge::draw(Core &core, std::uint32_t block, int left, int full) {
   psx::cpu::PreservedReturnAddress returnAddress(core);
   psx::cpu::GuestFrameScope frame(core, core.r[psx::cpu::kSp] - kFrameSize);
   const std::uint32_t attrs = core.r[psx::cpu::kSp] + kAttrs;
@@ -46,7 +46,7 @@ void BossGauge::draw(Core &core, std::uint32_t block, int left, int round) {
   core.mem_w16(attrs + 2u, 0);
   core.mem_w16(place + 4u, 0);
   core.mem_w16(place + 6u, 0);
-  for (int n = 0; n < round; ++n) {
+  for (int n = 0; n < full; ++n) {
     const std::uint32_t segment = layout + (4u * static_cast<std::uint32_t>(n));
     core.mem_w8(attrs, core.mem_r8(segment + 3u));
     at(kRightShift + core.mem_r8(segment + 1u), core.mem_r8(segment + 2u));

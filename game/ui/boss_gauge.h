@@ -10,8 +10,8 @@ namespace tomba {
 
 class BossGauge {
 public:
-  // Called in place of a second FUN_80025934 with the same gauge block (a0): `left` of `round` segments full.
-  static void draw(Core &core, std::uint32_t block, int left, int round);
+  // Called in place of a second FUN_80025934 with the same gauge block (a0): `left` of `full` segments full.
+  static void draw(Core &core, std::uint32_t block, int left, int full);
 };
 
 } // namespace tomba

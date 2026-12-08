@@ -11,6 +11,7 @@
 
 #include <lucent/log.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -217,29 +218,44 @@ std::optional<BossFight::Gauge> BossFight::gauge(Core &core) const {
       core.mem_r32(kPigSlot) != pig_ || core.mem_r8(pig_ + kState) == 0u) {
     return std::nullopt;
   }
-  return Gauge{.left = hitPoints_, .round = ModSettings::bossHitPoints()};
+  return Gauge{.left = hitPoints_, .full = ModSettings::bossHitPoints()};
 }
 
-void BossFight::startRound() {
-  hitPoints_ = ModSettings::bossHitPoints();
-  stunned_ = false;
-  idleStarting_ = false;
-  idled_ = false;
+// The hit points at or below which the pig is stunned for the throw that leaves `throwsLeft - 1`: the bar split
+// into one equal part per throw, rounded down. A hit that crosses several marks owes a stun for each.
+int BossFight::stunMark(int throwsLeft) const {
+  return (ModSettings::bossHitPoints() * std::max(throwsLeft - 1, 0)) / std::max<int>(throws_, 1);
 }
 
 void BossFight::beforeTick(Core &core, std::uint32_t pig) {
   const std::uint8_t state = core.mem_r8(pig + kState);
   const auto throwsLeft = static_cast<std::int16_t>(core.mem_r16(pig + kThrowsLeft));
-  const bool fresh = pig != pig_ || area(core) != area_ || throwsLeft != throwsLeft_;
-  if (fresh || state == 0u) {
+  if (pig != pig_ || area(core) != area_ || state == 0u) {
+    const bool fresh = pig != pig_ || area(core) != area_;
     pig_ = pig;
     area_ = area(core);
-    throwsLeft_ = throwsLeft;
-    startRound();
+    hitPoints_ = ModSettings::bossHitPoints();
+    throws_ = 0;
     if (fresh) {
-      lucent::info("boss", "round: area {} throws left {} hit points {}", area_, throwsLeft_, hitPoints_);
+      lucent::info("boss", "fight: area {} throws left {} hit points {}", area_, throwsLeft, hitPoints_);
     }
   }
+  // The pig's own throws to capture, the most it has had left: its state 0 sets them, each catch lowers them. A fight
+  // joined later (a loaded state) counts from there.
+  throws_ = std::max<int>(throws_, throwsLeft);
+  if (throwsLeft != throwsLeft_) {
+    throwsLeft_ = throwsLeft;
+    idleStarting_ = false;
+    idled_ = false;
+    stunned_ = hitPoints_ <= stunMark(throwsLeft_);
+    lucent::info("boss",
+                 "phase: throws left {}, stunned at {}, {} left{}",
+                 throwsLeft_,
+                 stunMark(throwsLeft_),
+                 hitPoints_,
+                 stunned_ ? ", stunned" : "");
+  }
+  stunned_ = hitPoints_ <= stunMark(throwsLeft_);
   const std::uint8_t mode = core.mem_r8(pig + kMode);
   const std::uint8_t step = core.mem_r8(pig + kStep);
   if (state == kHandled) {
@@ -254,7 +270,7 @@ void BossFight::beforeTick(Core &core, std::uint32_t pig) {
       lucent::info("boss", "throw lands in the bag");
     } else if (mode != kHeld && mode != kThrown && step == 0u && !stunned_ && hitPoints_ > 0) {
       --hitPoints_;
-      stunned_ = hitPoints_ == 0;
+      stunned_ = hitPoints_ <= stunMark(throwsLeft_);
       lucent::info("boss", "hit (knock mode {}): {} left{}", mode, hitPoints_, stunned_ ? ", stunned" : "");
     }
     return;
