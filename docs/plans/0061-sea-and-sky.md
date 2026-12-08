@@ -205,3 +205,26 @@ packet, the same at any resolution); on the GPU one bound test per puff per sky 
 
 Next: the sea's sun-glint path and per-pixel waves far out, through the same sky op (below the horizon it shades the
 far sea instead of the flat rings), then A0E's `GradientBackdrop` sky.
+
+## Step 3, the far sea's waves and glint (2026-12-08)
+
+The far sea is shaded per pixel in the same sky op: below the horizon the `SkyScene` sea meets the ray with the sea
+plane and gives it the flat sea's colour by distance (the continued water's colour deepening to the painted sea's by
+60 tiles, hazing into the horizon colour by 320), so `OpenSea` no longer lays the 48-segment rings. A chop of three
+waves (900, 520 and 310 units, slopes 0.1 to 0.06, periods 256, 128 and 64 frame ticks so their phase carries over
+the tick's wrap, phase from the sky's `ReplayClock`) tilts the surface; each wave fades out where it spans under a few
+pixels along the grazing ray, so the horizon stays clean at 8x. The tilt changes the sky's Fresnel reflection about the
+flat sea's, so the mean colour stays the one the near water's fade layer adds and the two meet without a seam, and
+the sun's glint is drawn where the tilted reflection meets the sun. The sun stands 60 degrees up (plan 0069), so its
+glint path falls far below the horizon: it shows only where the view looks steeply down on the far sea; the painted
+panorama's low-sun sparkle along the horizon is not drawn.
+
+Proof (2026-12-08, the cliff left of the start entry, ires 0, fps60, sink 3840x2160; crops in `scratch/clouds/`):
+setting off, step 1's build and this one each twice, presents 76-78 and 200 byte-identical across all four; setting on,
+two runs identical; 4:3 and 16:9 crops, and the far sea at full resolution. With the camera still (presents 200-203),
+every present changes the far sea by the same amount (mean 0.48, 0.49, 0.48 in one band; 0.82, 0.82, 0.83 in
+another), so the chop moves at 60, not at 30. Cost against step 1 with the setting on: CPU 3.7 Minsn a logic frame
+less (the rings' projection and clipping), 192 fewer triangles and 3.7 Mpx fewer shaded pixels a present; on the GPU,
+three waves and two gradient lookups per far-sea pixel.
+
+Next: A0E's `GradientBackdrop` sky.

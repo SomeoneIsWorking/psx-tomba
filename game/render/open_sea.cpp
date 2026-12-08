@@ -67,15 +67,28 @@ constexpr double kDetailStart = 8.0 * kTile;
 constexpr double kDetailEnd = 15.0 * kTile;
 // The flat sea deepens from the water's colour to the panorama's sea by this distance.
 constexpr double kDeepSea = 60.0 * kTile;
-// The flat sea: rings around the eye out to where its colour is the horizon's, the first kFirstRing wide and each
-// next kRingGrowth times wider, in kRingSegments.
+// The far sea's flat colour is whole horizon colour by here.
 constexpr double kHazeEnd = 320.0 * kTile;
-constexpr double kFirstRing = 2.0 * kTile;
-constexpr double kRingGrowth = 1.5;
-constexpr int kRingSegments = 48;
 // Elevation (radians) at which the sky has shaded fully to the zenith colour: the painted sky's 30 rows at H 350.
 constexpr double kZenithElevation = 0.09;
 constexpr Colour kSunColour{255.0, 236.0, 196.0};
+// The far sea's chop: each wave's length (world units), heading (radians from +x toward +z), slope, and period in
+// frame ticks, a divisor of the u16 tick's wrap so the phase carries over it.
+struct Chop {
+  double wavelength;
+  double heading;
+  double slope;
+  double periodTicks;
+};
+constexpr std::array kChop{
+    Chop{.wavelength = 900.0, .heading = 0.35, .slope = 0.1, .periodTicks = 256.0},
+    Chop{.wavelength = 520.0, .heading = 1.9, .slope = 0.08, .periodTicks = 128.0},
+    Chop{.wavelength = 310.0, .heading = -1.1, .slope = 0.06, .periodTicks = 64.0},
+};
+static_assert(kChop.size() == psx::present::SkyScene::kWaves, "the sky scene's waves");
+// The sun's glint in the far sea: its strength and the reflection's power.
+constexpr double kGlint = 1.5;
+constexpr double kGlintPower = 400.0;
 // Screen rows just past the display's top and bottom.
 constexpr double kTopRow = -2.0;
 constexpr double kBottomRow = 242.0;
@@ -132,13 +145,11 @@ public:
     insert(psx::gpu::PacketBuffer<psx::gpu::HostEntryWords::kShadowSceneWords>(std::span(words)));
   }
 
-  // The whole screen shaded per pixel (psx::present::SkyShade), under the sea, when any sky shows above it.
+  // The whole screen shaded per pixel (psx::present::SkyShade): the sky, and under the horizon the far sea past the
+  // near water this draws over it.
   void sky() {
     const double left = columns_.left - 1.0;
     const double right = columns_.right + 1.0;
-    if (std::max(horizonRow(left), horizonRow(right)) <= kTopRow) {
-      return;
-    }
     ClipPolygon polygon;
     for (const ScreenPoint &p :
          {ScreenPoint{left, kTopRow}, {right, kTopRow}, {right, kBottomRow}, {left, kBottomRow}}) {
@@ -170,48 +181,35 @@ public:
     shade.sunColour = rgb(kSunColour.r, kSunColour.g, kSunColour.b);
     shade.zenithElevation = static_cast<float>(kZenithElevation);
     shade.polygons = static_cast<std::uint32_t>(shown.size() - 2);
-    const psx::present::SkyScene clouds =
-        SkyClouds::scene(memory_, TileGridLayer::kNode, sessionOf(&core_).skyClock.ticks(core_));
-    const auto cloudWords = psx::gpu::HostEntryWords::skyScene(clouds);
-    insert(psx::gpu::PacketBuffer<psx::gpu::HostEntryWords::kSkySceneWords>(std::span(cloudWords)));
+    const double ticks = sessionOf(&core_).skyClock.ticks(core_);
+    psx::present::SkyScene scene = SkyClouds::scene(memory_, TileGridLayer::kNode, ticks);
+    farSea(scene, ticks);
+    const auto sceneWords = psx::gpu::HostEntryWords::skyScene(scene);
+    insert(psx::gpu::PacketBuffer<psx::gpu::HostEntryWords::kSkySceneWords>(std::span(sceneWords)));
     const auto words = psx::gpu::SkyShadeWords::gp0(shade);
     insert(psx::gpu::PacketBuffer<psx::gpu::SkyShadeWords::kGp0Words>(std::span(words)));
     emitFlat(shown);
   }
 
-  void farSea() {
-    const double step = 2.0 * std::numbers::pi / kRingSegments;
-    const auto radius = [](int ring) {
-      return ring == 0 ? 0.0 : kFirstRing * std::pow(kRingGrowth, ring - 1);
-    };
-    const auto rings = static_cast<int>(std::ceil(std::log(kHazeEnd / kFirstRing) / std::log(kRingGrowth))) + 1;
-    std::array<double, static_cast<std::size_t>(kRingSegments) + 1> cosines{};
-    std::array<double, static_cast<std::size_t>(kRingSegments) + 1> sines{};
-    for (std::size_t n = 0; n < cosines.size(); ++n) {
-      cosines[n] = std::cos(step * static_cast<double>(n));
-      sines[n] = std::sin(step * static_cast<double>(n));
-    }
-    for (int ring = 0; ring < rings; ++ring) {
-      const double inner = radius(ring);
-      const double outer = radius(ring + 1);
-      const Colour near = seaColour(inner);
-      const Colour far = seaColour(outer);
-      for (std::size_t n = 0; n < static_cast<std::size_t>(kRingSegments); ++n) {
-        const auto at = [&](double radius, std::size_t angle, const Colour &c) {
-          return ClipPoint{eye_[0] + radius * cosines[angle],
-                           kSurface.y,
-                           eye_[2] + radius * sines[angle],
-                           0.0,
-                           0.0,
-                           c.r,
-                           c.g,
-                           c.b,
-                           0.0,
-                           0.0,
-                           0.0};
-        };
-        flat({at(inner, n, near), at(outer, n, far), at(outer, n + 1, far), at(inner, n + 1, near)});
-      }
+  // The far sea the sky op shades per pixel: the flat sea's colours by distance (seaColour), the chop and the glint.
+  static void farSea(psx::present::SkyScene &scene, double ticks) {
+    scene.seaNear = {static_cast<float>(kWater.r),
+                     static_cast<float>(kWater.g),
+                     static_cast<float>(kWater.b),
+                     static_cast<float>(kDetailStart)};
+    scene.seaDeep = {static_cast<float>(kSea.r),
+                     static_cast<float>(kSea.g),
+                     static_cast<float>(kSea.b),
+                     static_cast<float>(kDeepSea)};
+    scene.seaLight = {static_cast<float>(kHazeEnd), static_cast<float>(kGlint), static_cast<float>(kGlintPower), 0.0F};
+    for (std::size_t n = 0; n < kChop.size(); ++n) {
+      const Chop &chop = kChop.at(n);
+      const double k = 2.0 * std::numbers::pi / chop.wavelength;
+      const double phase = 2.0 * std::numbers::pi * std::fmod(ticks / chop.periodTicks, 1.0);
+      scene.waves.at(n) = {static_cast<float>(k * std::cos(chop.heading)),
+                           static_cast<float>(k * std::sin(chop.heading)),
+                           static_cast<float>(chop.slope),
+                           static_cast<float>(phase)};
     }
   }
 
@@ -297,17 +295,6 @@ private:
 
   [[nodiscard]] double detail(double x, double z) const {
     return 1.0 - smoothstep(kDetailStart, kDetailEnd, distance(x, z));
-  }
-
-  // The screen row of the horizon at column `x`: where a view ray turns level.
-  [[nodiscard]] double horizonRow(double x) const {
-    const double r01 = pose_.rotation[0][1];
-    const double r11 = pose_.rotation[1][1];
-    const double r21 = pose_.rotation[2][1];
-    if (std::abs(r11) < 1e-6) {
-      return r21 * projection_.h > 0.0 ? 1e6 : -1e6;
-    }
-    return projection_.ofy - (r01 * (x - projection_.ofx) + r21 * projection_.h) / r11;
   }
 
   // A world polygon on the sea plane in its vertex colours.
@@ -476,7 +463,6 @@ void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header,
   Painter painter(memory, header, shore);
   painter.shadowScene();
   painter.sky();
-  painter.farSea();
   painter.nearSea();
 }
 
