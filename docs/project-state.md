@@ -338,11 +338,12 @@ projects each replaced part's mesh once and walks its triangles through the area
 him. `tools/better_tomba_pack.py` exports him from the running port (exports at several moments gather every block)
 and builds the "better Tomba" pack: parts from `tools/better_tomba_detail.py` in Blender (retail faces rounded so the
 painted face, shorts and toes stay put; knee balls, toes, a nose; after the user's reference images, chunky hair locks
-sweeping back with a crest and locks down the back, round ears with an inner bowl, hands with four fingers and a thumb
+sweeping back into a round mop with locks down the back, shaded by baked occlusion, C-shaped ears with a deep bowl
+over the painted ones, hands with four fingers and a thumb
 as a fist or, on the game's open-hand block, spread; new shapes textured by projection onto the retail face they land
 on or in his palette's colours; colours baked) and his page at 4x indexed through Real-ESRGAN; nothing
 game-derived is committed. Shown 2026-12-08 on the Ally (off byte-identical to main over two runs each) and, for the
-second and third passes, on Fedora: crops `scratch/model/q_*.png` and `p3_*.png` (main checkout), cost and evidence in
+second and third passes, on Fedora: crops `scratch/model/q_*.png`, `p3_*.png` and `p4_*.png` (main checkout), cost and evidence in
 plan 0204. His open hands and mouth-open head are block swaps the export gathers like the rest. Not covered: an area
 whose list emitter is still guest code draws him retail; suits draw retail.
 
