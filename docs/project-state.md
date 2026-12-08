@@ -289,16 +289,18 @@ the large flame smooth where step 1 showed 8x texel blocks. Cost and crops: plan
 
 ### S031 — Tomba! 2's own pause menu and Options pages carry the port's rows
 
-Partial: plan 0078 steps 1-3. `GameMenus` (`game/ui/game_menus.cpp`) owns the pause menu's step and draw and the
+Partial: plan 0078 steps 1-4. `GameMenus` (`game/ui/game_menus.cpp`) owns the pause menu's step and draw and the
 Options top page's draw, and wraps the Options step: Select Options gains a fifth row, Extras, opening an on/off page
 laid out as retail's Controls page with `ModSettings::extras` (Better water, Better fire, Open sea swim, Pits void
 out, Co-op Charles); the first four left the RmlUi Mods tab (`TitleIntSetting::gameMenu`), co-op shows in both. The
-pause menu's step and draw take a table of rows past retail's three. The other settings stay in RmlUi until a later
-step moves them.
+pause menu gains "Drop out Charles" while controller 2 plays Charles (`Charles::dropOut`, the same path as
+controller 2's Start), its frame grown by one row. The other settings stay in RmlUi until a later step moves them.
 
 Shown on the Ally (2026-12-08, hidden, unpaced, `ires=0`, fps60, sink 3840x2160, from the land lane's layer-14
 `town.state`): the five-row Select Options page, Down to Extras, the Extras page, Left turning Better water and Better
 fire on (the run's settings file then holds both, `[game-menus]` log lines), Circle back onto Extras, Triangle back
-to play (`scratch/gamemenu/opt3/*_s.jpg`). The three-row pause page is byte-identical to main 3ea84958 with
-Options and with Load data selected, each build run twice (`scratch/gamemenu/id/`).
+to play (`scratch/gamemenu/opt3/*_s.jpg`); with co-op on, controller 2's Start brings Charles in, the pause menu shows
+four rows in a frame one row taller, Cross on "Drop out Charles" returns to play without him, the pause menu is back
+to three rows, and controller 2's Start brings him back (`scratch/gamemenu/drop1/*_s.jpg`). The three-row pause page is
+byte-identical to main 3ea84958 with Options and with Load data selected, each build run twice (`scratch/gamemenu/id/`).
 

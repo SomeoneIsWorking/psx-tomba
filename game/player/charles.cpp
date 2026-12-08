@@ -170,9 +170,12 @@ void Charles::frame(Core &core) {
   const std::uint16_t held =
       core.mem_r8(kPadBuf2) == 0u ? static_cast<std::uint16_t>(~core.mem_r16(kPadBuf2 + 2u)) : std::uint16_t{0};
   if ((held & ~held_ & psx::input::kButtonStart) != 0u) {
-    joined_ = !joined_;
-    dropped_ = !joined_;
-    lucent::info("charles", "controller 2 {}", joined_ ? "joins as Charles" : "drops out");
+    if (joined_) {
+      dropOut();
+    } else {
+      joined_ = true;
+      lucent::info("charles", "controller 2 joins as Charles");
+    }
   }
   held_ = held;
   if (node != 0u && !joined_ && !dropped_) {
@@ -191,6 +194,12 @@ void Charles::frame(Core &core) {
   } else if (node != 0u && moved) {
     placeBeside(core, node);
   }
+}
+
+void Charles::dropOut() {
+  joined_ = false;
+  dropped_ = true;
+  lucent::info("charles", "controller 2 drops out");
 }
 
 void Charles::spawn(Core &core) {
