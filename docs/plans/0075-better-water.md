@@ -65,9 +65,20 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    100-103, two runs each): off, byte-identical to main d548a570 at the town, sea, A08 entry 1 and fall, A00 sea
    fall and A0L entries 4 and 5; on, the two runs identical. On against off, all-threads instructions a logic frame: A08 entry 1 1.010x,
    A08 fall 1.000x, A0L entries 4 and 5 1.000x (`scratch/water2/look/a8-cmp.png`, `a21-4-cmp.png`, `a21-5-cmp.png`).
-4. **Objects in the water.** Ripple rings from what the game places in it: Tomba's water floor contact
+4. **Objects in the water (done 2026-12-08).** Ripple rings from what the game places in it: Tomba's water floor contact
    (`Tomba_waterFall` 0x8006762C splashes, A08 `Waterfall_tombaContact` 0x8010D334) and the splash objects, as
    damped circular waves added to the swell at their world place and tick.
+   Done: `WaterSurface::sync` at each frame boundary reads the effect node pool for the area's splash pair
+   (tomba2-decomp `water-surfaces.md`), and Tomba's G block for his entry (hazard substate 3, thrown back, or 4, the
+   fall) and his swim (a wake ring each 10 ticks he moved). Up to eight rings (`SurfaceScene::kRipples`, the oldest
+   replaced; rings started on one tick within 64 units are one, the larger) go into the walk's scene with ages from
+   `ReplayClock`; record.frag adds each to the swell's height and slope as a sine behind its front, damped with age
+   and behind the front. A ring grows at 60: at the A00 sea fall its width grows 7-8 pixels a present, real and
+   in-between alike (`scratch/water2/look/rip-cmp.png`, `a0-fall-cmp.png`).
+   Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, 120 frames from warp states, presents
+   100-103, two runs each): off, byte-identical to main d548a570 at the town, sea, A08 entry 1 and fall, A00 sea
+   fall and A0L entries 4 and 5; on, the two runs identical. At the A00 sea fall on against off 1.028x, the town 1.019x all-threads
+   instructions a logic frame.
 5. **Second caustic layer (done 2026-12-06, ahead of 2-4).** Step 1 alone read the same as the original in a still:
    the additive blend sits near white over the shore, so the swell's light was lost. Now the record's lattice draws at
    0.7 of its shade and the record's tile is drawn again at 0.35 on a world square lattice of 330 units (about half

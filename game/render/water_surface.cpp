@@ -2,12 +2,18 @@
 #include "water_surface.h"
 
 #include "core.h"
+#include "entry/mod_settings.h"
 #include "frame/image_residency.h"
 #include "gp0_primitive_decode.h"
 #include "guest_ordering_table.h"
 #include "host_entry_words.h"
 #include "overlay_ground_gt3gt4.h"
+#include "player/actor_tomba.h"
+#include "player/tomba_step.h"
 #include "view_clip.h"
+#include "world/area_entries.h"
+
+#include <lucent/log.h>
 
 #include <algorithm>
 #include <array>
@@ -153,6 +159,47 @@ constexpr std::array<double, 2> kCausticDriftPerWrap{140.0, 50.0};
 // the same place across the fall: the tile's ragged edge is transparent, and read elsewhere across it holes the fall.
 constexpr double kFallRecordsPerWrap = 2184.0;
 constexpr double kFallFastRecordsPerWrap = 3276.0;
+
+// Ripples (plan 0075 step 4): rings of this wavelength spreading this many world units a tick, fading by e each
+// kRippleDecayTicks and each kRippleTrail units behind their front, kept kRippleTicks. Their amplitudes keep the slope
+// light's gain near the waves'.
+constexpr double kRippleWavelength = 120.0;
+constexpr double kRippleSpeed = 5.0;
+constexpr double kRippleDecayTicks = 40.0;
+constexpr double kRippleTrail = 180.0;
+constexpr std::uint16_t kRippleTicks = 120;
+constexpr float kSplashAmplitude = 2.5F;
+constexpr float kEntryAmplitude = 3.5F;
+constexpr float kWakeAmplitude = 1.2F;
+// While Tomba swims, a wake ripple each kWakeTicks he has moved. Ripples started on one tick within kSameSplash units
+// (an area's splash is a node pair, tomba2-decomp hazard-falls.md, spawned as Tomba enters) are one, the larger.
+constexpr std::uint16_t kWakeTicks = 10;
+constexpr float kSameSplash = 64.0F;
+
+// Effect nodes (tomba2-decomp fire.md): Spawn pool 0, its tag at +3 (an overlay row | 0x80, a MAIN row bare), +1 set
+// while it is drawn, its world anchor at +0x2C/+0x30.
+constexpr std::uint32_t kEffectNodes = 0x800ED8D8u;
+constexpr std::uint32_t kEffectNodeBytes = 0x88u;
+constexpr std::uint32_t kEffectNodeCount = 0x34u;
+// Each splash area's splash kinds as node tags: the pair its Tomba_waterFall splash spawns (A00 0x8010CAEC 0x10D/0x107,
+// A06 0x801147CC 0x704/0x709, A08 0x8011370C 0x909/0x90A, A0D 0x8010ACC0 MAIN 8, A0E 0x8010B4F4 0xF06/0xF0C).
+struct SplashTags {
+  std::uint32_t area;
+  std::array<std::uint8_t, 2> tags;
+};
+constexpr std::array kSplashTags{SplashTags{0u, {0x8Du, 0x87u}},
+                                 SplashTags{6u, {0x84u, 0x89u}},
+                                 SplashTags{8u, {0x89u, 0x8Au}},
+                                 SplashTags{13u, {0x08u, 0x08u}},
+                                 SplashTags{14u, {0x86u, 0x8Cu}}};
+// Tomba in the water (tomba2-decomp hazard-falls.md, collision-sectors.md): action modes 0x1D and 0x32 swim; a water
+// floor without the suit enters hazard substate 3 (Tomba_hazardThrowBack, water kinds 2-3) or 4 (Tomba_waterFall).
+constexpr std::uint8_t kActionModes = 1u;
+constexpr std::uint8_t kHazardSubstates = 2u;
+constexpr std::uint8_t kSwim = 0x1Du;
+constexpr std::uint8_t kCarrySwim = 0x32u;
+constexpr std::uint8_t kThrowBack = 3u;
+constexpr std::uint8_t kWaterFall = 4u;
 
 // How a kind is drawn: its lattice's share of the record's shade, and whether it swells and carries caustics.
 struct Style {
@@ -991,6 +1038,10 @@ psx::present::SurfaceScene surfaceScene(Core &core, double ticks) {
   const std::array<double, 2> origin = causticOrigin(ticks);
   scene.causticOrigin = {static_cast<float>(origin[0]), static_cast<float>(origin[1])};
   scene.causticFadePixels = static_cast<float>(kCausticFadePixels);
+  scene.rippleShape = {static_cast<float>(2.0 * std::numbers::pi / kRippleWavelength),
+                       static_cast<float>(kRippleSpeed),
+                       static_cast<float>(1.0 / kRippleDecayTicks),
+                       static_cast<float>(1.0 / kRippleTrail)};
   return scene;
 }
 
@@ -1032,10 +1083,81 @@ void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw
   }
 }
 
+psx::present::SurfaceScene WaterSurface::sceneAt(Core &core, double ticks) const {
+  psx::present::SurfaceScene scene = surfaceScene(core, ticks);
+  for (std::size_t n = 0; n < ripples_.size(); ++n) {
+    const Ripple &ripple = ripples_[n];
+    // Ticks since its start over the u16 wrap; a replay before the tick it was seen at draws none yet.
+    const double age = std::remainder(ticks - ripple.start, kTickWrap);
+    if (ripple.amplitude > 0.0F && age > 0.0 && age < kRippleTicks) {
+      scene.ripples.at(n) = {ripple.x, ripple.z, static_cast<float>(age), ripple.amplitude};
+    }
+  }
+  return scene;
+}
+
+void WaterSurface::addRipple(const Ripple &ripple) {
+  const auto same = std::ranges::find_if(ripples_, [&](const Ripple &r) {
+    return r.amplitude > 0.0F && r.start == ripple.start && std::abs(r.x - ripple.x) < kSameSplash &&
+           std::abs(r.z - ripple.z) < kSameSplash;
+  });
+  if (same != ripples_.end()) {
+    same->amplitude = std::max(same->amplitude, ripple.amplitude);
+    return;
+  }
+  lucent::debug("water", "ripple at ({}, {}) tick {} amplitude {}", ripple.x, ripple.z, ripple.start, ripple.amplitude);
+  ripples_.at(nextRipple_) = ripple;
+  nextRipple_ = (nextRipple_ + 1) % ripples_.size();
+}
+
+void WaterSurface::sync(Core &core) {
+  if (!ModSettings::betterWater()) {
+    ripples_ = {};
+    splashes_.reset();
+    tombaInWater_ = false;
+    return;
+  }
+  const auto tick = core.mem_r16(kFrameTick);
+  const std::uint32_t area = AreaEntries::current(core);
+  const auto tags = std::ranges::find_if(kSplashTags, [area](const SplashTags &splash) {
+    return splash.area == area;
+  });
+  for (std::uint32_t n = 0; n < kEffectNodeCount; ++n) {
+    const std::uint32_t node = kEffectNodes + (n * kEffectNodeBytes);
+    const std::uint8_t tag = core.mem_r8(node + 3u);
+    const bool splash = tags != kSplashTags.end() && core.mem_r8(node + 1u) != 0u &&
+                        std::ranges::find(tags->tags, tag) != tags->tags.end();
+    if (splash && !splashes_[n]) {
+      const auto x = static_cast<std::int16_t>(core.mem_r16(node + 0x2Cu));
+      const auto z = static_cast<std::int16_t>(core.mem_r16(node + 0x30u));
+      addRipple({.x = static_cast<float>(x), .z = static_cast<float>(z), .start = tick, .amplitude = kSplashAmplitude});
+    }
+    splashes_[n] = splash;
+  }
+  const std::uint32_t g = player::ActorTomba::G_ADDR;
+  const std::uint8_t group = core.mem_r8(g + tomba_field::kGroup);
+  const std::uint8_t mode = core.mem_r8(g + tomba_field::kMode);
+  const bool swimming = group == kActionModes && (mode == kSwim || mode == kCarrySwim);
+  const bool inWater = swimming || (group == kHazardSubstates && (mode == kThrowBack || mode == kWaterFall));
+  // The whole units of his 16.16 place.
+  const std::array<std::int16_t, 2> at{static_cast<std::int16_t>(core.mem_r16(g + tomba_field::kX + 2u)),
+                                       static_cast<std::int16_t>(core.mem_r16(g + tomba_field::kZ + 2u))};
+  if (inWater && !tombaInWater_) {
+    addRipple({.x = static_cast<float>(at[0]), .z = static_cast<float>(at[1]), .start = tick, .amplitude = kEntryAmplitude});
+    lastWake_ = tick;
+    wakeAt_ = at;
+  } else if (swimming && static_cast<std::uint16_t>(tick - lastWake_) >= kWakeTicks && at != wakeAt_) {
+    addRipple({.x = static_cast<float>(at[0]), .z = static_cast<float>(at[1]), .start = tick, .amplitude = kWakeAmplitude});
+    lastWake_ = tick;
+    wakeAt_ = at;
+  }
+  tombaInWater_ = inWater;
+}
+
 void WaterSurface::scene(Core &core, std::uint32_t ot, std::uint32_t root) {
   // One scene a walk, at its start.
   if (core.hostPackets.revision() != sceneRevision_ || ot != sceneTable_) {
-    const auto words = psx::gpu::HostEntryWords::surfaceScene(surfaceScene(core, clock_.ticks(core)));
+    const auto words = psx::gpu::HostEntryWords::surfaceScene(sceneAt(core, clock_.ticks(core)));
     core.hostPackets.insertBefore(core, root, root, words);
     sceneRevision_ = core.hostPackets.revision();
     sceneTable_ = ot;

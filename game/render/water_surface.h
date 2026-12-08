@@ -9,17 +9,20 @@
 #include "replay_clock.h"
 
 #include <array>
+#include <bitset>
+#include <cstddef>
 #include <cstdint>
 
 namespace tomba::render {
 
-// A water surface is ground records the entity loop lists (tomba2-decomp docs/notes/water-surfaces.md): B+F on page
-// (960,0) in a CLUT row the area's palette cycle animates. A water or foam record stays the guest's one packet, shaded
+// A water surface is records the entity loop's ground emitter or A08's field-object pair lists (tomba2-decomp
+// docs/notes/water-surfaces.md): B+F on a water page in a CLUT row the area's palette cycle animates. A water or foam record stays the guest's one packet, shaded
 // per pixel by record.frag on its plane, or a bent quad's two (psx::present::SurfaceScene): lit by the slope of waves
 // of world x, z and the frame tick, pinned where the record's shade fades to the patch's rim, water with the record's
 // tile again on a drifting world lattice at about half its scale over it. A fall flows: its tile carried down it in
 // two layers, the record split only where the tile wraps. A record too steep for a plane is drawn as a swelling lattice
 // of cells in its own ordering-table slot, the guest's packet the first cell.
+// Splashes and Tomba's entry and wake ring out from where they met the water, in the shade's swell.
 class WaterSurface {
 public:
   // The leaves that list water records: the ground emitter's copies, or a field-object pair whose walker loads the
@@ -35,6 +38,9 @@ public:
   [[nodiscard]] static bool isSurface(const psx::present::EmitMemory &memory, std::uint32_t record, Source source);
   // The record drawn as better water in place of its packet; `isSurface` named it for `source`.
   void draw(const psx::present::EmitMemory &memory, const Draw &draw, Source source);
+
+  // At a frame boundary: the ripples of what met the water since the last (plan 0075 step 4).
+  void sync(Core &core);
 
   // A host packet of a level water surface: drawn after (or before) `node` in the walk of the table at `ot`, as
   // `site`'s draw.
@@ -58,7 +64,23 @@ private:
   // The record's packet as the surface `plane`, after the walk's scene.
   void shade(const psx::present::EmitMemory &memory, const Draw &draw, const psx::present::SurfacePolygon &plane);
 
+  // A ripple spreading from world (x, z) since frame tick `start`.
+  struct Ripple {
+    float x = 0.0F;
+    float z = 0.0F;
+    std::uint16_t start = 0;
+    float amplitude = 0.0F; // 0: none
+  };
+  void addRipple(const Ripple &ripple);
+  [[nodiscard]] psx::present::SurfaceScene sceneAt(Core &core, double ticks) const;
+
   ReplayClock clock_{kFrameTick};
+  std::array<Ripple, psx::present::SurfaceScene::kRipples> ripples_{};
+  std::size_t nextRipple_ = 0;           // the slot the next ripple takes, the oldest's
+  std::bitset<64> splashes_;             // the effect nodes that were live splashes at the last sync
+  bool tombaInWater_ = false;            // Tomba swam or fell in at the last sync
+  std::uint16_t lastWake_ = 0;           // the tick of his last wake ripple
+  std::array<std::int16_t, 2> wakeAt_{}; // where it was
   // The host packets' revision and the table the last scene went into.
   std::uint64_t sceneRevision_ = ~std::uint64_t{0};
   std::uint32_t sceneTable_ = 0;
