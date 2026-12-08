@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """Make the "better Tomba" visual pack (psxport plan 0204) from the player's own Tomba! 2, in two steps.
 
-`export` talks to a running tomba2_port's debug channel (PSXPORT_DEBUG_SERVER=<port>) while Tomba is drawn in a field:
-his 17 parts (`model export`), his texture page as palette indices (`tex export ... indexed`) and VRAM (`vramraw`) go to
-`<data>/tomba2/mods/better-tomba/source/`, with the slots that name them.
+    PSXPORT_DEBUG_SERVER=<port> build/player/bin/tomba2_port      # Tomba in a field, any moment
+    uv run --frozen python tools/better_tomba_pack.py export --port <port>
+    BLENDER=<blender 5.1> REALESRGAN=<realesrgan-ncnn-vulkan> uv run --frozen python tools/better_tomba_pack.py build
+
+`export` talks to the running port's debug channel while Tomba is drawn: his 17 parts (`model export`), his texture
+page as palette indices (`tex export ... indexed`) and VRAM (`vramraw`) go to `<data>/tomba2/mods/better-tomba/source/`,
+with the slots that name them; a later export adds any block an earlier one did not see.
 
 `build` makes the pack beside it from that export:
 
-- each part's detailed mesh, built in Blender by tools/better_tomba_detail.py in the part's own frame;
+- the detailed parts, built in Blender by tools/better_tomba_detail.py in each part's own frame (parts it leaves alone
+  draw as the game's);
 - his page at 4x as palette indices: the page in each UV island's CLUT colours, upscaled by Real-ESRGAN
-  (realesrgan-ncnn-vulkan, anime model), each pixel then the index of its island's CLUT nearest its colour, so every
-  CLUT keeps working.
+  (realesrgan-ncnn-vulkan, anime model, its models beside it), each pixel then the index of its island's CLUT nearest
+  its colour among those its texel and neighbours use, so every CLUT keeps working.
 
-Nothing game-derived is kept anywhere but the player's user data. The Visual Packs setting (Mods tab) loads it.
+`<data>` is the OS's user data (`~/.config` on Linux) unless `--user-data` names another. Nothing game-derived is kept
+anywhere but there. The Visual Packs setting (Mods tab) loads it.
 """
 
 from __future__ import annotations
