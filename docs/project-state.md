@@ -332,14 +332,17 @@ plan 0076.
 ### S033 — Tomba! 2 better Tomba model (Visual Packs setting, default off)
 
 Partial: psxport plan 0204 steps 3-6. With the Mods tab's Visual Packs row on, a pack in the player's user data
-(`~/.config/tomba2/mods/<pack>/`) replaces Tomba's parts and page: `PlayerModel` (`game/render/player_model.h`) runs
-each replaced part's records through the area's own list emitter (overlay, unlit, lit), so the replay moves the parts,
-the OT orders them and his CLUTs still colour him. `tools/better_tomba_pack.py` makes the "better Tomba" pack from the
-running port (PN level 3 meshes, his page at 4x indexed); nothing game-derived is committed. Shown on the Ally
-(2026-12-08): off byte-identical to main, on deterministic, rounder hair and limbs, no joint opened, in-betweens
-halfway; crops `scratch/model/` (main checkout), cost and evidence in plan 0204. Not covered: an area whose list
-emitter is still guest code draws him retail; suits that swap his blocks draw retail; the CPU cost of the per-record
-body runs (plan 0204, Open).
+(`~/.config/tomba2/mods/<pack>/`) replaces Tomba's parts and page: `PlayerModel` (`game/render/player_model.h`)
+projects each replaced part's mesh once and walks its triangles through the area's own list emitter's record steps
+(overlay, unlit, lit) as `HostRecord`s, so the replay moves the parts, the OT orders them and his CLUTs still colour
+him. `tools/better_tomba_pack.py` exports him from the running port and builds the "better Tomba" pack: detailed parts
+from `tools/better_tomba_detail.py` in Blender (fingers and thumb, toes and heel, layered hair spikes, ears, brows,
+nose, rounded limbs, a shorts hem; colours baked) and his page at 4x indexed through Real-ESRGAN; nothing game-derived
+is committed. Shown on the Ally (2026-12-08): off byte-identical to main over two runs each; on, the new shapes in
+play; crops `scratch/model/` (main checkout), cost and evidence in plan 0204. Not covered: an area whose list emitter
+is still guest code draws him retail; suits and hand blocks the export did not see draw retail; the framework's
+per-triangle record cost of the extra triangles; textures stretch where a new surface leaves its retail face (plan
+0204, Open).
 
 ### S034 — Tomba! 2 downward and diagonal-down attacks (setting, default off)
 
