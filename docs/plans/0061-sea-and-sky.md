@@ -320,3 +320,44 @@ Evidence is in `scratch/clouds/`:
 - `reshape-low-cloud-closeup.png`, the painted sprite beside its 3D form;
 - `reshape-high-band.png`;
 - `reshape-motion-76-78.png`.
+
+## User direction (2026-12-09): slots, not copies of the atlas
+
+User, 2026-12-09: "[quote removed]". The painted sprites give only each cloud's slot:
+where it stands, how big it is and how far away. Each slot gets a good-looking cloud of its own:
+- **Low rows:** cumulus with a flat base and a varied, billowing top, seeded per slot from its stable identity (never
+  draw order), so no two copies are alike.
+- **High band:** thin, wispy streaks.
+- **Lighting:** as before (white tops, sky-blue bases, isotropic, nothing stretched).
+- **Cost:** no more than the sprite-shaped forms' +0.8 Minsn/frame.
+
+## Seeded clouds in the painted slots (2026-12-09)
+
+**What the painting still gives.** `SkyClouds` reads each run of cloud cells only for its slot: the box of its
+texels that differ from the plain sky, which fixes where the cloud stands over the painted horizon and how wide and
+tall it is, at 60000 world units round the eye. A cumulus slot wider than 2.5 times its height becomes a bank of
+clouds side by side. Each slot and panorama repeat keys its own seed, from its first map cell, its place in the bank
+and the repeat.
+
+**What the shader builds** (psxport `SkyScene` puffs and slots, nothing a title sends but the slot):
+- **Low rows:** a cumulus of 28 lobes. A base row is cut flat. The crown's lobes of many sizes sit under a billowing
+  top: two towers, each with a seeded place, height and spread, over a shoulder. The towers are filled down to the base.
+- **High band:** a wisp of three soft strands rising across the slot, each bent once and thinning to its ends,
+  lit whole.
+- **Light:** as before. Every cloud is isotropic, nothing stretched.
+
+The per-sprite forms and their lobes in the op buffer are gone, and the packet is 857 words.
+
+Proof (A00 start entry walking left to the cliff, ires 0, fps60, sink 3840x2160, presents 76-78 and 150):
+- **Setting off:** byte-identical to main, at 4:3 and 16:9, two runs of each build.
+- **Setting on:** two runs identical at both aspects.
+- **Motion:** a low cumulus's edges move +70/+71 then +64/+68 px over three consecutive presents, 1.5-3 px off
+  halfway, which is the camera's own easing.
+- **Cost against main (the sprite forms) with the setting on:** present −0.8 Minsn/frame, replay −0.05, all threads
+  −2.1; upload −8 KiB/present; GPU draws and shaded pixels unchanged.
+
+Evidence is in `scratch/clouds/`:
+- `slots-43-off-over-on.png` and `slots-169-off-over-on.png`;
+- `slots-low-cloud-closeup.png`, a painted slot beside its cumulus;
+- `slots-high-band.png`;
+- `slots-motion-76-78.png`.
