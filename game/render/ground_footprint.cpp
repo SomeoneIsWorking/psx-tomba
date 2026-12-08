@@ -81,9 +81,8 @@ constexpr std::uint8_t kListSlots = 0xFEu;
 
 // A00's gather (FUN_8013F4DC) after the triangle opened: the triangle's rows top to bottom, each from its left to its
 // right edge in 16.16 steps clamped to the grid, list every drawn cell's map slot (up to 0xFE) at table +0x10, the
-// count at +6. The guest stops at the full list, which its 4:3 triangle never reaches; the opened one passes it, and
-// the rows it would lose are the last, nearest the eye. So when the cells outnumber the room, the farthest from the eye
-// are left out and the rest listed in the guest's order.
+// count at +6. The guest stops at the full list, which its 4:3 triangle never reaches; the opened one passes it, so
+// every cell goes to GroundFootprint::list (0126).
 void a00Gather(Core *c,
                std::uint32_t table,
                GroundFootprint::Cell apex,
@@ -126,12 +125,7 @@ void a00Gather(Core *c,
   const std::int32_t longStep = fixed(bottom.x - top.x) / span;
   // The middle corner on the long edge's left: the short edges bound each row's right end.
   const bool shortRight = (-span * (mid.x - top.x)) + ((bottom.x - top.x) * upper) < 1;
-  struct Listed {
-    std::int16_t slot;
-    double distance; // from the eye, in cells
-  };
-  std::vector<Listed> cells;
-  const GroundFootprint::Point eye = eng(c).groundFootprint.eye();
+  std::vector<std::uint16_t> listed;
   const auto row = [&](std::int32_t z) {
     const std::int32_t rows = c->mem_r16s(table + 10u);
     if (z < 0 || z >= rows) {
@@ -146,7 +140,7 @@ void a00Gather(Core *c,
       if (slot == -1 || !eng(c).groundFootprint.cellDrawn(c, {.x = x, .z = z})) {
         continue;
       }
-      cells.push_back({.slot = slot, .distance = std::hypot(x + 0.5 - eye.x, z + 0.5 - eye.z)});
+      listed.push_back(static_cast<std::uint16_t>(slot));
     }
   };
   std::int32_t z = top.z;
@@ -160,25 +154,7 @@ void a00Gather(Core *c,
     (shortRight ? right : left) += lowerStep;
     (shortRight ? left : right) += longStep;
   }
-  const std::uint8_t count = c->mem_r8(table + 6u);
-  const std::size_t room = count < kListSlots ? kListSlots - count : 0u;
-  double farthest = std::numeric_limits<double>::infinity();
-  if (cells.size() > room) {
-    std::vector<double> distances(cells.size());
-    std::ranges::transform(cells, distances.begin(), &Listed::distance);
-    std::ranges::nth_element(distances, distances.begin() + static_cast<std::ptrdiff_t>(room));
-    farthest = distances[room];
-  }
-  // Cells as far as the first left out are listed while room remains, in order.
-  std::uint8_t listed = count;
-  for (const Listed &cell : cells) {
-    if (listed >= kListSlots || cell.distance > farthest) {
-      continue;
-    }
-    c->mem_w16(table + 0x10u + (listed * 2u), static_cast<std::uint16_t>(cell.slot));
-    ++listed;
-  }
-  c->mem_w8(table + 6u, listed);
+  eng(c).groundFootprint.list(c, table, std::move(listed));
 }
 
 template <std::size_t I> void gather(Core *c) {
@@ -238,9 +214,27 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
     stretch(right, apex.x, apex.z, ratio);
   }
   a00Gathered_ = a00;
+  a00List_ = 0;
+  a00Slots_.clear();
   columns_ = c->mem_r16s(table + 8u);
   rows_ = c->mem_r16s(table + 10u);
   reach_ = {.apex = point(apex), .left = point(left), .right = point(right)};
+}
+
+void GroundFootprint::list(Core *c, std::uint32_t table, std::vector<std::uint16_t> slots) {
+  const auto count = static_cast<std::uint8_t>(std::min<std::size_t>(slots.size(), kListSlots));
+  for (std::uint32_t n = 0; n < count; ++n) {
+    c->mem_w16(table + 0x10u + (n * 2u), slots[n]);
+  }
+  c->mem_w8(table + 6u, count);
+  a00List_ = table;
+  a00Slots_ = std::move(slots);
+}
+
+std::span<const std::uint16_t> GroundFootprint::listed(Core *c, std::uint32_t list) const {
+  const bool held =
+      a00Gathered_ && list == a00List_ && c->mem_r8(list + 6u) == std::min<std::size_t>(a00Slots_.size(), kListSlots);
+  return held ? std::span<const std::uint16_t>(a00Slots_) : std::span<const std::uint16_t>();
 }
 
 bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const {

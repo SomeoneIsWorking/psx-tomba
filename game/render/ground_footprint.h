@@ -3,6 +3,8 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
+#include <vector>
 
 class Core;
 
@@ -45,10 +47,12 @@ public:
   // cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell test is known.
   void open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right);
 
-  // The eye on the grid, in cells, as the last gather opened its triangle.
-  [[nodiscard]] Point eye() const {
-    return frame_.apex;
-  }
+  // A00's gather lists its cells' map slots, in its order, into `table`: as many as the guest's list holds (0xFE, up to
+  // the word after it at +0x20C), all of them kept here for the entity loop, the list's only reader.
+  void list(Core *c, std::uint32_t table, std::vector<std::uint16_t> slots);
+  // Every slot A00's last gather listed into `list`, past the guest list's room too; empty when the list holds no such
+  // gather (another area's, or a loaded state's before its first gather).
+  [[nodiscard]] std::span<const std::uint16_t> listed(Core *c, std::uint32_t list) const;
 
   // Whether A00's last gather drew the ground cell under a world x, z; true where no A00 gather is known.
   [[nodiscard]] bool drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const;
@@ -69,6 +73,8 @@ private:
   bool a00Gathered_ = false;
   std::int32_t columns_ = 0;
   std::int32_t rows_ = 0;
+  std::uint32_t a00List_ = 0;
+  std::vector<std::uint16_t> a00Slots_;
 };
 
 } // namespace tomba::render

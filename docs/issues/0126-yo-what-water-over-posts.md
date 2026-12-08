@@ -28,6 +28,14 @@ ground and posts under Tomba were never drawn and the water records behind them 
 `GroundFootprint::a00Gather`: when the cells overflow the list, the farthest from the eye are left out and the rest
 are listed in the guest's order; below the cap the list is unchanged.
 
+Then the cap itself lifted (2026-12-08). The list is the guest's scene state at 0x800F2418 (MAIN passes it to the
+RUN prepass `0x8013EFA8` and to `Render_overlayTypeDispatch`): count byte at +6, slots from +0x10, and the word after
+the 0xFE slots, 0x800F2624, is another MAIN variable, so the guest array cannot grow. Its only reader in A00 is the
+entity loop `0x801401B8`, called by that dispatch with the same address, and both the gather and the loop are native.
+So `GroundFootprint::list` writes the guest's first 0xFE slots as the guest would and keeps every slot host-side, and
+the entity loop walks the kept slots when the list is that gather's. The report's view lists 283 cells, all drawn.
+Other areas' gathers are still the guest's, capped as on retail.
+
 ## Evidence
 
 From the report's state, unpaced at ires 0 and 3840x2160, frame 30: `scratch/water/x1.png` (before on the left, the
