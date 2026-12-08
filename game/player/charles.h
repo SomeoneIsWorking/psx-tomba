@@ -42,6 +42,8 @@ private:
   void steer(Core &core, std::uint32_t node);
   void holdOnScreen(Core &core, std::uint32_t node);
   void placeBeside(Core &core, std::uint32_t node);
+  // The terrain snap on sector runs; without them the area's own wall push, as Tomba's walk runs it.
+  void keepOnGround(Core &core, std::uint32_t node);
   struct Spot {
     std::uint32_t position[3]; // 16.16 x, y, z
     std::uint8_t sector;

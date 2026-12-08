@@ -92,6 +92,16 @@ bool onSectors(Core &core) {
   return core.mem_r8(ActorTomba::G_ADDR + 0x2Au) != 0u;
 }
 
+// Without sectors the area overlay's own walk pushes Tomba out of its wall faces: FUN(position, probe), the probe
+// (0, G+0x62, 0) at 0x1F8000C0 as his walk modes set it. A03 has none: Tomba rides there.
+struct WallPush {
+  std::uint8_t area;
+  std::uint32_t fn;
+};
+constexpr WallPush kWallPushes[] = {{2u, 0x801258A4u}, {7u, 0x8012EE08u}, {20u, 0x8011778Cu}};
+constexpr std::uint32_t kWallProbe = 0x1F8000C0u;
+constexpr std::uint8_t kArea7 = 7u; // A07's walk skips the push while he stands on an object (+0x29 2 or 3)
+
 bool hazardFloor(std::uint16_t attribute) {
   const std::uint16_t type = attribute & kHazardType;
   return (attribute & kHazard) != 0u && (type == 0x100u || type == 0x200u || type == 0x700u);
@@ -278,9 +288,7 @@ void Charles::placeAtEntry(Core &core, std::uint32_t node) {
   placePending_ = false;
   if (core.mem_r8(node + 4u) != kStateInit) {
     arriving_ = false;
-    if (onSectors(core)) {
-      eng(&core).collision.snapObjectToTerrain(node);
-    }
+    keepOnGround(core, node);
   }
 }
 
@@ -319,10 +327,10 @@ void Charles::placeBeside(Core &core, std::uint32_t node) {
       const auto step = static_cast<std::int32_t>(gap * along * 65536.0);
       core.mem_w32(node + axis, core.mem_r32(g + axis) + static_cast<std::uint32_t>(step));
     }
-    if (!snaps || !onSectors(core)) {
+    if (!snaps) {
       return;
     }
-    eng(&core).collision.snapObjectToTerrain(node);
+    keepOnGround(core, node);
     const double dx = s16(core, node + 0x2Eu) - s16(core, g + 0x2Eu);
     const double dz = s16(core, node + 0x36u) - s16(core, g + 0x36u);
     if (std::sqrt(dx * dx + dz * dz) >= gap / 2.0) {
@@ -384,9 +392,7 @@ void Charles::steer(Core &core, std::uint32_t node) {
     core.mem_w32(node + 0x2Cu, core.mem_r32(node + 0x2Cu) + ((dx * speed) >> 12) * 0x100);
     core.mem_w32(node + 0x34u, core.mem_r32(node + 0x34u) + ((dz * speed) >> 12) * 0x100);
     core.mem_w16(node + 0x56u, static_cast<std::uint16_t>(trig.ratan2(-dz, dx) & 0xFFF));
-    if (sectors) {
-      eng(&core).collision.snapObjectToTerrain(node);
-    }
+    keepOnGround(core, node);
   }
 
   const std::int16_t y = s16(core, node + 0x32u);
@@ -481,8 +487,28 @@ void Charles::holdOnScreen(Core &core, std::uint32_t node) {
     const std::int32_t step = static_cast<std::int32_t>(shift * along * 4096.0 / flat * 65536.0);
     core.mem_w32(node + axis, core.mem_r32(node + axis) + static_cast<std::uint32_t>(step));
   }
+  keepOnGround(core, node);
+}
+
+void Charles::keepOnGround(Core &core, std::uint32_t node) {
   if (onSectors(core)) {
     eng(&core).collision.snapObjectToTerrain(node);
+    return;
+  }
+  const std::uint8_t area = core.mem_r8(kAreaByte);
+  for (const WallPush &push : kWallPushes) {
+    if (push.area != area) {
+      continue;
+    }
+    const std::uint8_t on = core.mem_r8(node + 0x29u);
+    if (area == kArea7 && on >= 2u && on <= 3u) {
+      return;
+    }
+    core.mem_w16(kWallProbe, 0u);
+    core.mem_w16(kWallProbe + 2u, core.mem_r16(ActorTomba::G_ADDR + 0x62u)); // his node has no probe height of its own
+    core.mem_w16(kWallProbe + 4u, 0u);
+    psx::cpu::callGuestNow(core, "Charles::keepOnGround", push.fn, node + 0x2Cu, kWallProbe, 0u);
+    return;
   }
 }
 
