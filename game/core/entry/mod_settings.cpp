@@ -21,6 +21,7 @@ psx::config::Var<long> cvVectorHud("PSXPORT_TOMBA2_VECTOR_HUD", 0, psx::config::
 psx::config::Var<long> cvSunShadows("PSXPORT_TOMBA2_SUN_SHADOWS", 0, psx::config::kSaved);
 psx::config::Var<long> cvSolidObjects("PSXPORT_TOMBA2_SOLID_OBJECTS", 0, psx::config::kSaved);
 psx::config::Var<long> cvBetterWater("PSXPORT_TOMBA2_BETTER_WATER", 0, psx::config::kSaved);
+psx::config::Var<long> cvBetterFire("PSXPORT_TOMBA2_BETTER_FIRE", 0, psx::config::kSaved);
 psx::config::Var<long> cvSeaSwim("PSXPORT_TOMBA2_SEA_SWIM", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdFlutter("PSXPORT_TOMBA2_SUIT_BIRD_FLUTTER", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdAirControl("PSXPORT_TOMBA2_SUIT_BIRD_AIR_CONTROL", 0, psx::config::kSaved);
@@ -41,7 +42,7 @@ const psx::config::Registration kRegistration{
     cvDrawDistance, cvPitVoidOut,  cvSeaAndSky,       cvVectorHud,       cvSunShadows,         cvSolidObjects,
     cvSeaSwim,      cvBirdFlutter, cvBirdAirControl,  cvSquirrelGlide,   cvSquirrelAirControl, cvSquirrelCold,
     cvPigJump,      cvPigStomp,    cvSwimmingPigSwim, cvSwimmingPigJump, cvSwimmingPigStomp,   cvFlameRobeCold,
-    cvSnowGrip,     cvFreezeGuard, cvSquirrelUpdraft, cvFlameRobeFreeze, cvBetterWater};
+    cvSnowGrip,     cvFreezeGuard, cvSquirrelUpdraft, cvFlameRobeFreeze, cvBetterWater,        cvBetterFire};
 
 // In SuitEffect order.
 const std::array<psx::config::Var<long> *, 15> kSuitEffects{
@@ -70,7 +71,7 @@ constexpr const char *kSwimmingPigRow = "Swimming Pig Suit";
 constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
 constexpr const char *kHeavierRow = "Any heavier suit";
 // One row per suit, each effect a part of it; an owned suit lends the effects that are on.
-const std::array<psx::game::TitleIntSetting, 23> kTitleIntSettings{{
+const std::array<psx::game::TitleIntSetting, 24> kTitleIntSettings{{
     {.id = "draw_distance",
      .label = "Draw Distance",
      .unit = "%",
@@ -92,6 +93,12 @@ const std::array<psx::game::TitleIntSetting, 23> kTitleIntSettings{{
      .label = "Better water",
      .unit = "",
      .var = &cvBetterWater,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn},
+    {.id = "better_fire",
+     .label = "Better fire",
+     .unit = "",
+     .var = &cvBetterFire,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
     {.id = "sea_swim",
@@ -263,6 +270,10 @@ bool ModSettings::seaAndSky() {
 
 bool ModSettings::betterWater() {
   return psx::config::enh_int(cvBetterWater) != 0;
+}
+
+bool ModSettings::betterFire() {
+  return psx::config::enh_int(cvBetterFire) != 0;
 }
 
 bool ModSettings::seaSwim() {

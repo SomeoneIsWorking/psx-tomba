@@ -3,6 +3,7 @@
 #include "fx_sprite_anchored.h"
 #include "core/overrides/guest_jal.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "fx_sprite_publish.h"
 #include "guest_abi.h"
@@ -12,6 +13,7 @@
 #include "scaled_sprites.h"
 
 #include <iterator>
+#include <optional>
 
 namespace tomba {
 
@@ -165,13 +167,22 @@ FxSpriteAnchored::draw(const psx::present::EmitMemory &memory, Variant variant, 
     publish.setDepthCue((int32_t)(memory.mem_r8(call.list + kCueByte) << 4));
     break;
   case Variant::AnimatedQuads: {
+    const uint32_t records = node.frameRecords(frame);
     const uint32_t scales = memory.mem_r32(call.list + kRecordHead);
-    const auto y = (uint32_t)psx::cpu::multiply(core, scale, (int32_t)(scales >> 16));
+    render::BetterFire *fire = ModSettings::betterFire() ? &sessionOf(core).betterFire : nullptr;
+    const std::optional<render::BetterFire::Flame> flame =
+        fire != nullptr ? fire->flame(memory, call.list, records) : std::nullopt;
+    const int32_t height = flame ? flame->yScale : (int32_t)(scales >> 16);
+    const auto y = (uint32_t)psx::cpu::multiply(core, scale, height);
     const auto x = (uint32_t)psx::cpu::multiply(core, scale, (int32_t)(scales & 0xFFFFu));
     publish.setDepthCue(fxpublish::kDepthCueOff);
     publish.setScaleY((int32_t)(y >> kScalePairShift));
     publish.setScaleX((int32_t)(x >> kScalePairShift));
-    render::PackedMesh::emitScreen(memory, {.list = node.frameRecords(frame), .clutRows = 0, .ot = call.ot});
+    const uint32_t packet = render::PacketPool(memory).cursor();
+    render::PackedMesh::emitScreen(memory, {.list = records, .clutRows = 0, .ot = call.ot});
+    if (flame) {
+      fire->dress(memory, *flame, packet, call.ot, publish.scaleX());
+    }
     return Drawn::Stamped;
   }
   }

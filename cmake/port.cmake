@@ -300,6 +300,7 @@ set(GAME_SRC
   game/render/gem_model.cpp             # gem records as faceted solids (plan 0071)
   game/render/fence_slab.cpp            # fence records as slabs (plan 0071)
   game/render/water_surface.cpp         # water surface records drawn finer, swelling (plan 0075)
+  game/render/better_fire.cpp           # flames cross-faded, with embers (plan 0077)
   game/render/replay_clock.cpp          # a guest counter read between ticks
   game/render/perobj_billboard.cpp
   game/render/subpart_walk_shared.cpp

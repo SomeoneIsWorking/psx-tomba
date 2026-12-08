@@ -22,6 +22,7 @@
 #include "math/rng.h"
 #include "math/trig.h"
 #include "render.h"
+#include "render/better_fire.h"
 #include "render/crop_layers.h"
 #include "render/fence_slab.h"
 #include "render/screen_fade.h"
@@ -62,6 +63,7 @@ public:
   render::ShoreWater shoreWater;     // the shore water records the ground emitter draws, for OpenSea
   render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
+  render::BetterFire betterFire;     // its flames, under ModSettings::betterFire
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for
   BootCards bootCards;        // the publisher cards before the first game frame

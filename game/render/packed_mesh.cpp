@@ -24,7 +24,6 @@ constexpr std::uint8_t kGouraudQuadSemi = 0x3E;
 constexpr std::uint32_t kSemiBit = 0x40000000u;
 constexpr std::uint32_t kTexturePageMask = 0x007FFFFFu;
 constexpr std::uint32_t kClutRowShift = 22u;
-constexpr std::uint32_t kColour[4] = {4u, 0x10u, 0x1Cu, 0x28u};
 constexpr std::uint32_t kLastWord = 4u; // word 1 not positive ends a list
 
 // Record byte offsets of each corner's x, y and z.
@@ -138,24 +137,22 @@ private:
 
 } // namespace
 
-void PackedRecord::uv(const psx::present::EmitMemory &memory, const Uv &uv) {
+std::uint32_t PackedRecord::uvWord(const psx::present::EmitMemory &memory, const Uv &uv) {
   const auto [record, packet, corner, clutRows] = uv;
-  std::uint32_t word = 0;
   switch (corner) {
   case 0:
-    word = memory.mem_r32(record) + (clutRows << kClutRowShift);
-    break;
+    return memory.mem_r32(record) + (clutRows << kClutRowShift);
   case 1:
-    word = memory.mem_r32(record + 4u) & kTexturePageMask;
-    break;
+    return memory.mem_r32(record + 4u) & kTexturePageMask;
   case 2:
-    word = memory.mem_r32(record + 8u);
-    break;
+    return memory.mem_r32(record + 8u);
   default:
-    word = static_cast<std::uint32_t>(static_cast<std::int32_t>(memory.mem_r32(record + 8u)) >> 16);
-    break;
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(memory.mem_r32(record + 8u)) >> 16);
   }
-  memory.mem_w32(packet + kPacketUv[corner], word);
+}
+
+void PackedRecord::uv(const psx::present::EmitMemory &memory, const Uv &uv) {
+  memory.mem_w32(uv.packet + kPacketUv[uv.corner], uvWord(memory, uv));
 }
 
 void PackedRecord::shade(const psx::present::EmitMemory &memory, const Quad &quad) {
@@ -167,12 +164,12 @@ void PackedRecord::shade(const psx::present::EmitMemory &memory, const Quad &qua
   gte.writeData(psx::gte::kRgb2, memory.mem_r32(record + 0x14u));
   gte.writeData(psx::gte::kRgbc, memory.mem_r32(record + 0x14u));
   gte.execute(psx::gte::kDpct);
-  memory.mem_w32(packet + kColour[0], gte.readData(psx::gte::kRgb0));
-  memory.mem_w32(packet + kColour[1], gte.readData(psx::gte::kRgb1));
-  memory.mem_w32(packet + kColour[2], gte.readData(psx::gte::kRgb2));
+  memory.mem_w32(packet + PackedRecord::kPacketColour[0], gte.readData(psx::gte::kRgb0));
+  memory.mem_w32(packet + PackedRecord::kPacketColour[1], gte.readData(psx::gte::kRgb1));
+  memory.mem_w32(packet + PackedRecord::kPacketColour[2], gte.readData(psx::gte::kRgb2));
   gte.writeData(psx::gte::kRgbc, memory.mem_r32(record + 0x18u));
   gte.execute(psx::gte::kDpcs);
-  memory.mem_w32(packet + kColour[3], gte.readData(psx::gte::kRgb2));
+  memory.mem_w32(packet + PackedRecord::kPacketColour[3], gte.readData(psx::gte::kRgb2));
 }
 
 std::uint32_t PackedRecord::count(const psx::present::EmitMemory &memory, std::uint32_t list) {

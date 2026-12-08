@@ -19,6 +19,7 @@ namespace tomba::render {
 struct PackedRecord {
   static constexpr std::uint32_t kPacketScreen[4] = {8u, 0x14u, 0x20u, 0x2Cu};
   static constexpr std::uint32_t kPacketUv[4] = {0xCu, 0x18u, 0x24u, 0x30u};
+  static constexpr std::uint32_t kPacketColour[4] = {4u, 0x10u, 0x1Cu, 0x28u};
 
   // A corner's UV word of a POLY_GT4: with the CLUT (plus `clutRows` << 22) on corner 0, the texture page on 1.
   struct Uv {
@@ -28,6 +29,8 @@ struct PackedRecord {
     std::uint32_t clutRows;
   };
   static void uv(const psx::present::EmitMemory &memory, const Uv &uv);
+  // That word, as `uv` stores it.
+  static std::uint32_t uvWord(const psx::present::EmitMemory &memory, const Uv &uv);
   // The record and the packet it becomes.
   struct Quad {
     std::uint32_t record;
