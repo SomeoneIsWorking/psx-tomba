@@ -7,7 +7,9 @@
 
 `export` talks to the running port's debug channel while Tomba is drawn: his 17 parts (`model export`), his texture
 page as palette indices (`tex export ... indexed`) and VRAM (`vramraw`) go to `<data>/tomba2/mods/better-tomba/source/`,
-with the slots that name them; a later export adds any block an earlier one did not see.
+with the slots that name them; a later export adds any block an earlier one did not see. His open hands and his
+mouth-open head are blocks of their own, drawn only at moments: export again while they are drawn (`model list` on the
+debug channel shows the blocks drawn now).
 
 `build` makes the pack beside it from that export:
 
