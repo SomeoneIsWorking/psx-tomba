@@ -313,16 +313,17 @@ and holds there, Left steps back to 5, all saved to the run's settings file; the
 
 ### S032 — Tomba! 2 boss fights you fight (setting, default off)
 
-Partial: plan 0076 step 1, the Flame Pig (A0A). `boss_fights` (Options → Extras row "Boss fights",
+Partial: plan 0076 steps 1-2, the Flame Pig (A0A) and the Ice Pig (A0B). `boss_fights` (Options → Extras row "Boss fights",
 `ModSettings::bossFights`, off in faithful mode) gives the pig one bar of `boss_hit_points` (Extras row "Boss hit
 points", default 6), shown as a second vitality gauge at the screen's right in the game's own art (`BossGauge`).
 The bar is split into one phase per throw the pig needs (its own `+0x6E`: 3, the Last Evil Pig 5). Each blackjack,
 weapon or jump hit (`BossFight::beforeTick`) takes a point; at each phase's mark (for 3 throws 2/3, 1/3 and 0 of the
 bar) the pig is stunned: it no longer attacks, idles near Tomba and only then can be grabbed, and its throw lands in
 the bag without aiming. Nothing refills; a hit past several marks leaves the pig stunned for each throw. Bosses
-A0B-A0F are later steps.
+A0C-A0F are later steps.
 
 Shown on Fedora (2026-12-08, hidden, unpaced, `ires=0`, fps60, sink 3840x2160): with 6 points, two hits to the
 first stun at 4, the throw into the bag, two more to the stun at 2; with 1 point, one hit and then two throws each
-with its own stun; the last phase's stun at 0 and the capture card after its throw; off, byte-identical to main over two runs each. Details:
+with its own stun; the last phase's stun at 0 and the capture card after its throw; in A0B, stun, grab, the
+throw into the bag, the capture, "Clear!" and the Ice Pig Robe; off, byte-identical to main over two runs each. Details:
 plan 0076.
