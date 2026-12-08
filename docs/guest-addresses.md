@@ -534,6 +534,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80109164 | LIVE | `Sop::areaLoad` | game/scene/sop.cpp | 0x8001DC40 | Owned synchronous area-DATA load (replaces the body of LAB_80109164 |
 | 0x801092B4 | LIVE | `Sop::fieldUpdate` | game/scene/sop.cpp |  | SOP per-frame FIELD UPDATE — native ownership of FUN_801092b4 (decomp |
 | 0x801093F4 | LIVE | `BossFight::tombaContact` (A0B) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
+| 0x8010940C | LIVE | `BossFight::tombaContact` (A0C) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x8010944C | LIVE | `BossFight::tombaContact` (A0A) | game/ai/boss_fight.cpp | 0x8001F40C 0x80077768 0x8001FDB4 0x80083F50 0x80083E80 0x80022D08 | EvilPig_tombaContact; native under the boss-fight mod (landing knocks until the stun), else the guest body. |
 | 0x80109450 | LIVE | `Sop::fieldMode` | game/scene/sop.cpp |  | SOP FIELD-MODE MACHINE — native ownership of FUN_80109450 (decomp |
 | 0x8010957C | LIVE | `AreaFadeSequencer::step` | game/scene/area_fade_sequencer.cpp | 0x8007E9C8 0x8010CC68 0x8010D030 | A0L per-node fade sequencer run by `Engine::fieldRun` while sm[0x4e]==0xb. |
@@ -583,6 +584,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x801103F4 | LIVE | `UnlitModelEmitter::gt3` (A0A) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |
 | 0x80110698 | LIVE | `UnlitModelEmitter::gt4` (A0A) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT4 (kFlagged). |
 | 0x80110CA4 | LIVE | `BackdropPlane::draw` (A0E) | game/render/backdrop_plane.cpp |  | Boss arena waterfall: 10x7 GT4 plane mirrored about y 0 and a 10-quad additive haze band, then FUN_801104D0. |
+| 0x80110FE8 | LIVE | `BossFight::pigTick` (A0C) | game/ai/boss_fight.cpp |  | EvilPig_tick; under the boss-fight mod hit points, stun and the landed throw before the guest body. |
 | 0x801110BC | LIVE | `DustField::draw` (A0B) | game/render/dust_field.cpp |  | 513 lattice points as white rects; producer, object = node. |
 | 0x80111E14 | LIVE | `BackdropSprites::draw` (A0E) | game/render/backdrop_sprites.cpp | 0x80027A4C | Boss arena background sprites: eight seeded anchors stamped by ScaledSprites at bucket 0x7FE; producer. |
 | 0x80112188 | LIVE | `ActorMeleeEngage::doIt` | game/ai/actor_melee_engage.cpp | 0x80022C78 0x80055844 0x80084080 |  |
