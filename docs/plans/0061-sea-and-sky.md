@@ -279,3 +279,44 @@ intersections and eight waves per sea pixel. Spyro 1's title, 1500 frames, uncha
 
 Open: the painting's sparkle path below a low sun has no counterpart; the sun stands 60 degrees up (plan 0069), where
 a real sea shows no glint toward the horizon.
+
+## User direction (2026-12-08): reshape, not stretch
+
+User, 2026-12-08, after seeing `fix-169-off-over-on.png`: "[quote removed]"
+. The puffs were one sphere set scaled to each sprite run's box: the high band wide, blurry ellipses,
+the low ones flattened, elongated blobs far bigger than the painted sprites. Each cloud takes its form from its own
+painted sprite instead: its silhouette read from the backdrop's texels, built in 3D as lobes of different sizes
+filling it at the sprite's own size, never a shape widened; the low clouds cumulus with sharp edges soft only at the
+rim, the high band thin small streaks; neighbouring clouds not copies.
+
+## Reshaped from the sprites (2026-12-08)
+
+`SkyClouds` builds one form per painted sprite (runs of the same tiles are its copies), from the backdrop's own
+texels through each cell's CLUT: a texel is cloud where it differs from its row's plain sky by 3 five-bit levels.
+A cumulus is solid from crown to base (its pale middle is near the sky's colour). The high band keeps only its
+streaks' cores, texels at least 45% of the way from the plain sky to white. The silhouette is filled with lobes
+largest first by a 3-4 chamfer distance. A lobe is skipped within 0.55 of a larger one's room. Lobes are capped
+at 6 texels for a cumulus, so a crown is many bumps rather than one dome, and at 4 for a wisp. The lobes keep the
+sprite's own texel size, the same scale across and up, and sit on a ring 60000 units round the eye in the
+sprite's painted direction. Each copy's lobes are nudged by its seed, so copies differ. Lighting: the crown is
+white with the sky's tint and the base is the sky's blue. Sun transmittance has a slower second falloff for light
+scattered through the cloud, so depths stay light like the painting's. The forms cache per map and atlas.
+
+The scene's 512 lobes ride in record ops past the record's own (seven an op), because SDL's Vulkan backend binds
+only 4 KiB of a uniform block. Params past that read zero, which once dropped the sea; `ParamsUniform` is now
+asserted against the limit.
+
+Proof (A00 start entry walking left to the cliff, ires 0, fps60, sink 3840x2160, presents 76-78 and 150):
+- **Setting off:** byte-identical to main, at 4:3 and 16:9, two runs of each build.
+- **Setting on:** two runs identical at both aspects.
+- **Motion:** the low cumulus moves +70/+63 px over three consecutive presents, 3 px off halfway, which is the
+  camera's own easing.
+- **Cost against main with the setting on:** game-logic −0.13 and replay −0.17 Minsn/frame (forms are cached, not
+  rebuilt per draw); present +0.82 Minsn/frame (the 4569-word packet); upload +8 KiB/present (the lobes); GPU
+  draws, triangles and shaded pixels unchanged.
+
+Evidence is in `scratch/clouds/`:
+- `reshape-43-off-over-on.png` and `reshape-169-off-over-on.png`;
+- `reshape-low-cloud-closeup.png`, the painted sprite beside its 3D form;
+- `reshape-high-band.png`;
+- `reshape-motion-76-78.png`.

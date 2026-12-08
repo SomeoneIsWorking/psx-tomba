@@ -30,6 +30,7 @@
 #include "render/replay_clock.h"
 #include "render/screen_fade.h"
 #include "render/shore_water.h"
+#include "render/sky_clouds.h"
 #include "render/subdivided_ground.h"
 #include "render/water_surface.h"
 #include "ui/items_tab.h"
@@ -65,6 +66,7 @@ public:
   render::GroundClipTally groundClip;
   render::ShoreWater shoreWater;                    // the shore water records the ground emitter draws, for OpenSea
   render::ReplayClock skyClock{render::kFrameTick}; // the frame tick OpenSea's clouds drift by
+  render::SkyClouds skyClouds;                      // OpenSea's clouds, their forms built from the backdrop's sprites
   render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   render::BetterFire betterFire;     // its flames, under ModSettings::betterFire
