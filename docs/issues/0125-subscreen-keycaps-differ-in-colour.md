@@ -31,3 +31,8 @@ switch of the glyph set: a glyph draws its retail bitmap until its outline field
 (`outline_text.cpp`), and the set was already Xbox, because a pad verb's injected gamepad opening names the family
 (`HostInput` `noteGamepad` on open; `[input] button prompts show the xbox glyphs` at the open, seen in this lane's
 runs). The family changes only on a device's first press or open, never between those.
+
+The retail bitmap's flash is fixed too (psxport 7d8ab3a5): until a pad glyph's outline lands, the atlas holds an empty
+field for it, so an Xbox or keyboard player sees a blank for the first present of a prompt, never the PS ring. The
+subscreen header's first presents, `scratch/glyph/first-presents.png` (before: PS cross, square, circle, triangle at
+the first header present; after: blank, then the Xbox discs).
