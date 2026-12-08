@@ -183,6 +183,7 @@ void FrameDriver::runPass(Core &core, uint32_t frame, PassRole role) {
   devControl_.applyArmed(core, frame);
   SeaSector::sync(core);
   session.betterFire.sync(core);
+  session.waterSurface.sync(core);
   session.cd.audioTrace("post");
   game.perf.phaseBegin(GpuPerf::Phase::GameLogic);
   session.scheduler.step();
