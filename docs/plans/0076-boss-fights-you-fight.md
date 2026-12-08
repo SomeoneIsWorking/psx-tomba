@@ -120,4 +120,10 @@ Tomba over the idling pig at the top of his own jump, as its spots sit on ledges
 lands in the bag and captures it, then "Capture Evil Ice Pig!", "Clear!" and "Evil Ice Pig Robe acquired!"
 (`scratch/boss/b11p/sheet.jpg`). Its whirlwind (mode 6) never starts while stunned: the stun sends each attack to the
 idle. Off, presents 20-195 from the A0B state byte-identical to main 039b7483, each build run twice
-(`scratch/boss/id11b/`). Next: step 3, A0C.
+(`scratch/boss/id11b/`).
+
+Step 3 (A0C) landed 2026-12-08: A0C's row. Shown as A0B: one hit stuns the Ghost Pig, the landing grabs it, the throw
+lands and captures it; "Capture Evil Ghost Pig!", "Clear!" and "Evil Ghost Pig Robe acquired!" follow through the
+bag's own last-throw step, which clears the arena's part effects as retail does (`scratch/boss/b12p/sheet.jpg`). Off,
+presents 20-195 from the A0C state byte-identical to main 2cf1abea, each build run twice (`scratch/boss/id12/`).
+Next: step 4, A0D.
