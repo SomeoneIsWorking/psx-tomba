@@ -272,13 +272,15 @@ mirrored across the fall, which put the tile's transparent ragged edge into the 
 
 ### S030 — Tomba! 2 better fire (setting, default off)
 
-Partial: plan 0077 step 1. `better_fire` (Settings row "Better fire", `ModSettings::betterFire`, off in faithful mode)
+Partial: plan 0077 steps 1-2. `better_fire` (Settings row "Better fire", `ModSettings::betterFire`, off in faithful mode)
 draws A01's flames (effect kinds 0x201-0x203, `BetterFire`) as a cross-fade of the last two ticks' flipbook frames a
 quarter tick behind the guest, their re-rolled height blended across an in-between, with embers: small copies of the
 frame rising from the flame, as many as its projected width allows (at most 12), each a function of the frame tick and
-the node. The other fire (A01's rising particles, MAIN's fire burst, the other areas' fire) and smoother cells are
-steps 2-6.
+the node. Since step 2 the flames' sheet is smoothed at run time into replacement art (psxport `TextureReplacements`)
+with the cross-fade baked in per phase of the logic frame, so the guest's own packet draws it; embers rise in lanes
+from above the flame. Sway, A01's rising particles, MAIN's fire burst and the other areas' fire are steps 3-6.
 
 Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, at `warp 1/14`, 8 consecutive presents):
 off, byte-identical to main, main and the change each run twice; on, a different mix of frames on every present and
-embers on every present. Cost and crops: plan 0077.
+embers on every present. Step 2 (2026-12-08, same settings): off byte-identical to main 66e12dd4 over two runs each;
+the large flame smooth where step 1 showed 8x texel blocks. Cost and crops: plan 0077.
