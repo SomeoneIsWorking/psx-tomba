@@ -2,6 +2,8 @@
 #include "open_sea.h"
 
 #include "seaside_sun.h"
+#include "sky_clouds.h"
+#include "tile_grid_layer.h"
 
 #include "camera_lattice.h"
 #include "core.h"
@@ -74,12 +76,6 @@ constexpr int kRingSegments = 48;
 // Elevation (radians) at which the sky has shaded fully to the zenith colour: the painted sky's 30 rows at H 350.
 constexpr double kZenithElevation = 0.09;
 constexpr Colour kSunColour{255.0, 236.0, 196.0};
-// The cloud layer's world heights above the sea and the world units one noise cell spans.
-constexpr double kCloudBase = 4000.0;
-constexpr double kCloudTop = 7000.0;
-constexpr double kCloudScale = 2600.0;
-constexpr double kCloudCover = 0.45;
-constexpr double kFieldsPerSecond = 59.94;
 // Screen rows just past the display's top and bottom.
 constexpr double kTopRow = -2.0;
 constexpr double kBottomRow = 242.0;
@@ -106,8 +102,7 @@ public:
       : memory_(memory), core_(memory.core()), table_(OrderingTable::active(memory)),
         root_(table_.slot(kBackdropBucket)), header_(header), shore_(shore),
         water_(ModSettings::betterWater() ? &sessionOf(&core_).waterSurface : nullptr),
-        projection_(ViewClip::Projection::read(core_.gte())),
-        pose_(ViewClip::Pose::read(core_.gte())) {
+        projection_(ViewClip::Projection::read(core_.gte())), pose_(ViewClip::Pose::read(core_.gte())) {
     const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core_);
     columns_ = {static_cast<double>(window.left), static_cast<double>(window.right)};
     const std::array<double, 3> &t = pose_.translation;
@@ -147,7 +142,8 @@ public:
     ClipPolygon polygon;
     for (const ScreenPoint &p :
          {ScreenPoint{left, kTopRow}, {right, kTopRow}, {right, kBottomRow}, {left, kBottomRow}}) {
-      polygon.push({0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, p.x - projection_.ofx, p.y - projection_.ofy, projection_.h});
+      polygon.push(
+          {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, p.x - projection_.ofx, p.y - projection_.ofy, projection_.h});
     }
     const ClipPolygon shown = ViewClip::visible(projection_, polygon, columns_);
     if (shown.size() < 3) {
@@ -169,16 +165,15 @@ public:
       shade.eye.at(c) = static_cast<float>(up * (c == 1 ? eye_[c] - kSurface.y : eye_[c]));
       shade.sun.at(c) = static_cast<float>(up * kSeasideSun.at(c) / sunLength);
     }
-    shade.time = static_cast<float>(static_cast<double>(core_.game->timing.displayField()) / kFieldsPerSecond);
     shade.horizon = rgb(kHorizon.r, kHorizon.g, kHorizon.b);
     shade.zenith = rgb(kZenith.r, kZenith.g, kZenith.b);
     shade.sunColour = rgb(kSunColour.r, kSunColour.g, kSunColour.b);
     shade.zenithElevation = static_cast<float>(kZenithElevation);
-    shade.cloudBase = static_cast<float>(kCloudBase);
-    shade.cloudTop = static_cast<float>(kCloudTop);
-    shade.cloudScale = static_cast<float>(kCloudScale);
-    shade.cloudCover = static_cast<float>(kCloudCover);
     shade.polygons = static_cast<std::uint32_t>(shown.size() - 2);
+    const psx::present::SkyScene clouds =
+        SkyClouds::scene(memory_, TileGridLayer::kNode, sessionOf(&core_).skyClock.ticks(core_));
+    const auto cloudWords = psx::gpu::HostEntryWords::skyScene(clouds);
+    insert(psx::gpu::PacketBuffer<psx::gpu::HostEntryWords::kSkySceneWords>(std::span(cloudWords)));
     const auto words = psx::gpu::SkyShadeWords::gp0(shade);
     insert(psx::gpu::PacketBuffer<psx::gpu::SkyShadeWords::kGp0Words>(std::span(words)));
     emitFlat(shown);
