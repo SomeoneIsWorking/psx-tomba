@@ -25,9 +25,11 @@ namespace tomba::render {
 // Splashes and Tomba's entry and wake ring out from where they met the water, in the shade's swell.
 class WaterSurface {
 public:
-  // The leaves that list water records: the ground emitter's copies, or a field-object pair whose walker loads the
-  // scene camera (A08's 0x8012A7CC) and scrolls the records' UVs into the packet.
-  enum class Source : std::uint8_t { Ground, FieldObject };
+  // The leaves that list water records: the ground emitter's copies, a field-object pair whose walker loads the
+  // scene camera (A08's 0x8012A7CC) and scrolls the records' UVs into the packet, or an area's unlit model pair under
+  // its scenery walker, which loads the scene camera and walks the ground map (A06 0x8013CD34, A0D 0x80113628, A0E
+  // 0x80114320).
+  enum class Source : std::uint8_t { Ground, FieldObject, UnlitModel };
   struct Draw {
     std::uint32_t record; // the GT3 or GT4 record, world-space under the scene camera
     bool quad;
@@ -36,6 +38,9 @@ public:
   };
   // Whether `record`, listed by `source`, is a water surface of the resident area.
   [[nodiscard]] static bool isSurface(const psx::present::EmitMemory &memory, std::uint32_t record, Source source);
+  // Whether better water draws a walker's records: the setting is on, the walk is the guest's, and the GTE holds the
+  // scene camera (0x1F8000F8 in control registers 0-7), so the records are world-space.
+  [[nodiscard]] static bool drawsUnderSceneCamera(const psx::present::EmitMemory &memory);
   // The record drawn as better water in place of its packet; `isSurface` named it for `source`.
   void draw(const psx::present::EmitMemory &memory, const Draw &draw, Source source);
 

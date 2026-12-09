@@ -254,8 +254,10 @@ draws A00's sea and town-pool surface records (`WaterSurface`) shaded per pixel 
 packet), swelling by three waves of world x, z and the frame tick (`ReplayClock`) and lit by the swell's slope, under a
 second caustic layer: the same tile on a drifting world lattice at about half scale. A00's waterfalls
 flow down their records in two layers at two speeds and their foam swells. A08's water (its field-object pair, the
-guest's UV flipbook read from the packet) and A0L's pool take the same shade. Open: A06's lake, A04's stream, and
-A0D's and A0E's opaque lakes. With sea and sky on, OpenSea's near water takes the same shade (step 6). Splashes and Tomba's entry and swim ring out where they met the water (step 4).
+guest's UV flipbook read from the packet), A0L's pool and A06's lake take the same shade, and A0D's opaque lake its
+swell's light alone (2026-12-09, `UnlitModelEmitter`). Not owned (plan 0075 step 3): A0E draws no lake surface (its
+water is `BackdropPlane`'s waterfall mirrored), and A04's stream, a vertical strip, is drawn at none of A04's entries.
+With sea and sky on, OpenSea's near water takes the same shade (step 6). Splashes and Tomba's entry and swim ring out where they met the water (step 4).
 
 Shown on the Ally (2026-12-06, `ires=0`, fps60, sink 3840x2160, unpaced, from the sea and town states, presents
 150-155): off, every present byte-identical to main 63d0ff94, main and the change each run twice; on, the two runs
@@ -278,6 +280,13 @@ mirrored across the fall, which put the tile's transparent ragged edge into the 
 `scratch/land/water/ev3/fall_spot_off_on.png`. Still, off left and on right:
 `scratch/land/water/ev3/fall_still_off_on.png`; six consecutive presents, top off and bottom on:
 `scratch/land/water/ev3/fall_motion_off_on.png`.
+
+A06's lake and A0D's lake (Fedora, 2026-12-09, same settings, presents 1-8 from `warp 13/0` and from `warp 6/2`
+with `spot 6 2 3 19744 -2600 11168`): off byte-identical to main 5dad5fd4 in every present at A0D, A06 and A08 entry
+1, each run twice; on, two runs identical (A08 identical to main's on); the shade's own change moves on every present,
+in-betweens included (A0D lake crop 1.73-2.99 grey levels a present). Still, off left and on right:
+`scratch/water3/a0d_still_off_on.png`, `a06_still_off_on.png`; six consecutive presents, top off and bottom on:
+`scratch/water3/a0d_motion_off_on.png`, `a06_motion_off_on.png`.
 
 ### S030 — Tomba! 2 better fire (setting, default off)
 

@@ -22,7 +22,6 @@
 #include "overlay_gt3gt4.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
-#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
 #include "guest_call.h"
@@ -85,28 +84,6 @@ scrollUv(const psx::present::EmitMemory &memory, const ScrolledPacket &packet, c
   });
 }
 
-// The camera block the scenery walkers load into GTE control registers 0-7 before their lists (A08 0x8012A7CC):
-// records drawn under it are world-space, as WaterSurface reads them.
-static constexpr uint32_t kSceneCamera = 0x1F8000F8u;
-
-// Whether better water draws this call's surface records: the setting is on, the walk is the guest's, and the GTE holds
-// the scene camera.
-static bool drawsWater(const psx::present::EmitMemory &memory) {
-  if (memory.hosted() || !ModSettings::betterWater()) {
-    return false;
-  }
-  Core &core = memory.core();
-  // Control register 4 holds RT33 alone, read back sign-extended.
-  constexpr uint32_t kRt33 = 4u;
-  for (uint32_t r = 0; r < 8u; ++r) {
-    const uint32_t mask = r == kRt33 ? 0xFFFFu : 0xFFFFFFFFu;
-    if (((core.gte().readControl(r) ^ memory.mem_r32(kSceneCamera + (r * 4u))) & mask) != 0u) {
-      return false;
-    }
-  }
-  return true;
-}
-
 // A linked record's packet drawn as better water when it is a surface (WaterSurface, A08's water).
 static void drawWater(const psx::present::EmitMemory &memory, const tomba::render::WaterSurface::Draw &draw) {
   constexpr auto kFieldObject = tomba::render::WaterSurface::Source::FieldObject;
@@ -140,7 +117,7 @@ static void drawWater(const psx::present::EmitMemory &memory, const tomba::rende
 // OverlayGt3Gt4::gt3/gt4 directly, even though on this leg the table resolves to exactly those two
 // natives. Calling them directly measurably works and is one indirection cheaper — but it bypasses
 // the registry's per-address hit counters, and `PSXPORT_DEBUG=ovhit` then reports the two busiest
-// render leaves in the game as "[quote removed]". That is an instrument telling
+// render leaves in the game as "NEVER HIT (registered but unreached)". That is an instrument telling
 // a plain lie about live code, and the whole point of overrides::coverage() is that unreached-vs-
 // unhooked has to stay distinguishable. Keep the dispatch decision in the one place that counts it.
 namespace {
@@ -345,7 +322,7 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
     return rec;
   }
   const tomba::render::PacketPool packets(memory);
-  const bool water = drawsWater(memory);
+  const bool water = tomba::render::WaterSurface::drawsUnderSceneCamera(memory);
   uint32_t pool = packets.cursor();
   for (uint32_t count = call.count; count != 0; count--, rec += tomba::render::kModelGt3.recordBytes) {
     packets.reserve(pool, tomba::render::kModelGt3.packetBytes);
@@ -498,7 +475,7 @@ uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
     return rec;
   }
   const tomba::render::PacketPool packets(memory);
-  const bool water = drawsWater(memory);
+  const bool water = tomba::render::WaterSurface::drawsUnderSceneCamera(memory);
   uint32_t pool = packets.cursor();
   for (uint32_t count = call.count; count != 0; count--, rec += tomba::render::kModelGt4.recordBytes) {
     packets.reserve(pool, tomba::render::kModelGt4.packetBytes);
