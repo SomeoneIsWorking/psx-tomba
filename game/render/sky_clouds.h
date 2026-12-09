@@ -6,8 +6,8 @@
 // to. Each run of cloud cells in the sky rows (the cells that differ from their row's plain sky) is one cloud's slot:
 // where it stands over the painted horizon and how wide and tall its painted texels are, at a fixed distance round the
 // eye. The host fills each slot with a cloud of its own, its seed keyed to the slot's cell and panorama repeat: the low
-// rows cumulus, the high band (palette 0) wisps. The clouds drift round the eye by the frame tick, one panorama repeat
-// over the tick's wrap, so the drift carries over it.
+// rows cumulus, the high band (palette 0) altocumulus. The clouds drift round the eye by the frame tick, one panorama
+// repeat over the tick's wrap, so the drift carries over it.
 #pragma once
 
 #include "emit_memory.h"

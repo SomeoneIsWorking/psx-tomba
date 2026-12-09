@@ -361,3 +361,32 @@ Evidence is in `scratch/clouds/`:
 - `slots-low-cloud-closeup.png`, a painted slot beside its cumulus;
 - `slots-high-band.png`;
 - `slots-motion-76-78.png`.
+
+## User direction (2026-12-09): the high band's streaks
+
+User, 2026-12-09, circling the high band's streaks in `slots-169-off-over-on.png`: "[quote removed]". The bright,
+blurry strokes read as brush smears, not clouds. The painted high band is small puffy clouds, so the high slots become
+real clouds too, matching the low cumulus:
+- smaller, flatter altocumulus clusters;
+- seeded per slot;
+- lit the same way, white tops and soft sky-blue bases;
+- a little softer and lower in contrast with distance;
+- no glow streaks or blur.
+
+## The high band as altocumulus (2026-12-09)
+
+The high slots' kind is now altocumulus (psxport `SkyScene::kAltocumulus`). Each slot holds two small flat cumulus
+side by side. Each is built by the cumulus's own generator at 14 lobes with a crown three quarters as tall, scaled the
+same along, up and across. It has its own seeded place, underside height and size (0.6-1.1 of its share of the
+slot). Altocumulus is thinner than the low cumulus (optical depth 5 across a lobe against 9). Being farther, it fades
+a fifth of the way toward the sky behind it. Lighting is the low clouds' own: white tops, sky-blue bases. The
+strands are gone.
+
+Proof (A00 start entry walking left to the cliff, ires 0, fps60, sink 3840x2160, presents 76-78 and 150):
+- **Setting off:** byte-identical to main, at 4:3 and 16:9, two runs of each build.
+- **Setting on:** two runs identical at both aspects.
+- **Cost against main with the setting on:** equal in every perf unit (CPU phases, GPU draws, shaded pixels, upload).
+
+Evidence is in `scratch/clouds/`:
+- `alto-43-off-over-on.png` and `alto-169-off-over-on.png`;
+- `alto-high-band-closeup.png`, the painted high band over the new one.

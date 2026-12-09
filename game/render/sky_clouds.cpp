@@ -29,7 +29,7 @@ constexpr int kTilePixels = 16;
 constexpr double kAngleUnits = 4096.0;
 // A00's palette cycle animates palettes 3-5, the sea (field-tile-grid.md); rows of lower palettes are sky.
 constexpr std::uint16_t kFirstSeaPalette = 3;
-// Palette 0's clouds are the high band (field-tile-grid.md), wisps; the rest cumulus.
+// Palette 0's clouds are the high band (field-tile-grid.md), altocumulus; the rest cumulus.
 constexpr std::uint16_t kHighPalette = 0;
 // A texel is the cloud's where a channel differs from the plain sky's by this many 5-bit levels; less is the sprite's
 // fringe blending into the sky.
@@ -213,14 +213,14 @@ void SkyClouds::build(const psx::present::EmitMemory &memory, std::uint32_t node
     const double corner = kTilePixels * run.firstColumn - kTilePixels / 2.0;
     const double across = right - left + 1.0;
     const double tall = bottom - top + 1.0;
-    const bool wisp = run.palette == kHighPalette;
-    const int bank = wisp ? 1 : static_cast<int>(std::ceil(across / tall / kCumulusWidest));
+    const bool high = run.palette == kHighPalette;
+    const int bank = high ? 1 : static_cast<int>(std::ceil(across / tall / kCumulusWidest));
     for (int part = 0; part < bank; ++part) {
       slots_.push_back({.centre = corner + left + (across * (part + 0.5) / bank),
                         .baseY = kTilePixels * run.highestRow - kTilePixels / 2.0 + bottom + 1.0,
                         .width = across / bank,
                         .height = tall,
-                        .kind = wisp ? psx::present::SkyScene::kWisp : psx::present::SkyScene::kCumulus,
+                        .kind = high ? psx::present::SkyScene::kAltocumulus : psx::present::SkyScene::kCumulus,
                         .key = static_cast<std::uint32_t>(((run.highestRow * width + run.firstColumn) * 8) + part)});
     }
     lucent::debug("sky",
