@@ -339,3 +339,12 @@ each placed triangle's edge steps and reach once saved 0.005 Minsn a frame and w
 By instruction samples on the new build, `addTriangle` (interpolant setup, perspective weights and the corner
 colours, all in doubles) is now about a quarter of the thread. The set queries are about a sixth.
 Those two are what is left (evidence: `scratch/planner2/`).
+
+psxport (addtri) rewrites `addTriangle`'s setup at its owner. All of it is exact: channel slopes from shared
+edges, level channels and flat colours set once, uncut perspective corners from their own vertex, the uncut test in
+integers, no libm floor calls, flags instead of whole ops. The set queries test bounds inline. Two runs a build against
+main 1f5af2f1, run totals per logic frame, spread 0.05%: render thread 44.28 to 42.16 Minsn on a pump state (new,
+from the pig report's `repro.pad` at present 1490, `scratch/addtri/`), Spyro 3 boot 28.57 to 26.60. Presents
+300/301 and Spyro 3 1200-1203 are byte-identical to main in all runs. `addTriangle` is still about a quarter of the
+thread, now about 11 Minsn a frame: per-corner planes in doubles, clipping of cut triangles and the channel
+divisions. Plan 0219 has the details.
