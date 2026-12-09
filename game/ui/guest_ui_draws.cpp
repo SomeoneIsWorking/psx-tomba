@@ -30,22 +30,18 @@ template <std::uint32_t Entry> void original(Core *c) {
 
 using Finish = void (*)(Core &, std::uint32_t, psx::present::HudElementPackets, int);
 
-// What `draw` emits at its authored 4:3 place, moved to the drawn picture's edge under a widening, then `done` given
-// its packets and the columns they moved.
-template <class Draw> void anchorDrawn(Core &c, Draw draw, Finish done) {
-  const render::PacketPool pool(c);
-  const std::uint32_t first = pool.cursor();
+// What `draw` emits, anchored, then `done` given its packets and the columns they moved.
+template <class Draw> void anchorElement(Core &c, Draw draw, Finish done) {
+  const std::uint32_t first = render::PacketPool(c).cursor();
   draw();
-  const std::uint32_t root = FrameDriver::otHead(c);
-  const psx::present::HudElementPackets element{.first = first, .end = pool.cursor()};
-  const int dx = psx::present::anchorHudElement(c, root, element, kCentreColumn);
+  const int dx = GuestUiDraws::anchorDrawn(c, first);
   if (done != nullptr) {
-    done(c, root, element, dx);
+    done(c, FrameDriver::otHead(c), {.first = first, .end = render::PacketPool(c).cursor()}, dx);
   }
 }
 
 template <std::uint32_t Entry, Finish Done = nullptr> void anchored(Core *c) {
-  anchorDrawn(
+  anchorElement(
       *c,
       [c] {
         original<Entry>(c);
@@ -58,7 +54,7 @@ void vitalityGauge(Core *c) {
   const std::uint32_t block = c->r[psx::cpu::kA0];
   anchored<kVitalityGauge, VitalityGauge::finish>(c);
   if (const auto gauge = sessionOf(c).bossFight.gauge(*c)) {
-    anchorDrawn(
+    anchorElement(
         *c,
         [c, block, gauge] {
           BossGauge::draw(*c, block, gauge->left, gauge->full);
@@ -68,6 +64,11 @@ void vitalityGauge(Core *c) {
 }
 
 } // namespace
+
+int GuestUiDraws::anchorDrawn(Core &c, std::uint32_t first) {
+  const psx::present::HudElementPackets element{.first = first, .end = render::PacketPool(c).cursor()};
+  return psx::present::anchorHudElement(c, FrameDriver::otHead(c), element, kCentreColumn);
+}
 
 void GuestUiDraws::install(native::NativeOverrideCatalog &natives) {
   natives.declare(kFootGauge, "GuestUiDraws::footGauge", render::uiDraw<anchored<kFootGauge>>);
