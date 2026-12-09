@@ -348,3 +348,37 @@ from the pig report's `repro.pad` at present 1490, `scratch/addtri/`), Spyro 3 b
 300/301 and Spyro 3 1200-1203 are byte-identical to main in all runs. `addTriangle` is still about a quarter of the
 thread, now about 11 Minsn a frame: per-corner planes in doubles, clipping of cut triangles and the channel
 divisions. Plan 0219 has the details.
+
+## Whole-frame ranking and the open sea's hidden tiles (2026-12-09, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+Main (psx-tomba 9fa8f9f6, psxport 07898ed2), the player's settings at aspect 3, 400 logic frames, two runs a scene,
+mean Minsn per logic frame (spread under 0.05%): the pump state, open water (walked left from `door 0 0`) and the
+village's busy middle (`spot 0 0 1 6780 -905 3968`), states and scripts in `scratch/cost3/`.
+
+| phase | pump | open water | busy |
+|---|---|---|---|
+| render thread | 42.17 | 16.76 | 40.75 |
+| game-logic | 28.63 | 11.80 | 28.64 |
+| replay | 25.20 | 9.35 | 25.68 |
+| other (OT walk) | 9.56 | 4.79 | 9.66 |
+| present | 6.72 | 2.74 | 6.75 |
+| all threads | 112.74 | 45.96 | 111.94 |
+
+Guest code is under 1% of the guest thread: game-logic and replay are native code. Per-override meters (diagnostic,
+not landed) put the pump's real field draw at 20.2 Minsn and its replay at 19.9 plus 3.0 for the chain capture, so
+the draw section, run twice, is most of both phases. Its largest owners per logic frame: A00's ground entity loop
+12.5 (about 2,770 records a draw at about 2,250 host instructions each; 46% face away and 31% fall off screen after
+their RTPT), the field-object GT3/GT4 pair 14.2, and `OpenSea` 6.5, the same in every scene whether the sea shows
+or not.
+
+The cause there: `OpenSea::nearSea` built, placed and clipped all three layers (seabed, fade, caustics) of every
+tile within the detail radius, about 700 a draw, and asked the shore lattice's strength at every corner; the view
+showed about 145 of them. A tile whose box between surface and seabed lies wholly past one bound of the view
+(`ViewClip::outside`, the test `visible` already rejects by) is now skipped before any of that. Two runs a build,
+presents 300 and 301 byte-identical to main in all twelve runs, mean Minsn per logic frame:
+- pump: game-logic 28.63 to 27.42, replay 25.20 to 23.99, all threads 112.74 to 110.32;
+- open water: game-logic 11.80 to 10.59, replay 9.35 to 8.15, all threads 45.96 to 43.52;
+- busy: game-logic 28.64 to 27.43, replay 25.68 to 24.48, all threads 111.94 to 109.53.
+
+Next by size: the ground entity loop's per-record cost, then the field-object pair; the render thread's
+`addTriangle` (psxport plan 0219).

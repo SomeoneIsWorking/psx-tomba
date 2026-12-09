@@ -103,6 +103,8 @@ public:
     double y;
   };
   static Screen screen(const Projection &projection, const ClipPoint &point);
+  // Whether all of `points` lie outside one bound of what `visible` keeps, so it keeps nothing of a polygon among them.
+  static bool outside(const Projection &projection, std::span<const ClipPoint> points, Columns columns);
   // What of `polygon` lies past the nearest exact depth H / 2 and inside `columns` and the guest's rows.
   static ClipPolygon visible(const Projection &projection, const ClipPolygon &polygon, Columns columns);
 };
