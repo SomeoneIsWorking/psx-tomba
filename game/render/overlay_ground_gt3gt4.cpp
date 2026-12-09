@@ -335,7 +335,8 @@ OverlayGroundGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const Rec
                          (rec4 << 4) & COL_MASK_GROUND,
                          screen[3].word(),
                          uv23 >> 16};
-  const std::array<psx::present::EmitMemory::WordVertex, 4> vertices{{{1, screen[0]}, {4, screen[1]}, {7, screen[2]}, {10, screen[3]}}};
+  const std::array<psx::present::EmitMemory::WordVertex, 4> vertices{
+      {{1, screen[0]}, {4, screen[1]}, {7, screen[2]}, {10, screen[3]}}};
   memory.storeWords(pool + 4, words, vertices);
   return {.bucket = static_cast<uint32_t>(idx)};
 }
@@ -422,6 +423,8 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
 
 void OverlayGroundGt3Gt4::leaf(Core *c, bool quad, const ListDepth &depth) {
   const tomba::render::ListCall call = tomba::render::ListCall::fromRegisters(*c);
+  // A cell's records share corners: the village projects each about 3.6 times.
+  const psx::cpu::ProjectionMemoScope memo(c->gte());
   c->r[2] = quad ? emitGt4(*c, call, depth) : emitGt3(*c, call, depth);
 }
 
@@ -476,7 +479,7 @@ OverlayGroundGt3Gt4::record(const psx::present::EmitMemory &memory, uint32_t rec
   };
   const uint32_t head = memory.mem_r32(rec + 0u);
   const uint32_t second = memory.mem_r32(rec + 4u);
-  Record out{.clut = memory.mem_r16(rec + 10u), .texPage = memory.mem_r16(rec + 14u), .corners = quad ? 4 : 3};
+  Record out{.clut = memory.mem_r16(rec + kClutAt), .texPage = memory.mem_r16(rec + kPageAt), .corners = quad ? 4 : 3};
   if (quad) {
     out.corner = {corner({.xy = rec + 20u, .z = rec + 24u, .rgb = head & COL_MASK_GROUND, .uv = rec + 8u}),
                   corner({.xy = rec + 28u, .z = rec + 26u, .rgb = (head << 4u) & COL_MASK_GROUND, .uv = rec + 12u}),
