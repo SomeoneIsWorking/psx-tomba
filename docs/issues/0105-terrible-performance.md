@@ -405,3 +405,22 @@ On busy the steps were: the shore check 0.32 a phase, the ground memo 1.3, the f
 reads 1.2 to 1.5, the three-corner apply 0.28. At ires 1 game-logic and replay are unchanged (24.36, 21.10).
 Evidence: `scratch/ground/summary.txt`. Next: the packet and link stores (about 1,400 and 500 instructions a drawn
 record, mostly store bookkeeping), then the render thread's `addTriangle` (psxport plan 0219).
+
+## The packet and link stores (2026-12-09, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+An instruction profile of the busy state put the guest store path (psxport `Core::writeGuestMemory`, `bookStore`,
+`VertexPlaces::note`, the invalidation owner) at about 7 Minsn a logic frame. Every packet's burst write reached the
+recompiler's `invalidateRam` (622,044 notices in 400 frames, none dropping a block): `Core::mem_write` skipped the
+code-word test single stores take. psxport now tests the burst's words against the code bitmap before notifying,
+inlines the per-store bookkeeping and stops calling the place table's allocator per vertex (psxport plan 0219).
+Two runs a build against main (psx-tomba 90cfbb61, psxport 9166948f), mean Minsn per logic frame, spread under 0.01%,
+presents 300 and 301 and guest RAM at the last frame byte-identical to main in all twelve runs:
+- pump: game-logic 24.41 to 23.28, replay 20.68 to 19.94, all threads 104.02 to 102.06;
+- open water: game-logic 10.26 to 9.99, replay 7.72 to 7.41, all threads 42.76 to 42.15;
+- busy: game-logic 24.36 to 23.22, replay 21.10 to 20.35, all threads 103.13 to 101.12.
+
+A warp from the busy state to Coal-Mining Town drops the same 27 translated blocks on both builds, RAM identical at
+frame 903. What remains of a store is its bookkeeping (vertex-place forget, rollback and debug gates, about 75 host
+instructions) and the 68-byte place each packet vertex keeps. Evidence: `scratch/stores/summary.txt`. Next: the
+render thread's `addTriangle` (40.7 Minsn on busy, psxport plan 0219), then the place weld and `placeWords` the OT
+walk pays per packet.
