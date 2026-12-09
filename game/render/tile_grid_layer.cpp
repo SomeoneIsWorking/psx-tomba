@@ -144,6 +144,7 @@
 #include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
+#include "gradient_backdrop.h"
 #include "guest_abi.h"
 #include "guest_call.h"
 #include "guest_ordering_table.h"
@@ -172,12 +173,18 @@ constexpr GuestFrameSpill kSopEmitSpills[] = {
 // A07 FUN_8012F938 (72-byte frame) spills ra, s7..s0.
 constexpr GuestFrameSpill kA07EmitSpills[] = {
     {31, 64}, {23, 60}, {22, 56}, {21, 52}, {20, 48}, {19, 44}, {18, 40}, {17, 36}, {16, 32}};
-// A06 FUN_80141A94 (96-byte frame) spills ra, fp, s7..s0.
+// A06 FUN_80141A94 and A0L FUN_8010BE30 (96-byte frames) spill ra, fp, s7..s0.
 constexpr GuestFrameSpill kA06EmitSpills[] = {
     {31, 92}, {30, 88}, {23, 84}, {22, 80}, {21, 76}, {20, 72}, {19, 68}, {18, 64}, {17, 60}, {16, 56}};
 // A06 draws no grid while the area phase byte holds this value.
 constexpr uint32_t kAreaPhase = 0x800BF871u;
 constexpr uint8_t kGridHiddenPhase = 0x13u;
+// A0L's phases: 1 draws the day sky (while kA0lDayStage is below 4) and no grid, 2 and 3 nothing, 5 the dusk sky.
+constexpr uint8_t kA0lDayPhase = 1u;
+constexpr uint8_t kA0lFirstGridPhase = 4u;
+constexpr uint8_t kA0lDuskPhase = 5u;
+constexpr uint32_t kA0lDayStage = 0x800BFA55u;
+constexpr uint8_t kA0lDayStages = 4u;
 // s16: the camera's vertical direction, which picks the row an unwrapped map shows above its first.
 constexpr uint32_t kCameraPitch = 0x1F8000F0u;
 
@@ -326,6 +333,25 @@ void TileGridLayer::emitClamped(Core *c) {
     return;
   }
   drawGrid(c, c->r[4], kClampedGrid);
+}
+
+void TileGridLayer::emitA0l(Core *c) {
+  const uint32_t node = c->r[4];
+  GuestFrame<96, 10> frame(c, kA06EmitSpills);
+  const uint8_t phase = c->mem_r8(kAreaPhase);
+  if (phase == kA0lDayPhase) {
+    if (c->mem_r8(kA0lDayStage) < kA0lDayStages) {
+      render::GradientBackdrop::draw(c, render::GradientBackdrop::Sky::A0lDay);
+    }
+    return;
+  }
+  if (phase < kA0lFirstGridPhase) {
+    return;
+  }
+  if (phase == kA0lDuskPhase) {
+    render::GradientBackdrop::draw(c, render::GradientBackdrop::Sky::A0lDusk);
+  }
+  drawGrid(c, node, kUnbiasedGrid);
 }
 
 // SOP FUN_8010C26C
@@ -505,6 +531,7 @@ void TileGridLayer::registerOverrides(native::NativeOverrideCatalog &natives) {
   }
   natives.declareOverlay("SOP", Sop::kGridDraw.entry, "&TileGridLayer::emitSop", &TileGridLayer::emitSop);
   natives.declareOverlay("A06", 0x80141A94u, "&TileGridLayer::emitClamped", &TileGridLayer::emitClamped);
+  natives.declareOverlay("A0L", 0x8010BE30u, "&TileGridLayer::emitA0l", &TileGridLayer::emitA0l);
   natives.declareOverlay("A07", 0x8012F938u, "&TileGridLayer::emitRowLead", &TileGridLayer::emitRowLead);
 }
 

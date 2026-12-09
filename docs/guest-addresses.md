@@ -575,6 +575,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8010BB40 | LIVE | `UnlitModelEmitter::gt3` (A0I) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |
 | 0x8010BC40 | LIVE | `UnlitModelEmitter::gt3` (A0G) | game/render/unlit_model_emitter.cpp |  | SOP GT3 with a near clamp (kSopNear). |
 | 0x8010BDE4 | LIVE | `UnlitModelEmitter::gt4` (A0I) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT4 (kFlagged). |
+| 0x8010BE30 | LIVE | `TileGridLayer::emitA0l` (A0L) | game/render/tile_grid_layer.cpp | 0x80083DE0 | The ending's backdrop by phase: the day sky FUN_8010BB64 or the dusk sky FUN_8010BCA8 (`GradientBackdrop::draw`), then the unbiased tile grid, across the draw window. |
 | 0x8010BEAC | LIVE | `beh_orbit_spark_effect` | game/ai/sop_intro_events.cpp |  |  |
 | 0x8010BF28 | LIVE | `UnlitModelEmitter::gt4` (A0G) | game/render/unlit_model_emitter.cpp |  | SOP GT4 with a near clamp (kSopNear). |
 | 0x8010C26C | LIVE | `TileGridLayer::emitSop` | game/render/tile_grid_layer.cpp | 0x80083DE0 0x80081218 | SOP tile grid + CLUT palette cycles; object = map cell; `drawSop` is its replay step without the cycles |
@@ -618,7 +619,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80113EB4 | LIVE | `UnlitModelEmitter::gt3` (A0C) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |
 | 0x801140A0 | LIVE | `AreaMap::emit` (A07) | game/render/area_map.cpp |  | A02's map body turned a quarter (z across); producer, the player's position moves by t. |
 | 0x80114158 | LIVE | `UnlitModelEmitter::gt4` (A0C) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT4 (kFlagged). |
-| 0x80114178 | LIVE | `GradientBackdrop::emit` (A0E) | game/render/gradient_backdrop.cpp |  | Boss arena sky: four G4 bands across the draw window at bucket 0x7FF. |
+| 0x80114178 | LIVE | `GradientBackdrop::draw` (A0E) | game/render/gradient_backdrop.cpp |  | Boss arena sky: four G4 bands across the draw window at bucket 0x7FF. |
 | 0x801141B0 | LIVE | `TileGridLayer::emitUnbiased` (A0B) | game/render/tile_grid_layer.cpp |  | Tile grid with no V bias; producer, object = map cell. |
 | 0x801142EC | LIVE | `TileGridLayer::emitUnbiased` (A0A) | game/render/tile_grid_layer.cpp |  | Tile grid with no V bias; producer, object = map cell. |
 | 0x80114458 | LIVE | `UnlitModelEmitter::gt3` (A0E) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |
