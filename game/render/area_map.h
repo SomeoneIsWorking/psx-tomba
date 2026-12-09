@@ -1,5 +1,6 @@
 // game/render/area_map.h — the area's map with the player's marker: A02 FUN_80113628 and A07 FUN_801140A0.
-// One body: a 64x64 map sprite and an 8x8 marker at the player (0x1F800160 x, 0x1F800164 z), into bucket 4.
+// One body: a 64x64 map sprite and an 8x8 marker at the player (0x1F800160 x, 0x1F800164 z), into bucket 4; under a
+// widening both move to the drawn picture's right edge with the HUD (GuestUiDraws::anchorDrawn).
 #pragma once
 
 #include "emit_memory.h"
