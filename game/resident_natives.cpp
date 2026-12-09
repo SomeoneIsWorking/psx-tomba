@@ -87,7 +87,7 @@
 // measured frame transaction. NOT an override anymore; not static so the driver can call it top-down.
 namespace tomba {
 
-void Engine::frameUpdate(bool audible) {
+void Engine::frameUpdate(bool audible, int fields) {
   Core *c = this->core;
   devTeleportApply(); // dev `tp X Y Z`, before the frame's state update. HERE and not in a stage/
                       // camera body because this is the ONE per-frame body every exec path runs
@@ -95,9 +95,9 @@ void Engine::frameUpdate(bool audible) {
                       // which camera mode, stage or exec leg the run happens to be in — see
                       // engine.h's mCamTpPending banner for what that dependency measured.
   // Phase::PadFence brackets exactly the one call below. It was once named LOGIC and described as
-  // "[quote removed]", which stopped being true when 0x800788AC became
+  // "all guest interpreter work + render submit", which stopped being true when 0x800788AC became
   // natively owned (Engine::padEdgeFence) and the per-frame game work moved to Scheduler, which
-  // Phase::GameLogic brackets. A ~0.00 ms phase called LOGIC reads as "[quote removed]".
+  // Phase::GameLogic brackets. A ~0.00 ms phase called LOGIC reads as "the game is free".
   c->game->perf.phaseBegin(GpuPerf::Phase::PadFence);
   psx::cpu::callGuestNow(*c, __func__, 0x800788ACu); // real per-frame state update (still-PSX leaf)
   c->game->perf.phaseEnd(GpuPerf::Phase::PadFence);
@@ -115,8 +115,9 @@ void Engine::frameUpdate(bool audible) {
   // there is still 60:60 = correct-sounding). Running both quota× fixes real-time playback and
   // keeps the WAV's tick:field ratio unchanged (just a longer, more correct duration).
   // Sequencer guard: pointer initialized + sane code address (never call through null pre-SsStart).
-  // A decision of 1 field per logic frame — the guest's own 60 fps lever — ticks once.
-  const int quota = cadence().vblanksPerLogicFrame();
+  // A decision of 1 field per logic frame — the guest's own 60 fps lever — ticks once. A movie's frame
+  // spans the fields the stream held it for instead.
+  const int quota = fields;
   uint32_t seqfn = c->mem_r32(tomba::audio::libsnd::kSeqTickFn);
   const bool seq_ok = (seqfn & 0x1FFFFFFFu) >= 0x10000u && (seqfn & 0x1FFFFFFFu) < 0x200000u;
   c->game->perf.phaseBegin(GpuPerf::Phase::Audio); // per-vblank sequencer tick + SPU advance

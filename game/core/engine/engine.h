@@ -71,7 +71,7 @@ public:
   // ScreenFade::core).
   Core *core = nullptr;
 
-  // The ONE owner of "[quote removed]", and of the guest's
+  // The ONE owner of "how many display fields does one logic frame span", and of the guest's
   // own dwell counter that expresses it. Tomba! 2's frame-rate lever is a guest byte the engine's
   // main loop compares against a vblank-ticked counter
   // (`do {} while (DAT_800e809c < DAT_1f800235)` at 0x80050CC8..0x80050CF4), and the guest writes
@@ -109,7 +109,7 @@ public:
   // camera method. It used to be consumed inside CutsceneCamera::trackXZ, which
   // only runs in the follow-camera mode: MEASURED 2026-08-06, `tp` fired in
   // area 0 (1 `[tp] Tomba ->` line) and NEVER FIRED in areas 13/14/20 (0 lines
-  // each) while the REPL still printed "[quote removed]" — a dev teleport
+  // each) while the REPL still printed "tp camera -> (x,y,z)" — a dev teleport
   // that silently did nothing over most of the game and reported success. The
   // frame step always runs, so consumption no longer depends on which camera
   // mode the area is in.
@@ -277,8 +277,8 @@ public:
   // then owns the per-vblank audio (sequencer tick + SPU field advance) and returns. Presentation,
   // pacing, scheduler, and render submission remain FrameDriver responsibilities. A pass that is not
   // `audible` (a fast-forward pass past the frame's first) runs only libsnd's user callback per field,
-  // so music and the SPU keep real time.
-  void frameUpdate(bool audible);
+  // so music and the SPU keep real time. `fields` is the frame's: the cadence's, or a movie step's.
+  void frameUpdate(bool audible, int fields);
 
   // padEdgeFence: FUN_800788AC — the per-frame INPUT-EDGE FENCE
   // (docs/engine_re.md "Per-frame

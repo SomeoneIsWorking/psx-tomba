@@ -125,7 +125,12 @@ Gap: Save and menu owners exist; no product run proves save → restart → relo
 
 ### S016 — Tomba! 2 movies play correctly
 
-Gap: FMV/CD owners exist with pre-migration coverage; unobserved on the Lightrec product.
+Gap: FMV/CD owners exist with pre-migration coverage; unobserved on the Lightrec product. Guest time follows the
+movies (psxport issue 0224, 2026-12-09, `scratch/movieclock/`): each movie step's fields (`Fmv::takeStepFields`)
+are the next frame's, delivered to the guest clock and run as its per-field work (sequencer tick, SPU, VBlank
+callbacks); LOGO 514 fields (guest field 610 to 1124) and OP 4046 fields (1138 to 5184), each the stream's length
+to the field; the movie lines of two runs identical; `PSXPORT_AUTO_SKIP` still ends OP by Start (frame 32, 64
+fields).
 
 ### S017 — Tomba! 2 area and scene transitions work throughout the game
 
