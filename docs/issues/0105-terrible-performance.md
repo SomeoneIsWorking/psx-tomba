@@ -316,3 +316,9 @@ Minsn per logic frame (4,877 to 4,681 instructions a triangle); Spyro 3 boot 30.
 (and Spyro 3 1200-1203) byte-identical to main in every run; draws, syncs and triangles unchanged. Psxport plan 0219
 lists what is left on this thread: the descriptor-set rewrite in the SDL fork, one shared `Placed` store for both
 sets, shapes built in place.
+
+The SDL fork's Vulkan backend no longer rewrites and re-binds the descriptor sets on a pipeline switch when the new
+pipeline's set layouts match (SDL 53138c26, pinned by psxport). Same recipe, two runs a build against main, run totals
+per logic frame, spread under 0.01%: render thread 48.98 to 44.30 Minsn, all threads 119.58 to 114.90; Spyro 3 boot
+render thread 30.25 to 28.64. Presents 300 and 301, RAM, and Spyro 3 1200-1203 byte-identical to main in every run
+(`scratch/sdldesc/`).
