@@ -443,3 +443,21 @@ RAM at the last frame byte-identical to main in all twelve runs:
 At ires 1 the pump's other phase is unchanged (8.48). Evidence: `scratch/otwalk/summary.txt`. Next: the render
 thread's `addTriangle` (about 11 Minsn a frame, psxport plan 0219); in the walk what remains is `recordPolygon` and
 `onPacket` (about 0.85 each) and the weld (about 1.15 over the seal and the in-betweens).
+
+## The vertex place table and `addTriangle`'s corners (2026-12-09, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+Each placed word in psxport's `VertexPlaces` kept 68 bytes, 20 of them a translation depth unit that only a CTC2 of
+TRZ reads (Spyro's moby list); it now keeps the 48 bytes the stores, walk, replay and record read, with translations
+in their own array (table 35.7 to 25.2 MB; flat in instructions). The render thread's `addTriangle` takes a colour
+channel's corner values from its exact fixed form by integer arithmetic, takes whole texel limits whole and skips a
+clip test its caller already failed (psxport plan 0219). Two runs a build against main (psx-tomba cc929b6e, psxport
+51a2c7b1), mean Minsn per logic frame, spread under 0.1% except the present phase (about 1% between builds of the
+same code), presents 300 and 301 and guest RAM at the last frame byte-identical to main in all runs:
+- pump: render thread 42.15 to 41.85, all threads 100.93 to 100.61;
+- open water: render thread 16.75 to 16.63, all threads 41.29 to 41.20;
+- busy: render thread 40.72 to 40.44, all threads 99.94 to 99.63.
+
+At ires 1 the pump's render thread falls by the same 0.32. Evidence: `scratch/places/summary.txt`. Next: what is left
+in `addTriangle` is its 64-bit slope divisions, the cut path's doubles and the per-corner depth's divisions by the
+scale, all exact as they stand; the larger render-thread items are `addPolygon`'s vertex scaling and the placed
+triangles' overlap tests (`PlacedTriangles::meets`).
