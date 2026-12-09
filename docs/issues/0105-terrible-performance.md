@@ -298,3 +298,21 @@ all threads 57.80 to 54.87. RAM, scratchpad and presents 300/301 are identical t
 Left in game-logic: the native draw section (projection, `EmitMemory` reads, packet stores through `bookStore`), the
 native actors, and the SPU catch-up the area slots' voice reads trigger, which is audio work charged to logic.
 
+
+## The render thread's per-triangle cost (2026-12-09, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+Pump state (`scratch/plancost/`, the player's settings at aspect 3), two runs a build against main, run totals per
+logic frame, spread 0.0%: render thread 51.05 Minsn, about 4,880 host instructions per drawn triangle (two plans a
+logic frame, about 3,770 triangles and 4,100 shapes each). No single step makes that: the planner is about 70% of the
+thread, spread over interpolant setup and corner fill (a third of it), the placed-triangle sets for depth groups and
+blend syncs (a fifth), shape and rect copies and the written/read maps; SDL_GPU and RADV take a quarter (943 draws and
+775 pipeline binds a present; the SDL fork's Vulkan backend rewrites descriptor sets after each pipeline bind, about
+9% of the thread). Nothing on it scales with the internal scale.
+
+psxport d60b1c1c removes two causes at their owners: a triangle sets up its interpolants only once it reaches a plane,
+and a written-map ask that meets none of the map's 16-pixel tiles no longer flushes every pending write into the row
+bitmap and walks its rows (one plan in two did so for 2,297 of 3,001 texture reads). Render thread 51.05 to 48.99
+Minsn per logic frame (4,877 to 4,681 instructions a triangle); Spyro 3 boot 30.61 to 30.26. Presents 300 and 301
+(and Spyro 3 1200-1203) byte-identical to main in every run; draws, syncs and triangles unchanged. Psxport plan 0219
+lists what is left on this thread: the descriptor-set rewrite in the SDL fork, one shared `Placed` store for both
+sets, shapes built in place.
