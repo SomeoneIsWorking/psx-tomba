@@ -43,11 +43,16 @@ public:
     }
   }
 
-  // Whether every point of `polygon` is outside `plane`, where its cut keeps nothing.
-  [[nodiscard]] bool outside(std::size_t plane, const ClipPolygon &polygon) const {
-    return std::ranges::all_of(polygon.points(), [&](const ClipPoint &p) {
-      return at(plane, p) < 0.0;
-    });
+  // Whether every one of `points` is outside one plane, where a cut keeps nothing of any polygon among them.
+  [[nodiscard]] bool outside(std::span<const ClipPoint> points) const {
+    for (std::size_t plane = 0; plane < kPlanes; ++plane) {
+      if (std::ranges::all_of(points, [&](const ClipPoint &p) {
+            return at(plane, p) < 0.0;
+          })) {
+        return true;
+      }
+    }
+    return false;
   }
 
 private:
@@ -186,12 +191,14 @@ ViewClip::Screen ViewClip::screen(const Projection &projection, const ClipPoint 
           .y = projection.ofy + projection.h * point.viewY / point.viewZ};
 }
 
+bool ViewClip::outside(const Projection &projection, std::span<const ClipPoint> points, Columns columns) {
+  return Bounds(projection, columns).outside(points);
+}
+
 ClipPolygon ViewClip::visible(const Projection &projection, const ClipPolygon &polygon, Columns columns) {
   const Bounds bounds(projection, columns);
-  for (std::size_t plane = 0; plane < Bounds::kPlanes; ++plane) {
-    if (bounds.outside(plane, polygon)) {
-      return {};
-    }
+  if (bounds.outside(polygon.points())) {
+    return {};
   }
   std::array<ClipPolygon, 2> buffers{polygon, {}};
   std::size_t held = 0;

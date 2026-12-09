@@ -240,33 +240,35 @@ public:
     const auto ci = static_cast<std::int64_t>(std::floor(eye_[0] / kTile));
     const auto ck = static_cast<std::int64_t>(std::floor(eye_[2] / kTile));
     const auto side = static_cast<std::size_t>(2 * reach + 2);
-    // Each lattice corner's detail and the caustics the records leave to it.
+    // Each lattice corner's detail.
     std::vector<double> details(side * side);
-    std::vector<double> caustic(side * side);
     shore_.aim({.i = ci - reach, .k = ck - reach, .side = side, .spacing = kTile});
     for (std::size_t k = 0; k < side; ++k) {
       for (std::size_t i = 0; i < side; ++i) {
         const double x = static_cast<double>(ci - reach + static_cast<std::int64_t>(i)) * kTile;
         const double z = static_cast<double>(ck - reach + static_cast<std::int64_t>(k)) * kTile;
-        const double d = detail(x, z);
-        details[k * side + i] = d;
-        caustic[k * side + i] = d > 0.0 ? d * (1.0 - shore_.latticeStrength(i, k)) : 0.0;
+        details[k * side + i] = detail(x, z);
       }
     }
+    // The detailed tiles the view shows, each corner with the caustics the records leave to it.
     std::vector<Tile> tiles;
     for (std::size_t k = 0; k + 1 < side; ++k) {
       for (std::size_t i = 0; i + 1 < side; ++i) {
-        const std::array<std::size_t, 4> at{k * side + i, k * side + i + 1, (k + 1) * side + i + 1, (k + 1) * side + i};
+        const std::array<std::array<std::size_t, 2>, 4> at{{{i, k}, {i + 1, k}, {i + 1, k + 1}, {i, k + 1}}};
         Tile tile{ci - reach + static_cast<std::int64_t>(i), ck - reach + static_cast<std::int64_t>(k), {}, {}};
         bool detailed = false;
         for (std::size_t n = 0; n < at.size(); ++n) {
-          tile.detail[n] = details[at[n]];
-          tile.caustic[n] = caustic[at[n]];
+          tile.detail[n] = details[at[n][1] * side + at[n][0]];
           detailed = detailed || tile.detail[n] > 0.0;
         }
-        if (detailed) {
-          tiles.push_back(tile);
+        if (!detailed || !shown(tile)) {
+          continue;
         }
+        for (std::size_t n = 0; n < at.size(); ++n) {
+          const double d = tile.detail[n];
+          tile.caustic[n] = d > 0.0 ? d * (1.0 - shore_.latticeStrength(at[n][0], at[n][1])) : 0.0;
+        }
+        tiles.push_back(tile);
       }
     }
     for (const Tile &tile : tiles) {
@@ -336,6 +338,20 @@ private:
 
   [[nodiscard]] static std::array<std::array<double, 2>, 4> tileCorners(const Tile &tile) {
     return corners(static_cast<double>(tile.i) * kTile, static_cast<double>(tile.k) * kTile, kTile);
+  }
+
+  // Whether the view may show any of the tile's layers: the box between its surface and its seabed is not wholly past
+  // one bound of the view, past which ViewClip::visible keeps nothing of either.
+  [[nodiscard]] bool shown(const Tile &tile) const {
+    std::array<ClipPoint, 8> box{};
+    const auto cs = tileCorners(tile);
+    for (std::size_t n = 0; n < cs.size(); ++n) {
+      const auto [x, z] = cs[n];
+      box[n] = {x, kSeabed.y, z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+      box[n + cs.size()] = {x, kSurface.y, z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    }
+    ViewClip::placeExact(pose_, box);
+    return !ViewClip::outside(projection_, box, columns_);
   }
 
   // Where a textured layer's triangles go: under everything in the backdrop bucket, or in the ground bucket their
