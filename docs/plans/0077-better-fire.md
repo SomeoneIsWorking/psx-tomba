@@ -72,6 +72,44 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
    `clamp((phase + 1) / phases - 0.25 / hold)`, a quarter tick behind across the whole hold: A01's presents show 0.25
    and 0.75 of the new frame, A06's four show 0.125, 0.375, 0.625 and 0.875, each the same step from the last. Done
    2026-12-08 (below); the moment is not saved, as the record's own is not.
+7. **Sprite flipbook fire.** The rest of the game's fire is not effect nodes on the animated-quads draw but
+   flipbooks the scaled-sprite writer (`ScaledSprites`, `0x80027A4C`) stamps: 8-byte records after a page | CLUT word,
+   one frame a tick (a frame is the records up to the end bit, a held cell repeated records), each owner's draw keeping
+   the returned cursor. Found 2026-12-09 by scanning MAIN and every overlay for such words followed by records and
+   rendering their cells through the CLUT with each area's VRAM resident, then checking each warm additive one in the
+   running port (census below). Each fire flipbook is a row of a table by its record list (in MAIN or a named
+   overlay, resident): `BetterFire::dressSprites`, called by `ScaledSprites::stamp` after it links a frame, finds the
+   frame in its list and
+   - smooths the list's additive cells (page blend B+F, semi-transparent) into one-phase art per sheet and CLUT, every
+     flipbook drawn from the sheet adding its cells (flipped cells merged), refused when anything between the cells
+     is opaque;
+   - cross-fades the frame with the one before it (before its run of repeats; for a list its owner restarts, the
+     last), a quarter tick behind as step 1: the guest packet's colour takes share s of the record's shade and a host
+     packet after it in its slot draws the earlier cell at 1 - s, placed by the earlier record's own corners around
+     the same anchor and scales. s is `((repeat + moment) / run) - 0.25 / run`, moment 1 real and t in an in-between.
+   Several flipbooks share a sheet in different orders, so the cross-fade cannot be baked into the art as step 2
+   does. Solid records in a frame (the boulder's rock) are left as they are. No embers or sway yet. Done 2026-12-09
+   (below).
+
+## Census of the game's fire (2026-12-09)
+
+| fire | identity | owner | status |
+|---|---|---|---|
+| A01's flames | effect kinds 0x201-0x203, update `0x8012E1B4` | animated quads | steps 1-3 |
+| A06's blue fire | update `0x8013FBD0` | animated quads | step 6 |
+| Flame Pig's flame on its model part (A0A) | kind 0xB01, update `0x80111264`, list `0x8011BF30` (16 cells, page 0x2B, CLUT 0x37B3, restarted) | sprites | step 7 |
+| Flame bursts (A0A) | kind 0xB09 (`0x80113D4C`), list `0x8011C22C`; the fire wall's followers (mover 0x49, tick `0x80118158`, draw `0x80113B78`), list `0x8011BFB4`; page 0x2C, CLUT 0x3733 and 0x3773 | sprites | step 7 (the burst shown; the fire wall not reached in 1200 frames) |
+| Burning boulder (A0A) | rolling (`0x80113C70`, list `0x8011C090`) and rising (kind 0xB07, `0x80113A20`, list `0x8011C114`): a flame cell (page 0x29, CLUT 0x36F3, flipped each other frame) over the rock | sprites | step 7 |
+| Tomba burning | MAIN kind 0x25 (`0x80032F98`, spawned by `0x80058304` on Tomba's status), lists `0x8009E378` / `0x8009E730` by his facing | sprites | step 7, not reached |
+| MAIN's burst sheet | page 0x1E / 0x16, CLUTs 0x7C38 / 0x7C14: kinds 0x14, 0x15 (`0x8009DFF4`, `0x8009E190`, draw `0x8002BC9C`), 0x2D and 0x37 (`0x8009E8D0`, 0x37 one CLUT row on; spawned in A05-A09), 0x2E (`0x8009EA14`, blue, `0x80080750`), 0x1A / 0x23 (`0x800A0C58`, a glow, a bat and a flame a frame); A01's kinds 0x205 (`0x80137B74`) and 0x208 (`0x80137CB0`) | sprites | open: not reached (spawned with computed kinds: hits and defeats); the same cells in other CLUTs are smoke and magic, which art per CLUT keeps apart, so each is a table row once shown |
+| A00's small flames | lists after `0x8014AC14`, `0x8014AD08`, `0x8014AF1C` (page 0x0E, CLUT 0x303F) | sprites | open: owner not found |
+| A0A's volcano eruption | one quad of a particle image (page 0x2D, CLUT 0x3FFE) | — | not a flipbook: lava spray, left as drawn |
+| A01's kind 0x200, MAIN's kind 6 | | | not fire (steps 4, 5) |
+
+Fire attacks: the Flame Pig's are the flame, the bursts, the fire wall and the boulder above. Which of Tomba's weapon
+hits or defeats spawn MAIN's bursts was not traced (their kinds are computed). No debug option arms them: the pig attacks on its own once
+`boss 0` (or `scratch/boss/arena10/arena10.state`) starts the fight, so the proof runs reach them by frame count from
+the state, health held by writing `0x800E7FEE`.
 
 ## Cost
 
@@ -167,8 +205,35 @@ change from present to present is even across the hold (mean change over the fla
 `scratch/fire/blue8.png`). Spyro 1, built on the same psxport, ran 474 fence steps hidden at 60 fps with 36 replayed
 in-betweens and no fault.
 
+Step 7, Fedora, 2026-12-09, on main aaa316e6 (psxport unchanged), the Flame Pig fight from
+`scratch/boss/arena10/arena10.state` loaded by command at a paused frame, health written every 60 frames, 549 logic
+frames, unpaced, `ires=0`, fps60, sink 3840x2160, one run off and one on (the fps60 present dump adds the same encode
+cost to both):
+
+| | off | on |
+|---|---|---|
+| cpu game-logic, total | 6403 Minsn | 6716 Minsn (+4.9 %: four one-off bakes, about 200 Minsn in the frame of the largest) |
+| cpu frame, p50 | 29.36 Minsn | 29.62 Minsn (+0.9 %) |
+| cpu render thread, total | 5760 Minsn | 5967 Minsn (+3.6 %) |
+| gpu draws, p50 per present | 16 | 17 |
+| gpu target syncs, p50 per present | 4 | 5 |
+| gpu render passes, p50 per present | 1 | 1 |
+| gpu pixels, total | 16347 Mpx | 16505 Mpx (+1.0 %) |
+
+Step 7 shown (8 frames, 16 presents each, every present dumped): at frames 76-83 (a flame burst over the boulder's
+shards), 240-247 (the flame on the pig's foot) and 536-543 (the burning boulder) off is byte-identical to main
+aaa316e6 on every present, main and the change each run twice and each pair identical; on, two runs identical. On,
+the flames' cells are smooth where off shows 8x texel blocks, and the change from present to present is even where
+off steps each real present (mean change over the burst crop, off 7.2, 30.8, 7.5, 25.2; on 10.3, 22.5, 9.9, 25.9;
+over the foot flame off 11.4, 13.4, 11.3, 13.1, on 11.7, 12.5, 11.8, 12.3). Crops, top row off and bottom row on, in
+the main checkout's `scratch/fire2/`: `burst.png`, `foot_fireball.png`, `boulder.png`.
+
 ## Limits
 
 The record target is 15-bit: each share of a cross-faded texel truncates to 5 bits, so each share is one shade step
 over its exact value, which keeps the pair's sum at the original's within a step. A faint gouraud glow would band on
 that target, so there is none.
+
+A sprite flame's cross-fade is a second packet over the first, additive over additive, so where the record
+rasterizer cannot read its target in the pass it syncs (one more a present at the fight). A sheet with an opaque
+texel between its flame cells gets no art (logged), since the art is semi-transparent wherever it covers.

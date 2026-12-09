@@ -3,6 +3,7 @@
 
 #include "emit_memory.h"
 #include "replay_clock.h"
+#include "scaled_sprites.h"
 #include "texture_replacements.h"
 
 #include <array>
@@ -24,6 +25,9 @@ namespace tomba::render {
 // frame tick and the node, sized by the flame's projected size. Where the flames' sheet can be read (one upload, every
 // CLUT entry it uses semi-transparent), its cells are smoothed into replacement art with the cross-fade baked in, one
 // image per phase of the logic frame, so the guest's own packet draws both frames and no second packet is needed.
+// The game's other fire (the Evil Flame Pig's fireball, flame bursts and burning boulder, Tomba's burning) is sprite
+// flipbooks the scaled-sprite writer stamps: their cells are smoothed into art and each frame is cross-faded with the
+// one before it by a second packet, since several flipbooks share a sheet in different orders.
 class BetterFire {
 public:
   struct Flame {
@@ -54,6 +58,9 @@ public:
              std::uint32_t packet,
              std::uint32_t ot,
              std::int32_t scaleX);
+  // After ScaledSprites stamped `stamp.records` into packets from `packet` on: when the records are a frame of one of
+  // the game's fire flipbooks, its additive cells are drawn smoothed and cross-faded with the frame before.
+  void dressSprites(const psx::present::EmitMemory &memory, const ScaledSprites::Stamp &stamp, std::uint32_t packet);
 
 private:
   struct Note {
@@ -87,14 +94,38 @@ private:
   void nameMoment(const Flame &flame, std::uint32_t packet);
   void dropArt(Core &core);
 
-  static constexpr std::size_t kSheetFrames = 8; // the flame script's frames 0-7
-  struct Sheet {
-    psx::present::TextureReplacements::Art key;    // its upload, mode and CLUT, no pixels
-    std::array<std::uint32_t, kSheetFrames> cells; // each frame's first texel, u | v << 8, in frame order
-    std::uint32_t hold;
+  // A cell of a texture page: its first texel and size.
+  struct Cell {
+    int u;
+    int v;
+    int width;
+    int height;
+    bool operator==(const Cell &) const = default;
   };
-  std::optional<Sheet> sheet_;
-  std::optional<std::uint64_t> refused_; // the upload whose sheet could not be read, not tried again
+  // How a sheet's art is made: `phases` images of the logic frame, each cell cross-faded with the one before it in
+  // frame order (held `hold` ticks) when `crossFade`, else one image of every cell smoothed alone.
+  struct Bake {
+    int phases;
+    std::uint32_t hold;
+    bool crossFade;
+    bool operator==(const Bake &) const = default;
+  };
+  struct Sheet {
+    psx::present::TextureReplacements::Art key; // its upload, mode and CLUT, no pixels
+    std::vector<Cell> cells;
+    Bake bake;
+  };
+  // Whether art for `cells` of the 4-bit page `page` read through `clut` stands, made on a real draw (`make`) when it
+  // does not; a sheet without cross-fade takes the cells of every flipbook drawn from it.
+  [[nodiscard]] bool art(const psx::present::EmitMemory &memory,
+                         std::uint16_t page,
+                         std::uint16_t clut,
+                         std::span<const Cell> cells,
+                         const Bake &bake,
+                         bool make);
+
+  std::vector<Sheet> sheets_;
+  std::vector<std::uint64_t> refused_; // uploads whose sheet could not be read, not tried again
 
   Notes noting_;   // the real draw at notingTick_
   Notes previous_; // the real draw before it
