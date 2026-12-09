@@ -322,3 +322,20 @@ pipeline's set layouts match (SDL 53138c26, pinned by psxport). Same recipe, two
 per logic frame, spread under 0.01%: render thread 48.98 to 44.30 Minsn, all threads 119.58 to 114.90; Spyro 3 boot
 render thread 30.25 to 28.64. Presents 300 and 301, RAM, and Spyro 3 1200-1203 byte-identical to main in every run
 (`scratch/sdldesc/`).
+
+psxport (planner2) does the two restructures plan 0219 named. Each plan places a shape's triangles once into one
+`PlacedStore`, and both sets (depth groups, blend syncs) refer to them by index. An uncut triangle or a rect places
+from whole pixels without rounding. Shapes are built in place in `plan.shapes` rather than staged and copied. Two
+runs a build against main 1da11f85+fc73ceae, run totals per logic frame. Render thread 49.05 to 48.98 Minsn on the
+pump state (4,687 to 4,680 instructions a triangle, spread 0.002%), and 30.32 to 30.16 on the Spyro 3 boot (2,815
+to 2,800). Presents 300/301 here and Spyro 3 1200-1203 are byte-identical to main in all four runs. Draws, binds,
+syncs and triangles are unchanged. At ires 1 the thread is 47.86, so it does not grow with the scale.
+Rebased on psxport's SDL pin (a3e37c37, the descriptor-set fix), the pump state's render thread is 44.29 Minsn.
+Presents 300/301 are identical in two runs.
+
+The gain is about a tenth of the estimate. Placing and copying were never most of the set work: a plan makes about
+1,700 grid queries and 14,000 candidate interior tests (`record_plan`), and the tests themselves are the cost. Storing
+each placed triangle's edge steps and reach once saved 0.005 Minsn a frame and was dropped.
+By instruction samples on the new build, `addTriangle` (interpolant setup, perspective weights and the corner
+colours, all in doubles) is now about a quarter of the thread. The set queries are about a sixth.
+Those two are what is left (evidence: `scratch/planner2/`).
