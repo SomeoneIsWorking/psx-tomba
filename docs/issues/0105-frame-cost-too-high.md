@@ -382,3 +382,26 @@ presents 300 and 301 byte-identical to main in all twelve runs, mean Minsn per l
 
 Next by size: the ground entity loop's per-record cost, then the field-object pair; the render thread's
 `addTriangle` (psxport plan 0219).
+
+## The ground loop's and field objects' projections (2026-12-09, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+Per-stage meters on the ground leaves (diagnostic, not landed; busy state, both draws) split a record's cost into the
+RTPT and backface test every record pays (about 7.8 Minsn a frame, 5,510 records at about 1,400 instructions), the
+cull with GT4's RTPS (1.6), the packet (1.8), the OT link (0.7) and `ShoreWater::note` (1.05). Nothing runs before the
+backface and screen tests that they do not need, so the order stays; the cost is the projection itself. A village
+cell's records repeat each corner about 3.6 times (9,165 projections to 2,525 distinct vertices a loop).
+`ShoreWater::note` read the whole record (17 halfword reads) for every drawn record before checking its CLUT and page.
+
+Fixes: the ground and field-object leaves open psxport's `ProjectionMemoScope`, so a corner projected again under the
+same camera and screen registers takes its results (MAC, IR, SZ, SXY, FLAG bits, place) from the GTE's memo, bit for
+bit; `ShoreWater::note` checks the CLUT and page before reading the record. Two runs a build against main (psx-tomba
+ae97a3c1, psxport f5793c7f), mean Minsn per logic frame, spread under 0.02%, presents 300 and 301 byte-identical to
+main in all twelve runs:
+- pump: game-logic 27.42 to 24.41, replay 23.99 to 20.68, all threads 110.32 to 104.01;
+- open water: game-logic 10.59 to 10.26, replay 8.15 to 7.72, all threads 43.53 to 42.77;
+- busy: game-logic 27.43 to 24.36, replay 24.48 to 21.10, all threads 109.52 to 103.09.
+
+On busy the steps were: the shore check 0.32 a phase, the ground memo 1.3, the field-object memo with inline guest
+reads 1.2 to 1.5, the three-corner apply 0.28. At ires 1 game-logic and replay are unchanged (24.36, 21.10).
+Evidence: `scratch/ground/summary.txt`. Next: the packet and link stores (about 1,400 and 500 instructions a drawn
+record, mostly store bookkeeping), then the render thread's `addTriangle` (psxport plan 0219).

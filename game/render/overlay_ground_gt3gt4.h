@@ -84,6 +84,9 @@ public:
   // A record as the leaves read it: GT3 records are 36 bytes, GT4 records 44.
   static constexpr std::uint32_t kGt3Bytes = 36u;
   static constexpr std::uint32_t kGt4Bytes = 44u;
+  // Where both records keep their CLUT and texture page halfwords.
+  static constexpr std::uint32_t kClutAt = 10u;
+  static constexpr std::uint32_t kPageAt = 14u;
   struct RecordCorner {
     std::int16_t x, y, z;
     std::uint32_t rgb; // the vertex colour, 0x80 a channel's full strength

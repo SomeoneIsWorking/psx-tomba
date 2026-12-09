@@ -54,10 +54,11 @@ void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t reco
     found->second.generation = generation_;
     return;
   }
-  const OverlayGroundGt3Gt4::Record read = OverlayGroundGt3Gt4::record(memory, record, quad);
-  if (read.clut != kSurfaceClut || read.texPage != kSurfacePage) {
+  if (memory.mem_r16(record + OverlayGroundGt3Gt4::kClutAt) != kSurfaceClut ||
+      memory.mem_r16(record + OverlayGroundGt3Gt4::kPageAt) != kSurfacePage) {
     return;
   }
+  const OverlayGroundGt3Gt4::Record read = OverlayGroundGt3Gt4::record(memory, record, quad);
   Drawn drawn{.generation = generation_, .triangles = {triangle(read, 0, 1, 2)}};
   if (quad) {
     drawn.triangles.push_back(triangle(read, 1, 3, 2));

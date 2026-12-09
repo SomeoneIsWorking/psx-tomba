@@ -593,6 +593,8 @@ constexpr std::array<LeafEntry, 8> kLeaves{{
 
 template <std::size_t I> void emitAt(Core *c) {
   const ListCall call = ListCall::fromRegisters(*c);
+  // A model's faces repeat each corner they share.
+  const psx::cpu::ProjectionMemoScope memo(c->gte());
   const OverlayGt3Gt4::Leaf leaf{.uvScroll = kLeaves[I].uvScroll, .site = kLeaves[I].entry, .gt3Site = kLeaves[I].gt3};
   if constexpr (kLeaves[I].quad) {
     c->r[2] = OverlayGt3Gt4::emitGt4(*c, call, leaf, tomba::horizontal_cull::forDrawWindow(c));
