@@ -8,6 +8,7 @@
 #include "horizontal_visibility_cull.h"
 #include "host_record.h"
 #include "projected_vertex.h"
+#include "water_surface.h"
 
 #include <algorithm>
 #include <optional>
@@ -138,11 +139,12 @@ struct RecordSteps {
   const ModelShape &shape;
   std::uint32_t frame; // the stack frame its depths stage in
   const ListCall &call;
+  bool water; // better water draws the list's surface records (WaterSurface::drawsUnderSceneCamera)
 };
 
 template <typename Record>
 bool emitRecord(const psx::present::EmitMemory &memory, const Record &packet, const RecordSteps &steps) {
-  const auto &[variant, visible, shape, frame, call] = steps;
+  const auto &[variant, visible, shape, frame, call, water] = steps;
   if (packet.hiddenByX(variant.xHide)) {
     return false;
   }
@@ -194,6 +196,16 @@ bool emitRecord(const psx::present::EmitMemory &memory, const Record &packet, co
   scrollUv(memory, packet, variant.uvScroll);
   wave(memory, packet, shape, variant.wave, call.list);
   packet.link(call.ot);
+  if constexpr (!Record::kTriangleOnly) {
+    constexpr auto kUnlitModel = WaterSurface::Source::UnlitModel;
+    if (water && WaterSurface::isSurface(memory, packet.record(), kUnlitModel)) {
+      sessionOf(&memory.core())
+          .waterSurface.draw(
+              memory,
+              {.record = packet.record(), .quad = packet.sourceQuad(), .packet = packet.packet(), .ot = call.ot},
+              kUnlitModel);
+    }
+  }
   return true;
 }
 
@@ -281,7 +293,12 @@ std::uint32_t UnlitModelEmitter::emit(const psx::present::EmitMemory &memory,
                                       bool quad) {
   const ModelShape &shape = quad ? kModelGt4 : kModelGt3;
   const std::uint32_t frame = call.sp - (quad ? variant.gt4FrameBytes : variant.gt3FrameBytes);
-  const RecordSteps steps{.variant = variant, .visible = visible, .shape = shape, .frame = frame, .call = call};
+  const RecordSteps steps{.variant = variant,
+                          .visible = visible,
+                          .shape = shape,
+                          .frame = frame,
+                          .call = call,
+                          .water = WaterSurface::drawsUnderSceneCamera(memory)};
   if (const std::optional<std::uint32_t> end =
           sessionOf(&memory.core()).playerModel.draw(memory, call, quad, [&](const HostRecord &record) {
             emitRecord(memory, record, steps);

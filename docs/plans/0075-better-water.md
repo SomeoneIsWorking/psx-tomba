@@ -44,7 +44,7 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    and one per 20 ticks at 0.35, both reading the tile at the same place across the fall (read mirrored, the tile's
    transparent ragged edge holed the fall's bright side). The foam (row 210) swells with
    the pool at its full shade, without the caustic layer. Falls drawn as GT3s keep a still lattice. Cells as Cost says.
-3. **Every area's water (done 2026-12-08).** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
+3. **Every area's water (done 2026-12-08, A06 and A0D 2026-12-09).** The per-area table from `water-surfaces.md` (rivers, lakes and pools of the other areas'
    ground lists, and the surfaces drawn by area routines other than the entity loop, owned at their draw sites).
    Found 2026-12-06 (`otattr packets` after `door`): A08's water (entries 0 and 1) is drawn by A08's field-object
    pair `0x80140FBC`/`0x801411D8` (`overlay_gt3gt4.cpp`, A00's object pair plus a UV scroll), 26 B+F GT4s at entry 1.
@@ -58,9 +58,34 @@ of the water over consecutive presents (60 fps, `ires=0`, sink 3840x2160) throug
    3x3 flipbook of 64-texel tiles (`0x80145A6E`, flag bit 2) the guest writes into the packet, so the shade reads each
    corner's UV from the packet, not the record. A0L's pool (row 247, Y -901) takes `placingSite` of its packet; row
    490, once listed with it, is the rock walls around it and is dropped. A0L is the ending: the pool is the water
-   around its island, in view at entries 4 and 5. Open: A06's lake and A04's stream (not seen in view), and A0D's and
-   A0E's lakes, opaque and drawn by their own leaves, where the caustic share does not apply and only the swell's
-   light could.
+   around its island, in view at entries 4 and 5.
+   A06 and A0D (2026-12-09): their scenery walkers (A06 0x8013CD34, A0D 0x80113628) load the scene camera into GTE
+   CR0-7 and walk the ground map's slots through their own unlit pairs (`UnlitModelEmitter`, A06 0x8013BA44/0x8013BD40,
+   A0D 0x80112DE4/0x801131B0), so the records are world-space as the ground emitter's are. `UnlitModelEmitter` hands a
+   water record to WaterSurface (`Source::UnlitModel`) while `WaterSurface::drawsUnderSceneCamera`, the check the A08
+   field pair already made, now one owner for both. A06's lake (row 246, page 0x002C, B+F, Y -1280) takes the water
+   shade; its opaque copy under it (page 0x000C) stays the guest's. It lies along sectors 2-3 well below the path and
+   shows only at the foot of the picture (`warp 6/2` then `spot 6 2 3 19744 -2600 11168`). A0D's lake (row 250, page
+   0x000A, opaque, Y -1024) takes `Kind::Opaque`: the record's own texel at its full share, lit by the swell, no caustic
+   layer (over an opaque texel it would replace, not add); the guest's own screen wave on flag bit 4 stays. At
+   `warp 13/0` 77 of its packets cover the lake around the arena. The A06 walker's lit branch (0x800BF873 set: the
+   `LitModelEmitter` pair) is not covered.
+   Not owned: A0E draws no lake surface. Its row 244 records (0x3D32, the 113 counted from the map) are the water-line
+   rings around the arena's posts, nearly all behind the arena floor at `warp 14/0` (`otattr packets` with the
+   packets' CLUT read from RAM, outlined in `scratch/water3/a0e_row244_outlines.png`); the water seen is
+   `BackdropPlane`'s waterfall drawn mirrored below the waterline with its haze band, a vertical plane, so shading it
+   as a surface would add what the game does not draw. A04's row 246 records (0x3DBF, page 0x002E) are a vertical
+   B+F strip, x 5054-5106 at z about 15650, Y -6491 to -9546 (a falling stream, not a level surface): no packet of
+   them is drawn at any of A04's nine entries after 120 frames, and the run of sectors 2-3 beside it ends in a fall
+   (both spots tried there end in a game over). Its drawer is unknown; the candidate is the pair S005 names as drawn
+   only under area event bit 4 of 0x800BFE56, which no warp reaches.
+   Shown on Fedora (2026-12-09, `ires=0`, fps60, sink 3840x2160, unpaced, presents 1-8 from `warp 13/0` + 100 frames
+   and the A06 spot above + 150): off, every present byte-identical to main 5dad5fd4 at A0D, A06 and A08 entry 1,
+   main and the change each run twice; on, the two runs identical, and at A08 entry 1 identical to main's on (the
+   moved camera check). The shade's own change (on less off) moves on every present, in-betweens included: mean
+   2.31, 1.85, 1.83, 2.56, 2.99, 1.78, 1.73 grey levels a present over the A0D lake crop, 0.89-1.87 over A06's.
+   On against off at A0D, all-threads instructions a logic frame 1.031x; draws a present 62 to 104 (each surface
+   packet breaks the batch). Crops: `scratch/water3/a0d_still_off_on.png`, `a0d_motion_off_on.png`, `a06_*`.
    Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, 120 frames from warp states, presents
    100-103, two runs each): off, byte-identical to main d548a570 at the town, sea, A08 entry 1 and fall, A00 sea
    fall and A0L entries 4 and 5; on, the two runs identical. On against off, all-threads instructions a logic frame: A08 entry 1 1.010x,

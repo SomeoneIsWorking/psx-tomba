@@ -31,8 +31,9 @@
 namespace tomba::render {
 namespace {
 
-// Open water swells under the caustic layer, foam swells at its own strength, a fall flows down its records.
-enum class Kind : std::uint8_t { Water, Foam, Fall };
+// Open water swells under the caustic layer, foam swells at its own strength, a fall flows down its records. An opaque
+// lake swells at its own strength too: a caustic texel over it would replace the lake's, not add to it.
+enum class Kind : std::uint8_t { Water, Foam, Opaque, Fall };
 
 struct Surface {
   std::string_view image;
@@ -44,8 +45,13 @@ struct Surface {
 };
 constexpr std::uint32_t kA0LGroundGt4 = 0x8010AD40u;
 constexpr std::uint32_t kA08FieldGt4 = 0x801411D8u;
+// The unlit GT4 leaves of A06's scenery walker 0x8013CD34 and A0D's 0x80113628.
+constexpr std::uint32_t kA06UnlitGt4 = 0x8013BD40u;
+constexpr std::uint32_t kA0DUnlitGt4 = 0x801131B0u;
 // tomba2-decomp docs/notes/water-surfaces.md: A00's sea, the town's upper pool, the waterfall and its foam; A08's
-// water over its opaque rows; A0L's pool at world Y -901 (its row 490 records are the rock around it, plan 0075).
+// water over its opaque rows; A0L's pool at world Y -901 (its row 490 records are the rock around it, plan 0075);
+// A06's lake at Y -1280; A0D's opaque lake at Y -1024. A0E draws no lake surface: its row 244 records are the water-line
+// rings around the arena's posts, and the lake is BackdropPlane's waterfall mirrored below the waterline (plan 0075).
 constexpr std::array kSurfaces{
     Surface{.image = "A00",
             .code = OverlayGroundGt3Gt4::kEntityLoop,
@@ -89,6 +95,18 @@ constexpr std::array kSurfaces{
             .clut = 0x3DFFu,
             .page = 0x002Fu,
             .kind = Kind::Water},
+    Surface{.image = "A06",
+            .code = kA06UnlitGt4,
+            .source = WaterSurface::Source::UnlitModel,
+            .clut = 0x3DB3u,
+            .page = 0x002Cu,
+            .kind = Kind::Water},
+    Surface{.image = "A0D",
+            .code = kA0DUnlitGt4,
+            .source = WaterSurface::Source::UnlitModel,
+            .clut = 0x3EB3u,
+            .page = 0x000Au,
+            .kind = Kind::Opaque},
 };
 
 const Surface *surfaceOf(const psx::present::EmitMemory &memory, std::uint32_t record, WaterSurface::Source source) {
@@ -212,6 +230,7 @@ constexpr Style styleOf(Kind kind) {
   case Kind::Water:
     return {.share = kOwnShare, .swells = true, .caustics = true};
   case Kind::Foam:
+  case Kind::Opaque:
     return {.share = 1.0, .swells = true, .caustics = false};
   case Kind::Fall:
     break;
@@ -1049,6 +1068,23 @@ psx::present::SurfaceScene surfaceScene(Core &core, double ticks) {
 
 bool WaterSurface::isSurface(const psx::present::EmitMemory &memory, std::uint32_t record, Source source) {
   return surfaceOf(memory, record, source) != nullptr;
+}
+
+bool WaterSurface::drawsUnderSceneCamera(const psx::present::EmitMemory &memory) {
+  if (memory.hosted() || !ModSettings::betterWater()) {
+    return false;
+  }
+  Core &core = memory.core();
+  constexpr std::uint32_t kSceneCamera = 0x1F8000F8u;
+  // Control register 4 holds RT33 alone, read back sign-extended.
+  constexpr std::uint32_t kRt33 = 4u;
+  for (std::uint32_t r = 0; r < 8u; ++r) {
+    const std::uint32_t mask = r == kRt33 ? 0xFFFFu : 0xFFFFFFFFu;
+    if (((core.gte().readControl(r) ^ memory.mem_r32(kSceneCamera + (r * 4u))) & mask) != 0u) {
+      return false;
+    }
+  }
+  return true;
 }
 
 void WaterSurface::draw(const psx::present::EmitMemory &memory, const Draw &draw, Source source) {
