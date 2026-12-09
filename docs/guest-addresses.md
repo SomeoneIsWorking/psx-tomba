@@ -51,12 +51,12 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8002B278 | LIVE | `Cull::coneCull2b278` | game/render/cull.cpp |  |  |
 | 0x8003116C | LIVE | `Spawn::spawnAndInitBody` | game/world/spawn.cpp | 0x80028E10 | SPAWN-AND-INIT helper: spawn a type-6 object on list 1 (via the owned … |
 | 0x8003116C | LIVE | `Spawn::spawnAndInit` | game/world/spawn.cpp |  |  |
-| 0x80031558 | LIVE | `Spawn::spawnEffectChild` | game/world/spawn.cpp | 0x8007A980 | Spawn::spawnEffectChild. One of the near-identical MAIN.EXE "[quote removed]"
-
-
-
-
-
+| 0x80031558 | LIVE | `Spawn::spawnEffectChild` | game/world/spawn.cpp | 0x8007A980 | Spawn::spawnEffectChild. One of the near-identical MAIN.EXE "spawn a c… |
+| 0x80031708 | LIVE | `ScriptInterp::refreshCachedTailHi` | game/scene/script_interp.cpp |  | ORACLE: guest 0x80031708 |
+| 0x80031744 | LIVE | `ScriptInterp::refreshCachedTailLo` | game/scene/script_interp.cpp |  | ORACLE: guest 0x80031744 |
+| 0x80031780 | LIVE | `Collision::listScan` | game/player/collision.cpp | 0x80031780 | list-tail resolver / reset. Walks the 8-byte-stride linked list rooted… |
+| 0x800318A0 | LIVE | `ObjModelView::composeIntoGte` | game/render/obj_model_view.cpp |  | ORACLE: guest 0x800318A0 (tools/dynamic differential evidence equivale… |
+| 0x80032A44 | LIVE | `Rng::inRange` | game/math/rng.cpp |  | scaled random. Disas 0x80032A44..0x80032A84 verbatim: `sra v0, 15` on … |
 | 0x80033FF4 | LIVE | `SubscreenHint::draw` | game/ui/subscreen_hint.cpp | 0x8007E1B8 0x800368D0 | the subscreen hint box; a selected suit's lent effects replace the Items hint |
 | 0x80036DFC | LIVE | `ItemsTab::step` | game/ui/items_tab.cpp | 0x800368D0 0x80074590 | the subscreen Items tab's step; Select opens a suit's lent effects |
 | 0x80039F4C | LIVE | `ov_textLabelEmit` | game/render/text_label.cpp |  |  |
@@ -490,7 +490,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80094150 | LIVE | `Sequencer::voiceAllocateOrSteal` | game/audio/sequencer_voice_alloc.cpp |  | voiceAllocateOrSteal — true leaf (no stack frame). Faithful to guest 0… |
 | 0x80094474 | LIVE | `Sequencer::channelNotePeriodCompute` | game/audio/sequencer_tone_records.cpp |  | channelNotePeriodCompute — true leaf (no stack frame). Faithful to gue… |
 | 0x80094B50 | LIVE | `Sequencer::channelKeyRegisterMerge` | game/audio/sequencer_channel_flags.cpp |  | channelKeyRegisterMerge — true leaf (no stack frame). Faithful to gues… |
-| 0x80095530 | LIVE | `Sequencer::channelVoiceRegisterWrite` | game/audio/sequencer_voice_write.cpp |  | channelVoiceRegisterWrite — the "[quote removed]" channe… |
+| 0x80095530 | LIVE | `Sequencer::channelVoiceRegisterWrite` | game/audio/sequencer_voice_write.cpp |  | channelVoiceRegisterWrite — the "SPU voice-register write leaf" channe… |
 | 0x80095A9C | LIVE | `Sequencer::channelVolumeSnapshot` | game/audio/sequencer_channel_flags.cpp |  | channelVolumeSnapshot — true leaf (no stack frame). Faithful to guest … |
 | 0x80095B90 | LIVE | `Sequencer::channelKeyEventScan` | game/audio/sequencer_channel_flags.cpp |  | channelKeyEventScan — stack frame present (sp-32, spill ra/s16/s17/s18… |
 | 0x800962B0 | LIVE | `Sequencer::channelVoiceSelectPrep` | game/audio/sequencer_voice_write.cpp |  | channelVoiceSelectPrep — called mid-loop by channelVoiceRegisterWrite(… |
@@ -525,7 +525,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80107D3C | LIVE | `FieldTransition::d3c` | game/scene/field_transition.cpp |  | transition variant (sm[0x4c]==5/6). sm[0x4e]: 0 load, 1 effect |
 | 0x80107E20 | LIVE | `FieldTransition::e20` | game/scene/field_transition.cpp |  | transition variant (sm[0x4c]==7). sm[0x4e]: 0 setup+load, 1 |
 | 0x80107F3C | LIVE | `FieldTransition::f3c` | game/scene/field_transition.cpp |  | transition variant (sm[0x4c]==8), a 7-state machine. NB case 0 |
-| 0x8010810C | LIVE | `Engine::submitPage810c` | game/core/engine/engine_task_machine.cpp | 0x801084F8 | page-1 dim-fade branch (task+0x6B == 1, "[quote removed]" — |
+| 0x8010810C | LIVE | `Engine::submitPage810c` | game/core/engine/engine_task_machine.cpp | 0x801084F8 | page-1 dim-fade branch (task+0x6B == 1, "draw main pause menu" — |
 | 0x801084F8 | LIVE | `GameMenus::pauseStep` | game/ui/game_menus.cpp | 0x8007EAE4 0x80074BF8 0x8005082C | PauseMenu_step (GAME): retail rows then port rows; Cross on a port row acts and resumes play. |
 | 0x801086E0 | LIVE | `Engine::stageAreaInit` | game/core/engine/engine_task_machine.cpp |  | sm[0x48] == 0 — area INIT: advance to running (sm[0x48]=2), reset the |
 | 0x80108720 | LIVE | `Engine::stageResumeInit` | game/core/engine/engine_task_machine.cpp |  | sm[0x48] == 1 — area RESUME-INIT (re-enter a running area, sub-mode 1)… |
@@ -575,6 +575,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8010BB40 | LIVE | `UnlitModelEmitter::gt3` (A0I) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |
 | 0x8010BC40 | LIVE | `UnlitModelEmitter::gt3` (A0G) | game/render/unlit_model_emitter.cpp |  | SOP GT3 with a near clamp (kSopNear). |
 | 0x8010BDE4 | LIVE | `UnlitModelEmitter::gt4` (A0I) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT4 (kFlagged). |
+| 0x8010BE30 | LIVE | `TileGridLayer::emitA0l` (A0L) | game/render/tile_grid_layer.cpp | 0x80083DE0 | The ending's backdrop by phase: the day sky FUN_8010BB64 or the dusk sky FUN_8010BCA8 (`GradientBackdrop::draw`), then the unbiased tile grid, across the draw window. |
 | 0x8010BEAC | LIVE | `beh_orbit_spark_effect` | game/ai/sop_intro_events.cpp |  |  |
 | 0x8010BF28 | LIVE | `UnlitModelEmitter::gt4` (A0G) | game/render/unlit_model_emitter.cpp |  | SOP GT4 with a near clamp (kSopNear). |
 | 0x8010C26C | LIVE | `TileGridLayer::emitSop` | game/render/tile_grid_layer.cpp | 0x80083DE0 0x80081218 | SOP tile grid + CLUT palette cycles; object = map cell; `drawSop` is its replay step without the cycles |
@@ -618,7 +619,7 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80113EB4 | LIVE | `UnlitModelEmitter::gt3` (A0C) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |
 | 0x801140A0 | LIVE | `AreaMap::emit` (A07) | game/render/area_map.cpp |  | A02's map body turned a quarter (z across); producer, the player's position moves by t. |
 | 0x80114158 | LIVE | `UnlitModelEmitter::gt4` (A0C) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT4 (kFlagged). |
-| 0x80114178 | LIVE | `GradientBackdrop::emit` (A0E) | game/render/gradient_backdrop.cpp |  | Boss arena sky: four G4 bands across the draw window at bucket 0x7FF. |
+| 0x80114178 | LIVE | `GradientBackdrop::draw` (A0E) | game/render/gradient_backdrop.cpp |  | Boss arena sky: four G4 bands across the draw window at bucket 0x7FF. |
 | 0x801141B0 | LIVE | `TileGridLayer::emitUnbiased` (A0B) | game/render/tile_grid_layer.cpp |  | Tile grid with no V bias; producer, object = map cell. |
 | 0x801142EC | LIVE | `TileGridLayer::emitUnbiased` (A0A) | game/render/tile_grid_layer.cpp |  | Tile grid with no V bias; producer, object = map cell. |
 | 0x80114458 | LIVE | `UnlitModelEmitter::gt3` (A0E) | game/render/unlit_model_emitter.cpp |  | Flagged unlit GT3 (kFlagged). |

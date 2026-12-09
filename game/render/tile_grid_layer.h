@@ -54,6 +54,8 @@ public:
   static void emitRowLead(Core *c);
   // A06 0x80141A94: A07's walk over a map whose rows clamp instead of wrapping, hidden while the area phase is 0x13.
   static void emitClamped(Core *c);
+  // A0L 0x8010BE30: by the ending's phase, its day sky alone, or its dusk sky and then the unbiased grid.
+  static void emitA0l(Core *c);
 
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 
