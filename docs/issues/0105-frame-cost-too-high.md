@@ -284,3 +284,17 @@ pump state with the player's settings at aspect 3, mean Minsn per logic frame we
 
 Presents are byte-identical. The render thread (48 Minsn, three quarters of it in `RecordPlanner::plan`) did not
 change, and it is now the largest single owner.
+
+## The guest on x86-64 (2026-12-09, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+Profile of game-logic on the pump state (`scratch/logiccost/`, made from the report's pad replay at frame 1482): the
+draw section about 38%, the object list 27% (mostly guest actor code), SPU catch-up from `AreaSlots` 13%, and the
+interpreter about 27% of all of it. On x86-64 the guest ran on the interpreter, about 200 host instructions a guest
+one, because the recompiler had only an ARM64 backend. psxport now translates on x86-64 as well, and stores to
+words no translated block was read from skip the invalidation owner. Mean Minsn per logic frame over 400 frames, two
+runs each (spread 0.0%): game-logic 18.50 to 16.24, replay 12.95 to 12.71, audio 0.82 to 0.42, frame 40.12 to 37.20,
+all threads 57.80 to 54.87. RAM, scratchpad and presents 300/301 are identical to the interpreter build.
+
+Left in game-logic: the native draw section (projection, `EmitMemory` reads, packet stores through `bookStore`), the
+native actors, and the SPU catch-up the area slots' voice reads trigger, which is audio work charged to logic.
+
