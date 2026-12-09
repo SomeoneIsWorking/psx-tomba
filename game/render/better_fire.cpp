@@ -91,6 +91,7 @@ constexpr float kFadeIn = 0.15f;
 // under two), and phases of the logic frame, each its own cross-fade share.
 constexpr int kArtScale = 4;
 constexpr int kArtPhases = 4;
+constexpr std::uint32_t kSheetFrames = 8; // the flame script's frames 0-7
 
 using Rgb = std::array<float, 3>;
 
@@ -182,6 +183,120 @@ const FlameKind *flameKind(const psx::present::EmitMemory &memory, std::uint32_t
     return nullptr;
   }
   return kind;
+}
+
+// The game's fire drawn as sprite flipbooks (scaled-sprite records after a page | CLUT word; tomba2-decomp
+// docs/notes/fire.md): each list's first record, the image holding it (none: MAIN, always resident), and whether its
+// owner starts it again when it ends.
+struct SpriteFlame {
+  std::uint32_t records;
+  const char *image;
+  bool loops;
+};
+constexpr std::array kSpriteFlames{
+    SpriteFlame{.records = 0x8011BF30u, .image = "A0A", .loops = true},    // kind 0xB01: the Flame Pig's fireball
+    SpriteFlame{.records = 0x8011BFB4u, .image = "A0A", .loops = false},   // its fire wall's flames (mover 0x49)
+    SpriteFlame{.records = 0x8011C22Cu, .image = "A0A", .loops = false},   // kind 0xB09: a flame burst
+    SpriteFlame{.records = 0x8011C090u, .image = "A0A", .loops = true},    // the rolling burning boulder
+    SpriteFlame{.records = 0x8011C114u, .image = "A0A", .loops = true},    // kind 0xB07: a burning boulder rising
+    SpriteFlame{.records = 0x8009E378u, .image = nullptr, .loops = false}, // kind 0x25: Tomba burning, facing right
+    SpriteFlame{.records = 0x8009E730u, .image = nullptr, .loops = false}, // and facing left
+};
+// A list holds at most this many records.
+constexpr std::uint32_t kMostSpriteRecords = 64;
+constexpr std::size_t kSpriteWords = 9;
+
+struct SpriteFrame {
+  std::uint32_t first;
+  std::uint32_t count;
+};
+struct SpriteBook {
+  std::vector<SpriteFrame> frames;
+  std::size_t index; // the frame drawn
+  bool loops;
+};
+
+template <typename Range, typename Value> bool holds(const Range &range, const Value &value) {
+  return std::ranges::find(range, value) != std::ranges::end(range);
+}
+
+// Adds `cell` to `cells`, merged with every cell it overlaps (a flipped cell reads one texel more or less), so each
+// texel lies in one cell.
+template <typename Cell> void addCell(std::vector<Cell> &cells, Cell cell) {
+  for (auto at = cells.begin(); at != cells.end();) {
+    const bool overlaps = at->u < cell.u + cell.width && cell.u < at->u + at->width && at->v < cell.v + cell.height &&
+                          cell.v < at->v + at->height;
+    if (!overlaps) {
+      ++at;
+      continue;
+    }
+    const int u1 = std::max(at->u + at->width, cell.u + cell.width);
+    const int v1 = std::max(at->v + at->height, cell.v + cell.height);
+    cell.u = std::min(at->u, cell.u);
+    cell.v = std::min(at->v, cell.v);
+    cell.width = u1 - cell.u;
+    cell.height = v1 - cell.v;
+    cells.erase(at);
+    at = cells.begin();
+  }
+  cells.push_back(cell);
+}
+
+template <typename Cell> bool covers(const std::vector<Cell> &cells, const Cell &cell) {
+  return std::ranges::any_of(cells, [&](const Cell &each) {
+    return each.u <= cell.u && each.v <= cell.v && each.u + each.width >= cell.u + cell.width &&
+           each.v + each.height >= cell.v + cell.height;
+  });
+}
+
+// Additive (B+F) and semi-transparent: a flame's cell, not the solid parts some frames carry.
+bool additive(const psx::present::EmitMemory &memory, std::uint32_t record) {
+  const std::uint32_t flags = ScaledSprites::flags(memory, record);
+  return (flags & ScaledSprites::kSemi) != 0u && (flags & ScaledSprites::kPageBits) == ScaledSprites::kAdditive;
+}
+
+bool sameFrame(const psx::present::EmitMemory &memory, const SpriteFrame &a, const SpriteFrame &b) {
+  if (a.count != b.count) {
+    return false;
+  }
+  for (std::uint32_t word = 0; word < a.count * 2u; ++word) {
+    if (memory.mem_r32(a.first + (word * 4u)) != memory.mem_r32(b.first + (word * 4u))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// The fire flipbook `records` is a frame of, with its frames.
+std::optional<SpriteBook> spriteBook(const psx::present::EmitMemory &memory, std::uint32_t records) {
+  for (const SpriteFlame &flame : kSpriteFlames) {
+    if (records < flame.records || records >= flame.records + (kMostSpriteRecords * ScaledSprites::kRecordBytes) ||
+        (flame.image != nullptr && !imageHolds(memory.core(), flame.records, flame.image))) {
+      continue;
+    }
+    SpriteBook book{.frames = {}, .index = 0, .loops = flame.loops};
+    std::optional<std::size_t> index;
+    std::uint32_t record = flame.records;
+    std::uint32_t flags = 0;
+    for (std::uint32_t taken = 0; taken < kMostSpriteRecords && (flags & ScaledSprites::kEndOfList) == 0u;) {
+      SpriteFrame frame{.first = record, .count = 0};
+      do {
+        flags = ScaledSprites::flags(memory, record);
+        record += ScaledSprites::kRecordBytes;
+        ++frame.count;
+        ++taken;
+      } while ((flags & ScaledSprites::kEnd) == 0u && taken < kMostSpriteRecords);
+      if (frame.first == records) {
+        index = book.frames.size();
+      }
+      book.frames.push_back(frame);
+    }
+    if (index) {
+      book.index = *index;
+      return book;
+    }
+  }
+  return std::nullopt;
 }
 
 } // namespace
@@ -473,26 +588,17 @@ void BetterFire::sync(Core &core) {
 }
 
 void BetterFire::dropArt(Core &core) {
-  if (sheet_) {
-    core.game->textureReplacements.remove(sheet_->key);
-    sheet_.reset();
+  for (const Sheet &sheet : sheets_) {
+    core.game->textureReplacements.remove(sheet.key);
   }
+  sheets_.clear();
 }
 
 bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t table, std::uint32_t hold, bool make) {
-  using psx::present::TextureReplacements;
-  Core &core = memory.core();
-  TextureReplacements &replacements = core.game->textureReplacements;
-  // The frames' cells: one page and CLUT, one size, their bounds.
-  std::array<std::uint32_t, kSheetFrames> cells{};
-  std::uint32_t page = 0;
-  std::uint32_t clut = 0;
-  int cellWidth = 0;
-  int cellHeight = 0;
-  int u0 = 256;
-  int v0 = 256;
-  int u1 = 0;
-  int v1 = 0;
+  // The frames' cells: one page and CLUT, one size.
+  std::array<Cell, kSheetFrames> cells{};
+  std::uint16_t page = 0;
+  std::uint16_t clut = 0;
   for (std::uint32_t frame = 0; frame < kSheetFrames; ++frame) {
     const std::uint32_t record = memory.mem_r32(table + (frame * 4u));
     if (PackedRecord::count(memory, record) != 1u) {
@@ -513,24 +619,43 @@ bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t tab
       top = std::min(top, static_cast<int>(uv >> 8));
       bottom = std::max(bottom, static_cast<int>(uv >> 8));
     }
+    const Cell cell{.u = low, .v = top, .width = high + 1 - low, .height = bottom + 1 - top};
+    const auto framePage = static_cast<std::uint16_t>(words[1] >> 16);
+    const auto frameClut = static_cast<std::uint16_t>(words[0] >> 16);
     if (frame == 0u) {
-      page = (words[1] >> 16) & 0xFFFFu;
-      clut = words[0] >> 16;
-      cellWidth = high + 1 - low;
-      cellHeight = bottom + 1 - top;
-    } else if (((words[1] >> 16) & 0xFFFFu) != page || words[0] >> 16 != clut || high + 1 - low != cellWidth ||
-               bottom + 1 - top != cellHeight) {
+      page = framePage;
+      clut = frameClut;
+    } else if (framePage != page || frameClut != clut || cell.width != cells[0].width ||
+               cell.height != cells[0].height) {
       return false;
     }
-    cells.at(frame) = static_cast<std::uint32_t>(low) | (static_cast<std::uint32_t>(top) << 8);
-    u0 = std::min(u0, low);
-    v0 = std::min(v0, top);
-    u1 = std::max(u1, high + 1);
-    v1 = std::max(v1, bottom + 1);
+    cells.at(frame) = cell;
   }
-  const psx::gpu::TexPage texPage = psx::gpu::decodeTexPage(static_cast<std::uint16_t>(page));
-  if (texPage.depth != psx::gpu::TexDepth::Indexed4) {
+  return art(memory, page, clut, cells, {.phases = kArtPhases, .hold = hold, .crossFade = true}, make);
+}
+
+bool BetterFire::art(const psx::present::EmitMemory &memory,
+                     std::uint16_t page,
+                     std::uint16_t clut,
+                     std::span<const Cell> cells,
+                     const Bake &bake,
+                     bool make) {
+  using psx::present::TextureReplacements;
+  Core &core = memory.core();
+  TextureReplacements &replacements = core.game->textureReplacements;
+  const psx::gpu::TexPage texPage = psx::gpu::decodeTexPage(page);
+  if (texPage.depth != psx::gpu::TexDepth::Indexed4 || cells.empty()) {
     return false;
+  }
+  int u0 = 256;
+  int v0 = 256;
+  int u1 = 0;
+  int v1 = 0;
+  for (const Cell &cell : cells) {
+    u0 = std::min(u0, cell.u);
+    v0 = std::min(v0, cell.v);
+    u1 = std::max(u1, cell.u + cell.width);
+    v1 = std::max(v1, cell.v + cell.height);
   }
   constexpr int kPer = 4; // texels a halfword at 4 bits
   const psx::gpu::RecordRect halfwords{
@@ -543,57 +668,90 @@ bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t tab
            });
   });
   if (upload == uploads.end()) {
+    lucent::debug("fire", "page {:04X} CLUT {:04X}: no whole upload holds the cells", page, clut);
     return false;
   }
   const psx::gpu::DeviceVram vram = core.gpuDevice().vram();
-  const psx::gpu::VramPoint clutAt = psx::gpu::decodeClut(static_cast<std::uint16_t>(clut));
+  const psx::gpu::VramPoint clutAt = psx::gpu::decodeClut(clut);
   std::array<std::uint16_t, 16> palette{};
   vram.read({clutAt.x, clutAt.y, 16, 1}, palette);
   const std::uint64_t clutHash = TextureReplacements::clutHash(palette);
-  if (sheet_ && sheet_->key.upload == upload->hash && sheet_->key.clut == clutHash && sheet_->cells == cells &&
-      sheet_->hold == hold) {
-    return true;
+  const auto standing = std::ranges::find_if(sheets_, [&](const Sheet &sheet) {
+    return sheet.key.upload == upload->hash && sheet.key.clut == clutHash;
+  });
+  std::vector<Cell> wanted(cells.begin(), cells.end());
+  if (standing != sheets_.end()) {
+    if (bake.crossFade) {
+      if (standing->bake == bake && std::ranges::equal(standing->cells, wanted)) {
+        return true;
+      }
+    } else if (!standing->bake.crossFade) {
+      if (std::ranges::all_of(wanted, [&](const Cell &cell) {
+            return covers(standing->cells, cell);
+          })) {
+        return true;
+      }
+      // Another flipbook of the same sheet: the art takes both's cells.
+      for (const Cell &cell : standing->cells) {
+        addCell(wanted, cell);
+      }
+    } else {
+      return false;
+    }
   }
-  if (!make || refused_ == upload->hash) {
+  if (!make || holds(refused_, upload->hash)) {
     return false;
   }
-  // The cells' texels through the CLUT: an empty entry adds nothing, and every other must be semi-transparent, or the
-  // art (all semi-transparent) would blend what the guest draws opaque.
-  const int across = halfwords.x1 - halfwords.x0;
-  std::vector<std::uint16_t> region(static_cast<std::size_t>(across * (v1 - v0)));
-  vram.read({halfwords.x0, halfwords.y0, across, v1 - v0}, region);
-  const auto texel = [&](int u, int v) -> std::optional<Rgb> {
-    const int column = u - (halfwords.x0 - texPage.x) * kPer;
-    const std::uint16_t word = region[static_cast<std::size_t>(((v - v0) * across) + (column / kPer))];
-    const std::uint16_t entry = palette.at(static_cast<std::size_t>((word >> ((column % kPer) * 4)) & 0xFu));
-    if (entry == 0u) {
-      return Rgb{};
-    }
-    if ((entry & 0x8000u) == 0u) {
-      return std::nullopt;
-    }
-    const psx::gpu::VramPixel pixel = psx::gpu::decodeVramPixel(entry);
+  for (const Cell &cell : wanted) {
+    u0 = std::min(u0, cell.u);
+    v0 = std::min(v0, cell.v);
+    u1 = std::max(u1, cell.u + cell.width);
+    v1 = std::max(v1, cell.v + cell.height);
+  }
+  const psx::gpu::RecordRect region{
+      texPage.x + (u0 / kPer), texPage.y + v0, texPage.x + ((u1 + kPer - 1) / kPer), texPage.y + v1};
+  const int across = region.x1 - region.x0;
+  std::vector<std::uint16_t> words(static_cast<std::size_t>(across * (v1 - v0)));
+  vram.read({region.x0, region.y0, across, v1 - v0}, words);
+  const auto entry = [&](int u, int v) {
+    const int column = u - (region.x0 - texPage.x) * kPer;
+    const std::uint16_t word = words[static_cast<std::size_t>(((v - v0) * across) + (column / kPer))];
+    return palette.at(static_cast<std::size_t>((word >> ((column % kPer) * 4)) & 0xFu));
+  };
+  const auto colour = [](std::uint16_t value) {
+    const psx::gpu::VramPixel pixel = psx::gpu::decodeVramPixel(value);
     return Rgb{static_cast<float>(pixel.red) / 31.0f,
                static_cast<float>(pixel.green) / 31.0f,
                static_cast<float>(pixel.blue) / 31.0f};
   };
-  std::array<std::vector<Rgb>, kSheetFrames> smoothed;
-  for (std::size_t frame = 0; frame < kSheetFrames; ++frame) {
-    const int cellU = static_cast<int>(cells.at(frame) & 0xFFu);
-    const int cellV = static_cast<int>(cells.at(frame) >> 8);
-    std::vector<Rgb> texels(static_cast<std::size_t>(cellWidth * cellHeight));
-    for (int v = 0; v < cellHeight; ++v) {
-      for (int u = 0; u < cellWidth; ++u) {
-        const std::optional<Rgb> value = texel(cellU + u, cellV + v);
-        if (!value) {
-          lucent::warn("fire", "the flame sheet's CLUT {:04X} draws texels opaque; no art", clut);
-          refused_ = upload->hash;
-          return false;
-        }
-        texels[static_cast<std::size_t>((v * cellWidth) + u)] = *value;
+  // The cells' texels through the CLUT: an empty entry adds nothing, and every other must be semi-transparent, or the
+  // art (semi-transparent where it is smoothed) would blend what the guest draws opaque.
+  // The art is semi-transparent where it covers, so what lies between the cells must be too, or empty.
+  for (int v = v0; v < v1; ++v) {
+    for (int u = u0; u < u1; ++u) {
+      const std::uint16_t value = entry(u, v);
+      if (value != 0u && (value & 0x8000u) == 0u && !covers(wanted, Cell{.u = u, .v = v, .width = 1, .height = 1})) {
+        lucent::warn("fire", "page {:04X} CLUT {:04X} draws texels between the flames opaque; no art", page, clut);
+        refused_.push_back(upload->hash);
+        return false;
       }
     }
-    smoothed.at(frame) = smooth(texels, cellWidth, cellHeight, kArtScale);
+  }
+  std::vector<std::vector<Rgb>> smoothed;
+  for (const Cell &cell : wanted) {
+    std::vector<Rgb> texels(static_cast<std::size_t>(cell.width * cell.height));
+    for (int v = 0; v < cell.height; ++v) {
+      for (int u = 0; u < cell.width; ++u) {
+        const std::uint16_t value = entry(cell.u + u, cell.v + v);
+        if (value != 0u && (value & 0x8000u) == 0u) {
+          lucent::warn("fire", "the flame sheet's CLUT {:04X} draws texels opaque; no art", clut);
+          refused_.push_back(upload->hash);
+          return false;
+        }
+        texels[static_cast<std::size_t>((v * cell.width) + u)] = value == 0u ? Rgb{} : colour(value);
+      }
+    }
+    smoothed.push_back(smooth(texels, cell.width, cell.height, kArtScale));
   }
   TextureReplacements::Art art{.upload = upload->hash,
                                .texMode = 0,
@@ -604,25 +762,41 @@ bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t tab
                                .y = texPage.y + v0 - upload->rect.y0,
                                .width = (u1 - u0) * kArtScale,
                                .height = (v1 - v0) * kArtScale,
-                               .phases = kArtPhases,
+                               .phases = bake.phases,
                                .semiTransparent = true,
                                .rgba = {}};
-  art.rgba.assign(static_cast<std::size_t>(art.width * art.height * kArtPhases) * 4u, 0);
-  const int cellPixels = cellWidth * kArtScale;
-  for (int phase = 0; phase < kArtPhases; ++phase) {
+  art.rgba.assign(static_cast<std::size_t>(art.width * art.height * bake.phases) * 4u, 0);
+  for (int phase = 0; phase < bake.phases; ++phase) {
+    std::uint8_t *image = art.rgba.data() + (static_cast<std::size_t>(phase * art.width * art.height) * 4u);
+    if (!bake.crossFade) {
+      // Texels outside the cells stay as the guest draws them, each a block of atlas pixels.
+      for (int y = 0; y < art.height; ++y) {
+        for (int x = 0; x < art.width; ++x) {
+          const std::uint16_t value = entry(u0 + (x / kArtScale), v0 + (y / kArtScale));
+          const Rgb rgb = colour(value);
+          std::uint8_t *out = image + (static_cast<std::size_t>((y * art.width) + x) * 4u);
+          for (std::size_t c = 0; c < 3u; ++c) {
+            out[c] = static_cast<std::uint8_t>((rgb[c] * 255.0f) + 0.5f);
+          }
+          out[3] = value != 0u ? 0xFFu : 0u;
+        }
+      }
+    }
     // Phase i is drawn at moments up to (i + 1) / phases of the frame's hold: this frame's share there, a quarter tick
     // behind, so each present of the hold moves the fade on by the same step.
-    const float share = std::clamp((static_cast<float>(phase + 1) / static_cast<float>(kArtPhases)) -
-                                       (kPhaseLag / static_cast<float>(hold)),
-                                   0.0f,
-                                   1.0f);
-    std::uint8_t *image = art.rgba.data() + (static_cast<std::size_t>(phase * art.width * art.height) * 4u);
-    for (std::size_t frame = 0; frame < kSheetFrames; ++frame) {
-      const std::vector<Rgb> &now = smoothed.at(frame);
-      const std::vector<Rgb> &before = smoothed.at((frame + kSheetFrames - 1u) % kSheetFrames);
-      const int left = (static_cast<int>(cells.at(frame) & 0xFFu) - u0) * kArtScale;
-      const int top = (static_cast<int>(cells.at(frame) >> 8) - v0) * kArtScale;
-      for (int y = 0; y < cellHeight * kArtScale; ++y) {
+    const float share = bake.crossFade ? std::clamp((static_cast<float>(phase + 1) / static_cast<float>(bake.phases)) -
+                                                        (kPhaseLag / static_cast<float>(bake.hold)),
+                                                    0.0f,
+                                                    1.0f)
+                                       : 1.0f;
+    for (std::size_t index = 0; index < wanted.size(); ++index) {
+      const Cell &cell = wanted.at(index);
+      const std::vector<Rgb> &now = smoothed.at(index);
+      const std::vector<Rgb> &before = smoothed.at((index + wanted.size() - 1u) % wanted.size());
+      const int left = (cell.u - u0) * kArtScale;
+      const int top = (cell.v - v0) * kArtScale;
+      const int cellPixels = cell.width * kArtScale;
+      for (int y = 0; y < cell.height * kArtScale; ++y) {
         for (int x = 0; x < cellPixels; ++x) {
           const auto at = static_cast<std::size_t>((y * cellPixels) + x);
           std::uint8_t *out = image + (static_cast<std::size_t>(((top + y) * art.width) + left + x) * 4u);
@@ -638,12 +812,125 @@ bool BetterFire::baked(const psx::present::EmitMemory &memory, std::uint32_t tab
       }
     }
   }
-  dropArt(core);
-  sheet_ = Sheet{.key = {.upload = art.upload, .texMode = art.texMode, .clut = art.clut, .indexed = art.indexed},
-                 .cells = cells,
-                 .hold = hold};
+  lucent::debug("fire", "art for page {:04X} CLUT {:04X}: {} cells, {} phases", page, clut, wanted.size(), bake.phases);
+  // Art of uploads no longer live goes, and this sheet's earlier art with it.
+  std::erase_if(sheets_, [&](const Sheet &sheet) {
+    const bool gone =
+        !replacements.upload(sheet.key.upload) || (sheet.key.upload == upload->hash && sheet.key.clut == clutHash);
+    if (gone) {
+      replacements.remove(sheet.key);
+    }
+    return gone;
+  });
+  sheets_.push_back(
+      Sheet{.key = {.upload = art.upload, .texMode = art.texMode, .clut = art.clut, .indexed = art.indexed},
+            .cells = std::move(wanted),
+            .bake = bake});
   replacements.add(std::move(art));
   return true;
+}
+
+void BetterFire::dressSprites(const psx::present::EmitMemory &memory,
+                              const ScaledSprites::Stamp &stamp,
+                              std::uint32_t packet) {
+  if (memory.hosted()) {
+    return;
+  }
+  Core &core = memory.core();
+  const std::optional<SpriteBook> book = spriteBook(memory, stamp.records);
+  if (!book) {
+    return;
+  }
+  const std::optional<float> t = sessionOf(&core).drawReplay.frame().replaying();
+  const std::vector<SpriteFrame> &frames = book->frames;
+  lucent::debug("fire",
+                "sprite flame {:08X} frame {}/{} at f{}",
+                stamp.records,
+                book->index,
+                frames.size(),
+                memory.mem_r16(kFrameTick));
+  // The flipbook's additive cells, by the page and CLUT they read: their art.
+  struct Group {
+    std::uint16_t page;
+    std::uint16_t clut;
+    std::vector<Cell> cells;
+  };
+  std::vector<Group> groups;
+  for (const SpriteFrame &frame : frames) {
+    for (std::uint32_t k = 0; k < frame.count; ++k) {
+      const std::uint32_t record = frame.first + (k * ScaledSprites::kRecordBytes);
+      if (!additive(memory, record)) {
+        continue;
+      }
+      const ScaledSprites::Texels texels = ScaledSprites::texels(memory, record, stamp.textureClut);
+      const auto [uLow, uHigh] = std::ranges::minmax(texels.u);
+      const auto [vLow, vHigh] = std::ranges::minmax(texels.v);
+      const Cell cell{.u = uLow, .v = vLow, .width = uHigh + 1 - uLow, .height = vHigh + 1 - vLow};
+      auto group = std::ranges::find_if(groups, [&](const Group &each) {
+        return each.page == texels.page && each.clut == texels.clut;
+      });
+      if (group == groups.end()) {
+        groups.push_back({.page = texels.page, .clut = texels.clut, .cells = {}});
+        group = std::prev(groups.end());
+      }
+      addCell(group->cells, cell);
+    }
+  }
+  for (const Group &group : groups) {
+    static_cast<void>(
+        art(memory, group.page, group.clut, group.cells, {.phases = 1, .hold = 1, .crossFade = false}, !t));
+  }
+  // The run of identical frames this one is in, and the frame before the run.
+  const std::size_t index = book->index;
+  std::size_t first = index;
+  while (first > 0u && sameFrame(memory, frames.at(first - 1u), frames.at(index))) {
+    --first;
+  }
+  std::size_t last = index + 1u;
+  while (last < frames.size() && sameFrame(memory, frames.at(last), frames.at(index))) {
+    ++last;
+  }
+  std::optional<std::size_t> earlier;
+  if (first > 0u) {
+    earlier = first - 1u;
+  } else if (book->loops && last < frames.size()) {
+    earlier = frames.size() - 1u;
+  }
+  if (!earlier) {
+    return;
+  }
+  const auto run = static_cast<float>(last - first);
+  const float weight =
+      std::clamp(((static_cast<float>(index - first) + t.value_or(1.0f)) / run) - (kPhaseLag / run), 0.0f, 1.0f);
+  const auto share = static_cast<std::uint32_t>(std::lround(weight * static_cast<float>(kFullShade)));
+  if (share >= kFullShade) {
+    return;
+  }
+  const SpriteFrame &now = frames.at(index);
+  const SpriteFrame &before = frames.at(*earlier);
+  const std::uint32_t root = OrderingTable(memory, stamp.ot).slot(OrderingTable::kFarthestBucket);
+  for (std::uint32_t k = 0; k < std::min(now.count, before.count); ++k) {
+    const std::uint32_t record = now.first + (k * ScaledSprites::kRecordBytes);
+    const std::uint32_t old = before.first + (k * ScaledSprites::kRecordBytes);
+    if (!additive(memory, record) || !additive(memory, old)) {
+      continue;
+    }
+    const std::uint32_t drawn = packet + (k * ScaledSprites::kPacketBytes);
+    const std::uint32_t colourAt = drawn + ScaledSprites::kColour;
+    const std::uint32_t colour = memory.mem_r32(colourAt);
+    memory.mem_w32(colourAt, scaleShade(colour, share + kShareCarry));
+    const ScaledSprites::Texels texels = ScaledSprites::texels(memory, old, stamp.textureClut);
+    const std::array<psx::gte::ProjectedVertex, 4> corners = ScaledSprites::corners(memory, old);
+    psx::gpu::PacketBuffer<kSpriteWords> part;
+    part.store(wordOf(ScaledSprites::kColour), scaleShade(colour, kFullShade - share + kShareCarry));
+    for (std::uint32_t corner = 0; corner < 4u; ++corner) {
+      const std::uint32_t high = corner == 0u ? texels.clut : (corner == 1u ? texels.page : 0u);
+      part.storeVertex(wordOf(ScaledSprites::kScreen.at(corner)), corners.at(corner));
+      part.store(wordOf(ScaledSprites::kUv.at(corner)),
+                 texels.u.at(corner) | (static_cast<std::uint32_t>(texels.v.at(corner)) << 8) | (high << 16));
+    }
+    core.hostPackets.insertAfter(core, root, drawn, part.view(), ScaledSprites::kWriter);
+  }
 }
 
 } // namespace tomba::render
