@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace tomba {
 namespace {
@@ -39,14 +40,21 @@ void BootCards::step(Core &core) {
   switch (phase_) {
   case Phase::Scea:
     stepScea(core);
+    core.game->presentation.commitUnpresented();
     break;
-  case Phase::Movie:
+  case Phase::Movie: {
     stepMovie(core);
+    // The fields the movie's frame held elapse on the guest's clock, as the SCEA card's paced fields do.
+    const std::optional<int> fields = core.game->fmv.takeStepFields();
+    core.game->presentation.commitUnpresented(core, fields.value_or(0));
+    if (fields && phase_ == Phase::Done) {
+      lucent::info("boot-cards", "LOGO fields delivered: guest field {}", core.game->timing.displayField());
+    }
     break;
+  }
   case Phase::Done:
     return;
   }
-  core.game->presentation.commitUnpresented();
 }
 
 void BootCards::stepScea(Core &core) {

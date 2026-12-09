@@ -15,6 +15,7 @@
 #include <array>
 #include <cstdlib>
 #include <lucent/log.h>
+#include <optional>
 
 namespace tomba {
 namespace {
@@ -165,13 +166,23 @@ void FrameDriver::runPass(Core &core, uint32_t frame, PassRole role) {
   session.cd.audioTrace("pre");
   game.perf.markPre();
 
+  // The last pass's movie step (StrMovie) presented its own frame; the fields it covered are this frame's.
+  const std::optional<int> movieFields = game.fmv.takeStepFields();
+  if (movieFields && game.fmv.presenting() && game.fmv.framesPlayed() == 1) {
+    lucent::info("tomba-movie", "movie began: guest VBlank callbacks {}", eng(&core).cadence().vblanksSpent());
+  }
   // The pending capture is consumed before any producer begins this frame. Engine::frameUpdate owns
   // Tomba's pad-edge and per-VBlank audio work; this driver owns the one presentation fence.
-  eng(&core).frameUpdate(role.audible);
+  eng(&core).frameUpdate(role.audible, movieFields.value_or(eng(&core).cadence().vblanksPerLogicFrame()));
   game.perf.phaseBegin(GpuPerf::Phase::Present);
-  // While the opening movie plays its frames are the only presents.
-  if (game.fmv.presenting()) {
-    game.presentation.commitUnpresented();
+  if (movieFields) {
+    game.presentation.commitUnpresented(core, *movieFields);
+    if (!game.fmv.presenting()) {
+      lucent::info("tomba-movie",
+                   "movie fields delivered: guest field {}, guest VBlank callbacks {}",
+                   game.timing.displayField(),
+                   eng(&core).cadence().vblanksSpent());
+    }
   } else if (role.commits) {
     game.presentation.commit(&core, FrameCadence::kRetailVblanksPerLogicFrame);
   }

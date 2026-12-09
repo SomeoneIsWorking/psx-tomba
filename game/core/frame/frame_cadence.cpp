@@ -3,6 +3,7 @@
 #include "core.h"
 #include "guest_call.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <lucent/log.h>
 
@@ -55,7 +56,8 @@ std::uint16_t FrameCadence::consumeVblank() {
 
 void FrameCadence::endLogicFrame(std::uint32_t frame) {
   const std::uint16_t counter = dwellCounter();
-  if (counter < vblanksPerLogicFrame_) {
+  // A movie frame spans the fields its stream held it for, which may be fewer than the quota.
+  if (counter < std::min<std::uint32_t>(vblanksPerLogicFrame_, vblanksThisLogicFrame())) {
     lucent::error("frame-cadence",
                   "f{} spent {} display field(s) but the guest's own vblank callback left its dwell "
                   "counter at {} against a quota of {} — the engine's gate would still be shut",

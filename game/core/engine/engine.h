@@ -277,8 +277,8 @@ public:
   // then owns the per-vblank audio (sequencer tick + SPU field advance) and returns. Presentation,
   // pacing, scheduler, and render submission remain FrameDriver responsibilities. A pass that is not
   // `audible` (a fast-forward pass past the frame's first) runs only libsnd's user callback per field,
-  // so music and the SPU keep real time.
-  void frameUpdate(bool audible);
+  // so music and the SPU keep real time. `fields` is the frame's: the cadence's, or a movie step's.
+  void frameUpdate(bool audible, int fields);
 
   // padEdgeFence: FUN_800788AC — the per-frame INPUT-EDGE FENCE
   // (docs/engine_re.md "Per-frame

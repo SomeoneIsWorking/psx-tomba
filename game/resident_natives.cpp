@@ -87,7 +87,7 @@
 // measured frame transaction. NOT an override anymore; not static so the driver can call it top-down.
 namespace tomba {
 
-void Engine::frameUpdate(bool audible) {
+void Engine::frameUpdate(bool audible, int fields) {
   Core *c = this->core;
   devTeleportApply(); // dev `tp X Y Z`, before the frame's state update. HERE and not in a stage/
                       // camera body because this is the ONE per-frame body every exec path runs
@@ -115,8 +115,9 @@ void Engine::frameUpdate(bool audible) {
   // there is still 60:60 = correct-sounding). Running both quota× fixes real-time playback and
   // keeps the WAV's tick:field ratio unchanged (just a longer, more correct duration).
   // Sequencer guard: pointer initialized + sane code address (never call through null pre-SsStart).
-  // A decision of 1 field per logic frame — the guest's own 60 fps lever — ticks once.
-  const int quota = cadence().vblanksPerLogicFrame();
+  // A decision of 1 field per logic frame — the guest's own 60 fps lever — ticks once. A movie's frame
+  // spans the fields the stream held it for instead.
+  const int quota = fields;
   uint32_t seqfn = c->mem_r32(tomba::audio::libsnd::kSeqTickFn);
   const bool seq_ok = (seqfn & 0x1FFFFFFFu) >= 0x10000u && (seqfn & 0x1FFFFFFFu) < 0x200000u;
   c->game->perf.phaseBegin(GpuPerf::Phase::Audio); // per-vblank sequencer tick + SPU advance
