@@ -424,3 +424,22 @@ frame 903. What remains of a store is its bookkeeping (vertex-place forget, roll
 instructions) and the 68-byte place each packet vertex keeps. Evidence: `scratch/stores/summary.txt`. Next: the
 render thread's `addTriangle` (40.7 Minsn on busy, psxport plan 0219), then the place weld and `placeWords` the OT
 walk pays per packet.
+
+## The ordering-table walk (2026-12-09, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+Temporary per-stage meters in psxport's `submitOrderingTable` split the pump state's walk (the "other" phase, 9.5
+Minsn a logic frame): the record tap's per-command decode and record about 4.2, the host packets (sea, sky, HUD) about
+2.7, place lookups about 1.3, slot and node bookkeeping about 0.6; the place weld at the seal is another 0.85 in the
+present phase. Host packets were framed word by word with a 64-byte place built per word, a quad's places were found
+by decoding its command twice, and each lookup copied the noted place. psxport now frames host packets as packets
+with their own places, looks a command's places up once by pointer, marks both VRAM bitmaps in one pass, builds
+record entries in place and stops clearing the weld's table (psxport plan 0219). Two runs a build against main
+(psx-tomba dfaf405b, psxport 8ed474d8), mean Minsn per logic frame, spread under 0.3%, presents 300 and 301 and guest
+RAM at the last frame byte-identical to main in all twelve runs:
+- pump: other 9.51 to 8.48, present 6.72 to 6.59, all threads 102.06 to 100.90;
+- open water: other 4.74 to 3.98, present 2.73 to 2.68, all threads 42.13 to 41.32;
+- busy: other 9.61 to 8.54, present 6.77 to 6.63, all threads 101.15 to 99.95.
+
+At ires 1 the pump's other phase is unchanged (8.48). Evidence: `scratch/otwalk/summary.txt`. Next: the render
+thread's `addTriangle` (about 11 Minsn a frame, psxport plan 0219); in the walk what remains is `recordPolygon` and
+`onPacket` (about 0.85 each) and the weld (about 1.15 over the seal and the in-betweens).
