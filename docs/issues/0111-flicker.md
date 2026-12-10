@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # 0111 — Flicker
 
-User, 2026-11-12, Fedora (feedback report `20261112-082705-flicker`, Tomba!): "Flicker"
+User, 2026-11-12, Fedora (feedback report `20261112-082705`, Tomba!): "Flicker"
 
 ## Reproduction
 

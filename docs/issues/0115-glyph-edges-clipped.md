@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # 0115 — Letters cut
 
-User, 2026-11-20, Fedora (feedback report `20261120-201501-some-letters-have-these-cuts`, Tomba!): some letters are cut
+User, 2026-11-20, Fedora (feedback report `20261120-201501`, Tomba!): some letters are cut
 
 ## Reproduction
 

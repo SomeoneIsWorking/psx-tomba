@@ -18,7 +18,7 @@ on the right already holds one) is the first thing to establish from the decomp.
 
 ## Cause and fix (2026-12-06)
 
-Not retail: the pig vanishes only with the "[quote removed]" mod on (`PSXPORT_TOMBA2_SEA_SWIM`, in the user's
+Not retail: the pig vanishes only with the "Swim in the open sea" mod on (`PSXPORT_TOMBA2_SEA_SWIM`, in the user's
 settings). Replaying `repro.pad` on HEAD with the user's settings reproduces it; with the mod off the pig is thrown
 out of the barrel along the path and lands beside Tomba.
 

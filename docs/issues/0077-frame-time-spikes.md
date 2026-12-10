@@ -11,7 +11,7 @@ Status: closed (2026-12-05), superseded by 0105. CPU cost reduced; not reproduce
 presentation cost (`psxport/docs/presentation.md` Cost and cadence).
 
 ## Observed
-User report 2026-11-21 (possible frame drops), bug report `20261121-104641-frame-drops`, present frame 4352.
+User report 2026-11-21 (possible frame drops), bug report `20261121-104641`, present frame 4352.
 
 ## Measured
 From the report's state, unpaced, `ires=0`, sink 3840x2160, 300 logic frames:

@@ -8,9 +8,9 @@ closed: 2026-12-08
 
 # 0130 — A warp out of A00 while Tomba carries the pig basket faults in his init
 
-From either bug-report state (`20261207-200455-yo-what`, `20261207-200922-chunks-of-water-disappearing`), any warp
+From either bug-report state (`20261207-200455`, `20261207-200922`), any warp
 out of area 0 (`warp 1/0`, `warp 2/0`, `warp 7/0`) faulted on the first frame of the new area: the guest call from
-`ActorTomba::frameTick` reached pc 0 ("[quote removed]"). The same build
+`ActorTomba::frameTick` reached pc 0 ("guest jal required a completed guest call ... at 0x00000000"). The same build
 warped cleanly from a land state.
 
 Cause: not water. Both report states have A00's pig-basket quest byte `0x800BF9E5` at 6 (Tomba carries the basket);

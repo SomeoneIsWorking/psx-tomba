@@ -8,7 +8,7 @@ created: 2026-12-01
 # 0067 — A better menu font
 
 Reported 2026-11-29 (Ally), feedback report `~/.config/tomba2/bug-reports/20261129-103852`
-(pad frame 18624), marked x 13–30 %, y 11–17 % of the pause menu's Items page: "[quote removed]".
+(pad frame 18624), marked x 13–30 %, y 11–17 % of the pause menu's Items page: "not a bug, just, this font is ugly".
 User, 2026-12-01: feedback like this is work to start, not an idea.
 
 Status: built 2026-12-01.

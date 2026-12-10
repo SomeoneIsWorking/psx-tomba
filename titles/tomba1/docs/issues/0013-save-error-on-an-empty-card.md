@@ -4,7 +4,7 @@ Status: resolved (2026-12-10). Owner: psxport's card (`runtime/psx/platform/memc
 0215.
 
 ## Reported
-User, 2026-12-10, on the Ally (build 43a6bfb5, psxport 54f75f8d), report `20261210-090352-save-error`: the Save page
+User, 2026-12-10, on the Ally (build 43a6bfb5, psxport 54f75f8d), report `20261210-090352`: the Save page
 shows Save Error! over three New block. slots, on a formatted empty card.
 
 ## Reproduction
@@ -23,4 +23,4 @@ With that fixed the write lands, but the page counts a file's blocks as `(size +
 psxport refuses a create of an existing file and lays files out as the BIOS does (0x2000 bytes a block, data from
 the block's first frame), converting old images when the card opens. Card log on the report's replay: create, create
 refused, `open mode=2`, `write len=3072 -> IOEND`. Two replays give identical pictures (`after_save_*`). From the
-title, LOAD lists "[quote removed]" and loads into the field there (`load_*`).
+title, LOAD lists "01 Lv.1 ... 0:08 AP 19500 Ol' Pond" and loads into the field there (`load_*`).

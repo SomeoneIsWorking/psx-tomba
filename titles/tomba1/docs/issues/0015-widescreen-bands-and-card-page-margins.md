@@ -5,7 +5,7 @@ Status: resolved (2026-12-10). Owners: `tomba1::Runtime::displayHeight` (`titles
 
 ## Reported
 User, 2026-12-10: a Tomba 1 save error (filed on the Ally) and widescreen problems; the report's screen
-(`20261210-090352-save-error/screen.png`) shows the Save page with pink margins and black bands top and bottom.
+(`20261210-090352/screen.png`) shows the Save page with pink margins and black bands top and bottom.
 
 ## Survey (16:9, ires=0, fps60, sink 3840x2160, unpaced)
 Boot to the title, LOAD of a save into the field, pause, warps 1/0, 2/1, 3/0, 4/0, 2/0 (`scratch/t1fix/survey.sh`), and
