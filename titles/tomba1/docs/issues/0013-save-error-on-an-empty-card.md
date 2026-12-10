@@ -1,6 +1,6 @@
 # 0013: the Save page says "Save Error!" and a save never lists on the Load page
 
-Status: resolved (2026-12-10). Owner: psxport's card (`runtime/psx/platform/memcard.cpp`), psxport issues 0226 and
+Status: resolved (2026-12-10). Owner: psxport's card (`runtime/psx/platform/memcard.cpp`), psxport issues 0228 and
 0215.
 
 ## Reported
@@ -15,7 +15,7 @@ the same page at pad frame 34844 (`scratch/t1fix/replay.sh`; before: `before_sav
 ## Cause
 The save (DSPSUB2 `0x800E7B98`, three tries) calls `open(name, blocks << 16 | 0x200)`; a create that succeeds is
 closed and tried again, and only a create that fails (the file exists) goes on to `open(name, 2)` and `write`
-0xC00 bytes from `0x800E1188`. psxport's create opened an existing file, so the game never wrote (psxport 0226).
+0xC00 bytes from `0x800E1188`. psxport's create opened an existing file, so the game never wrote (psxport 0228).
 With that fixed the write lands, but the page counts a file's blocks as `(size + 0x1FFF) >> 13` from its DIRENTRY
 (`0x800E795C`), and psxport recorded 63 frames (8064 bytes) a block: 0 blocks, never listed (psxport 0215).
 
