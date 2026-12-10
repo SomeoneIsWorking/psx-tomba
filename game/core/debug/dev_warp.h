@@ -75,7 +75,8 @@ public:
   inline static constexpr uint8_t kDoorTransition = 1;
   inline static constexpr uint8_t kBossClearTransition = 8;
   inline static constexpr uint8_t kLastTransition = 9; // 0 and 9 return to the field at once, which loads the area
-  // As arm, through scene-transition `type` (kDoorTransition is the door's fade-out and fade-in).
+  // As arm, through scene-transition `type` (kDoorTransition is the door's fade-out and fade-in); type 8, the arena
+  // clear, is refused outside a boss arena.
   std::string armThrough(Core &core, Destination destination, uint8_t type);
   // As arm, with Tomba spawned at `spot` through the spawn's saved-position branch, the way a card load
   // resumes at a save point.
