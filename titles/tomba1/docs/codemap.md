@@ -11,7 +11,7 @@ Frame loop: owned. `tomba1::FrameDriver` runs the guest task pass and delivers t
 | owner | path | owns |
 |---|---|---|
 | `tomba1::identity` | `titles/tomba1/game/core/entry/identity.h` | Size, SHA-256, PS-X EXE header and disc facts from `titles/tomba1/executable.json`; the host extracts the executable to `scratch/bin/tomba1/` |
-| `tomba1::Runtime` | `titles/tomba1/game/core/entry/runtime.h` | The `GameRuntime`: stock VSync, libcd, libgte and pad buffers, the native overrides, session, frame driver, Record path, widescreen policy, the code-module landing at `0x800E7388`; the only headers `tomba1_runtime` exports |
+| `tomba1::Runtime` | `titles/tomba1/game/core/entry/runtime.h` | The `GameRuntime`: stock VSync, libcd, libgte and pad buffers, the native overrides, session, frame driver, Record path, widescreen policy, the code-module landing at `0x800E7388`, the user-data folder `tomba1` (card and bug reports); the only headers `tomba1_runtime` exports |
 | `Context` | `titles/tomba1/game/core/state/context.h` | Per-Game title state: the task slots |
 | `runNativeBootPrefix` | `titles/tomba1/game/core/boot/native_boot.h` | The finite boot prefix up to retail main's outer loop |
 | `initializeSynchronousCd`, CD overrides | `titles/tomba1/game/core/boot/cd_native_startup.h` | CD startup and the CdControl/CdControlF/CdSync/CdReady overrides over `StockLibcd` |
