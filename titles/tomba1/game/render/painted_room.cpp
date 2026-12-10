@@ -1,5 +1,6 @@
 #include "painted_room.h"
 
+#include "card_pages.h"
 #include "core.h"
 #include "mesh_chunk.h"
 #include "overlay_images.h"
@@ -134,6 +135,11 @@ Columns listColumns(Core &core, std::uint32_t entity) {
 } // namespace
 
 PictureBeyondBuffer PaintedRoomProjection::pictureBeyondBuffer(Core &core) const {
+  if (cardPageShown(core)) {
+    PictureBeyondBuffer beyond;
+    beyond.picture = HorizontalMargins{0, 0};
+    return beyond;
+  }
   const auto source = activeSource(core);
   if (!source) {
     return {};

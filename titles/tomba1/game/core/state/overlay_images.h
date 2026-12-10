@@ -16,4 +16,7 @@ inline constexpr std::uint64_t kAreaFiveOverlay = 0xA1C1865FA556415Bull;
 // Area 5's sections 1 and 3 (LBA 8650, 0x32800 bytes), SHA-256 3209323ec40e1e74...
 inline constexpr std::uint64_t kAreaFiveRoomsOverlay = 0x3209323EC40E1E74ull;
 
+// DSPSUB2, the memory card pages (LBA 103092, 0xF000 bytes), SHA-256 112e149ab1d80104...
+inline constexpr std::uint64_t kCardPagesOverlay = 0x112E149AB1D80104ull;
+
 } // namespace tomba1

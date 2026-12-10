@@ -1,5 +1,5 @@
-// Tomba! 1's widescreen projection: a painted room is one picture wider than the buffer, so its frames hold picture
-// only as far as the picture's own edges.
+// Tomba! 1's widescreen projection: a card page is the buffer's picture alone, and a painted room is one picture wider
+// than the buffer, so its frames hold picture only as far as the picture's own edges.
 #pragma once
 
 #include "guest_widescreen_projection.h"
@@ -8,7 +8,8 @@ namespace tomba1 {
 
 class PaintedRoomProjection final : public psx::present::GuestWidescreenProjection {
 public:
-  // While a painted room's picture is drawn, the picture's columns beyond the 320-column buffer; otherwise unbounded.
+  // None while a card page shows; while a painted room's picture is drawn, the picture's columns beyond the 320-column
+  // buffer; otherwise unbounded.
   psx::present::PictureBeyondBuffer pictureBeyondBuffer(Core &core) const override;
 };
 

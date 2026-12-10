@@ -11,7 +11,7 @@ Frame loop: owned. `tomba1::FrameDriver` runs the guest task pass and delivers t
 | owner | path | owns |
 |---|---|---|
 | `tomba1::identity` | `titles/tomba1/game/core/entry/identity.h` | Size, SHA-256, PS-X EXE header and disc facts from `titles/tomba1/executable.json`; the host extracts the executable to `scratch/bin/tomba1/` |
-| `tomba1::Runtime` | `titles/tomba1/game/core/entry/runtime.h` | The `GameRuntime`: stock VSync, libcd, libgte and pad buffers, the native overrides, session, frame driver, Record path, widescreen policy, the code-module landing at `0x800E7388`, the user-data folder `tomba1` (card and bug reports); the only headers `tomba1_runtime` exports |
+| `tomba1::Runtime` | `titles/tomba1/game/core/entry/runtime.h` | The `GameRuntime`: stock VSync, libcd, libgte and pad buffers, the native overrides, session, frame driver, Record path, widescreen policy, the code-module landing at `0x800E7388`, the user-data folder `tomba1` (card and bug reports); the displayed height, 224 lines; the only headers `tomba1_runtime` exports |
 | `Context` | `titles/tomba1/game/core/state/context.h` | Per-Game title state: the task slots |
 | `runNativeBootPrefix` | `titles/tomba1/game/core/boot/native_boot.h` | The finite boot prefix up to retail main's outer loop |
 | `initializeSynchronousCd`, CD overrides | `titles/tomba1/game/core/boot/cd_native_startup.h` | CD startup and the CdControl/CdControlF/CdSync/CdReady overrides over `StockLibcd` |
@@ -32,7 +32,8 @@ Frame loop: owned. `tomba1::FrameDriver` runs the guest task pass and delivers t
 | `sext8`, `sext16` | `titles/tomba1/game/render/guest_signed.h` | Guest bytes and halfwords as `lb`/`lh` load them |
 | `installOverlaySpriteGroups` | `titles/tomba1/game/render/overlay_sprite_groups.h` | The area overlays' screen-space sprite-group drawers as native overrides, bound by `Runtime::stockCdReadLanded` when the overlay's content identity lands: area 4's two-frame group `0x8011DA28` through `SpriteFrame` |
 | `BackdropRing` | `titles/tomba1/game/render/backdrop_ring.h` | Area 4's backdrop ring: the column update `0x8011C894` (type 9 in the 2D pool `0x800A3D08`, ten 0x6C-byte slots) natively, its ring rule (phase = (home - camera) / 4 mod 512, placed at u or u - 512, hidden for 384..448), and the ring positions beyond the picture the area 4 group drawer adds at the canvas |
-| `PaintedRoomProjection` | `titles/tomba1/game/render/painted_room.h` | The title's `GuestWidescreenProjection`: a painted room's picture columns beyond the buffer (kind-3 block-map scrollers of the area 2 and 5 overlays, kind-2 lists of `0x8004E244`), so the presenter pillarboxes past the picture |
+| `PaintedRoomProjection` | `titles/tomba1/game/render/painted_room.h` | The title's `GuestWidescreenProjection`: a painted room's picture columns beyond the buffer (kind-3 block-map scrollers of the area 2 and 5 overlays, kind-2 lists of `0x8004E244`), so the presenter pillarboxes past the picture, and none while a card page shows |
+| `cardPageShown` | `titles/tomba1/game/render/card_pages.h` | Whether a memory card page (DSPSUB2, Save from the field, Load from the title and pause menu) holds the code slot `0x800E7388`, by its content identity |
 | `PacketPool` | `titles/tomba1/game/render/packet_pool.h` | The two 0xC000-byte packet passes from `0x800B3188` behind the cursor `0x1F800164`; a native packet that would pass its pass's end aborts; `passBytes` is what the frame driver logs per pass |
 | build | `titles/tomba1/cmake/runtime.cmake` | The `tomba1_runtime` library linked into `tomba2_port` |
 

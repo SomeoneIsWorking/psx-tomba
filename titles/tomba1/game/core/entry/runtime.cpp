@@ -11,6 +11,7 @@
 #include "guest_task_slots.h"
 #include "hud_anchor.h"
 #include "loading_card.h"
+#include "mesh_chunk.h"
 #include "mesh_draw.h"
 #include "native_boot.h"
 #include "native_dispatch.h"
@@ -117,6 +118,11 @@ std::optional<psx::present::ArtScene> Runtime::panelArt(psx::cd::Disc &disc) con
 
 const psx::game::HostIdentity *Runtime::hostIdentity() const {
   return &kHostIdentity;
+}
+
+// Every screen, movies included, scans 224 lines from GP1(07) inside the 240-line window; the picture fills the frame.
+int Runtime::displayHeight() const {
+  return MeshChunk::kGuestRows;
 }
 
 } // namespace tomba1
