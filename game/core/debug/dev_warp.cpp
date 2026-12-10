@@ -1,5 +1,6 @@
 #include "debug/dev_warp.h"
 
+#include "ai/boss_fight.h"
 #include "core.h"
 #include "core/engine/task_sm.h"
 #include "debug/dev_gate.h"
@@ -19,6 +20,10 @@ constexpr uint16_t kIntroSubMode = 0;
 constexpr uint16_t kFieldSubMode = 1;
 // Area machines (sm[0x4c]): 2 is the field run, 3 the mid-transition run, 4..6 the GAME-image area handlers.
 constexpr uint16_t kFieldRunMachine = 2;
+// Machine 4 (G:80107230; areas 2, 7 and 20) also runs the field at sub-state 3 (G:80107444), between its area's
+// enter (case 2) and leave (case 4) hooks; it takes the pending byte there as at 1.
+constexpr uint16_t kHookedRunMachine = 4;
+constexpr uint16_t kHookedRunning = 3;
 constexpr uint16_t kExitCodeMachine = 5; // machines 5 and 6 leave on DevWarp::kHandlerExitRequest
 constexpr uint16_t kLastAreaMachine = 6;
 constexpr uint16_t kFieldRunning = 1;
@@ -55,7 +60,9 @@ DevWarp::Phase DevWarp::phase(Core &core) {
   }
   const bool running =
       sm.subMode() == kFieldSubMode && sm.stage4c() >= kFieldRunMachine && sm.stage4c() <= kLastAreaMachine;
-  if (!opening && running && sm.s4e() == kFieldRunning) {
+  const bool fieldRunning =
+      sm.s4e() == kFieldRunning || (sm.stage4c() == kHookedRunMachine && sm.s4e() == kHookedRunning);
+  if (!opening && running && fieldRunning) {
     return Phase::Running;
   }
   return Phase::Unavailable;
@@ -85,6 +92,16 @@ std::string DevWarp::arm(Core &core, Destination destination) {
 std::string DevWarp::armThrough(Core &core, Destination destination, uint8_t type) {
   if (type > kLastTransition) {
     return lucent::format("refused: transition types are 0-{}", kLastTransition);
+  }
+  // Only an arena's clear step requests type 8; its card picture is the arena's (texture group area + 0x1A).
+  const uint32_t area = core.mem_r8(FrameCut::kAreaByte);
+  if (type == kBossClearTransition &&
+      (area < BossFight::kFirstArenaArea || area >= BossFight::kFirstArenaArea + BossFight::kFightCount)) {
+    return lucent::format("refused: transition {} leaves a boss arena (areas {}-{}), not area {}",
+                          type,
+                          BossFight::kFirstArenaArea,
+                          BossFight::kFirstArenaArea + BossFight::kFightCount - 1u,
+                          area);
   }
   std::string reply = arm(core, destination);
   if (armed_) {

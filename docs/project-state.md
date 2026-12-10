@@ -134,7 +134,26 @@ fields).
 
 ### S017 — Tomba! 2 area and scene transitions work throughout the game
 
-Gap: The dev `warp`, `door` and `leave` verbs arrive through the game's own field transition (`DevWarp`, `FieldTransition::step`; `door` through its fade-out and fade-in, `leave` through any transition type 1-8), and a scene change is a declared cut (`FrameCut`). Title to gameplay runs from boot and through `PSXPORT_AUTO_SKIP`. Transitions are not walked across the whole game.
+Gap: The dev `warp`, `door` and `leave` verbs arrive through the game's own field transition (`DevWarp`, `FieldTransition::step`; `door` through its fade-out and fade-in, `leave` through transition types 0-9, 8 only from a boss arena), and a scene change is a declared cut (`FrameCut`). Title to gameplay runs from boot and through `PSXPORT_AUTO_SKIP`. The 2026-12-10 walk (hidden, unpaced, ires 1, one process per pass, the product's own state and logs per transition; `scratch/tscan/`): every one of MAIN's 153 area entries (`AreaEntries`, 0x800A54A8) through `door`, and entry 0 of all 22 areas through `warp` and `leave` 0, 5, 6, 7 and 9. Each arrived in a running field with no fault, no guest exception, a field counter advancing and no black after the door's fade (the corridor fades to white and back in 78-108 frames), except as listed. Fixed: area 7 entry 3 arrives in machine 4's hooked run (G:80107444, sub-state 3), which `DevWarp::phase` refused as not running, so every verb was refused there; it now counts as running (`door 7 3`, `door 0 0`: both arrive, two runs, `scratch/tscan/proof/m4r*.json`). `leave` type 8 from a field jumped through a null pointer in the clear step (G:80107F3C reads the arena's card picture); only the arenas' clear steps request 8, so the verb refuses it outside areas 10-15 (`leave 1 0 8` refused, then `door 10 0` and `leave 0 0 8` arrive in area 0, two runs, `proof/t8r*.log`). Open: leaving A08's room 7 or 9 for an open-field entry (`door 8 16` then `door 8 17`, or `door 8 19` then `door 8 20`) draws garbage scenery lists and stops the product (issue 0135); area 6 entries 6-8 (room 9) draw the variant pack's garbage model in the story state the warp leaves (issue 0070); `leave 21 0 5` reaches the ending area and the product faults at the ending's own exit (area 21 is reached by the `ending` verb, not a door); `leave 6 0 6` within 90 frames of `door 5 0` is consumed by A05's arrival scene object (type 6 belongs to `FUN_800527C8`), which sends Tomba to area 4 and holds machine 3. About nine intervals of each transition are held at the logic rate (owner journal `not-replayed`, GAME stage outside the field). Arrivals in a scene hold (letterbox cue 0x1F800137 still 1 or 2 after 90 frames) are listed, not judged. Door and exit links from the source side (each overlay's exit objects and their destinations) are not enumerated: the overlays write the destination through a base register, so only the arrival side is covered.
+
+| area | entries | door (type 1) | warp | leave 0 | 5 | 6 | 7 | 9 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 12 | 12/12 | ok | ok | ok | ok | ok | ok |
+| 1 | 33 | 33/33; dark rooms 15-21, 24, 26, 28; scene hold 2, 4, 31 | ok | ok | ok | ok | ok | ok |
+| 2 | 9 | 9/9; dark room 8; scene hold 2, 8 | ok | ok | ok | ok | ok | ok |
+| 3 | 1 | 1/1 | ok | ok | ok | ok | ok | ok |
+| 4 | 9 | 9/9; scene hold 0, 7, 8 | ok | ok | ok | ok | ok | ok |
+| 5 | 9 | 9/9; scene hold 3, 6 | ok | ok | ok | ok | ok | ok |
+| 6 | 21 | 21/21; garbage model 6-8 (0070); world fades in late at 4, 5, 10; scene hold 16 | ok | ok | ok | to area 4 (A05 scene) | ok | ok |
+| 7 | 4 | 4/4 (entry 3 fixed) | ok | ok | ok | ok | ok | ok |
+| 8 | 25 | 25/25; 16 or 19 then 17 or 20 stops (0135); dark rooms 14, 15, 19; scene hold 12 | ok | ok | ok | ok | ok | ok |
+| 9 | 1 | 1/1 | ok | ok | ok | ok | ok | ok |
+| 10-15 | 2, 2, 2, 2, 3, 2 | all; boss intro scene hold | ok | ok | ok | ok | ok | ok |
+| 16-19 | 1 each | all | ok | ok | ok | ok | ok | ok |
+| 20 | 6 | 6/6; scene hold 4, 5 | ok | ok | ok | ok | ok | ok |
+| 21 | 6 | 6/6; ending scene hold | ok | ok | faults at the ending's exit | ok | ok | ok |
+
+"Dark room": the record picture's mean stays under 3 of 255 after the fade, with Tomba and the room's lit parts drawn (`scratch/tscan/out/dark_sheet.png`, contrast-stretched).
 
 ### S018 — Both titles removed their offline guest-source product paths
 
