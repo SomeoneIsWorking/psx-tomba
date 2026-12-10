@@ -26,6 +26,7 @@ public:
   const psx::present::GuestWidescreenProjection *guestWidescreenProjection() const override;
   std::optional<psx::present::ArtScene> panelArt(psx::cd::Disc &disc) const override;
   const psx::game::HostIdentity *hostIdentity() const override;
+  int displayHeight() const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }
