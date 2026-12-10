@@ -1,11 +1,11 @@
 ---
 id: 0110
-title: Objects culled too soon
+title: Tomba! 1 object cull distance
 status: resolved
 created: 2026-12-05
 ---
 
-# 0110 — Objects culled too soon
+# 0110 — Tomba! 1 object cull distance
 
 User, 2026-11-12, Fedora (feedback report `20261112-082541`, Tomba!): objects are culled too soon
 

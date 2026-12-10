@@ -1,11 +1,11 @@
 ---
 id: 0093
-title: Egg goes into the sky
+title: Egg launched upward
 status: resolved
 created: 2026-12-02
 ---
 
-# 0093 — Egg goes into the sky
+# 0093 — Egg launched upward
 
 User, 2026-12-02, Ally (report `20261202-141911`, pad frame 20036): an egg flew into the sky.
 

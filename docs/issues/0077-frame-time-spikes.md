@@ -1,11 +1,11 @@
 ---
 id: 0077
-title: Frame drops
+title: Frame time spikes
 status: wontfix
 created: 2026-11-26
 ---
 
-# 0077 — Frame drops
+# 0077 — Frame time spikes
 
 Status: closed (2026-12-05), superseded by 0105. CPU cost reduced; not reproduced as a missed present on this host. Owner: psxport
 presentation cost (`psxport/docs/presentation.md` Cost and cadence).

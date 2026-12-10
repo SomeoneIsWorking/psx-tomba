@@ -1,11 +1,11 @@
 ---
 id: 0115
-title: Letters cut
+title: Glyph edges clipped
 status: resolved
 created: 2026-12-05
 ---
 
-# 0115 — Letters cut
+# 0115 — Glyph edges clipped
 
 User, 2026-11-20, Fedora (feedback report `20261120-201501`, Tomba!): some letters are cut
 
@@ -18,7 +18,7 @@ Status: fixed (2026-12-06). Owner: psxport `runtime/psx/present/outline_text.cpp
 
 ## Check on HEAD (2026-12-05)
 
-The marked letter is the D of "[quote removed]" on the Save screen's slot page; in the report its lower left corner
+The marked letter is the D of "MEMORY CARD slot 1" on the Save screen's slot page; in the report its lower left corner
 is cut where the shadow meets the stem. Reached from a New Game state at the village sign (`spot 0 0 1 4330 -1052
 3968`, up + circle on the sign, OK on "Save?"), 16:9 at 4K: the D, and every other capital on the page, draws whole in
 the typeset outline font (plan 0067) (`scratch/fan/p115/e_zoom.png`).

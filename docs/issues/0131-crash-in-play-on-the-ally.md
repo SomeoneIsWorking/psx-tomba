@@ -1,19 +1,19 @@
 ---
 id: 0131
-title: Tomba 2 crashed on Ally
+title: Crash in play on the Ally
 status: closed
 created: 2026-12-08
 closed: 2026-12-09
 ---
 
-# 0131 — Tomba 2 crashed on Ally
+# 0131 — Crash in play on the Ally
 
 User, 2026-12-08: Tomba 2 crashed on the Ally. Build main `5bc8da71`; evidence in the main checkout's
 `scratch/crash-ally-1208/` (log, journal, settings, the session's `pad_session.pad` and card).
 
 The log ends `dispatchObj: guest call 0x80019064 to return address 0x801087DC refused` and
 `guest fault at 0x80019068`. Replaying the recorded session with its settings and card faults the same way, at
-pad frame 2505: Tomba reaches the nest holding the chicks ("[quote removed]"), A00's FUN_80126C00 calls
+pad frame 2505: Tomba reaches the nest holding the chicks ("Where is the Bird's Nest?"), A00's FUN_80126C00 calls
 FUN_80127510(owner, 0x38/0x39), and the spawned event child is stamped with handler `0x80019064`, which is not code.
 
 Cause: the native A00 spawners `0x80127510`, `0x8012763C` and `0x80127720` (`game/ai/beh_toy_spawn_family.cpp`)

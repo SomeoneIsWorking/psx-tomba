@@ -1,11 +1,11 @@
 ---
 id: 0116
-title: Chains cropped
+title: Chain sprites clipped
 status: resolved
 created: 2026-12-05
 ---
 
-# 0116 — Chains cropped
+# 0116 — Chain sprites clipped
 
 User, 2026-11-20, Fedora (feedback report `20261120-201912`, Tomba!): chains are cropped
 

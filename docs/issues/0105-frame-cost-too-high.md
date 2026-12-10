@@ -1,11 +1,11 @@
 ---
 id: 0105
-title: Terrible performance
+title: Frame cost too high
 status: open
 created: 2026-12-03
 ---
 
-# 0105 — Terrible performance
+# 0105 — Frame cost too high
 
 User, 2026-12-03 (device not named; the Ally install was updated just before): Tomba! 2 still performs
 terribly. Reported after plan 0073 (sun shadows from GPU-resident meshes, psx-tomba 3e8d6eb7) landed.
