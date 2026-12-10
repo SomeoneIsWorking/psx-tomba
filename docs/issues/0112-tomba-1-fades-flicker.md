@@ -1,11 +1,11 @@
 ---
 id: 0112
-title: Fade flicker
+title: Tomba! 1 fades flicker
 status: resolved
 created: 2026-12-05
 ---
 
-# 0112 — Fade flicker
+# 0112 — Tomba! 1 fades flicker
 
 User, 2026-11-12, Fedora (feedback report `20261112-082718`, Tomba!): fades flicker
 

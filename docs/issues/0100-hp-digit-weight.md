@@ -1,11 +1,11 @@
 ---
 id: 0100
-title: Prompt text too bold
+title: HP digit drawn too heavy
 status: resolved
 created: 2026-12-03
 ---
 
-# 0100 — Prompt text too bold
+# 0100 — HP digit drawn too heavy
 
 User, 2026-12-03, Fedora (looking at the hut's Use Up + B to talk prompt bar, shown in the 0096 proof): the text
 is far too bold.

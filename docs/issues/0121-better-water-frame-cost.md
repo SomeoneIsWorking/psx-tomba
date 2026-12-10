@@ -1,11 +1,11 @@
 ---
 id: 0121
-title: Better water runs so much worse, and its host packets overflow
+title: Better water frame cost, and its host packets overflow
 status: resolved
 created: 2026-12-06
 ---
 
-# 0121 — Better water runs so much worse, and its host packets overflow
+# 0121 — Better water frame cost, and its host packets overflow
 
 User, 2026-12-06, on the Ally, after better water (`PSXPORT_TOMBA2_BETTER_WATER = 1`) was turned on for them:
 it runs much worse now.

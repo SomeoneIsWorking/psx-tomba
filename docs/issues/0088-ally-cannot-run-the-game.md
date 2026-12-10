@@ -1,11 +1,11 @@
 ---
 id: 0088
-title: Tomba! 2 does not play on the Ally
+title: The Ally cannot run Tomba! 2
 status: resolved
 created: 2026-12-02
 ---
 
-# 0088 — Tomba! 2 does not play on the Ally
+# 0088 — The Ally cannot run Tomba! 2
 
 User, 2026-12-02, about the Ally: Tomba 2 does not play on the Ally.
 

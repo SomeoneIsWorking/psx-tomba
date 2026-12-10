@@ -1,11 +1,11 @@
 ---
 id: 0114
-title: Prompt graphics issues
+title: Prompt glyphs drawn wrong
 status: resolved
 created: 2026-12-05
 ---
 
-# 0114 — Prompt graphics issues
+# 0114 — Prompt glyphs drawn wrong
 
 User, 2026-11-20, Fedora (feedback report `20261120-200605`, Tomba!): prompt graphics are wrong
 

@@ -1,11 +1,11 @@
 ---
 id: 0115
-title: Letters cut
+title: Glyph edges clipped
 status: resolved
 created: 2026-12-05
 ---
 
-# 0115 — Letters cut
+# 0115 — Glyph edges clipped
 
 User, 2026-11-20, Fedora (feedback report `20261120-201501`, Tomba!): some letters are cut
 

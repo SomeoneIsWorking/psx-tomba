@@ -1,12 +1,12 @@
 ---
 id: 0131
-title: Tomba 2 crashed on Ally
+title: Crash in play on the Ally
 status: closed
 created: 2026-12-08
 closed: 2026-12-09
 ---
 
-# 0131 — Tomba 2 crashed on Ally
+# 0131 — Crash in play on the Ally
 
 User, 2026-12-08: Tomba 2 crashed on the Ally. Build main `5bc8da71`; evidence in the main checkout's
 `scratch/crash-ally-1208/` (log, journal, settings, the session's `pad_session.pad` and card).
