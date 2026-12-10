@@ -29,6 +29,7 @@ namespace tomba1 {
 namespace {
 
 constexpr psx::game::Crt0Image kCrt0{.entry = 0x8006B58Cu};
+constexpr psx::game::HostIdentity kHostIdentity{.userDataName = "tomba1"};
 
 // Where the load-list walker 0x80021D70 places a type-0xF0 entry: the code module resident code
 // calls into (jal 0x800E7D5C from 0x80019A7C and 0x80019A94).
@@ -112,6 +113,10 @@ const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjectio
 
 std::optional<psx::present::ArtScene> Runtime::panelArt(psx::cd::Disc &disc) const {
   return titleArt(disc);
+}
+
+const psx::game::HostIdentity *Runtime::hostIdentity() const {
+  return &kHostIdentity;
 }
 
 } // namespace tomba1
