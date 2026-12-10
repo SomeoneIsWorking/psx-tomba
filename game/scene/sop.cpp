@@ -224,14 +224,12 @@ void Sop::transitionAreaLoad() {
     uint32_t w = c->mem_r32(0x800ef48cu + (uint32_t)i * 4);
     c->mem_w32(0x800ecf58u + (w >> 24) * 4, 0x8018a000u + (w & 0x00ffffffu));
   }
-  // tail (0x800454b4-0x80045538): if *0x800bf870 == 8: bonus-area asset bump
-  // (0x800ecf94 += 0x1000;
-  //   FUN_80045258(idx, 8) by *0x800bf871 bracket); then *0x1f800206 = 1;
-  //   *1f80019b = 1.
+  // tail (0x800454b4-0x80045538): A08 maps class 15 onto class 8 and loads its scenery set (by entry) into class 8,
+  // so class 15 (where A08's rooms load, A08 FUN_80113780) moves past the set's 0x11000 bytes.
   if (c->mem_r8(0x800bf870u) == 8) {
-    c->mem_w32(0x800ecf94u, c->mem_r32(0x800ecf94u) + 0x1000);
+    c->mem_w32(0x800ecf94u, c->mem_r32(0x800ecf94u) + 0x11000);
     uint8_t b = c->mem_r8(0x800bf871u);
-    uint32_t idx = (b < 9) ? 34 : (b < 16) ? 38 : (b < 21) ? 40 : 36;
+    uint32_t idx = (b < 9) ? 0x22 : (b < 16) ? 0x26 : (b < 21) ? 0x24 : 0x28;
     eng(c).asset.loadDescriptorChunk({.descIdx = idx, .slot = 8});
     c->mem_w8(0x800bfe60u, (uint8_t)idx);
   }
