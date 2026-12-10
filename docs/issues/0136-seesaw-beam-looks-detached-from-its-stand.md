@@ -7,8 +7,8 @@ created: 2026-12-10
 
 # 0136 — The seesaw beam looks detached from its stand
 
-User, 2026-12-10, Ally, with a photo of A00's seesaw catapults: "[quote removed]", then "[quote removed]"
-.
+User, 2026-12-10, Ally, with a photo of A00's seesaw catapults: the seesaws look misaligned, then the beam looks
+detached from its stand.
 
 ## Finding
 

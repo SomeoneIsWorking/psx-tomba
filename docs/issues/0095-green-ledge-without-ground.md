@@ -7,7 +7,7 @@ created: 2026-12-02
 
 # 0095 — Green ledge has no ground collision
 
-User, 2026-12-02, Ally (report `20261202-142045`, pad frame 21545): "[quote removed]".
+User, 2026-12-02, Ally (report `20261202-142045`, pad frame 21545): the green ledge has no ground collision.
 
 Marked: the grass ledge at the cliff edge left of Tomba, by the sea (the same place as 0091).
 
@@ -18,16 +18,16 @@ Walking left from the report state stops Tomba at x 3322 with `SOLID_OBJECTS` on
 
 ## User direction (2026-12-03)
 
-User, 2026-12-03 (device not named): "[quote removed]"
-
-.
+User, 2026-12-03 (device not named): the fence should block Tomba; retail also has an invisible
+wall above it, whose removal is welcome, so the fence
+blocks and Tomba jumps over it.
 
 So: the fence keeps blocking a walk, the invisible wall above it stays gone, Tomba can jump over the fence, and the
 green ledge beyond it gets ground to land and walk on.
 
-User, 2026-12-03 (device not named), on "[quote removed]": "[quote removed]"
-
-. So the ledge's drawn ground is its floor: Tomba lands and walks on it where it is drawn.
+User, 2026-12-03 (device not named), on the question whether to make the ledge walkable (a design change): visible
+geometry must behave as geometry once that part is
+accessible. So the ledge's drawn ground is its floor: Tomba lands and walks on it where it is drawn.
 
 ## Fixed (2026-12-03)
 
@@ -54,7 +54,7 @@ swim on), `scratch/i0095/fix/proof_sheet.png`:
 - walking left off the ledge runs down the cliff into the sea; with the Swimming Pig Suit he swims, and swimming back
   stops at the cliff foot, x 2371.
 
-User, 2026-12-03 (device not named), on the proof frames: "[quote removed]" (standing on the ledge and at the
+User, 2026-12-03 (device not named), on the proof frames: asked why he stands leaning (standing on the ledge and at the
 fence from the ledge side). Cause: the sea run's floor tangents were built with the rise multiplied unsigned, so each
 cell's tangent byte was garbage (64, 22..118, 0) and `Tomba_floorTangent` pitched him as on a steep slope. Fixed in
 the same change: the ledge's tangents are (64, -2..-3, 0), his pitch `0x1F8001A2` there -21..-31 against 216..700

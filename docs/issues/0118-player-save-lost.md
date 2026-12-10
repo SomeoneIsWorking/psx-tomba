@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # 0118 — The player's save is gone
 
-User, 2026-12-05, Fedora: "[quote removed]"
+User, 2026-12-05, Fedora: the Tomba save is missing
 
 ## Cause
 

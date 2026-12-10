@@ -111,7 +111,7 @@ Contributing state: S023, S024.
 
 ## G006 — Better water
 
-User, 2026-11-13: "[quote removed]". It is
+User, 2026-11-13: better water is a separate mod replacing all the game's water. It is
 its own setting, separate from the sea-and-sky mod (plan 0061), and replaces every water surface the game
 draws. Both go through one water owner: sea and sky decides where water is (the game's own water extended
 to cover the backdrop), better water decides how it is drawn, so with both on the sea is the better water.
@@ -156,10 +156,10 @@ screen for each, and "Continue" restoring the newest save's state as the retail 
 
 ## G009 — Boss fights you fight
 
-User, 2026-12-06: "My another "ultimate" Tomba 2 goal is reworking boss fights where you actually gotta fight the
-bosses instead of just grabbing them and throwing them in the bag. We can still keep the throwing but I wanna do it
-like, you fight it for a bit (reduce its HP) then it gets stunned then you grab and throw it and instead of having to
-aim, it's a guaranteed shot".
+User, 2026-12-06: another ultimate Tomba 2 goal is boss fights you actually fight
+instead of only grabbing and bagging the boss. The throw stays: fight it for a while to lower its HP, it is
+stunned, then grab and throw it, and the throw always lands without
+aiming.
 
 Each Tomba! 2 boss gets hit points that Tomba's attacks (blackjack, weapons, jump attacks) wear down. At zero it is
 stunned; only then can Tomba grab it, and the throw that follows goes into the bag without aiming. The boss's own
@@ -174,7 +174,7 @@ non-boss enemies.
 
 ## G010 — Downward and diagonal attacks
 
-User, 2026-12-06: "[quote removed]".
+User, 2026-12-06: another mod goal: attacking down and diagonally down.
 
 Tomba can swing his weapon straight down and diagonally down (down-forward), in the air and wherever the game lets
 him attack, aimed with the stick or D-pad. The swing hits what is below him through the game's own attack and hit

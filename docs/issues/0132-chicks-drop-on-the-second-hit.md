@@ -8,8 +8,8 @@ resolved: 2026-12-10
 
 # 0132 — the chicks should drop on the first hit but they did in the second
 
-User, 2026-12-08: "[quote removed]". Again 2026-12-10, Ally:
-"[quote removed]". Session: `scratch/crash-ally-1208/pad_session.pad` in the main checkout.
+User, 2026-12-08: the chicks dropped on the second hit instead of the first. Again 2026-12-10, Ally:
+the chicks still need two hits. Session: `scratch/crash-ally-1208/pad_session.pad` in the main checkout.
 
 The chicks are the ones a seesaw egg hatches onto a water pump's top ("Chick from an Egg"). Striking the pump's drum
 with the blackjack spawns the chick on it (FUN_80127384, handler FUN_80126264), and the chick's state 1 drops it

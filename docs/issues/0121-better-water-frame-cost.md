@@ -8,7 +8,7 @@ created: 2026-12-06
 # 0121 — Better water runs so much worse, and its host packets overflow
 
 User, 2026-12-06, on the Ally, after better water (`PSXPORT_TOMBA2_BETTER_WATER = 1`) was turned on for them:
-"[quote removed]".
+it runs much worse now.
 
 ## Measured
 

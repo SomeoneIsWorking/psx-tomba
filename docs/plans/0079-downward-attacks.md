@@ -7,8 +7,8 @@ created: 2026-12-08
 
 # 0079 — Downward and diagonal-down attacks (G010, optional mod)
 
-Goal G010 (`docs/project-goals.md`), the user, 2026-12-06: "[quote removed]"
-.
+Goal G010 (`docs/project-goals.md`), the user, 2026-12-06: another mod goal: attacking down and
+diagonally down.
 
 ## What retail does
 

@@ -7,7 +7,7 @@ created: 2026-12-02
 
 # 0089 — Distant town's objects drawn without the town
 
-User, 2026-12-02, Ally (report `20261202-140946`, pad frame 5208): "[quote removed]".
+User, 2026-12-02, Ally (report `20261202-140946`, pad frame 5208): the town's objects show without the town.
 
 Marked: from the cliff top, the town's barrels, signs, gems and a catapult float in the sky to the right; the ground
 and buildings they stand on are not drawn.
@@ -31,9 +31,9 @@ areas' cell tests are not RE'd, so `drawn` passes there.
 
 ## User direction (2026-12-03)
 
-User, 2026-12-03 (device not named): "[quote removed]"
-
-.
+User, 2026-12-03 (device not named): since retail culls the whole town from there, draw
+the town and raise the object cap; PSX and game limits
+need not apply.
 
 So: from the cliff the town is drawn, its ground as well as its objects (the drawn-ground option measured above, 268
 Minsn and 895 draws), and the limits that would cut it short (the ground gather's 254-cell list, the 520-record

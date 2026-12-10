@@ -7,8 +7,8 @@ created: 2026-12-06
 
 # 0123 — Give all items debug option did not work; pick items from a list
 
-User report on the Ally, 2026-12-06: "[quote removed]"
-.
+User report on the Ally, 2026-12-06: the give-all-items debug option did not work; an
+item list to pick from is wanted instead.
 
 ## Cause
 

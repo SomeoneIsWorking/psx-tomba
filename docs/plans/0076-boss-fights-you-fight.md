@@ -10,8 +10,8 @@ created: 2026-12-06
 Goal G009 (`docs/project-goals.md`) holds the user's words: fight the Evil Pig for a while to wear its hit points
 down, then it is stunned, Tomba grabs it and the throw goes into the bag without aiming.
 
-The user, 2026-12-08, on "[quote removed]": "[quote removed]"
-. And: "except the final boss I think needs to be thrown 5 times so 5 phases for him".
+The user, 2026-12-08, on the draft's stun at zero HP: three stun points at 66%, 33% and 0% HP,
+as phases. And: the final boss needs five throws, so five phases.
 
 The RE is tomba2-decomp `docs/notes/evil-pig-battles.md`: all six arenas (A0A-A0F, areas 10-15) carry their own
 copy of one battle source, so one owner serves every boss through a per-arena table of that copy's entry addresses.

@@ -7,9 +7,9 @@ created: 2026-12-01
 
 # 0068 — Swim in the open sea
 
-User, 2026-12-01 (Fedora), after plan 0061 extended A00's shore water to the horizon: "[quote removed]" Answered no:
-the extension is drawn only, and Tomba walks and swims on the area's floor sectors, which end at the shore. Then: "I want
-to swim there".
+User, 2026-12-01 (Fedora), after plan 0061 extended A00's shore water to the horizon: asked whether Tomba can swim in it. Answered no:
+the extension is drawn only, and Tomba walks and swims on the area's floor sectors, which end at the shore. Then: swimming
+there is wanted.
 
 ## Design
 

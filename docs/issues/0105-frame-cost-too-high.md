@@ -7,39 +7,39 @@ created: 2026-12-03
 
 # 0105 — Terrible performance
 
-User, 2026-12-03 (device not named; the Ally install was updated just before): "[quote removed]"
-. Reported after plan 0073 (sun shadows from GPU-resident meshes, psx-tomba 3e8d6eb7) landed.
+User, 2026-12-03 (device not named; the Ally install was updated just before): Tomba! 2 still performs
+terribly. Reported after plan 0073 (sun shadows from GPU-resident meshes, psx-tomba 3e8d6eb7) landed.
 
-User, 2026-12-04, on Fedora (this desktop): "[quote removed]"
-. The device is the Fedora
+User, 2026-12-04, on Fedora (this desktop): the slowdown happened with nothing else running, and this
+machine is not too weak for a 30-year-old game with slightly improved graphics. The device is the Fedora
 desktop, idle. The port's per-frame overhead is the defect, not the host.
 
-User, 2026-12-04, Fedora: "[quote removed]"
-The fix is not bounded to small cuts: any layer the cost needs removed is in scope,
+User, 2026-12-04, Fedora: whatever it takes is in scope, with no time limit, up to
+porting the entire game. The fix is not bounded to small cuts: any layer the cost needs removed is in scope,
 up to native ports of the guest code.
 
-User, 2026-12-04, Fedora, after the 4% planner and journal cuts were reported: "[quote removed]". A day
+User, 2026-12-04, Fedora, after the 4% planner and journal cuts were reported: the result is very upsetting. A day
 of small cuts left the game about as slow as reported; the structural fix is owed, not more measurement.
 
-User, 2026-12-04, Fedora: "[quote removed]"
-. No more trims and remeasures: the work is removing the layers that make a PS1 frame cost
+User, 2026-12-04, Fedora: tweaking knobs and remeasuring is not working on
+the fundamental problem. No more trims and remeasures: the work is removing the layers that make a PS1 frame cost
 235 Minsn when the guest's own code is under 5% of it.
 
-User, 2026-12-04, Fedora, after plan 0219 was written: "[quote removed]". Plans and reports are not
+User, 2026-12-04, Fedora, after plan 0219 was written: still no real work. Plans and reports are not
 work; code lands.
 
-User, 2026-12-04, Fedora, after the planner walk was removed: "Go on". The next layer is plan 0219 step 1, the one
+User, 2026-12-04, Fedora, after the planner walk was removed: continue. The next layer is plan 0219 step 1, the one
 emit path.
 
-User, 2026-12-05 (device not named), after the replay's packet pools stopped being journaled: "Continue". Next:
+User, 2026-12-05 (device not named), after the replay's packet pools stopped being journaled: continue. Next:
 Beetle fed only when its pixels are needed, the record decoding the draw state itself (plan 0219 step 1).
 
-User, 2026-12-05, on the Ally refusing perf call graphs: "[quote removed]" Planned as
-psxport plan 0220 (scoped work meter). Same day: "[quote removed]"
+User, 2026-12-05, on the Ally refusing perf call graphs: asked whether the framework could report them Planned as
+psxport plan 0220 (scoped work meter). Same day: asked whether Beetle's hardware renderer
+could replace the software rasterizer
 
-
-User, 2026-12-05, Fedora busy with another title: "[quote removed]"
-. The work is psxport plan 0219's software-rasterizer steps, from step 1 (count the reads of drawn
+User, 2026-12-05, Fedora busy with another title: work on this, running on the Ally while this PC is busy
+with AstroBot. The work is psxport plan 0219's software-rasterizer steps, from step 1 (count the reads of drawn
 pixels); builds and runs go to the Ally.
 
 ## Reproduce
@@ -127,7 +127,7 @@ says the performance is now good. Fan-out agents are working plan 0219's pieces 
 
 ## User, 2026-12-05, Fedora
 
-"[quote removed]" (after plan 0219 steps 1-7 landed; the branches for the GTE, emit path, planner and
+The user reports Tomba 2 still runs terribly (after plan 0219 steps 1-7 landed; the branches for the GTE, emit path, planner and
 GPU registers were still landing).
 
 ## Lead, 2026-12-06 (Ally, unpaced, ires 0, fps60, 3840x2160, host load about 21)
@@ -259,7 +259,7 @@ written. Mean Minsn per logic frame, presents byte-identical:
 
 ## User, 2026-12-06
 
-"[quote removed]". Performance comes first. The
+The user still finds the port too demanding regardless of system load. Performance comes first. The
 operator measured the water-pump area on the Ally (installed player build, main 9432e6ea with psxport a827e998,
 hidden, unpaced, standing still, 400 logic frames, better water off), p50 Minsn per logic frame:
 - every enhancement off, fps60 off: game-logic 22.8, present 0.6, other 5.6, render thread 11.4, all threads 41.4
@@ -464,7 +464,7 @@ triangles' overlap tests (`PlacedTriangles::meets`).
 
 ## Copies per present (2026-12-10, Fedora, unpaced, ires 0, fps60, 3840x2160)
 
-User, 2026-12-10, on the Ally: "[quote removed]". Copies were the GPU's largest waste: more pixels copied
+User, 2026-12-10, on the Ally: performance is poor. Copies were the GPU's largest waste: more pixels copied
 than drawn each present. Two psxport causes, removed in psxport issue 0230. A batch's written area was one bounding
 rect, so a texture page written at x 1024 beside the 320-column buffer made every before, in-between and snapshot
 copy 1024 columns wide. A margin canvas also took the image's buffer columns in a copy after every present. Median per

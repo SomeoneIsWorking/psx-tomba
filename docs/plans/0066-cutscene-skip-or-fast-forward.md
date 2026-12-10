@@ -37,8 +37,8 @@ A yes/no question inside a cutscene; audio while held in a paced run with sound.
 
 ## User direction (2026-12-03)
 
-User, 2026-12-03 (device not named): "[quote removed]"
-.
+User, 2026-12-03 (device not named): speeding up a cutscene should not affect music, and since B confirms
+and speeds up, the speed-up moves to X.
 
 So: the speed-up is held on its own button, the layout's X (not the confirm button), and the music plays at its
 normal speed while scenes run faster.

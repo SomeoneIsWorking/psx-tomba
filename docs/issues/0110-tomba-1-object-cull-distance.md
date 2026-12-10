@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # 0110 — Objects culled too soon
 
-User, 2026-11-12, Fedora (feedback report `20261112-082541-objects-get-culled-too-soon`, Tomba!): "[quote removed]"
+User, 2026-11-12, Fedora (feedback report `20261112-082541-objects-get-culled-too-soon`, Tomba!): objects are culled too soon
 
 ## Reproduction
 

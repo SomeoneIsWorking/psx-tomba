@@ -10,7 +10,7 @@ created: 2026-12-01
 Status: fixed 2026-12-01 (reported 2026-11-29, Ally). Owner: `Render::billboardEmit` (game/render/perobj_billboard.cpp).
 
 ## Reported
-"[quote removed]" — marked x 77–90 % and 88–98 %, y 38–63 %, the right margin of the cliff by the
+A gem draws behind a wall, reported by the user — marked x 77–90 % and 88–98 %, y 38–63 %, the right margin of the cliff by the
 waterfall. Report `~/.config/tomba2/bug-reports/20261129-103812` (copied from the Ally; pad frame 17906).
 
 ## Cause (2026-12-01)
@@ -31,4 +31,4 @@ report's state (present 7) the gem in the alcove is hidden behind the rock with 
 frame still draw.
 
 ## Decision
-User, 2026-12-01 (Fedora session): "[quote removed]" — build native depth for Tomba 2.
+User, 2026-12-01 (Fedora session): per-pixel depth is approved — build native depth for Tomba 2.

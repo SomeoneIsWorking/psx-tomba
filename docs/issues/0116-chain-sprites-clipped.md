@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # 0116 — Chains cropped
 
-User, 2026-11-20, Fedora (feedback report `20261120-201912-chains-getting-cropped`, Tomba!): "[quote removed]"
+User, 2026-11-20, Fedora (feedback report `20261120-201912-chains-getting-cropped`, Tomba!): chains are cropped
 
 ## Reproduction
 

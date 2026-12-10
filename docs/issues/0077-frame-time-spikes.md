@@ -11,7 +11,7 @@ Status: closed (2026-12-05), superseded by 0105. CPU cost reduced; not reproduce
 presentation cost (`psxport/docs/presentation.md` Cost and cadence).
 
 ## Observed
-User report 2026-11-21 ("frame drops?"), bug report `20261121-104641-frame-drops`, present frame 4352.
+User report 2026-11-21 (possible frame drops), bug report `20261121-104641-frame-drops`, present frame 4352.
 
 ## Measured
 From the report's state, unpaced, `ires=0`, sink 3840x2160, 300 logic frames:
@@ -32,5 +32,5 @@ From the report's state, unpaced, `ires=0`, sink 3840x2160, 300 logic frames:
 ## Transcripts (2026-12-05)
 
 Superseded by 0105. The session transcripts hold no word from the user on this report after 2026-11-21; the user's
-later performance reports ("[quote removed]", 2026-12-03, and after) are recorded in 0105,
+later performance reports (Tomba! 2 still performs terribly, 2026-12-03, and after) are recorded in 0105,
 which owns the same per-frame cost, the record planner included.

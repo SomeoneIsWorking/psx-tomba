@@ -9,8 +9,8 @@ created: 2026-12-06
 
 Goal G007 (`docs/project-goals.md`): the game's fire (torches, burning objects, fire attacks and their particles)
 drawn with more detail than the original: smoother flame shapes and gradients, more particles, under its own saved
-setting (`better_fire`, off by default and in faithful mode). User, 2026-12-06: "[quote removed]",
-then "[quote removed]". The second level
+setting (`better_fire`, off by default and in faithful mode). User, 2026-12-06: asked for a better-fire plan,
+then noted that the second level has many burning things to test on. The second level
 is area 1, Large Mine Underground (A01; the map screen's second region, areas 1-3 and 9). Prior art:
 `external/tomba2-decomp/docs/prior-art.md` "Fire" (nothing exists for Tomba). The RE: tomba2-decomp
 `docs/notes/fire.md`.

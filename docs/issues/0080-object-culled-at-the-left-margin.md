@@ -10,7 +10,7 @@ created: 2026-12-01
 Status: fixed (reported 2026-11-27, Fedora). Owner: `game/render/cull.cpp` `Cull::wideConeThreshold`.
 
 ## Reported
-"[quote removed]" — the village path, 16:9, marked x 0–10 %, y 51–77 %. Report
+An object is culled here, reported by the user — the village path, 16:9, marked x 0–10 %, y 51–77 %. Report
 `~/.config/tomba2/bug-reports/20261127-124856` (build eb759056+psxport-7f67239d, pad frame 3915).
 
 ## Reproduction (2026-12-01, HEAD psxport 5a174cdb)

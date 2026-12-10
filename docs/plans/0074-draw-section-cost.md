@@ -7,8 +7,8 @@ created: 2026-12-05
 
 # 0074 — The draw section's cost
 
-User, 2026-12-05, Fedora: "[quote removed]" (issue 0105), and "[quote removed]"
-.
+User, 2026-12-05, Fedora: Tomba 2 still runs terribly (issue 0105), and work on Tomba 2 and optimizations
+first.
 
 After psxport plan 0219's branches (GTE, emit path, planner, GPU registers) the town costs about 150 Minsn per logic
 frame, by estimate. About 80 of that is the draw section. It runs twice a frame (the real draw and the replay), it

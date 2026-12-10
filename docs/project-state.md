@@ -55,7 +55,7 @@ and 2D layout.
 | S024 | Tomba! 1 loads complete without loading-only waits or presentation | partial | — | G005 |
 | S025 | Tomba! 2 files in-app bug reports (B key) with a replayable reproduction | partial | — | — |
 | S026 | Tomba runs through psxport's multi-title host and in-window picker | partial | — | — |
-| S027 | Tomba! 2 pit void-out mod: a pit falls "[quote removed]" (setting, default off) | verified | — | — |
+| S027 | Tomba! 2 pit void-out mod: a pit falls "into the pit like normal then void out instead of game over" (setting, default off) | verified | — | — |
 | S028 | Tomba! 2 autosave and title Continue | verified | — | G008 |
 | S029 | Tomba! 2 better water (setting, default off) | partial | — | G006 |
 | S030 | Tomba! 2 better fire (setting, default off) | partial | — | G007 |
@@ -202,7 +202,7 @@ Measured 2026-11-14, `scratch/s023b/` (the RE is the decomp's `docs/notes/scene-
 - new game (New Game press to `fieldRun` running area 0 in load mode 4): SOP's narration ignored Start through its 31-frame fade-in and then took a 31-frame fade-out; the scripted opening's Start took case 10's 31-frame fade; the field ran at +113 at the earliest (+187 with Start at +40 and +150, `ngskip_before`). `Sop::skipNarration` takes Start in the fade-in, crawl and fade-out alike and goes to the fade-out's last step, and `fieldRun` case 9's Start seeds case 10 with its last step: Start at +5 ends the narration at +6, Start at +30 in the opening runs case 10 once, and the field runs at +37 (`ngskip_after_sheet.png`). The opening itself is a dialog cutscene the player advances;
 - transition types 5, 6 and 7 (`leave 1 0 5|6|7` from area 0): three one-frame variant steps holding the last picture, the field running at +7, then the destination's arrival fade under control (`leave_sheet.png`). Nothing to remove;
 - type 8, the boss-clear card (`warp 10/0`, `leave 6 7 8`): `FUN_8003EBE0` shows the arena's card for 420 frames with no pad test; the field ran at +431 (`leave8b_sheet.png`). Start ends it through its own last frame (`FieldTransition::skipClearCard` sets its count to 0x1A4): Start at +20 ends the card at +20, field at +25 (`leave8skip`). Case 0 now loads the card picture through `Asset::preloadTexgroup` with sm[0x6E] seeded (`cardPictureLoadBd4`); calling `FUN_80044F58` inline without the seed aborted on its cycle budget;
-- memory-card pages (game over through `spot 1 0 24 8576 -2600 14400`, then Save? Yes or Load data): from the press, 3 frames hold the menu while CRD loads, 2 are black, then "[quote removed]" for 13 frames before the slot browser takes input (save: press +160, browser +179, `card5_sheet.png`; load: press +190, browser +209, `card6_sheet.png`). Of the 13, 11 were the check page's own count before it reads a port result (CRD `0x8018DC2C`); `CardCheck::step` waits only on the results: save from the press, the menu 4 frames, 2 black, "[quote removed]" 4, the slot browser at +10 instead of +19 (2026-11-17, `scratch/wsgap/cardafter/drive.log` browser state 1 at +167 with the press at +160; frames `scratch/wsgap/card_after_sheet.png`). The 4 left are CRD's per-port detect (`0x8018A1E8`), one `_card_info` and one event poll per port over psxport's instant card; issue 0069;
+- memory-card pages (game over through `spot 1 0 24 8576 -2600 14400`, then Save? Yes or Load data): from the press, 3 frames hold the menu while CRD loads, 2 are black, then "Checking MEMORY CARD..." for 13 frames before the slot browser takes input (save: press +160, browser +179, `card5_sheet.png`; load: press +190, browser +209, `card6_sheet.png`). Of the 13, 11 were the check page's own count before it reads a port result (CRD `0x8018DC2C`); `CardCheck::step` waits only on the results: save from the press, the menu 4 frames, 2 black, "Checking MEMORY CARD..." 4, the slot browser at +10 instead of +19 (2026-11-17, `scratch/wsgap/cardafter/drive.log` browser state 1 at +167 with the press at +160; frames `scratch/wsgap/card_after_sheet.png`). The 4 left are CRD's per-port detect (`0x8018A1E8`), one `_card_info` and one event poll per port over psxport's instant card; issue 0069;
 - `FUN_80127798`'s node[5] = 3 path is an in-area event (a jingle, Tomba's action 0x71 and a camera fly-to), not a load: it writes neither the pending byte nor the transition type. Out of scope.
 ### S024 — Tomba! 1 loads complete without loading-only waits or presentation
 
@@ -254,10 +254,10 @@ retail's average-depth sort drew it over (0083). Other opaque world emitters sti
 
 ### S027 — Tomba! 2 pit void-out mod: a pit falls "into the pit like normal then void out instead of game over" (setting, default off)
 
-User, 2026-12-06: "[quote removed]"
-(issue 0122).
+User, 2026-12-06: the pits-void-out mod plays the drowning animation; it should
+play the normal pit fall, then void out instead of a game over (issue 0122).
 
-`PSXPORT_TOMBA2_PIT_VOID_OUT` (the game's Options → Extras row "[quote removed]", `tomba::ModSettings`): `HazardFall`
+`PSXPORT_TOMBA2_PIT_VOID_OUT` (the game's Options → Extras row "Pits void out", `tomba::ModSettings`): `HazardFall`
 (`game/player/hazard_fall.cpp`) owns the death-floor fall `0x800678E8` (substate 5). Its step 0 zeroes vitality
 (`0x8006793C`, `0x80067944`); the fall, the respawn pick `0x800662D8` and the reload request `0x800BF80D = 3`
 follow, and the field run makes that reload the game over only because vitality is 0. On, step 0 runs natively with

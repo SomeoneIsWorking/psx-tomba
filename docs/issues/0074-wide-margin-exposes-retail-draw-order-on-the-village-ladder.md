@@ -10,7 +10,7 @@ created: 2026-11-25
 Status: fixed (2026-11-25). Owner: `game/render/overlay_ground_gt3gt4.cpp` (`OverlayGroundGt3Gt4::markDepth`, A00 FUN_801401B8).
 
 ## Observed
-User report 2026-11-20 ("[quote removed]", x 81-97%, y 48-87%): the ladder leaning on the hut right of the
+User report 2026-11-20 (the ladder is cropped, x 81-97%, y 48-87%): the ladder leaning on the hut right of the
 fire tower in area 0 loses the middle of its right rail behind the hut's front wall; its feet show again in front.
 
 ## Cause

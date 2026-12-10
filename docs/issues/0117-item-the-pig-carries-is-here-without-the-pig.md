@@ -8,12 +8,12 @@ resolved: 2026-12-10
 
 # 0117 — The pig's basket falls off the pump it was flung onto
 
-User, 2026-11-21, Fedora (feedback report `20261121-104431-this-is-not-supposed-to-be-here-a-pig-carries-th`, Tomba!): "[quote removed]"
+User, 2026-11-21, Fedora (feedback report `20261121-104431-this-is-not-supposed-to-be-here-a-pig-carries-th`, Tomba!): this item belongs to a pig, which carries it; disturbing the pig sends it flying upwards
 
 Closed on 2026-11-26 as a duplicate of 0076, retail behaviour. Reopened 2026-12-10 with the user's correction, Ally:
-"[quote removed]"
-, and
-"[quote removed]".
+hitting the pig flings the crab basket onto a pump as intended, but it can
+then fall off the pump, perhaps because the pump unloads and the basket does not; retail likely does not do this, and
+possibly it slides off instead.
 
 ## Cause
 

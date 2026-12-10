@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # 0112 — Fade flicker
 
-User, 2026-11-12, Fedora (feedback report `20261112-082718-fade-flicker`, Tomba!): "fade flicker"
+User, 2026-11-12, Fedora (feedback report `20261112-082718-fade-flicker`, Tomba!): fades flicker
 
 ## Reproduction
 

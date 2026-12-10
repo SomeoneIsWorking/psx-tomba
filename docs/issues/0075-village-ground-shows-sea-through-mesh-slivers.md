@@ -11,7 +11,7 @@ Status: fixed (2026-11-26). Owner: `game/render/overlay_ground_gt3gt4.cpp` (`Ove
 A00 FUN_8013FB88/FUN_8013FE58).
 
 ## Observed
-User report 2026-11-20 ("Tiny seams"): thin cyan lines cross the grass of area 0 above native scale, along the
+User report 2026-11-20 (tiny seams): thin cyan lines cross the grass of area 0 above native scale, along the
 crests. The report's state at 8x shows 2162 such pixels over presents 2-59; at 1x it shows none.
 
 ## Cause

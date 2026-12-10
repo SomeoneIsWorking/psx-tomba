@@ -7,7 +7,7 @@ created: 2026-12-03
 
 # 0102 — Tomba stands on a slope instead of sliding off
 
-User, 2026-12-03, device not stated (photo of the screen): "[quote removed]".
+User, 2026-12-03, device not stated (photo of the screen): Tomba should slide off slopes.
 
 Photo: the village island, Tomba standing on the steep stone cliff face below the grass rim, facing it, the blackjack
 icon at the bottom. Kept as `scratch/i0102/report.jpg` (game picture, not committed).

@@ -7,9 +7,9 @@ created: 2026-12-03
 
 # 0073 — Native shadow rendering
 
-User, 2026-12-03, Fedora: "[quote removed]"
-
-.
+User, 2026-12-03, Fedora: a more efficient renderer is possible, as zelda3d-revamped drew
+grass natively with rendering tricks; shadows can do the same, and nothing has to stay
+within PSX limits.
 
 The sun shadows (plan 0069) are drawn by the host renderer the cheapest way it can, not the way the PSX would, with
 whatever rendering tricks keep them cheap (z3d-mods' lawn grass, `f2f9e77`, is the model: the app's renderer draws it

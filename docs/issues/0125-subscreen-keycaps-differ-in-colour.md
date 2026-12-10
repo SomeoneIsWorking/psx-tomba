@@ -7,8 +7,8 @@ created: 2026-12-06
 
 # 0125 — Subscreen prompt keycaps differ in colour and the white ones sit on parchment
 
-User, 2026-12-06, looking at the subscreen Items tab header "[quote removed]" in a hidden keyboard
-run: "[quote removed]".
+User, 2026-12-06, looking at the subscreen Items tab header K Equip, J Note, L Menu, I Close in a hidden keyboard
+run: a minor oddity: J is pink while the others are white, and white sits on a light background.
 
 ## Cause
 

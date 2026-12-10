@@ -8,7 +8,7 @@ closed: 2026-12-09
 
 # 0131 — Tomba 2 crashed on Ally
 
-User, 2026-12-08: "[quote removed]". Build main `5bc8da71`; evidence in the main checkout's
+User, 2026-12-08: Tomba 2 crashed on the Ally. Build main `5bc8da71`; evidence in the main checkout's
 `scratch/crash-ally-1208/` (log, journal, settings, the session's `pad_session.pad` and card).
 
 The log ends `dispatchObj: guest call 0x80019064 to return address 0x801087DC refused` and

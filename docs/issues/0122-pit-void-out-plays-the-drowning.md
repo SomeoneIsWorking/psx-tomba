@@ -7,8 +7,8 @@ created: 2026-12-06
 
 # 0122 — Pit void-out plays the drowning animation
 
-User, 2026-12-06: "[quote removed]"
-.
+User, 2026-12-06: the pits-void-out mod plays the drowning animation; it should
+play the normal pit fall, then void out instead of a game over.
 
 S027's mod (`PSXPORT_TOMBA2_PIT_VOID_OUT`, `HazardFall::deathFloorStep`) turned the death floor's substate 5 into
 water's substate 4 from its first step, so a pit played the water fall's flounder and splash.

@@ -46,7 +46,7 @@ camera or any guest state.
 
 ## User direction (2026-11-13)
 
-"[quote removed]" The sea is the game's own
+User request: find the existing water and extend it to cover the whole sea. The sea is the game's own
 existing water: find its drawer, mesh or strips and texture by RE, and extend that drawing to cover the whole
 backdrop, instead of a host-drawn procedural sea. This replaces step 3's sea surface; the sky part of step 3
 stands.
@@ -58,7 +58,7 @@ different draw of the same surfaces can slot in later.
 
 ## User direction (2026-11-18)
 
-"[quote removed]" The sky's clouds are 3D: volumetric clouds the host renders in a shader
+User request: 3D clouds instead. The sky's clouds are 3D: volumetric clouds the host renders in a shader
 (ray-marched density, lit by the sky's sun direction), placed in world space so they show depth and parallax
 as the blended camera moves, instead of a flat procedural cloud layer. This replaces the "procedural clouds"
 of step 3; the gradient sky, the bucket, the draw window and the no-asset constraint stand.
@@ -75,20 +75,20 @@ no sea or sky; A0E's sky is `GradientBackdrop`, a later candidate for the clouds
 
 ## Started (2026-12-01)
 
-User, 2026-12-01 (Fedora): "[quote removed]"
-. Next: step 3 on A00, the sea as the game's own water extended over the backdrop and 3D clouds
+User, 2026-12-01 (Fedora): start the Tomba! 2 model and texture editor work, along
+with the sea and sky mod. Next: step 3 on A00, the sea as the game's own water extended over the backdrop and 3D clouds
 over the gradient sky.
 
-User, 2026-12-01 (Fedora): "[quote removed]". It does
+User, 2026-12-01 (Fedora): sea and sky first, unless it depends on the model editor (perhaps for 3D clouds). It does
 not: the clouds are ray-marched in a host shader from procedural density (the no-asset constraint above), and the sea
 extends the game's own water drawing, so neither needs authored models or textures. Sea and sky go before psxport
 plan 0204.
 
-User, 2026-12-01 (Fedora): "[quote removed]" The game's own sea is in
+User, 2026-12-01 (Fedora): the game opens with a fisherman pulling Tomba out of the sea. The game's own sea is in
 the opening, where the fisherman pulls Tomba out of it: that sea's drawer and texture are the water to extend.
 
-User, 2026-12-01 (Fedora): "[quote removed]"
-. The sea's RE is `external/tomba2-decomp/docs/notes/a00-sea-and-water.md`; how to reach the opening and
+User, 2026-12-01 (Fedora): record what is learned in docs so the game is not re-learned
+each time. The sea's RE is `external/tomba2-decomp/docs/notes/a00-sea-and-water.md`; how to reach the opening and
 read its draws is `docs/reaching-screens.md`.
 
 ## Step 3 design (2026-12-01)
@@ -119,14 +119,14 @@ detail, so it is the flat gradient where the painted panorama showed caustic til
 without aliasing at 8x. The waves there want a per-pixel procedural sea through the same host-shader op as the
 clouds.
 
-User, 2026-12-01 (Fedora): "[quote removed]"
-Check the open sea where it meets the shore records' water, walking left from the field's start entry.
+User, 2026-12-01 (Fedora): go left from the start and compare it with the game's own water
+there. Check the open sea where it meets the shore records' water, walking left from the field's start entry.
 Walking left from the start entry (2026-12-01), the open sea now meets the shore water without a seam, but it is
 plainer than the painting: no sun-glint path, no sparkle past the caustics, no clouds. The glint and waves join the
 clouds in the host-shader step.
 
-User, 2026-12-01 (Fedora): "[quote removed]"
-The sea is the shore's own water continued outward from where its records end, at their strength and in
+User, 2026-12-01 (Fedora): extend the existing water there, the water at the
+beginning. The sea is the shore's own water continued outward from where its records end, at their strength and in
 their layers, not a flat plane under them: the extension covers only the sea the records leave, so nothing stacks
 under their B+F surface.
 
@@ -139,7 +139,7 @@ flat sea starts at the continued water's mean colour (135,255,255), deepening to
 hazing to the horizon colour. Walking left from the start entry, the shore records run into the continued water
 without a band or step.
 
-User, 2026-12-02 (Fedora): "[quote removed]" The sky gets a sun as well as the 3D
+User, 2026-12-02 (Fedora): asked for a sun, clouds and real shadows. The sky gets a sun as well as the 3D
 clouds: a sun disc and its glow in the sky at one world direction, the direction the clouds are lit from and the sea's
 glint path points to. The real shadows are plan 0069, cast from this sun.
 
@@ -158,8 +158,8 @@ sea's sun-glint path and waves (a per-pixel sea shade), and the sky's GPU cost o
 
 ## User direction (2026-12-03)
 
-User, 2026-12-03 (device not named): "[quote removed]"3D clouds" I was more thinking of clouds like this
-to replace the atlas ones but you added like an entire layer of dark clouds in the sky instead". The reference picture
+User, 2026-12-03 (device not named): the 3D clouds meant were clouds like a reference picture replacing
+the atlas ones, not a whole layer of dark clouds across the sky. The reference picture
 is a single soft white cartoon cumulus: a cluster of overlapping smooth spheres, a big one in front, smaller ones
 trailing to each side, a flat-ish underside, matte grey-white shading from one light, no texture.
 
@@ -282,8 +282,8 @@ a real sea shows no glint toward the horizon.
 
 ## User direction (2026-12-08): reshape, not stretch
 
-User, 2026-12-08, after seeing `fix-169-off-over-on.png`: "[quote removed]"
-. The puffs were one sphere set scaled to each sprite run's box: the high band wide, blurry ellipses,
+User, 2026-12-08, after seeing `fix-169-off-over-on.png`: the clouds were stretched instead of
+reshaped, and look wrong. The puffs were one sphere set scaled to each sprite run's box: the high band wide, blurry ellipses,
 the low ones flattened, elongated blobs far bigger than the painted sprites. Each cloud takes its form from its own
 painted sprite instead: its silhouette read from the backdrop's texels, built in 3D as lobes of different sizes
 filling it at the sprite's own size, never a shape widened; the low clouds cumulus with sharp edges soft only at the
@@ -323,7 +323,7 @@ Evidence is in `scratch/clouds/`:
 
 ## User direction (2026-12-09): slots, not copies of the atlas
 
-User, 2026-12-09: "[quote removed]". The painted sprites give only each cloud's slot:
+User, 2026-12-09: the atlas clouds need not be copied. The painted sprites give only each cloud's slot:
 where it stands, how big it is and how far away. Each slot gets a good-looking cloud of its own:
 - **Low rows:** cumulus with a flat base and a varied, billowing top, seeded per slot from its stable identity (never
   draw order), so no two copies are alike.
@@ -364,7 +364,7 @@ Evidence is in `scratch/clouds/`:
 
 ## User direction (2026-12-09): the high band's streaks
 
-User, 2026-12-09, circling the high band's streaks in `slots-169-off-over-on.png`: "[quote removed]". The bright,
+User, 2026-12-09, circling the high band's streaks in `slots-169-off-over-on.png`: the high streaks look bad. The bright,
 blurry strokes read as brush smears, not clouds. The painted high band is small puffy clouds, so the high slots become
 real clouds too, matching the low cumulus:
 - smaller, flatter altocumulus clusters;

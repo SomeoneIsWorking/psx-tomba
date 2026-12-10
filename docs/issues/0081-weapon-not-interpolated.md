@@ -10,7 +10,7 @@ created: 2026-12-01
 Status: fixed (reported 2026-11-27, Fedora). Owner: `game/core/frame/draw_motion.cpp` `DrawMotion`.
 
 ## Reported
-"[quote removed]" — marked x 41–77 %, y 10–42 %. Report
+The user reports Tomba's weapon looks uninterpolated — marked x 41–77 %, y 10–42 %. Report
 `~/.config/tomba2/bug-reports/20261127-124917` (pad frame 4081).
 
 ## Cause

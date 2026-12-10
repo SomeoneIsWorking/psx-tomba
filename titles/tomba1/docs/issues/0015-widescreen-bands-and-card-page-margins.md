@@ -4,7 +4,7 @@ Status: resolved (2026-12-10). Owners: `tomba1::Runtime::displayHeight` (`titles
 `cardPageShown` (`titles/tomba1/game/render/card_pages.h`) through `PaintedRoomProjection`, psxport 0229.
 
 ## Reported
-User, 2026-12-10: "[quote removed]"; the report's screen
+User, 2026-12-10: a Tomba 1 save error (filed on the Ally) and widescreen problems; the report's screen
 (`20261210-090352-save-error/screen.png`) shows the Save page with pink margins and black bands top and bottom.
 
 ## Survey (16:9, ires=0, fps60, sink 3840x2160, unpaced)

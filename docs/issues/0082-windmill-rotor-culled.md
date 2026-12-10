@@ -10,7 +10,7 @@ created: 2026-12-01
 Status: fixed 2026-12-01 by the Draw Distance setting (0b46149f). Owner: `game/render/cull.cpp` `Cull::farLimit`.
 
 ## Reported
-"[quote removed]" — marked x 1–7 %, y 44–71 %. Report `~/.config/tomba2/bug-reports/20261129-103738## Cause
+The windmill rotor is culled, reported by the user — marked x 1–7 %, y 44–71 %. Report `~/.config/tomba2/bug-reports/20261129-103738## Cause
 The windmill on the left tower is a crank object (placement record 41, handler 0x80129C00, gear and crank on the
 tower's right face) and a separate rotor node, 0x800FC7D0 (type 3), whose axle and lattice sails come out of the
 tower's sea side, into the marked strip. The object cull (FUN_8007712C, state 0, "other" class) drops type 3 at 6145

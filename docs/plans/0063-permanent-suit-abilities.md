@@ -11,8 +11,8 @@ User, 2026-11-12: once a suit is obtained its ability stays. With the swimming s
 without wearing it; with the cold-protection suit (the user recalls a squirrel suit) owned, cold areas no
 longer need it worn.
 
-User, 2026-11-13: "[quote removed]"
-.
+User, 2026-11-13: owned suits' effects should be toggleable, each effect of a
+multi-effect suit on its own.
 
 ## Steps
 

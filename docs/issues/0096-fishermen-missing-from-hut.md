@@ -7,8 +7,8 @@ created: 2026-12-02
 
 # 0096 — Fishermen missing from their hut
 
-User, 2026-12-02, Ally (report `20261202-142145`, pad frame 22468): "[quote removed]"
-.
+User, 2026-12-02, Ally (report `20261202-142145`, pad frame 22468): the fishermen are missing here, perhaps
+by design after some event.
 
 ## Cause
 

@@ -7,7 +7,7 @@ created: 2026-12-03
 
 # 0104 — Hang in the open-part hull
 
-User, 2026-12-03, Ally: "[quote removed]".
+User, 2026-12-03, Ally: Tomba 2 crashed on the Ally; check for logs.
 
 Status: fixed (2026-12-03). Owner: `game/render/open_parts.cpp` (`OpenParts::hullKind`).
 

@@ -7,7 +7,7 @@ created: 2026-12-03
 
 # 0103 — Ground culled at the bottom-left corner
 
-User, 2026-12-03, Ally (photo of the screen, area circled): "[quote removed]".
+User, 2026-12-03, Ally (photo of the screen, area circled): these culling defects must be removed.
 
 Photo: the village, near the ladder tower and the catapult, the "Use ↑ + B" prompt showing. At the bottom-left corner
 of the 16:9 frame a triangle of grass is missing and the sea shows through it. Kept as `scratch/i0103/report.jpg`.

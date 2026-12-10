@@ -7,8 +7,8 @@ created: 2026-12-03
 
 # 0100 — Prompt text too bold
 
-User, 2026-12-03, Fedora (looking at the hut's "[quote removed]" prompt bar, shown in the 0096 proof): "[quote removed]"
-.
+User, 2026-12-03, Fedora (looking at the hut's Use Up + B to talk prompt bar, shown in the 0096 proof): the text
+is far too bold.
 
 ## Fixed
 
@@ -17,8 +17,8 @@ bar's letters are visibly lighter with the shadow unchanged. The title labels (S
 
 ## User follow-up (2026-12-03)
 
-User, 2026-12-03 (device not named): "[quote removed]"
-. The text meant is most likely the HP gauge's digit (vector HP, plan
+User, 2026-12-03 (device not named): the bold remark was probably about the HP display,
+not the prompt text. The text meant is most likely the HP gauge's digit (vector HP, plan
 0070), which was in the same proof picture. The digit is to be made lighter; the prompt bar's Regular weight stays
 unless the user asks it back.
 

@@ -10,7 +10,7 @@ created: 2026-11-27
 Status: fixed (2026-11-27). Owner: `game/core/entry/catalog.{h,cpp}` (`Catalog`).
 
 ## Observed
-User report 2026-11-21 ("[quote removed]"): the selector's left panel and the first name in its band were
+User report 2026-11-21 (the selector lists Tomba 2 first): the selector's left panel and the first name in its band were
 Tomba! 2, then Tomba!.
 
 ## Cause

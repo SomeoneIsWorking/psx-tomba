@@ -11,8 +11,8 @@ Status: fixed 2026-12-01 (reported 2026-12-01, Fedora session, from the 0083 com
 
 ## Reported
 User, 2026-12-01, on the 0083 fix's before/after crop (`scratch/repro/c0083on/cmp.png`, report
-`~/.config/tomba2/bug-reports/20261129-103812`, present 7): "[quote removed]"
-.
+`~/.config/tomba2/bug-reports/20261129-103812`, present 7): the feather is now only partly visible,
+expected from the fix but still to be fixed.
 
 ## Cause
 The feather is billboard instance draw 944 of node 0x800EDEB0, at view depth 5634, drawn from the composer FUN_8003C464.

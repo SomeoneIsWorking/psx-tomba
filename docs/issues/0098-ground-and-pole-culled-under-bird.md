@@ -7,11 +7,11 @@ created: 2026-12-02
 
 # 0098 — Ground and pole culled under a bird
 
-User, 2026-12-02, Ally (report `20261202-142501`, pad frame 26158): "[quote removed]".
+User, 2026-12-02, Ally (report `20261202-142501`, pad frame 26158): the bird shows but its ground and pole are culled.
 
 Marked: the right edge of the screen: the bird is drawn, the ground below it and the pole between are not.
 
-User, 2026-12-03, Fedora (after the ground fix): "[quote removed]".
+User, 2026-12-03, Fedora (after the ground fix): the bird stands on a pole.
 
 Status: fixed (2026-12-03). Owners: `game/render/ground_footprint.cpp` `GroundFootprint::cellDrawn` (ground), `game/render/open_parts.cpp` `OpenParts` (pole).
 
@@ -42,16 +42,16 @@ two faces from an edge at z -30 out to x ±35 at z +30, plus a top triangle. The
 camera (+z, about 30 degrees right of the pole) both faces point away, so the pole draws nothing. Retail never frames
 the pole from this side, because it shows only in the 16:9 margin.
 
-User, 2026-12-03, Fedora, choosing between back faces only in the margin, everywhere, or retail: "[quote removed]"
-.
+User, 2026-12-03, Fedora, choosing between back faces only in the margin, everywhere, or retail: back
+faces everywhere, which may also explain the large gaps in the distant village with the extended draw.
 
-User, later the same day: "[quote removed]"
-. Decision: no back faces; open geometry is closed (plan 0072). The
+User, later the same day: the earlier answer was a misunderstanding: no back faces anywhere;
+close the geometry of models open at the back instead. Decision: no back faces; open geometry is closed (plan 0072). The
 village's gaps from afar with the extended draw distance are traced next.
 
 
-User, 2026-12-03, Fedora, on the back-face build at the report's state, with a crop of the pole's foot: "[quote removed]"
-. It is not. Drawn from the open side, the V is a trough: its inner faces show, and the
+User, 2026-12-03, Fedora, on the back-face build at the report's state, with a crop of the pole's foot: the pole and
+ground look wrong. It is not. Drawn from the open side, the V is a trough: its inner faces show, and the
 ground inside the V lies in front of the apex, so the foot reads as a notch (`scratch/i0098/backface_base.png`). Back
 faces show an open model's inside, not a solid one.
 

@@ -7,15 +7,15 @@ created: 2026-12-03
 
 # 0072 — Open model parts
 
-User, 2026-12-03, Fedora, on issue 0098 (the bird's pole, an open model seen from its open side): "[quote removed]"
-. The
+User, 2026-12-03, Fedora, on issue 0098 (the bird's pole, an open model seen from its open side): back
+faces everywhere, which may also explain the large gaps in the distant village with the extended draw. The
 choice it answered: draw the back faces of every open model, at every aspect.
 
 User, 2026-12-03, Fedora, on the first build (back faces drawn, the pole a hollow trough with a notch at its foot):
-"[quote removed]", then "Fix it".
+the pole and ground look wrong; fix it.
 
-User, 2026-12-03, Fedora, after the convex closure landed: "[quote removed]"
-. No part draws back faces; a
+User, 2026-12-03, Fedora, after the convex closure landed: the earlier answer was a misunderstanding: no back faces
+anywhere; close the geometry of models open at the back instead. No part draws back faces; a
 part open on its back gets its geometry closed.
 
 ## What it draws

@@ -11,8 +11,8 @@ Status: closed (2026-11-26), retail behaviour. Owner: guest A00 FUN_80117228 (to
 `docs/notes/a00-pig-basket.md`).
 
 ## Observed
-User report 2026-11-21 ("[quote removed]"
-): after the pig is disturbed, its basket sits on the ground at the foot of the cliff beside
+User report 2026-11-21 (this item belongs to a pig, which carries it; disturbing the pig sends it
+flying upwards): after the pig is disturbed, its basket sits on the ground at the foot of the cliff beside
 the door slot. The device's own render of the reported frame (psx.png) shows the same.
 
 ## Cause

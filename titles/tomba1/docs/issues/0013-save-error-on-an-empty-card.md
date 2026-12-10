@@ -1,11 +1,11 @@
-# 0013: the Save page says "Save Error!" and a save never lists on the Load page
+# 0013: the Save page says Save Error! and a save never lists on the Load page
 
 Status: resolved (2026-12-10). Owner: psxport's card (`runtime/psx/platform/memcard.cpp`), psxport issues 0228 and
 0215.
 
 ## Reported
 User, 2026-12-10, on the Ally (build 43a6bfb5, psxport 54f75f8d), report `20261210-090352-save-error`: the Save page
-shows "Save Error!" over three "New block." slots, on a formatted empty card.
+shows Save Error! over three New block. slots, on a formatted empty card.
 
 ## Reproduction
 The report's state cannot be loaded (issue 0014). Its pad recording replayed from boot on a copy of its card reaches

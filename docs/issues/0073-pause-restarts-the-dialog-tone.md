@@ -10,7 +10,7 @@ created: 2026-11-25
 Status: fixed (2026-11-25). Owner: `game/audio/song_switch.cpp` (`SongSwitch`, FUN_80074BF8 / FUN_80074E48).
 
 ## Observed
-User report 2026-11-20 ("[quote removed]", second half): pausing during
+User report 2026-11-20 (dialogue and danger tones play at double speed, second half): pausing during
 a dialog restarts its music instead of leaving it alone.
 
 ## Cause

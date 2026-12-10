@@ -7,8 +7,8 @@ created: 2026-12-02
 
 # 0071 — 3D objects for flat ones
 
-User, 2026-12-02 (Fedora): "[quote removed]"
-Tomba! 2 (asked which title: "Tomba! 2").
+User, 2026-12-02 (Fedora): replace some flat objects with 3D ones, starting with fences and gems.
+Tomba! 2, the title the user named when asked.
 
 ## Design
 

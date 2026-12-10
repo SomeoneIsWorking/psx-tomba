@@ -7,7 +7,7 @@ created: 2026-12-05
 
 # 0108 — Tomba 1 scea card and following screen not skippable
 
-User, 2026-11-12, Fedora (feedback report `20261112-110815-scea-and-this-aren-t-skippable`, Tomba!): "[quote removed]"
+User, 2026-11-12, Fedora (feedback report `20261112-110815-scea-and-this-aren-t-skippable`, Tomba!): the SCEA card and the next screen cannot be skipped
 
 ## Reproduction
 

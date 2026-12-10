@@ -8,7 +8,7 @@ created: 2026-12-08
 # 0126 — Water raised through the posts, the ground checkered under it
 
 User report on Fedora, 2026-12-07, build `46ca949b-dirty+psxport-ba697d09`, the user's settings (better water, sea
-and sky, sea swim, perspective, steady vertices on): "yo what?" (present 930;
+and sky, sea swim, perspective, steady vertices on): water drawn over the posts (present 930;
 `~/.config/tomba2/bug-reports/20261207-200455/`).
 
 The area with the waterfalls and the posts (A00, past the town). In `screen.png` the water surfaces look raised and

@@ -7,8 +7,8 @@ created: 2026-12-06
 
 # 0124 — Swim in the open sea toggled in the area does not take effect
 
-User report on the Ally, 2026-12-06: "'swim in the open sea' mod doesn't remove the invisible wall on the left if
-toggled later also (not a big issue imo)".
+User report on the Ally, 2026-12-06: the open-sea swim mod keeps the left invisible wall when
+toggled on later (minor).
 
 `SeaSector::extend` ran only from `Pool::setupViewScroll`, when the seaside area was entered, so the setting changed
 inside the area did nothing until the next entry, on or off.

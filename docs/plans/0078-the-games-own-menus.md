@@ -7,9 +7,9 @@ created: 2026-12-08
 
 # 0078 — The game's own menus carry the port's rows
 
-User, 2026-12-08: "[quote removed]"
-
-.
+User, 2026-12-08: start work on the game's own menus (pause and options), move some RmlUi options
+there, and add a co-op drop-out option to the game's own start
+menu.
 
 Tomba! 2's Start (pause) menu and its Options pages gain rows for port features, drawn in the game's own font, frame
 and cursor and driven by the game's own input, sounds and clamps, so they look and feel retail. The RE is
@@ -70,7 +70,7 @@ Per option:
 ### Co-op drop-out
 
 `player::Charles` gains `joined()` and `dropOut()`: drop-out is the same transition controller 2's Start makes
-(`joined_ = false`, the node despawned by the next `Charles::frame`). Cross on "[quote removed]" calls it and closes
+(`joined_ = false`, the node despawned by the next `Charles::frame`). Cross on "Drop out Charles" calls it and closes
 the menu as Start does. Drop back in is pressing Start on controller 2, which already exists.
 
 ## Steps

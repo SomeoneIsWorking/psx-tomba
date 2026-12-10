@@ -11,7 +11,7 @@ Status: fixed (2026-11-25). Owner: `game/resident_natives.cpp` (`Engine::frameUp
 (`Timing::advanceDisplayFields`).
 
 ## Observed
-User report 2026-11-20 ("[quote removed]"). The dialogue and danger
+User report 2026-11-20 (dialogue and danger tones play at double speed). The dialogue and danger
 tones are libsnd sequences (FUN_80074BF8 songs 4..7, 10, 13); area music is XA and is unaffected.
 
 ## Cause
