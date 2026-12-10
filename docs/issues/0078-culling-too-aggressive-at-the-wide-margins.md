@@ -11,10 +11,10 @@ Status: fixed (2026-11-25, 6c0bb6a4), checked 2026-11-27. Owner: `GroundFootprin
 
 ## Observed
 User reports 2026-11-20, 16:9:
-- "[quote removed]" ("[quote removed]"),
+- culling is still too aggressive (a minor example; bigger cases were not captured),
   A00 village by the net wall, marked x 0–6 %, y 34–56 %: a sea-coloured wedge in the ground at the left margin
   (user, 2026-11-27: the defect remains).
-- "[quote removed]", A01 cliff path, marked x 90–100 %: the cliff cut off and the far hut
+- another case of aggressive culling, A01 cliff path, marked x 90–100 %: the cliff cut off and the far hut
   drawn as a fragment at the right edge.
 
 ## Cause

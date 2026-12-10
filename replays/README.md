@@ -62,7 +62,7 @@ Once the recorded sequence ends, input falls through to the host (so `run N` aft
 |------|--------|----------|----------|
 | `seesaw-weight.pad` | 16406 | live hand-played session reaching the seaside **water pump**, with the counterweight seesaw beam | kanban #8 — grabbing the seesaw while climbing does not sink it under Tomba's weight. Cut out of the user's LIVE window with `padrec save` (see docs/driving-the-game.md § live session). Replay reaches the pump; padshots at 8000/12000/14000/15500/16350 show the beam static. |
 | `dark-screen-repro.pad` | 61030 | long session reaching a dark/wrong-screen state | the screen-fade / scene-darkening bug family; use under a window to eyeball. |
-| `house-on-the-point.pad` | 4134 | live hand-played session entering **"[quote removed]"** | the entry CORRUPTS GAME STATE (NOT a freeze/crash — the replay runs clean): music stops, the interior geometry vibrates, and on leaving the house the camera stops following Tomba. Cut out of the user's LIVE window with `padrec save`. Verify by STATE/behaviour comparison (camera-follow latch, BGM sequencer state, per-frame interior vertex jitter), not by crash-checking — a headless run will exit 0 while the state is wrong. |
+| `house-on-the-point.pad` | 4134 | live hand-played session entering **"House on the Point"** | the entry CORRUPTS GAME STATE (NOT a freeze/crash — the replay runs clean): music stops, the interior geometry vibrates, and on leaving the house the camera stops following Tomba. Cut out of the user's LIVE window with `padrec save`. Verify by STATE/behaviour comparison (camera-follow latch, BGM sequencer state, per-frame interior vertex jitter), not by crash-checking — a headless run will exit 0 while the state is wrong. |
 | `sequence-softlock-2.pad` | 7049 | live hand-played session ending in a **sequence softlock** | kanban #60 — the game keeps advancing (~30fps, no crash, no historical guest-entry miss) but the sequence never progresses and control is never returned. Cut live with `padrec save`. State at the lock: stage=GAME, sm[0x48]=2, scene-active=2; Tomba on a slope with a bird enemy adjacent. VERIFY BY STATE, not crash-checking — a headless run exits 0 while stuck. First probe: `PSXPORT_DEBUG=sched` for the #50 yield-truncation signature. |
 | `ingame-options-page.pad` | 1158 | AUTO_SKIP to free-roam, Start, Cross — lands on the IN-GAME **Select Options** page at frame **1160** | kanban #38 (the page's missing full-screen backdrop). The whole OPTIONS family is reachable from here: tap Down k times + Cross after f1160 for Messages / Sound / Screen adjust / Controls. Frame 1090 is the START page (#35). Capture a fixed frame with the debug server (pause, ONE `step` to the target, `shot`). |
 | `title-options-page.pad` | 1115 | title → New Game menu → **Options** — the FRONT-END options page at frame **1027** | the same five page builders reached from the title (kanban #7). Use it to check the title path has not regressed when the shared OptionsPage producer changes. |
@@ -102,15 +102,15 @@ Once the recorded sequence ends, input falls through to the host (so `run N` aft
   `padrec save` on 2026-08-19, so it replays from boot. Ends with Tomba at the seaside SAVE SIGN and
   the "Save? / Yes / No" prompt already on screen, which is the state the crash report was made from.
   Drive on from there with the REPL: `tap x 8` accepts the prompt, `tap x 8` again picks the card
-  slot, and a third opens "[quote removed]". Reproduced the memory-card device-table crash (the port
+  slot, and a third opens "OK to save?". Reproduced the memory-card device-table crash (the port
   aborted on an unmapped read from FUN_80080940's device walk) and now covers the whole save round
   trip plus every card screen's chrome.
 - `bugs/save-card-pages.pad` — 2400 frames. NOT a hand capture: built from
   `bugs/save-confirm-crash.pad`, which keeps that route's 1673
   frames byte-for-byte and appends three Cross taps (f1700-1707, f1760-1767, f1820-1827). Those are
   the three the save-confirm entry describes reaching by REPL, so this drives the whole save round
-  trip headlessly: "Save? Yes/No" (~f1690), "[quote removed]" (~f1740),
-  the "01 NEW"[quote removed]"OK to save? Yes/No" (~f1870), and back to free-roam (~f2300). Do NOT
+  trip headlessly: "Save? Yes/No" (~f1690), "Select slot / MEMORY CARD slot 1 / slot 2" (~f1740),
+  the "01 NEW" file list and "OK to save? Yes/No" (~f1870), and back to free-roam (~f2300). Do NOT
   add `PSXPORT_AUTO_SKIP` — the base replays from boot through the opening FMV and desyncs without
   it. This is the widescreen coverage route for the memory-card scene kind (project state S005);
   all five of those frames measure drawn aspect 1.333 -> 1.784.
@@ -142,8 +142,8 @@ Once the recorded sequence ends, input falls through to the host (so `run N` aft
 
 ## `bugs/long-session-many-bugs.pad` (2026-08-19)
 
-51,170 pad frames — the USER's own long play session, cut live with `padrec save` while the window
-was still running, at their request ("[quote removed]"). Not yet triaged:
+51,170 pad frames — the user's own long play session, cut live with `padrec save` while the window
+was still running, at their request, as a long session that covers many bugs. Not yet triaged:
 the bugs it reaches have not been enumerated. Known to pass through the machinery cutscene (#103)
 and the bridge-rope area (#107's centring, which is what revealed the ropes are drawn at all).
 
