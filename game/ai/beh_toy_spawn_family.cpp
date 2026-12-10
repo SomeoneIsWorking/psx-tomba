@@ -2,19 +2,9 @@
 // leaves in the A00 gameplay overlay (0x80126000-0x80127798 band, the frontier just below the
 // already-owned `beh_area_transition_machine` at 0x80127798).
 //
-// VERIFIED + WIRED (this pass): line-by-line diffed against the generated substrate C
-// (`authenticated executable/overlay evidence{0,1}.c`, symbols `A00 overlay the cited guest instructions`) — the ground
-// truth for this overlay. 3 real bugs found and fixed (see the inline "BUG FIX" comments at each function):
-// beh_spawn_toy_child_type5_80127720 called the wrong callee arg AND returned the wrong value
-// (child pointer instead of the 0/1 success flag), beh_spawn_toy_child_type4_8012763c called the
-// wrong function address with the wrong argument (a residual-register case — ground truth reuses
-// whatever the prior FUN_80072DDC dispatch left in a0, not `child`), and
-// beh_spawn_toy_child_type2_80127510 had a wrong "boost gate" constant (should read GBASE+0x183,
-// the SAME byte the OR below writes — not a separate field). Wired via `tomba::native::declareOverride` passing
-// `image-qualified A00 native registration` as the setter (the only real callers are DIRECT `A00 overlay the cited
-// guest address(c)` sites inside ov_a00_shard_1.c), which also makes it reachable via typed runtime address dispatch
-// (native-caller tracing) — same shape as game/ai/actor_melee_engage.cpp. Field-role names beyond what's RE'd here
-// (e.g. exact semantics of GBASE's individual bytes) still await a live RAM dump — see docs/engine_re.md.
+// Each body follows tomba2-decomp asm/a00 instruction for instruction (checked 2026-12-10 for issue 0132, which
+// found the arm gate inverted and type 4's first call fed a stale a0). The callers are direct `jal`s in A00's
+// chick/egg cluster (FUN_80126264 and its states, FUN_80126C00 at the nest).
 //
 // This file covers 5 of the ~19 functions in the surrounding cluster (a per-object "toy" behavior
 // family that spawns companion/effect child objects via the LEGACY allocator FUN_80072DDC —
@@ -24,7 +14,7 @@
 // global blob at GBASE (0x800BF870, the SAME struct beh_lift_platform.cpp already references by
 // absolute address, e.g. mem[0x800BF854]/[0x800BF89C]/[0x800BF8B9]/[0x800BFAD8]) — mapped, not
 // drafted, in docs/engine_re.md (needs a RAM dump to name GBASE's fields before it can be ported
-// safely). See docs/engine_re.md "[quote removed]" for the full
+// safely). See docs/engine_re.md "0x80126040-0x80127798 toy/child spawner cluster" for the full
 // cluster writeup, including a few functions on the cusp that were mapped but not drafted here.
 //
 // FUN_80072DDC signature (established already — beh_a08_scene_actor.cpp's sub8013DD48, and
@@ -72,17 +62,19 @@ constexpr uint32_t CHILD_HANDLER = 0x80126264u;
 
 } // namespace
 
-// FUN_80127420(obj) — arm a 20-frame countdown if the linked object (obj[+0x10]'s target,
-// obj[+0x10] read as a node ptr) has its [+0x5E] "ready" byte set. Trivial guard leaf.
-//   if (*(u32*)(obj+0x10))[+0x5E] != 0:  obj[+0x40]=obj[+0x4A]=20; obj[+0x05]=1
+// FUN_80127420(obj) — arm a 20-frame countdown once the linked object (obj[+0x10]) has its [+0x5E] byte clear: the
+// chick on a pump top drops when the pump is struck. v0 is 1 when armed, else the 20 left by the branch's delay slot.
+//   if (*(u32*)(obj+0x10))[+0x5E] == 0:  obj[+0x40]=obj[+0x4A]=20; obj[+0x05]=1
 uint32_t beh_arm_countdown_if_linked_ready_80127420(Core *c, uint32_t obj) {
+  constexpr uint16_t kCountdown = 20u;
   const uint32_t linked = c->mem_r32(obj + 0x10u);
   if (c->mem_r8(linked + 0x5Eu) != 0) {
-    c->mem_w16(obj + 0x40u, 20u);
-    c->mem_w16(obj + 0x4Au, 20u);
-    c->mem_w8(obj + 0x05u, 1u);
+    return kCountdown;
   }
-  return c->r[2];
+  c->mem_w16(obj + 0x40u, kCountdown);
+  c->mem_w16(obj + 0x4Au, kCountdown);
+  c->mem_w8(obj + 0x05u, 1u);
+  return 1u;
 }
 
 // FUN_801274BC(obj) — a distance-band predicate. `row` is looked up from a per-slot pointer table
@@ -133,10 +125,7 @@ uint32_t beh_spawn_toy_child_type5_80127720(Core *c, uint32_t owner) {
 // SFX/anim variant (77 vs 78) plays via FUN_8004ED94(id, 65), and bump owner[+0x24]=30.
 //   child = FUN_80072DDC(owner, 0, 2, 20)
 //   if (!child) return 0
-//   FUN_8004D650(<residual a0 left by the FUN_80072DDC dispatch above>, 1)   -- ground truth never
-//     reloads r4/a0 between the two calls, so a0 for this call is whatever guest 0x80072DDC left
-//     in r4 at return (real MIPS a0 is caller-saved / not respilled here). NOT `child` and NOT
-//     FUN_8004D604 (draft originally guessed both wrong: wrong callee address AND wrong arg).
+//   FUN_8004D650(77, 1)   -- a0 = 0x4D is set in the delay slot of the `beqz` after the spawn
 //   child[+0x1C]=CHILD_HANDLER; child[+3]=4; child[+0x5C]=0
 //   if (GBASE[+0x82] == 1):
 //     child[+0x68]=0; GBASE[+0x82] |= 0x10; child[+0x5E] = GBASE[+0x183] & 4
@@ -151,11 +140,7 @@ uint32_t beh_spawn_toy_child_type4_8012763c(Core *c, uint32_t owner) {
   if (child == 0) {
     return 0;
   }
-  // Faithful residual-register reproduction: do NOT set r4 here. r4 must retain whatever the
-  // FUN_80072DDC dispatch above left it as (matches ground truth exactly since we route through
-  // the same typed runtime address dispatch, which mutates the same shared Core register file).
-  c->r[5] = 1u;
-  psx::cpu::callGuestNow(*c, __func__, 0x8004D650u);
+  psx::cpu::callGuestNow(*c, "beh_toy_spawn_family", 0x8004D650u, 77u, 1u);
   c->mem_w32(child + 0x1Cu, CHILD_HANDLER);
   c->mem_w8(child + 0x03u, 4u);
   c->mem_w16(child + 0x5Cu, 0u);

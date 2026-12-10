@@ -1,25 +1,27 @@
 ---
 id: 0132
 title: the chicks should drop on the first hit but they did in the second
-status: open
+status: resolved
 created: 2026-12-08
+resolved: 2026-12-10
 ---
 
 # 0132 — the chicks should drop on the first hit but they did in the second
 
-User, 2026-12-08: "[quote removed]". Same session as 0131
-(`scratch/crash-ally-1208/pad_session.pad` in the main checkout).
+User, 2026-12-08: "[quote removed]". Again 2026-12-10, Ally:
+"[quote removed]". Session: `scratch/crash-ally-1208/pad_session.pad` in the main checkout.
 
-Traced in the replay, no port defect found yet:
+The chicks are the ones a seesaw egg hatches onto a water pump's top ("Chick from an Egg"). Striking the pump's drum
+with the blackjack spawns the chick on it (FUN_80127384, handler FUN_80126264), and the chick's state 1 drops it
+through FUN_80127420, which arms a 20-frame countdown once the pump's `+0x5E` byte is clear.
 
-- Both eggs (handler FUN_80125E0C, on the seesaws) came loose only by grab and throw (egg state 2/1 at f924 from
-  the grab, 2/2 at f939 from the throw, then FUN_801261FC → FUN_80125C4C). The egg contact byte +0x2B stayed 0 the
-  whole run, under `PSXPORT_EXEC_INTERPRET` too; the seesaw rocked (substate 1) at f628 and f852-908 but never
-  reached its launch case (0x8014A270 never set).
-- The drop at the nest (FUN_80126C00) needs Tomba's action halfword G+4 == 0x1401, sector G+0x2A == 3, scratch y
-  `0x1F800162` < -0x9C3 and the owner's +0x24 cooldown at 0. The three 0x14 actions came at f2481 (y -1792),
-  f2494 (-2188) and f2507 (-2583); only the third passes the height test, and that drop is the one that crashed
-  (0131).
+## Cause and fix
 
-Open: which "hit" the user means is not settled by this recording, whose first real drop crashed. The height test is
-the guest's own; a second session with the report is needed to compare a hit below the nest against retail.
+The native FUN_80127420 (`game/ai/beh_toy_spawn_family.cpp`) armed the countdown when `+0x5E` was set, the guest's
+`bnez` inverted: the chick sat on the pump until a second strike left the byte set. It now arms on a clear byte and
+returns the guest's v0 (1 armed, else the 20 from the delay slot). The same check against tomba2-decomp's A00
+assembly found FUN_8012763C's first call fed a stale a0; the guest passes 0x4D.
+
+Shown on the session's replay, twice with the same result: the first strike (pad f1152) spawns the chick at f1170,
+it arms at f1171 and falls at f1178 (before: armed only at f1346, after the second strike at f1339). Crop:
+`scratch/t2play/0132-first-hit-drops-chick.png` in the main checkout (f1150 to f1240).
