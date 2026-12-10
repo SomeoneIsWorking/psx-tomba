@@ -7,11 +7,11 @@ created: 2026-12-05
 
 # 0112 — Fade flicker
 
-User, 2026-11-12, Fedora (feedback report `20261112-082718-fade-flicker`, Tomba!): fades flicker
+User, 2026-11-12, Fedora (feedback report `20261112-082718`, Tomba!): fades flicker
 
 ## Reproduction
 
-The report folders (`~/.config/tomba2/bug-reports/20261112-082718-fade-flicker` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/tomba2/bug-reports/20261112-082718` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: fixed (2026-11-14, 88673c98 and 4a3de94e; shown on HEAD 2026-12-05). Owner: `game/core/frame/draw_replay.cpp`

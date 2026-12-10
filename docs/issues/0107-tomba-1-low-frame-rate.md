@@ -7,11 +7,11 @@ created: 2026-12-05
 
 # 0107 — Tomba 1 low frame rate
 
-User, 2026-11-12, Fedora (feedback report `20261112-110807-low-framerate`, Tomba!): low frame rate
+User, 2026-11-12, Fedora (feedback report `20261112-110807`, Tomba!): low frame rate
 
 ## Reproduction
 
-The report folders (`~/.config/psxport/bug-reports/20261112-110807-low-framerate` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/psxport/bug-reports/20261112-110807` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: fixed (checked 2026-12-05). Owner: psxport `StockLibcd::pumpStream` (Tomba! 1 movies).

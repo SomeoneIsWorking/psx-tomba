@@ -13,7 +13,7 @@ Status: fixed 2026-12-01 for the reported screen (reported 2026-11-29, Ally). Ow
 The user reports objects here unload while in view (the
 summary ends there). User, 2026-12-01, how it ends: objects in view should stay loaded. That applies to some
 other things but not all: the first area should not stay loaded near the end just because it is far away yet in view — marked x 12–42 %, y 4–44 %, the upper cliffs past the rope bridge. Report
-`~/.config/tomba2/bug-reports/20261129-104054-i-m-not-sure-if-we-should-change-this-but-the-ob` (copied from the Ally; pad frame 20873).
+`~/.config/tomba2/bug-reports/20261129-104054` (copied from the Ally; pad frame 20873).
 
 ## Cause
 The marked cliffs hold the bucket-and-beam assemblies of FUN_8012EB54 (placement records 13-24). Their visibility gate

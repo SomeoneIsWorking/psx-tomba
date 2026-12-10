@@ -7,11 +7,11 @@ created: 2026-12-05
 
 # 0115 — Letters cut
 
-User, 2026-11-20, Fedora (feedback report `20261120-201501-some-letters-have-these-cuts`, Tomba!): some letters are cut
+User, 2026-11-20, Fedora (feedback report `20261120-201501`, Tomba!): some letters are cut
 
 ## Reproduction
 
-The report folders (`~/.config/tomba2/bug-reports/20261120-201501-some-letters-have-these-cuts` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/tomba2/bug-reports/20261120-201501` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: fixed (2026-12-06). Owner: psxport `runtime/psx/present/outline_text.cpp` `colourEdges` (psxport facd475c).

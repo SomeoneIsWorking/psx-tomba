@@ -7,11 +7,11 @@ created: 2026-12-05
 
 # 0116 — Chains cropped
 
-User, 2026-11-20, Fedora (feedback report `20261120-201912-chains-getting-cropped`, Tomba!): chains are cropped
+User, 2026-11-20, Fedora (feedback report `20261120-201912`, Tomba!): chains are cropped
 
 ## Reproduction
 
-The report folders (`~/.config/tomba2/bug-reports/20261120-201912-chains-getting-cropped` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/tomba2/bug-reports/20261120-201912` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: fixed (2026-12-05). The chain: drawn whole on HEAD at the report's camera (below). The lava beside it:

@@ -7,11 +7,11 @@ created: 2026-12-05
 
 # 0110 — Objects culled too soon
 
-User, 2026-11-12, Fedora (feedback report `20261112-082541-objects-get-culled-too-soon`, Tomba!): objects are culled too soon
+User, 2026-11-12, Fedora (feedback report `20261112-082541`, Tomba!): objects are culled too soon
 
 ## Reproduction
 
-The report folders (`~/.config/tomba2/bug-reports/20261112-082541-objects-get-culled-too-soon` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/tomba2/bug-reports/20261112-082541` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: fixed (checked 2026-12-05). Owners: `game/render/cull.cpp` (`Cull::wideConeThreshold`, `Cull::farLimit`).

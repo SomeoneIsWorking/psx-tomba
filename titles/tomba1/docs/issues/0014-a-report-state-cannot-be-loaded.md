@@ -4,7 +4,7 @@ Status: open (2026-12-10). Owner: `tomba1::Runtime` (`titles/tomba1/game/core/en
 `nativeState`.
 
 ## Observed
-`PSXPORT_LOAD_STATE=<report>/state.bin` with report `20261210-090352-save-error` (the Save page) logs
+`PSXPORT_LOAD_STATE=<report>/state.bin` with report `20261210-090352` (the Save page) logs
 `[state] loaded ... 16 sections` and then shows the SCEA card: the game boots again (`scratch/t1fix/save0`).
 
 ## Cause

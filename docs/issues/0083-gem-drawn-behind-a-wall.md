@@ -11,7 +11,7 @@ Status: fixed 2026-12-01 (reported 2026-11-29, Ally). Owner: `Render::billboardE
 
 ## Reported
 A gem draws behind a wall, reported by the user — marked x 77–90 % and 88–98 %, y 38–63 %, the right margin of the cliff by the
-waterfall. Report `~/.config/tomba2/bug-reports/20261129-103812-gem-rendering-behind-wall` (copied from the Ally; pad frame 17906).
+waterfall. Report `~/.config/tomba2/bug-reports/20261129-103812` (copied from the Ally; pad frame 17906).
 
 ## Cause (2026-12-01)
 Retail's own sort. In the report's draw list the gem is draw 673 (an FT4 from the billboard composer FUN_8003C2D4,

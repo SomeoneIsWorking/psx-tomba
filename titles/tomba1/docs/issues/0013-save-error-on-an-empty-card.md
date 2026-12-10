@@ -4,7 +4,7 @@ Status: resolved (2026-12-10). Owner: psxport's card (`runtime/psx/platform/memc
 0215.
 
 ## Reported
-User, 2026-12-10, on the Ally (build 43a6bfb5, psxport 54f75f8d), report `20261210-090352-save-error`: the Save page
+User, 2026-12-10, on the Ally (build 43a6bfb5, psxport 54f75f8d), report `20261210-090352`: the Save page
 shows Save Error! over three New block. slots, on a formatted empty card.
 
 ## Reproduction

@@ -11,7 +11,7 @@ Status: fixed 2026-12-01 (reported 2026-12-01, Fedora session, from the 0083 com
 
 ## Reported
 User, 2026-12-01, on the 0083 fix's before/after crop (`scratch/repro/c0083on/cmp.png`, report
-`~/.config/tomba2/bug-reports/20261129-103812-gem-rendering-behind-wall`, present 7): the feather is now only partly visible,
+`~/.config/tomba2/bug-reports/20261129-103812`, present 7): the feather is now only partly visible,
 expected from the fix but still to be fixed.
 
 ## Cause

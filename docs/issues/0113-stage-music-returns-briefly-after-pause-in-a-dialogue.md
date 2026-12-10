@@ -7,11 +7,11 @@ created: 2026-12-05
 
 # 0113 — Stage music returns briefly after pause in a dialogue
 
-User, 2026-11-12, Fedora (feedback report `20261112-082754-music-reverts-to-freeplay-briefly`, Tomba!): opening and closing the pause menu during a dialog briefly plays the stage music; possibly retail behaviour, but to be fixed either way
+User, 2026-11-12, Fedora (feedback report `20261112-082754`, Tomba!): opening and closing the pause menu during a dialog briefly plays the stage music; possibly retail behaviour, but to be fixed either way
 
 ## Reproduction
 
-The report folders (`~/.config/tomba2/bug-reports/20261112-082754-music-reverts-to-freeplay-briefly` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/tomba2/bug-reports/20261112-082754` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: fixed (2026-11-12, 8655a324; the tone's restart 2026-11-25, issue 0073; checked on HEAD 2026-12-05). Owners: `game/audio/music_coord.cpp` (`MusicCoord::tick`), `game/audio/song_switch.cpp`.

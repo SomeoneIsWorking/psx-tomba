@@ -7,11 +7,11 @@ created: 2026-12-05
 
 # 0111 — Flicker
 
-User, 2026-11-12, Fedora (feedback report `20261112-082705-flicker`, Tomba!): flickering
+User, 2026-11-12, Fedora (feedback report `20261112-082705`, Tomba!): flickering
 
 ## Reproduction
 
-The report folders (`~/.config/tomba2/bug-reports/20261112-082705-flicker` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/tomba2/bug-reports/20261112-082705` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: fixed by issue 0041 (shown on HEAD 2026-12-05). Owner: `game/core/frame/frame_driver.cpp` (`FrameDriver::stepFrame`).

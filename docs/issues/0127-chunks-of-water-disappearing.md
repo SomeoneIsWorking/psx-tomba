@@ -9,7 +9,7 @@ created: 2026-12-08
 
 User report on Fedora, 2026-12-07, build `46ca949b-dirty+psxport-ba697d09`, the user's settings (better water, sea
 and sky, sea swim, perspective, steady vertices on): chunks of water disappear (present 8302;
-`~/.config/tomba2/bug-reports/20261207-200922-chunks-of-water-disappearing/`).
+`~/.config/tomba2/bug-reports/20261207-200922/`).
 
 Marked: x 51–86%, y 84–100% of `screen.png`. Tomba swims in the open sea; near the camera at the bottom right a dark
 green patch of ground shows where water should be.
