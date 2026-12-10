@@ -12,8 +12,8 @@
 #include "core.h"
 #include "core/assets/asset.h" // class Asset
 #include "core/engine/engine.h"
-#include "core/engine/task_sm.h"         // TaskSm — the typed lens over the task record, owned in one header
-#include "core/overrides/guest_jal.h"    // tomba::guest::dispatchJalToReturn — the guest call convention
+#include "core/engine/task_sm.h"      // TaskSm — the typed lens over the task record, owned in one header
+#include "core/overrides/guest_jal.h" // tomba::guest::dispatchJalToReturn — the guest call convention
 #include "entry/session.h"
 #include "game.h" // Game — the per-Core product the Engine drives
 #include "guest_call.h"
@@ -200,6 +200,7 @@ namespace tomba {
 
 void Engine::modePerFrameDispatch() {
   Core *c = core;
+  cull.appendInReach(); // the area handler's collision pass walks the cull's queues
   uint8_t idx = c->mem_r8(0x800BF870u);
   if (idx == 3) {
     return;

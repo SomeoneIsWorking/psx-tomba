@@ -3,9 +3,11 @@
 // class Cull — instance subsystem owned by Engine. Holds the per-object cull body (FUN_8007712C), its
 // camera-relative wrappers, and the standalone view-cone cull (FUN_8002B278). Visibility is the
 // guest's own decision with its near/far limits and its cone widened with a wide canvas: obj+1 drives
-// simulation as well as drawing, so margin objects simulate. An object only the wider cone or the draw distance
-// keeps joins its render queue when the draw takes it (appendWidened), so the area's collision pass, which walks
-// the same queues, pairs exactly the objects retail queues.
+// simulation as well as drawing, so margin objects simulate. The area's collision pass walks the same queues, so an
+// object that simulates must be queued for it: one only the wider cone keeps, within retail's far limit, joins its
+// queue before that pass (appendInReach), as retail would queue it on a wider screen. One only the draw distance
+// keeps joins when the draw takes it (appendWidened): past retail's reach it would meet colliders retail never pairs
+// with it (issue 0093).
 #pragma once
 #include <array>
 #include <cstdint>
@@ -107,8 +109,11 @@ public:
   // themselves; this method only manipulates the queue. Was typed runtime address dispatch(0x80077EBCu) in 5+ handlers.
   uint32_t enqueueVisibleClass4(uint32_t obj); // returns v0 (new count on push, 0 on cap-hit)
 
-  // Pushes this frame's enhancement-only objects of queue `queue` (0 A, 1 B, 2 C) onto it; a walker calls it as it
-  // takes the queue, a replayed draw included.
+  // Pushes this frame's objects only the wider cone keeps onto their queues; Engine::modePerFrameDispatch calls it
+  // before the area's per-frame handler runs its collision pass.
+  void appendInReach();
+  // Pushes this frame's objects only the draw distance keeps (and the wider cone's, when no collision pass took
+  // them) onto queue `queue` (0 A, 1 B, 2 C); a walker calls it as it takes the queue, a replayed draw included.
   void appendWidened(int queue);
 
   // cullWrapperFlag1 (FUN_80077870): CULL WRAPPER variant of cullWrapper — same taxi shape (obj in
@@ -169,7 +174,8 @@ private:
     int kept;
     int wrote_state2;
     int queue;
-    bool widened; // kept only by the wider cone or the draw distance
+    bool widened;   // kept only by the wider cone or the draw distance
+    bool pastReach; // kept at or past retail's far limit
   };
   Decision decide();
 
@@ -188,9 +194,13 @@ private:
   void submitLogRoll(); // frame boundary: flush the census, reset the log
   void submitLogFlush(const SubmitLog &log) const;
   SubmitLog mSubmit;
-  // The enhancement-only objects of the frame's culls, by queue; cleared by the first cull after a draw took them.
+  void push(uint32_t obj, int queue);
+  // The enhancement-only objects of the frame's culls, by queue: past retail's reach, and within it (the wider cone
+  // only). Cleared by the first cull after a draw took them.
   std::array<std::vector<uint32_t>, 3> mWidened;
+  std::array<std::vector<uint32_t>, 3> mInReach;
   bool mWidenedTaken = false;
+  bool mInReachTaken = false;
 };
 
 } // namespace tomba

@@ -79,7 +79,7 @@ Cull::Decision Cull::decide() {
   uint32_t sum = (uint32_t)(dx * dx) + (uint32_t)(dy * dy) + (uint32_t)(dz * dz); // addu-wrap, matches MIPS
   uint32_t dist = eng_isqrt16(sum) & 0xffffu;
   int32_t fx = c->mem_r16s(0x1F8000E8u), fy = c->mem_r16s(0x1F8000EAu), fz = c->mem_r16s(0x1F8000ECu);
-  Decision R = {0, 0, 0, false};
+  Decision R = {0, 0, 0, false, false};
   uint32_t state;
   if (c->mem_r8(0x800BF870u) == 4) {
     R.wrote_state2 = 1;
@@ -146,6 +146,7 @@ Cull::Decision Cull::decide() {
         R.kept = 0;
       }
       R.widened = R.kept != 0 && ((int)dist >= fr || q < thr);
+      R.pastReach = R.kept != 0 && (int)dist >= fr;
     }
   }
   if (R.kept && c->mem_r32(0x1F800080u) == 0) {
@@ -174,7 +175,11 @@ void Cull::performBaseCull() {
     for (std::vector<uint32_t> &queue : mWidened) {
       queue.clear();
     }
+    for (std::vector<uint32_t> &queue : mInReach) {
+      queue.clear();
+    }
     mWidenedTaken = false;
+    mInReachTaken = false;
   }
   mSubmit.culled++;
   c->mem_w8(obj + 1, 0); // prologue `sb zero,1(s3)`
@@ -188,20 +193,30 @@ void Cull::performBaseCull() {
   c->mem_w8(obj + 1, 1);
   c->r[2] = 1;
   mSubmit.kept++;
-  if (R.queue && R.widened) {
-    mWidened.at(R.queue - 1).push_back(obj);
-  } else if (R.queue) {
-    int qi = R.queue - 1;
-    int32_t cnt = c->mem_r16s(CULL_QCNT[qi]);
-    const bool accepted = cnt < CULL_QCAP[qi];
-    if (accepted) {
-      uint32_t ptr = c->mem_r32(CULL_QPTR[qi]);
-      c->mem_w32(CULL_QPTR[qi], ptr - 4);
-      c->mem_w32(ptr - 4, obj);
-      c->mem_w16(CULL_QCNT[qi], (uint16_t)(cnt + 1));
-    }
-    noteQueuePush(obj, R.queue, accepted);
+  if (R.queue == 0) {
+    return;
   }
+  if (R.widened && R.pastReach) {
+    mWidened.at(R.queue - 1).push_back(obj);
+  } else if (R.widened && !mInReachTaken) {
+    mInReach.at(R.queue - 1).push_back(obj);
+  } else {
+    push(obj, R.queue - 1);
+  }
+}
+
+// The guest's queue push: a stack growing downward, refused at the cap.
+void Cull::push(uint32_t obj, int queue) {
+  Core *c = core;
+  const int32_t cnt = c->mem_r16s(CULL_QCNT[queue]);
+  const bool accepted = cnt < CULL_QCAP[queue];
+  if (accepted) {
+    const uint32_t ptr = c->mem_r32(CULL_QPTR[queue]);
+    c->mem_w32(CULL_QPTR[queue], ptr - 4);
+    c->mem_w32(ptr - 4, obj);
+    c->mem_w16(CULL_QCNT[queue], (uint16_t)(cnt + 1));
+  }
+  noteQueuePush(obj, queue + 1, accepted);
 }
 
 // Push-time submission census (cullpush); the queues are drained before present. Host memory only.
@@ -219,19 +234,27 @@ void Cull::noteQueuePush(uint32_t obj, int queue, bool accepted) {
       QueueSubmission{obj, (uint8_t)queue, c->mem_r8(obj + 0xC), c->mem_r8(obj + 0xB), accepted};
 }
 
-void Cull::appendWidened(int queue) {
-  Core *c = core;
-  mWidenedTaken = true;
-  for (const uint32_t obj : mWidened.at(queue)) {
-    const int32_t cnt = c->mem_r16s(CULL_QCNT[queue]);
-    const bool accepted = cnt < CULL_QCAP[queue];
-    if (accepted) {
-      const uint32_t ptr = c->mem_r32(CULL_QPTR[queue]);
-      c->mem_w32(CULL_QPTR[queue], ptr - 4);
-      c->mem_w32(ptr - 4, obj);
-      c->mem_w16(CULL_QCNT[queue], (uint16_t)(cnt + 1));
+void Cull::appendInReach() {
+  if (mInReachTaken) {
+    return;
+  }
+  mInReachTaken = true;
+  for (int queue = 0; queue < 3; queue++) {
+    for (const uint32_t obj : mInReach.at(queue)) {
+      push(obj, queue);
     }
-    noteQueuePush(obj, queue + 1, accepted);
+  }
+}
+
+void Cull::appendWidened(int queue) {
+  mWidenedTaken = true;
+  if (!mInReachTaken) {
+    for (const uint32_t obj : mInReach.at(queue)) {
+      push(obj, queue);
+    }
+  }
+  for (const uint32_t obj : mWidened.at(queue)) {
+    push(obj, queue);
   }
 }
 
