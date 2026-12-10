@@ -7,9 +7,9 @@ created: 2026-12-08
 
 # 0078 — The game's own menus carry the port's rows
 
-User, 2026-12-08: start work on the game's own menus, the pause and options menus, move
-some RmlUi options there, and add, for example, a co-op drop-out option to the game's
-own start menu.
+User, 2026-12-08: start work on the game's own menus (pause and options), move some RmlUi options
+there, and add a co-op drop-out option to the game's own start
+menu.
 
 Tomba! 2's Start (pause) menu and its Options pages gain rows for port features, drawn in the game's own font, frame
 and cursor and driven by the game's own input, sounds and clamps, so they look and feel retail. The RE is

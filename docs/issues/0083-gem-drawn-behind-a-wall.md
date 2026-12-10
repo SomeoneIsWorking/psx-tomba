@@ -10,7 +10,7 @@ created: 2026-12-01
 Status: fixed 2026-12-01 (reported 2026-11-29, Ally). Owner: `Render::billboardEmit` (game/render/perobj_billboard.cpp).
 
 ## Reported
-"gem rendering behind wall" — marked x 77–90 % and 88–98 %, y 38–63 %, the right margin of the cliff by the
+A gem draws behind a wall, reported by the user — marked x 77–90 % and 88–98 %, y 38–63 %, the right margin of the cliff by the
 waterfall. Report `~/.config/tomba2/bug-reports/20261129-103812-gem-rendering-behind-wall` (copied from the Ally; pad frame 17906).
 
 ## Cause (2026-12-01)

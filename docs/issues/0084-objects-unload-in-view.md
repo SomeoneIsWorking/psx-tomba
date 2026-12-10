@@ -10,10 +10,9 @@ created: 2026-12-01
 Status: fixed 2026-12-01 for the reported screen (reported 2026-11-29, Ally). Owners: `game/render/cull.cpp` `Cull::farLimit`, `game/ai/assembly_view_gate.cpp`.
 
 ## Reported
-the objects here unload like this; this may need changing, probably it should (the
-summary ends there). User, 2026-12-01, how it ends: objects in view should stay loaded. That
-applies to some other things but not all, since otherwise the starting area would stay
-loaded near the end, being technically in view though very far away — marked x 12–42 %, y 4–44 %, the upper cliffs past the rope bridge. Report
+The user reports objects here unload while in view (the
+summary ends there). User, 2026-12-01, how it ends: objects in view should stay loaded. That applies to some
+other things but not all: the first area should not stay loaded near the end just because it is far away yet in view — marked x 12–42 %, y 4–44 %, the upper cliffs past the rope bridge. Report
 `~/.config/tomba2/bug-reports/20261129-104054-i-m-not-sure-if-we-should-change-this-but-the-ob` (copied from the Ally; pad frame 20873).
 
 ## Cause

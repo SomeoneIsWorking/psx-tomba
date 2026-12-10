@@ -7,8 +7,8 @@ created: 2026-12-02
 
 # 0091 — Real shadows draw lines, and cost too much
 
-User, 2026-12-02, Ally (report `20261202-141157`, pad frame 7489): shadows show line artifacts and cost a lot
-of performance, and overall performance is poor even without shadows.
+User, 2026-12-02, Ally (report `20261202-141157`, pad frame 7489): shadows show line artifacts, cost
+a lot, and overall performance is poor even without them.
 
 Marked: the grass slope at the cliff edge left of Tomba, where the shadow shows line artifacts. Three parts: the
 lines, the cost of shadows on the Ally, and the Ally's frame rate with shadows off.
@@ -72,4 +72,4 @@ Resolved. The lines: cb7cb8ad (sun at 60°) and psxport 8fe120d1 (world-fixed ma
 hold no later report of lines from the user. The shadow cost: plan 0073 (3e8d6eb7, on main, `SunShadows` and
 `ShadowCasters` at HEAD) replaced the light draw with GPU-resident meshes, shadows on costing +1.4% over off in the
 town. The overall frame rate the user reported (overall performance poor even without shadows) is issue 0105, where the
-user's later words (Tomba! 2 still performs poorly, 2026-12-03) are recorded.
+user's later words (Tomba! 2 still performs terribly, 2026-12-03) are recorded.

@@ -254,8 +254,8 @@ retail's average-depth sort drew it over (0083). Other opaque world emitters sti
 
 ### S027 — Tomba! 2 pit void-out mod: a pit falls "into the pit like normal then void out instead of game over" (setting, default off)
 
-User, 2026-12-06: the pits-void-out mod plays the drowning animation; it should fall into the
-pit as normal, then void out instead of a game over (issue 0122).
+User, 2026-12-06: the pits-void-out mod plays the drowning animation; it should
+play the normal pit fall, then void out instead of a game over (issue 0122).
 
 `PSXPORT_TOMBA2_PIT_VOID_OUT` (the game's Options → Extras row "Pits void out", `tomba::ModSettings`): `HazardFall`
 (`game/player/hazard_fall.cpp`) owns the death-floor fall `0x800678E8` (substate 5). Its step 0 zeroes vitality

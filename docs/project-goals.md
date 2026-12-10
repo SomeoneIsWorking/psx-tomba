@@ -156,9 +156,10 @@ screen for each, and "Continue" restoring the newest save's state as the retail 
 
 ## G009 — Boss fights you fight
 
-User, 2026-12-06: another ultimate Tomba 2 goal is boss fights you actually fight, not just
-grabbing the boss and throwing it in the bag. The throw stays: fight it for a while to wear its HP down,
-it is stunned, then grab and throw it, and the throw always hits without aiming.
+User, 2026-12-06: another ultimate Tomba 2 goal is boss fights you actually fight
+instead of only grabbing and bagging the boss. The throw stays: fight it for a while to lower its HP, it is
+stunned, then grab and throw it, and the throw always lands without
+aiming.
 
 Each Tomba! 2 boss gets hit points that Tomba's attacks (blackjack, weapons, jump attacks) wear down. At zero it is
 stunned; only then can Tomba grab it, and the throw that follows goes into the bag without aiming. The boss's own
