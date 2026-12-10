@@ -43,7 +43,7 @@ and 2D layout.
 | S012 | Tomba! 1 and Tomba! 2 game-engine implementations are isolated | verified | — | G003 |
 | S013 | Tomba! 1 exposes widescreen only, no unrelated enhancement modes | verified | — | G004 |
 | S014 | Tomba! 2 sound effects and music work throughout the game | partial | — | G001 |
-| S015 | Tomba! 2 saves, reloads and survives a full restart | partial | — | G001 |
+| S015 | Tomba! 2 saves, reloads and survives a full restart | verified | — | G001 |
 | S016 | Tomba! 2 movies play correctly | partial | — | G001 |
 | S017 | Tomba! 2 area and scene transitions work throughout the game | partial | — | G001 |
 | S018 | Both titles removed their offline guest-source product paths | verified | — | G001, G003 |
@@ -121,7 +121,25 @@ Gap: Native audio and CD/XA owners exist; the per-vblank sequencer tick runs aga
 
 ### S015 — Tomba! 2 saves, reloads and survives a full restart
 
-Gap: Save and menu owners exist; no product run proves save → restart → reload.
+Verified: a save sign's own manual save survives the end of the process and reloads through both the title's Load
+Game page and Continue, with the state image unchanged. The save sign is the field object FUN_800739AC
+(`beh_scene_ui_trigger`): Circle reads it (the area name), Circle again asks "Save?", Cross (Yes) sets the saved
+position (`0x800BF890..98`, sector `0x800BFE38`) and opens the CRD save page (sm[0x6B] 8). The saved state is the image
+RAM `0x800BF870..0x800BFE63` at card file offset 0x380 (tomba2-decomp `docs/notes/memory-card-saves.md`).
+
+Shown on Fedora (2026-12-10, hidden, unpaced, `ires=0`, fps60, sink 3840x2160, own card and settings per run;
+`scratch/tsave/`, scripts `save_route.sh`, `route.sh`, `card.py`). Save runs on a blank card: New Game, `items-all`,
+`flag set 200 77`, `warp 2/0` (the Coal-Mining Town; its arrival autosave wrote file 14), `spot` beside the town's save
+sign, then the sign's prompt and the save page (slot 1, file 01, Yes, "Save OK") wrote file 00: area 2 entry 1, the
+items, flag 200 = 77, the sign's position; the process then ended (`save1_route.png`, `save2_route.png`). File 00's
+image equals RAM on the save page byte for byte apart from the play-time word `0x800BF878`, and the two save runs'
+files differ only there. Four fresh processes on copies of that card (and its autosave copies), two through Load Game
+(slot 1, file 01, Yes; `load2_route.png`) and two through Continue: in each, RAM `0x800BF870..0x800BFE63` the frame
+the load landed equals file 00's image (0 of 1524 bytes differ); in free roam only the play-time word has moved
+(Continue: none yet); Tomba stands at the saved spot (10113, -2060, 3286) beside the sign in area 2
+(`load1_field.png`, `cont2_field.png`). Two `door` warps each then autosaved to file 14 and rotated the copies
+(newest plus three backups, all file 14's bytes); file 00's bytes (sha1 b842e2da) are unchanged on every card
+(`evidence.txt`). The card files sit one frame into their blocks, as every psxport card does (psxport issue 0215).
 
 ### S016 — Tomba! 2 movies play correctly
 
