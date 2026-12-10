@@ -461,3 +461,21 @@ At ires 1 the pump's render thread falls by the same 0.32. Evidence: `scratch/pl
 in `addTriangle` is its 64-bit slope divisions, the cut path's doubles and the per-corner depth's divisions by the
 scale, all exact as they stand; the larger render-thread items are `addPolygon`'s vertex scaling and the placed
 triangles' overlap tests (`PlacedTriangles::meets`).
+
+## Copies per present (2026-12-10, Fedora, unpaced, ires 0, fps60, 3840x2160)
+
+User, 2026-12-10, on the Ally: "[quote removed]". Copies were the GPU's largest waste: more pixels copied
+than drawn each present. Two psxport causes, removed in psxport issue 0230. A batch's written area was one bounding
+rect, so a texture page written at x 1024 beside the 320-column buffer made every before, in-between and snapshot
+copy 1024 columns wide. A margin canvas also took the image's buffer columns in a copy after every present. Median per
+record present, before → after; draws, syncs and shaded pixels unchanged:
+- Coal-Mining Town (2/0): copied 28.5 → 12.3 Mpx, copies 12 → 9, syncs 1, draws 9, shaded 13.6 Mpx;
+- fishermen's shore and sea (0/0): copied 59.0 → 6.5 Mpx, copies 39 → 13, syncs 26, draws 606, shaded 23.1 Mpx;
+- forest entrance (6/0): copied 17.4 → 7.7 Mpx, copies 9 → 8, syncs 2, draws 13, shaded 21.3 Mpx;
+- Pipe Area, fire (1/0): copied 22.2 → 10.8 Mpx, copies 13 → 9, syncs 3, draws 12, shaded 13.8 Mpx;
+- Waterfall of the Heavens (0/1): copied 50.1 → 11.4 Mpx, copies 26 → 15, syncs 6, draws 211, shaded 25.1 Mpx.
+
+In each scene the present after the window and four presents past it are byte-identical to main, over two runs a
+build. Evidence: `scratch/copies/` (`identity.txt`, `summary.py`, `run.py`). What is left is one buffer per record
+for `before` and the in-between seed, and the town, fire and falls snapshot refreshes of texture pages a record
+writes and then samples (psxport 0230). Not measured on the Ally.
