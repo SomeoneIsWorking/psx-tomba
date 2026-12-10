@@ -142,8 +142,8 @@ Once the recorded sequence ends, input falls through to the host (so `run N` aft
 
 ## `bugs/long-session-many-bugs.pad` (2026-08-19)
 
-51,170 pad frames — the USER's own long play session, cut live with `padrec save` while the window
-was still running, at their request ("it's very long and covers a TON of bugs"). Not yet triaged:
+51,170 pad frames — the user's own long play session, cut live with `padrec save` while the window
+was still running, at their request, as a long session that covers many bugs. Not yet triaged:
 the bugs it reaches have not been enumerated. Known to pass through the machinery cutscene (#103)
 and the bridge-rope area (#107's centring, which is what revealed the ropes are drawn at all).
 
