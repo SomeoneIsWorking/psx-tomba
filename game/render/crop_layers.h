@@ -35,6 +35,10 @@ public:
   // A text drawer linked the packet at `packet`, a glyph of text_fonts::Font `font`.
   void glyph(std::uint32_t packet, std::uint8_t font);
   [[nodiscard]] std::optional<std::uint8_t> glyphFont(std::uint32_t packet) const override;
+  // The game whose packets glyphFont reads where no drawer named them (fontByTexels).
+  void bind(Core &core) {
+    core_ = &core;
+  }
 
   // The packets the pool hands out while one lives are UI; nested scopes name the outermost's.
   class Scope {
@@ -69,6 +73,12 @@ private:
     return replaying_ ? replay_ : pass_;
   }
 
+  // With the Arabic translation (ui/arabic_patch.h) its patched text code links the dialog's sprites itself, so none
+  // is named: a sprite through the font page's palettes (x 1008, y 496 on) that samples a button cell of the icon font
+  // is that font's glyph, as DialogGlyphs names it on retail.
+  [[nodiscard]] std::optional<std::uint8_t> fontByTexels(std::uint32_t packet) const;
+
+  Core *core_ = nullptr;
   Named pass_;
   Named replay_;
   bool replaying_ = false;

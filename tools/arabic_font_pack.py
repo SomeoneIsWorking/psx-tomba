@@ -5,7 +5,7 @@ Reads only the translation's glyph table (MAIN.EXE 0x80014158: u, v, advance, wi
 sits; every pixel is drawn from a font (Baloo Bhaijaan 2 ExtraBold, SIL OFL 1.1). See docs/arabic.md.
 
   uv run --with numpy --with opencv-python-headless --with freetype-py --with uharfbuzz --with pillow \
-    python tools/arabic_font_pack.py <arabic MAIN.EXE> <BalooBhaijaan2 wght-800 TTF> <out dir>
+    python tools/arabic_font_pack.py <arabic MAIN.EXE> <BalooBhaijaan2 TTF> <out dir> [NotoSansJP-Symbols.ttf]
 """
 
 import json
@@ -98,8 +98,10 @@ class Face:
 def letter_text(code):
     if 0x23 <= code <= 0x5F:
         cp = 0xFE80 + (code - 0x23)
-    elif 0x81 <= code <= 0xBF:
+    elif 0x81 <= code <= 0xB9:
         cp = 0xFE80 + (code - 0x44)
+    elif 0xBA <= code <= 0xBF:
+        cp = 0xFE80 + (code - 0x43)  # the atlas has no final lam-alef-madda (U+FEF6): 0xBA..0xBF are U+FEF7..U+FEFC
     else:
         return PUNCT.get(code)
     form, *chars = unicodedata.decomposition(chr(cp)).split()
@@ -157,6 +159,50 @@ def draw_letter(face, text, adv, width):
     return letter_indices(img)
 
 
+ICON_ROW = 120  # the 16x16 icon cells: index 0x60 + n at (16 * (n % 16), 120 + 16 * (n // 16))
+SYMBOLS = {0x6C: "♦", 0x6D: "♣", 0x6E: "♥", 0x6F: "♠", 0x70: "⁉", 0x71: "‼", 0x72: "©"}
+ARROWS = {0x64: -90, 0x65: 90, 0x66: 0, 0x67: 180, 0x68: 45, 0x69: -45, 0x6A: 135, 0x6B: -135}  # degrees from up
+
+
+def icon_cell(code):
+    n = code - 0x60
+    return 16 * (n % 16), ICON_ROW + 16 * (n // 16)
+
+
+def draw_arrow(degrees):
+    """A hollow-look arrow as the icons draw it: index 4 inside a rim of 1 over a shadow of 6, one texel off."""
+    size = 16 * S
+    up = np.array([(7.5, 0.3), (14.6, 6.6), (9.6, 6.6), (9.6, 13.6), (5.4, 13.6), (5.4, 6.6), (0.4, 6.6)])
+    pts = (up - 7.5) * S
+    if degrees % 90:
+        pts *= 0.9  # a diagonal arrow fits its cell the same way
+    t = -np.radians(degrees)  # image y runs down
+    rot = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])
+    pts = pts @ rot.T + 7.0 * S
+    mask = np.zeros((size, size), np.uint8)
+    cv2.fillPoly(mask, [np.round(pts * 16).astype(np.int32)], 255, cv2.LINE_AA, shift=4)
+    shape = mask > 127
+    inner = cv2.erode(shape.astype(np.uint8), np.ones((2 * S + 1, 2 * S + 1), np.uint8)) > 0
+    shadow = np.zeros_like(shape)
+    shadow[S:, S:] = shape[:-S, :-S]
+    out = np.zeros((size, size), np.uint8)
+    out[shadow & ~shape] = 6
+    out[shape] = 1
+    out[inner] = 4
+    return out
+
+
+def draw_symbol(face, text):
+    big = face.coverage(text)
+    h, w = big.shape
+    k = min(14 * S / w, 14 * S / h)
+    g = cv2.resize(big, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA)
+    cov = np.zeros((16 * S, 16 * S), np.float32)
+    ox, oy = (15 * S - g.shape[1]) // 2, (15 * S - g.shape[0]) // 2
+    cov[oy:oy + g.shape[0], ox:ox + g.shape[1]] = g
+    return letter_indices(cov)
+
+
 def draw_word(face, text, cell, inner, style, bands):
     _, _, cw, ch = cell
     if style[0] == "letters":
@@ -186,6 +232,7 @@ def draw_word(face, text, cell, inner, style, bands):
 
 def main():
     exe, font, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    symbols = Face(sys.argv[4]) if len(sys.argv) > 4 else None  # NotoSansJP-Symbols.ttf: the icons' suits and marks
     data = exe.read_bytes()
     table = data[TABLE - EXE_BASE:TABLE - EXE_BASE + 0xC0 * 4]
     face = Face(font)
@@ -211,6 +258,16 @@ def main():
         u, v, w, h = cell
         page[v * S:(v + h) * S, u * S:(u + w) * S] = draw_word(face, text, cell, inner, style, bands)
         pieces.append((f"word_{name}", rect))
+    for code, degrees in ARROWS.items():
+        u, v = icon_cell(code)
+        page[v * S:(v + 16) * S, u * S:(u + 16) * S] = draw_arrow(degrees)
+    if symbols is not None:
+        for code, text in SYMBOLS.items():
+            u, v = icon_cell(code)
+            page[v * S:(v + 16) * S, u * S:(u + 16) * S] = draw_symbol(symbols, text)
+        pieces += [("icons_arrows_suits", (64, ICON_ROW, 192, 16)), ("icons_marks", (0, ICON_ROW + 16, 48, 16))]
+    else:
+        pieces.append(("icons_arrows", (64, ICON_ROW, 128, 16)))
     out.mkdir(parents=True, exist_ok=True)
     entries = []
     for name, (u, v, w, h) in pieces:
