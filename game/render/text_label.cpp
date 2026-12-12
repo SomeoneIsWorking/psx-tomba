@@ -55,33 +55,67 @@ constexpr int16_t kGlyphZ = -1;
 // One glyph's POLY_FT4 packet.
 constexpr uint32_t kGlyphBytes = 40u;
 
-// With the Arabic translation (ui/arabic_patch.h) its proportional glyphs read small on the signs, so the label is
-// drawn larger about its own centre on screen: a sign's message by a little, the one-word "complete" label more.
+// With the Arabic translation (ui/arabic_patch.h) its proportional glyphs read small on the signs, so the whole sign
+// (its board, which the mesh pass links, and its label) is drawn larger about the board's centre on screen: a sign's
+// message by a little, the one-word "complete" label more. The label keeps its place on the board.
 constexpr float kArabicLabelScale = 1.15f;
 constexpr float kArabicClearScale = 1.45f;
 
-void scaleLabel(Core *c, const std::vector<uint32_t> &packets, float scale) {
-  if (packets.empty()) {
+// The screen corners (main-RAM addresses of their packed x, y) of a GP0 polygon or sprite command at `packet`.
+void cornersOf(Core *c, uint32_t packet, std::vector<uint32_t> &corners) {
+  const uint32_t words = c->mem_r8(packet + 3u);
+  const uint8_t command = c->mem_r8(packet + 7u);
+  if (command >= 0x20u && command < 0x40u) {
+    const bool gouraud = (command & 0x10u) != 0;
+    const bool textured = (command & 0x04u) != 0;
+    const uint32_t count = (command & 0x08u) != 0 ? 4u : 3u;
+    uint32_t word = 1; // the vertex words after the colour and command
+    for (uint32_t k = 0; k < count && word < words; k++) {
+      if (gouraud && k > 0) {
+        word++;
+      }
+      corners.push_back(packet + 4u + word * 4u);
+      word += textured ? 2u : 1u;
+    }
+  } else if (command >= 0x60u && command < 0x80u && words >= 2u) {
+    corners.push_back(packet + 8u);
+  }
+}
+
+void scaleSign(Core *c, uint32_t boardBegin, uint32_t boardEnd, const std::vector<uint32_t> &glyphs, float scale) {
+  std::vector<uint32_t> board;
+  for (uint32_t packet = boardBegin; packet < boardEnd;) {
+    const uint32_t words = c->mem_r8(packet + 3u);
+    if (words == 0u || words > 16u) {
+      break;
+    }
+    cornersOf(c, packet, board);
+    packet += 4u + words * 4u;
+  }
+  std::vector<uint32_t> label;
+  for (const uint32_t packet : glyphs) {
+    cornersOf(c, packet, label);
+  }
+  const std::vector<uint32_t> &around = board.empty() ? label : board;
+  if (around.empty()) {
     return;
   }
   int x0 = 0x7FFF, y0 = 0x7FFF, x1 = -0x8000, y1 = -0x8000;
-  for (const uint32_t pk : packets) {
-    for (uint32_t corner = 0; corner < 4u; corner++) {
-      const int x = (int16_t)c->mem_r16(pk + 8u + corner * 8u);
-      const int y = (int16_t)c->mem_r16(pk + 10u + corner * 8u);
-      x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
-    }
+  for (const uint32_t at : around) {
+    const int x = (int16_t)c->mem_r16(at);
+    const int y = (int16_t)c->mem_r16(at + 2u);
+    x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
   }
   const float cx = (x0 + x1) * 0.5f;
   const float cy = (y0 + y1) * 0.5f;
-  for (const uint32_t pk : packets) {
-    for (uint32_t corner = 0; corner < 4u; corner++) {
-      const float x = (int16_t)c->mem_r16(pk + 8u + corner * 8u);
-      const float y = (int16_t)c->mem_r16(pk + 10u + corner * 8u);
-      c->mem_w16(pk + 8u + corner * 8u, (uint16_t)(int16_t)std::lround(cx + (x - cx) * scale));
-      c->mem_w16(pk + 10u + corner * 8u, (uint16_t)(int16_t)std::lround(cy + (y - cy) * scale));
-    }
-  }
+  const auto scaleCorner = [&](uint32_t at) {
+    const float x = (int16_t)c->mem_r16(at);
+    const float y = (int16_t)c->mem_r16(at + 2u);
+    c->mem_w16(at, (uint16_t)(int16_t)std::lround(cx + (x - cx) * scale));
+    c->mem_w16(at + 2u, (uint16_t)(int16_t)std::lround(cy + (y - cy) * scale));
+  };
+  std::ranges::for_each(board, scaleCorner);
+  std::ranges::for_each(label, scaleCorner);
 }
 
 void textLabelBody(Core *c) {
@@ -91,9 +125,11 @@ void textLabelBody(Core *c) {
   c->r[20] = node; // gen keeps the node live in r20
 
   // (1) mesh pass: per-cmd pre-composed-matrix geomblk submit (still substrate).
+  const uint32_t boardBegin = tomba::render::PacketPool(*c).cursor();
   c->r[4] = node;
   c->r[5] = 1;
   tomba::guest::dispatchJalToReturn(*c, {.target = 0x8003F174u, .returnAddress = 0x80039F78u});
+  const uint32_t boardEnd = tomba::render::PacketPool(*c).cursor();
 
   // (2) glyph template into the REAL guest stack (sp+16..47) — byte order per gen.
   for (int i = 0; i < 4; i++) {
@@ -191,7 +227,7 @@ void textLabelBody(Core *c) {
     }
   }
   if (arabic) {
-    scaleLabel(c, linked, scale);
+    scaleSign(c, boardBegin, boardEnd, linked, scale);
   }
 }
 
