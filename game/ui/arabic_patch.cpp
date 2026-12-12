@@ -143,6 +143,37 @@ void adventurePointsLabel(Core &core) {
   writeBytes(core, kLoad, kNew);
 }
 
+// The events page draws each name from the left of its column (x 0x28 and 0xB8, calls 0x80038DC0 and 0x80038EDC), so
+// Arabic names start mid-box. Both calls go through a cave in free words (0x80014940) that measures the name's widest
+// line with the patch's own width routine (0x8007932C) and starts it so it ends 100 pixels past the column's x, at the
+// right of the column's box, then draws it as before.
+void rightAlignEvents(Core &core) {
+  constexpr std::uint32_t kCave = 0x80014940u;
+  constexpr std::array<std::uint32_t, 2> kCalls{0x80038DC0u, 0x80038EDCu};
+  constexpr std::uint32_t kDrawSmall = 0x0C01E4C9u; // jal 0x80079324
+  constexpr std::array<std::uint32_t, 29> kCode{
+      0x27BDFFD0u, 0xAFBF002Cu, 0xAFA40020u, 0xAFA50014u, 0xAFA60018u, 0xAFA7001Cu, 0xAFA00024u, 0x00E02025u,
+      0x0C01E4CBu, 0x00002825u, 0x8FA80024u, 0x0102482Bu, 0x11200002u, 0x00000000u, 0xAFA20024u, 0x9088FFFFu,
+      0x2409000Au, 0x1109FFF6u, 0x00000000u, 0x8FA40020u, 0x8FA80024u, 0x24840064u, 0x00882023u, 0x8FA50014u,
+      0x8FA60018u, 0x8FA7001Cu, 0x8FBF002Cu, 0x0801E4C9u, 0x27BD0030u};
+  for (const std::uint32_t call : kCalls) {
+    if (core.mem_r32(call) != kDrawSmall) {
+      return;
+    }
+  }
+  for (std::uint32_t i = 0; i < kCode.size(); i++) {
+    if (core.mem_r32(kCave + (i * 4u)) != 0u) {
+      return;
+    }
+  }
+  for (std::uint32_t i = 0; i < kCode.size(); i++) {
+    core.mem_w32(kCave + (i * 4u), kCode[i]);
+  }
+  for (const std::uint32_t call : kCalls) {
+    core.mem_w32(call, 0x0C000000u | ((kCave & 0x0FFFFFFFu) >> 2));
+  }
+}
+
 } // namespace
 
 void adjustText(Core &core) {
@@ -151,6 +182,7 @@ void adjustText(Core &core) {
   centreSmallText(core);
   levelItemNames(core);
   adventurePointsLabel(core);
+  rightAlignEvents(core);
 }
 
 } // namespace tomba::arabic_patch
