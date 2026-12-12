@@ -7,6 +7,7 @@
 #include "guest_abi.h"
 #include "guest_call.h"
 #include "render/guest_ordering_table.h"
+#include "ui/arabic_patch.h"
 #include "ui/text_fonts.h"
 
 #include <algorithm>
@@ -78,7 +79,17 @@ void TitleMenu::drawItems(Core *c) {
     c->mem_w8(sp + kAttributes, row == selected ? 0u : kDimmed);
     c->mem_w8(sp + kAttributes + 1u, kBucket);
     c->mem_w16(sp + kAttributes + 2u, 0u);
-    c->mem_w16(sp + kPlacement, static_cast<std::uint16_t>(kLeft + (labelWidth(c, label) / 2)));
+    // With the Arabic translation (ui/arabic_patch.h), the patch's labels are right-to-left words of different widths,
+    // so they are centred on the column (its widest label from kLeft) rather than lined up on its left edge.
+    int centre = kLeft + (labelWidth(c, label) / 2);
+    if (arabic_patch::active()) {
+      int widest = 0;
+      for (std::size_t other = head; other < kItems; ++other) {
+        widest = std::max(widest, labelWidth(c, kLabels[other]));
+      }
+      centre = kLeft + (widest / 2);
+    }
+    c->mem_w16(sp + kPlacement, static_cast<std::uint16_t>(centre));
     c->mem_w16(sp + kPlacement + 2u, static_cast<std::uint16_t>(top + (static_cast<int>(row) * kPitch)));
     c->mem_w16(sp + kPlacement + 4u, 0u);
     c->mem_w16(sp + kPlacement + 6u, 0u);

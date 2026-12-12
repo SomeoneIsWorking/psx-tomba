@@ -2,6 +2,7 @@
 #include "assets/str.h"
 #include "core.h"
 #include "overrides/native_override_catalog.h"
+#include "ui/arabic_patch.h"
 
 namespace tomba {
 
@@ -158,7 +159,9 @@ L_8009A6B8:;
 }
 
 void Str::registerOverrides(native::NativeOverrideCatalog &natives) {
-  natives.declare(kLength, "ov_strLength", ov_strLength);
+  if (!arabic_patch::active()) { // the Arabic patch measures a string in pixels from its width table
+    natives.declare(kLength, "ov_strLength", ov_strLength);
+  }
   natives.declare(0x8009A3E0u, "ov_copyBytes", ov_copyBytes);
   {
     natives.declare(0x8009A640u, "&Str::compareBytes", &Str::compareBytes);

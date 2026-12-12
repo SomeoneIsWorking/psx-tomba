@@ -165,6 +165,34 @@ inline constexpr std::array<OutlineGlyph, 4> kLabelGlyphs{{
     {.u = 168, .v = 1, .width = 72, .height = 16, .text = U"Options"},
 }};
 
+// The Arabic translation's labels (Start Game's piece lettered "Continue" as the port does), each lettered right to
+// left in visual order from Arabic presentation forms, in Baloo Bhaijaan 2 ExtraBold with those forms mapped
+// (BalooArabicForms.ttf).
+inline constexpr std::array<OutlineGlyph, 4> kArabicLabelGlyphs{{
+    {.u = 25,
+     .v = 16,
+     .width = 45,
+     .height = 15,
+     .text = U"\U0000FE94\U0000FECC\U0000FE91\U0000FE8E\U0000FE98\U0000FEE3"}, // متابعة
+    {.u = 14,
+     .v = 0,
+     .width = 52,
+     .height = 15,
+     .text =
+         U"\U0000FE93\U0000FEAA\U0000FEF3\U0000FEAA\U0000FE9F \U0000FE94\U0000FE92\U0000FECC\U0000FEDF"}, // لعبة جديدة
+    {.u = 96,
+     .v = 0,
+     .width = 56,
+     .height = 15,
+     .text =
+         U"\U0000FE94\U0000FE92\U0000FECC\U0000FEDF \U0000FEDE\U0000FEF4\U0000FEE4\U0000FEA4\U0000FE97"}, // تحميل لعبة
+    {.u = 188,
+     .v = 0,
+     .width = 32,
+     .height = 15,
+     .text = U"\U0000FE95\U0000FE8D\U0000FEAD\U0000FE8E\U0000FEF4\U0000FEA7"}, // خيارات
+}};
+
 // The vitality gauge's digits (tomba2-decomp `docs/notes/vitality-gauge.md`): 16x16 cells on the 4bpp page at (384, 0),
 // digit n at u 16n, each lettered in Fredoka Medium over its ink in its family's fill run inside a dark rim.
 inline constexpr psx::gpu::TexPage kDigitPage{.x = 384, .y = 0, .depth = psx::gpu::TexDepth::Indexed4};
@@ -213,16 +241,34 @@ constexpr Font digitFamily(int digit) {
 }
 
 // By Font.
-inline constexpr std::array<psx::present::OutlineFont, 8> kFonts{
-    font(kTextGlyphs),
-    font(kSmallGlyphs),
+constexpr psx::present::OutlineFont labelFont(std::span<const OutlineGlyph> glyphs, const char *face) {
+  return {
+      .page = {.x = 832, .y = 256, .depth = psx::gpu::TexDepth::Indexed4},
+      .glyphs = glyphs,
+      .textFace = face,
+      .shadowX = 1,
+      .shadowY = 1,
+      .lettering = {.fillFirst = 0xA, .fillCount = 5, .rimIndex = 0xF, .rimWidth = 1.0, .lean = 0.08, .gloss = 1.8}};
+}
+inline constexpr std::array<psx::present::OutlineFont, 8> kFonts{font(kTextGlyphs),
+                                                                 font(kSmallGlyphs),
+                                                                 font(kIconGlyphs),
+                                                                 labelFont(kLabelGlyphs, "Sniglet-ExtraBold.ttf"),
+                                                                 digitFont(kDigitRedGlyphs, 13, 2, 12),
+                                                                 digitFont(kDigitGoldGlyphs, 2, 3, 5),
+                                                                 digitFont(kDigitCyanGlyphs, 6, 2, 8),
+                                                                 digitFont(kDigitPinkGlyphs, 9, 3, 12)};
+
+// With the Arabic translation (ui/arabic_patch.h) the letter fonts' rows are a proportional atlas of Arabic letters
+// drawn by the patched guest, so the text and small fonts outline nothing (an outline would paint Latin letters over
+// the Arabic ones); the title labels are lettered in Arabic. Smooth letters for it are a visual pack
+// (tools/arabic_font_pack.py, docs/arabic.md).
+inline constexpr std::span<const OutlineGlyph> kNoGlyphs{};
+inline constexpr std::array<psx::present::OutlineFont, 8> kArabicFonts{
+    font(kNoGlyphs),
+    font(kNoGlyphs),
     font(kIconGlyphs),
-    {.page = {.x = 832, .y = 256, .depth = psx::gpu::TexDepth::Indexed4},
-     .glyphs = kLabelGlyphs,
-     .textFace = "Sniglet-ExtraBold.ttf",
-     .shadowX = 1,
-     .shadowY = 1,
-     .lettering = {.fillFirst = 0xA, .fillCount = 5, .rimIndex = 0xF, .rimWidth = 1.0, .lean = 0.08, .gloss = 1.8}},
+    labelFont(kArabicLabelGlyphs, "BalooArabicForms.ttf"),
     digitFont(kDigitRedGlyphs, 13, 2, 12),
     digitFont(kDigitGoldGlyphs, 2, 3, 5),
     digitFont(kDigitCyanGlyphs, 6, 2, 8),

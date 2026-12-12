@@ -29,6 +29,7 @@
 #include "projected_vertex.h"
 #include "render/crop_layers.h"
 #include "render/guest_ordering_table.h"
+#include "ui/arabic_patch.h"
 #include "ui/text_fonts.h"
 #include <format>
 #include <lucent/log.h>
@@ -250,7 +251,25 @@ constexpr uint32_t kScrGlyphAdvance = 0x1F800180u; // per-call horizontal-advanc
 // is reached via typed runtime address dispatch and expects the caller's stack-arg convention (5th arg at sp+16 of
 // ITS caller's frame, i.e. THIS frame after the sp-=32 descent) — single exit point, safe for
 // GuestFrame RAII per the tail-jump gotcha in docs/faithful-execution.md.
+namespace {
+// With the Arabic translation (ui/arabic_patch.h), a native caller's drawText / drawTextSmall goes to the patched
+// guest entry with the guest ABI's own arguments (a0..a3 = x, y, w, str; the fifth, colour, on the stack).
+void callPatchedText(Core *c, const Font::TextBoxArgs &args, std::uint32_t entry, const char *name) {
+  GuestFrame<32, 1> frame(c, kDrawTextSpills);
+  c->r[4] = static_cast<std::uint32_t>(args.x);
+  c->r[5] = static_cast<std::uint32_t>(args.y);
+  c->r[6] = static_cast<std::uint32_t>(args.w);
+  c->r[7] = args.str;
+  c->mem_w32(c->r[29] + 16, args.color);
+  psx::cpu::callGuestNow(*c, name, entry);
+}
+} // namespace
+
 void Font::drawText(Core *c, const TextBoxArgs &args) {
+  if (arabic_patch::active()) {
+    callPatchedText(c, args, 0x80079374u, "Font::drawText(arabic)");
+    return;
+  }
   auto [x, y, w, str, color] = args;
   GuestFrame<32, 1> frame(c, kDrawTextSpills);
 
@@ -282,6 +301,10 @@ void Font::drawText(Core *c, const TextBoxArgs &args) {
 // (0x80079364 vs 0x800793B4). Byte-faithful to guest 0x80079324; mirrors the guest frame (sp-=32,
 // ra spilled at sp+24) exactly as drawText does — single exit point, safe for GuestFrame RAII.
 void Font::drawTextSmall(Core *c, const TextBoxArgs &args) {
+  if (arabic_patch::active()) {
+    callPatchedText(c, args, 0x80079324u, "Font::drawTextSmall(arabic)");
+    return;
+  }
   auto [x, y, w, str, color] = args;
   GuestFrame<32, 1> frame(c, kDrawTextSpills);
 
@@ -933,6 +956,12 @@ void Font::iconGlyphEmit(Core *c) {
 }
 
 void Font::registerOverrides(native::NativeOverrideCatalog &natives) {
+  // With the Arabic translation (ui/arabic_patch.h), the patch rewrites drawText, drawTextSmall and the glyph
+  // emitters (proportional glyphs from its own width table), so the patched guest code runs instead of the native
+  // port of the retail code.
+  if (arabic_patch::active()) {
+    return;
+  }
   natives.declare(kDrawText, "ov_drawText", render::uiDraw<ov_drawText>);
   natives.declare(0x80079324u, "ov_drawTextSmall", render::uiDraw<ov_drawTextSmall>); // 8x8 sibling of drawText
   // A text draw is the object of its string (a3); each glyph names its byte offset in it.

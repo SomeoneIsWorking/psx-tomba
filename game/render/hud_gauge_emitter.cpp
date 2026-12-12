@@ -10,6 +10,7 @@
 #include "guest_call.h"
 #include "guest_ordering_table.h"
 #include "render/crop_layers.h"
+#include "ui/arabic_patch.h"
 #include <cstdint>
 
 namespace tomba {
@@ -244,7 +245,9 @@ void HudGaugeEmitter::emitItem(Core *c) {
     c->r[18] = kDrawAreaOtTag;
     emitSegmentLayout(c, kRaItemSeg1, (uint32_t)rec + kSegPrimaryOff, item, 0);
     if (kind == 1) {
-      emitSegmentLayout(c, kRaItemSeg2, (uint32_t)rec + kSegSecondaryOff, item, -8);
+      // The Arabic translation's segment routine lays its message out 16 to the left, not 8.
+      const int32_t bias = arabic_patch::active() ? -16 : -8;
+      emitSegmentLayout(c, kRaItemSeg2, (uint32_t)rec + kSegSecondaryOff, item, bias);
     }
 
     const uint16_t itemX = c->mem_r16(sp + kWord0Off);

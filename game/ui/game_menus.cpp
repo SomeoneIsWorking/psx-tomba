@@ -11,6 +11,7 @@
 #include "input/pad_edges.h"
 #include "native_dispatch.h"
 #include "render/crop_layers.h"
+#include "ui/arabic_patch.h"
 #include "ui/font.h"
 
 #include <lucent/log.h>
@@ -118,6 +119,29 @@ std::uint8_t entry(Core &core, std::size_t rows) {
   return static_cast<std::uint8_t>(std::min<std::size_t>(core.mem_r8(g_MenuEntry), rows - 1u));
 }
 
+// With the Arabic translation (ui/arabic_patch.h), the port's own menu strings in Arabic, encoded as the Arabic patch's
+// string bytes (its glyph table index + 0x20, letters in their contextual forms, logical order). The patch draws a
+// string right to left only when it lies in MAIN's string area or starts with byte 0x05, so these strings start with
+// 0x05.
+struct ArabicText {
+  std::string_view english;
+  std::string_view arabic;
+};
+constexpr ArabicText kArabicStrings[] = {
+#include "arabic_menu_strings.inc"
+};
+
+std::string_view localized(std::string_view text) {
+  if (arabic_patch::active()) {
+    for (const ArabicText &entry : kArabicStrings) {
+      if (entry.english == text) {
+        return entry.arabic;
+      }
+    }
+  }
+  return text;
+}
+
 // A row's text: retail's string at a pointer slot in MAIN, or the port's own.
 struct RowText {
   std::uint32_t retail = 0; // the slot holding retail's string pointer; 0 for a port row
@@ -125,13 +149,37 @@ struct RowText {
 
   std::size_t length(Core &core) const {
     if (retail == 0u) {
-      return port.size();
+      return localized(port).size();
     }
     std::size_t n = 0;
     for (const std::uint32_t text = core.mem_r32(retail); core.mem_r8(text + static_cast<std::uint32_t>(n)) != 0u;) {
       ++n;
     }
     return n;
+  }
+
+  // The row's width in pixels: retail's 8 a character, or the Arabic patch's own measure (Str_length, which it
+  // rewrote to add up each glyph's advance).
+  int width(Core &core) const {
+    if (!arabic_patch::active()) {
+      return static_cast<int>(length(core)) * kGlyph;
+    }
+    std::uint32_t text = 0;
+    if (retail != 0u) {
+      text = core.mem_r32(retail);
+    } else {
+      std::string_view shown = localized(port).substr(0, kMaxText);
+      if (!shown.empty() && shown.front() == '\x05') {
+        shown.remove_prefix(1); // the right-to-left marker is not measured
+      }
+      text = core.r[psx::cpu::kSp] + kTextAt;
+      for (std::size_t i = 0; i < shown.size(); ++i) {
+        core.mem_w8(text + static_cast<std::uint32_t>(i), static_cast<std::uint8_t>(shown[i]));
+      }
+      core.mem_w8(text + static_cast<std::uint32_t>(shown.size()), 0u);
+    }
+    psx::cpu::callGuestNow(core, "GameMenus::rowWidth", 0x80079528u, text);
+    return static_cast<int>(core.r[2]);
   }
 
   void draw(Core &core, int x, int y, std::uint32_t colour) const {
@@ -143,7 +191,7 @@ struct RowText {
       return;
     }
     args.str = sp + kTextAt;
-    Font::drawString(&core, args, port.substr(0, kMaxText), Font::Size::Large);
+    Font::drawString(&core, args, localized(port).substr(0, kMaxText), Font::Size::Large);
   }
 };
 
@@ -151,7 +199,8 @@ struct RowText {
 template <std::size_t N> int centredColumn(Core &core, std::span<const RowText> rows, std::array<int, N> &xs) {
   int left = kCentreX;
   for (std::size_t i = 0; i < rows.size(); ++i) {
-    xs[i] = kCentreX - (static_cast<int>(rows[i].length(core) / 2u) * kGlyph);
+    xs[i] = arabic_patch::active() ? kCentreX - (rows[i].width(core) / 2)
+                                   : kCentreX - (static_cast<int>(rows[i].length(core) / 2u) * kGlyph);
     left = std::min(left, xs[i]);
   }
   return left - 16;

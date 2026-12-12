@@ -221,6 +221,7 @@ set(GAME_SRC
   game/audio/music_coord.cpp
   game/scene/startup.cpp
   game/ui/font.cpp
+  game/ui/arabic_patch.cpp
   game/ui/panel.cpp
   game/ui/options_page.cpp
   game/ui/guest_ui_draws.cpp

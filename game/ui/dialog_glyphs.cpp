@@ -8,6 +8,7 @@
 #include "render/crop_layers.h"
 #include "render/guest_ordering_table.h"
 #include "render/libgpu_draw_mode.h"
+#include "ui/arabic_patch.h"
 #include "ui/text_fonts.h"
 
 #include <iterator>
@@ -137,6 +138,11 @@ void DialogGlyphs::prompt(Core *c) {
 }
 
 void DialogGlyphs::registerOverrides(native::NativeOverrideCatalog &natives) {
+  // With the Arabic translation (ui/arabic_patch.h), the fan Arabic patch rewrites both functions (proportional glyphs,
+  // right-to-left placement), so the patched guest code runs instead of the native port of the retail code.
+  if (arabic_patch::active()) {
+    return;
+  }
   natives.declare(kEmit, "DialogGlyphs::emit", render::uiDraw<&DialogGlyphs::emit>);
   natives.declare(kPrompt, "DialogGlyphs::prompt", render::uiDraw<&DialogGlyphs::prompt>);
 }
