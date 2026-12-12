@@ -38,6 +38,13 @@ constexpr psx::host::TitleIdentity kMainExecutable{
     .discExecutablePath = TOMBA2_MAIN_NAME,
 };
 
+// The fan Arabic translation of Tomba! 2 patches MAIN.EXE in place: same size and header, new text and text code.
+constexpr psx::host::TitleIdentity kArabicMainExecutable = [] {
+  psx::host::TitleIdentity identity = kMainExecutable;
+  identity.sha256 = "1b42c344f88f26cb79a82825f28e22d25916de7591c97ef901635a7740b461c8";
+  return identity;
+}();
+
 } // namespace
 
 const psx::host::TitleIdentity &bootStubIdentity() {
@@ -46,6 +53,10 @@ const psx::host::TitleIdentity &bootStubIdentity() {
 
 const psx::host::TitleIdentity &mainExecutableIdentity() {
   return kMainExecutable;
+}
+
+const psx::host::TitleIdentity &arabicMainExecutableIdentity() {
+  return kArabicMainExecutable;
 }
 
 } // namespace tomba::title

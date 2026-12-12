@@ -19,6 +19,7 @@
 #include "resident_natives.h"
 #include "sched/scheduler.h"
 #include "sched/task_slot_layout.h"
+#include "ui/arabic_patch.h"
 #include "ui/text_fonts.h"
 
 #include <array>
@@ -174,7 +175,8 @@ const psx::present::CropUiLayers *Runtime::cropUiLayers(Core &core) const {
 }
 
 std::span<const psx::present::OutlineFont> Runtime::outlineFonts(Core & /*core*/) const {
-  return text_fonts::kFonts;
+  return arabic_patch::active() ? std::span<const psx::present::OutlineFont>(text_fonts::kArabicFonts)
+                                : std::span<const psx::present::OutlineFont>(text_fonts::kFonts);
 }
 
 const psx::present::OutlineGlyphs *Runtime::outlineGlyphs(Core &core) const {

@@ -8,6 +8,7 @@
 #include "entry/session.h"
 #include "guest_abi.h"
 #include "render/crop_layers.h"
+#include "ui/arabic_patch.h"
 #include "ui/font.h"
 
 namespace tomba {
@@ -113,6 +114,9 @@ void NarrationScroller::run(Core *c) {
 }
 
 void NarrationScroller::registerOverrides(native::NativeOverrideCatalog &natives) {
+  if (arabic_patch::active()) { // the Arabic patch centres each line by its measured pixel width
+    return;
+  }
   natives.declareOverlay("SOP", kEntry, "&NarrationScroller::run", render::uiDraw<&NarrationScroller::run>);
 }
 
