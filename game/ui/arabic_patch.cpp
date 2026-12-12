@@ -49,7 +49,7 @@ void finishedWord(Core &core) {
 // The event names come in pairs, the event list's broken over two lines then the sign's on one; the list's box holds
 // one line, so its copy takes the sign's one-line text (the line break becomes a space, or goes when it leads).
 void oneLineEvents(Core &core) {
-  constexpr std::uint32_t kFirst = 0x80013A00u;
+  constexpr std::uint32_t kFirst = 0x80012800u;
   constexpr std::uint32_t kEnd = 0x80013C74u;
   std::uint32_t at = kFirst;
   while (at < kEnd) {
@@ -103,12 +103,54 @@ void centreSmallText(Core &core) {
   writeBytes(core, 0x80078D28u, kJump);
 }
 
+// The item table (0x800A2BE8, 12 bytes an item) flags at +3 the names retail breaks over two lines, and the item list
+// draws those four higher (0x8003777C); the translation's names are on one line, so a name with no line break loses the
+// flag and sits level with its neighbour.
+void levelItemNames(Core &core) {
+  constexpr std::uint32_t kItems = 0x800A2BE8u;
+  constexpr std::uint32_t kCount = 168; // the items; the entries after them (events, labels) use +3 otherwise
+  for (std::uint32_t item = 0; item < kCount; item++) {
+    const std::uint32_t entry = kItems + item * 12u;
+    const std::uint32_t name = core.mem_r32(entry + 4u);
+    if (core.mem_r8(entry + 3u) == 0u || name < 0x80010000u || name >= 0x80020000u) {
+      continue;
+    }
+    bool broken = false;
+    for (std::uint32_t at = name; at < name + 64u && core.mem_r8(at) != 0u; at++) {
+      broken = broken || core.mem_r8(at) == 0x0Au;
+    }
+    if (!broken) {
+      core.mem_w8(entry + 3u, 0u);
+    }
+  }
+}
+
+// The status page's "AP" (0x8001068C) lies before MAIN's string area, so the patched emitter draws it through retail's
+// Latin cells, which now hold Arabic letters. Its call (0x800392D0) takes "نقاط المغامرة" (adventure points, the
+// translation's own words for AP) from free words after the patch's code, 0x05 first to mark it Arabic.
+void adventurePointsLabel(Core &core) {
+  constexpr std::uint32_t kLoad = 0x800392D0u;
+  constexpr std::uint32_t kLabel = 0x80014900u;
+  constexpr std::array<std::uint8_t, 4> kOld{0x8C, 0x06, 0xE7, 0x24}; // addiu a3, a3, 0x068C
+  constexpr std::array<std::uint8_t, 16> kFree{};
+  constexpr std::array<std::uint8_t, 15> kText{
+      0x05, 0xCB, 0xBC, 0x51, 0xA5, 0x20, 0x50, 0xC3, 0xC8, 0xB4, 0x51, 0xC7, 0x71, 0x56, 0x00};
+  if (!bytesAre(core, kLoad, kOld) || !bytesAre(core, kLabel, kFree)) {
+    return;
+  }
+  writeBytes(core, kLabel, kText);
+  constexpr std::array<std::uint8_t, 4> kNew{0x00, 0x49, 0xE7, 0x24}; // addiu a3, a3, 0x4900
+  writeBytes(core, kLoad, kNew);
+}
+
 } // namespace
 
 void adjustText(Core &core) {
   finishedWord(core);
   oneLineEvents(core);
   centreSmallText(core);
+  levelItemNames(core);
+  adventurePointsLabel(core);
 }
 
 } // namespace tomba::arabic_patch
