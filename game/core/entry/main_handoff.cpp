@@ -20,6 +20,7 @@ void loadMainExecutable(Game &game) {
       loaded = std::move(arabic);
       arabic_patch::set(true);
       lucent::info("tomba-handoff", "MAIN.EXE is the fan Arabic translation's: its own text code draws the text");
+      arabic_patch::adjustText(game.core);
     }
   }
   if (!loaded) {

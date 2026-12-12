@@ -253,7 +253,8 @@ def main():
             runs[-1][2] = max(runs[-1][2], u1)
         else:
             runs.append([v, u0, u1])
-    pieces = [(f"letters_{v}_{u0}", (u0, v, u1 - u0, 16)) for v, u0, u1 in runs]
+    # One texel more right and down: a 3D label's quad (0x80039E80) spans u..u+width and v..v+16 inclusive.
+    pieces = [(f"letters_{v}_{u0}", (u0, v, u1 - u0 + 1, 17)) for v, u0, u1 in runs]
     for name, text, rect, cell, inner, style, bands in WORDS:
         u, v, w, h = cell
         page[v * S:(v + h) * S, u * S:(u + w) * S] = draw_word(face, text, cell, inner, style, bands)

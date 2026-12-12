@@ -6,10 +6,14 @@
 // The runtime decides once, when it authenticates MAIN.EXE (entry/main_handoff.cpp), before any native is declared.
 #pragma once
 
+class Core;
+
 namespace tomba::arabic_patch {
 
 // True when MAIN.EXE is the Arabic translation's; false for retail.
 bool active();
 void set(bool arabic);
+// The port's wording changes to the translation's loaded MAIN.EXE: a finished event's label reads مكتمل, not منجز.
+void adjustText(Core &core);
 
 } // namespace tomba::arabic_patch

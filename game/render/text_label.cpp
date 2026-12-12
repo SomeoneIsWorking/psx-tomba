@@ -28,7 +28,11 @@
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
 #include "render.h"
+#include "ui/arabic_patch.h"
+#include <algorithm>
+#include <cmath>
 #include <stdint.h>
+#include <vector>
 
 namespace tomba {
 
@@ -50,6 +54,35 @@ constexpr int16_t kGlyphY[4] = {-7, -7, 9, 9};
 constexpr int16_t kGlyphZ = -1;
 // One glyph's POLY_FT4 packet.
 constexpr uint32_t kGlyphBytes = 40u;
+
+// With the Arabic translation (ui/arabic_patch.h) its proportional glyphs read small on the signs, so the label is
+// drawn larger about its own centre on screen: a sign's message by a little, the one-word "complete" label more.
+constexpr float kArabicLabelScale = 1.15f;
+constexpr float kArabicClearScale = 1.45f;
+
+void scaleLabel(Core *c, const std::vector<uint32_t> &packets, float scale) {
+  if (packets.empty()) {
+    return;
+  }
+  int x0 = 0x7FFF, y0 = 0x7FFF, x1 = -0x8000, y1 = -0x8000;
+  for (const uint32_t pk : packets) {
+    for (uint32_t corner = 0; corner < 4u; corner++) {
+      const int x = (int16_t)c->mem_r16(pk + 8u + corner * 8u);
+      const int y = (int16_t)c->mem_r16(pk + 10u + corner * 8u);
+      x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
+    }
+  }
+  const float cx = (x0 + x1) * 0.5f;
+  const float cy = (y0 + y1) * 0.5f;
+  for (const uint32_t pk : packets) {
+    for (uint32_t corner = 0; corner < 4u; corner++) {
+      const float x = (int16_t)c->mem_r16(pk + 8u + corner * 8u);
+      const float y = (int16_t)c->mem_r16(pk + 10u + corner * 8u);
+      c->mem_w16(pk + 8u + corner * 8u, (uint16_t)(int16_t)std::lround(cx + (x - cx) * scale));
+      c->mem_w16(pk + 10u + corner * 8u, (uint16_t)(int16_t)std::lround(cy + (y - cy) * scale));
+    }
+  }
+}
 
 void textLabelBody(Core *c) {
   GuestFrame<120, 7> frame(c, kSpills_80039F4C);
@@ -93,6 +126,9 @@ void textLabelBody(Core *c) {
   if (c->mem_r8(node + 9u) == 0u) {
     return;
   }
+  const bool arabic = arabic_patch::active();
+  const float scale = c->mem_r8(node + 3u) == 2u ? kArabicClearScale : kArabicLabelScale;
+  std::vector<uint32_t> linked;
   c->r[17] = 0;
   if ((int32_t)c->mem_r8(node + 8u) <= 0) {
     return;
@@ -138,6 +174,9 @@ void textLabelBody(Core *c) {
           c->mem_w16(pk + 22u, 31u);                                          // tpage half
           c->mem_w16(pk + 14u, c->mem_r8(node + 3u) == 2u ? 31871u : 32255u); // clut
           tomba::render::OrderingTable::active(*c).link({.packet = pk, .words = 9u, .bucket = (uint32_t)otzm1});
+          if (arabic) {
+            linked.push_back(pk);
+          }
         }
       }
     }
@@ -150,6 +189,9 @@ void textLabelBody(Core *c) {
     if ((int32_t)c->r[17] >= (int32_t)c->mem_r8(node + 8u)) {
       break;
     }
+  }
+  if (arabic) {
+    scaleLabel(c, linked, scale);
   }
 }
 
