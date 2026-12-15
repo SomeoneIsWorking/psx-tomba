@@ -35,6 +35,10 @@ public:
   std::unique_ptr<psx::game::FrameDriver> createFrameDriver(Game &game) override;
   void deliverPad(Core &core, const psx::input::PadDelivery &delivery) override;
   std::uint32_t padPorts() const override;
+  // The pad decoder FUN_800524B4 takes ID 0x73 (type 7) and reads the left stick at buffer +6 and +7.
+  bool analogPad() const override {
+    return true;
+  }
   std::optional<psx::gpu::PacketPoolExtent> packetPool(Core &core) const override;
   bool interpolates() const override;
   bool autosaves() const override {
