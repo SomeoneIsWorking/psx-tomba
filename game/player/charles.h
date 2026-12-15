@@ -27,6 +27,10 @@ public:
   void sceneFrame(Core &core);
   // The node's per-frame handler (BehaviorDispatch), with the node in a0.
   void tick(Core &core, std::uint32_t node);
+  // Engine::cameraFrame, around the camera driver FUN_8006EC44: before it the camera's distance grows while the two
+  // are apart; after it the distance is the area's again and Charles is inside the view the frame draws.
+  void beforeCamera(Core &core);
+  void afterCamera(Core &core);
   // Controller 2 plays Charles.
   bool joined() const {
     return joined_;
@@ -41,7 +45,18 @@ private:
   void init(Core &core, std::uint32_t node);
   void steer(Core &core, std::uint32_t node);
   void releaseJump(Core &core, std::uint32_t node);
-  void holdOnScreen(Core &core, std::uint32_t node);
+  // His view position under the scene camera, with the GTE's projection.
+  struct View {
+    double x, y, z;  // view space
+    double h;        // projection plane
+    double ofx, ofy; // screen centre
+  };
+  View viewOf(Core &core, std::uint32_t node) const;
+  bool inView(Core &core, std::uint32_t node) const;
+  // True when the screen edge held him, false when he was too far out for a step along it.
+  bool holdOnScreen(Core &core, std::uint32_t node);
+  void keepInView(Core &core, std::uint32_t node);
+  double pullTarget(Core &core, std::uint32_t node) const;
   void placeBeside(Core &core, std::uint32_t node);
   // The terrain snap on sector runs; without them the area's own wall push, as Tomba's walk runs it.
   void keepOnGround(Core &core, std::uint32_t node);
@@ -63,6 +78,11 @@ private:
   std::uint16_t jumpHeld_ = 0; // the buttons his last step saw, for Cross's edge
   std::uint8_t jumpFrames_ = 0; // frames Cross was held into his jump, as Tomba's G+0x167
   std::uint32_t templateOffset_ = 0;
+  bool stepped_ = false;          // his node ran this frame's step
+  double pull_ = 0.0;             // how far the camera is pulled back, world units
+  std::int16_t distance_ = 0;     // the area's camera distance word, while the pulled one is in place
+  std::int16_t pulledDistance_ = 0;
+  bool pulled_ = false;
 };
 
 } // namespace tomba::player

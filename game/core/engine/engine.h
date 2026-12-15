@@ -258,6 +258,10 @@ public:
   // transition drivers. Formerly ov_field_frame / ov_field_frame_x.
   void fieldFrame();
   void fieldFrameX();
+  // The camera driver FUN_8006EC44 (CutsceneCamera::update) as every field frame runs it, the GAME image's area
+  // machines included, with Charles's camera distance and view around it.
+  void cameraFrame();
+  static void registerFrameOverrides(native::NativeOverrideCatalog &natives);
 
   // fieldRun / fieldRunX: the sm[0x4c]==2 field RUNNING sub-machine on sm[0x4e]
   // (guest FUN_80106B98) and its mid-transition twin (0x801070B4, sm[0x4c]==3).

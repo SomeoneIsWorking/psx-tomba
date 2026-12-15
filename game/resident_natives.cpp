@@ -200,6 +200,7 @@ void installResidentNatives(native::NativeOverrideCatalog &natives) {
   SubscreenHint::registerOverrides(natives);
   GameMenus::registerOverrides(natives);
   ObjectList::registerOverrides(natives); // FUN_8007A904/8007B04C object walks, for the GAME image's area machines
+  Engine::registerFrameOverrides(natives); // FUN_8006EC44 the camera driver, for the same machines
 }
 
 } // namespace tomba

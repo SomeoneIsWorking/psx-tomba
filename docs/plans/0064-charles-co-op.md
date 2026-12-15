@@ -62,9 +62,19 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
 - **Pad 2.** `g_PadBuf2` (0x800BF51A), which `Engine_initSubsystems` registers and nothing reads; the title reports
   two pad ports only while the setting is on. Start on pad 2 drops in and out. A restored state that holds his node
   counts as joined.
-- **Screen edge.** The camera stays Tomba's. Each step projects him through the scene camera (0x1F8000F8, its
-  translation at +0x14) and the GTE's H and OFX, and moves him along the camera's right axis until his hitbox
-  (+0x80, 0xAA) is inside the draw window (`wide_window::drawWindow`, the wide canvas when wide).
+- **Screen edge.** The camera stays Tomba's. After the camera driver `FUN_8006EC44` has built the frame's view
+  (`Engine::cameraFrame`, which the GAME image's area machines reach through their own `jal`), he is projected
+  through the scene camera (0x1F8000F8, its translation at +0x14) and the GTE's H, OFX and OFY and moved along the
+  camera's right axis until his hitbox (+0x80, 0xAA) is inside the draw window (`wide_window::drawWindow`, the wide
+  canvas when wide). A step longer than his hitbox, or an origin still outside the window on either axis or in front
+  of the eye, puts him beside Tomba (issue 0140).
+- **Camera pull-back.** The eye's distance is the negated s16 0x1F8000EE: `FUN_8006E464` places the eye target at that
+  radius round the scene centre and eases the eye half way each frame, and A02, A07 and A0K's camera modes read it too.
+  The areas' camera events write it as absolute values (A00 0x8010D1FC: -0x514, -0x3E8, -0x7CE, -0x6A4) and the
+  scenes copy it into their own cameras outside the driver. While Charles runs, the driver sees it grown by a pull
+  that keeps his origin within 0.8 of the view's half extents at his depth, at most a third of the area's distance,
+  eased an eighth of the way (at most 24 units) a frame; after the driver the area's value is back unless the area
+  wrote one of its own. The view moves only through the eye and target words the 60 fps view track blends.
 - **Collisions.** `FUN_8011C52C` writes byte 0 = 9, and the pair pass (`FUN_80112C0C`) skips a mover with bit 3 set,
   so he runs as 1 with kind (+2) 0: the area's solid objects push him out (cylinders, ramps, bridges) and stand him on
   top (+0x29), and the kind-3 hurt switch never applies. No path writes his vitality; he has none. Enemies' contact
@@ -105,8 +115,9 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
   Tomba's whole set is out of reach, Charles still gets similar actions of his own.
 - **Weapons.** The user asked whether he could throw things, bananas for example.
 - **Camera.** When the two move apart, the camera pulls back a little, never far, so Charles is always in view.
+  Built 2026-12-16 (Camera pull-back above).
 - **Bug: he does not come back into view.** Once Charles is outside the camera, nothing brings him back. He must
-  always be inside the view; the screen-edge hold above does not cover every case.
+  always be inside the view; the screen-edge hold above does not cover every case. Fixed 2026-12-16 (issue 0140).
 
 ## Proof
 
@@ -127,6 +138,9 @@ shown in A05 by the debug options alone (`warp 5/0`, `flag set -152 255`, `flag 
 swap spawns A05's own Charles, the mod's node is gone for as long as that node exists (the scene's walk,
 `TransitionState3::walkOnce`, removes it too) and returns beside Tomba after. With the setting off, presents
 60/120/180/240 from the town state and from area 2 entry 0 match origin/main over two runs of each.
+Pull-back shown 2026-12-16 in the town state (hidden, unpaced): with Tomba walking right and Charles held at the left
+edge, his view depth grows from 1639 to 2050 (the area's distance is 1750, the most it may grow 583) in steps of 8 to
+10 units a frame, and when he walks back to Tomba it returns to 1791 and on toward the area's own.
 Walls in area 2 shown the same way: walked into the wall beside the door, he stops and slides along it as Tomba does.
 Still open: every scene node of his is in a room's list (A01 room 2, A02 room 7, A05 room 7, A06 room 8; tomba2-decomp
 `charles.md`). The A05 room swap requested through `room 7` shows the swap's black screen while his node exists

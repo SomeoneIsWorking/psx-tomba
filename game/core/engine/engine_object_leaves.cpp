@@ -32,6 +32,23 @@
 
 namespace tomba {
 
+void Engine::cameraFrame() {
+  charles.beforeCamera(*core);
+  tomba::camera::CutsceneCamera(core, tomba::camera::kCameraObject).update();
+  charles.afterCamera(*core);
+}
+
+namespace {
+void ov_cameraFrame(Core *c) {
+  eng(c).cameraFrame();
+}
+} // namespace
+
+void Engine::registerFrameOverrides(native::NativeOverrideCatalog &natives) {
+  // The GAME image's area machines (0x80107230 and its siblings) call the driver themselves.
+  natives.declare(0x8006EC44u, "Engine::cameraFrame", ov_cameraFrame, psx::cpu::NativeReturn::Void);
+}
+
 void Engine::fieldFrame() {
   Core *c = core;
   // yields — SBS-gated: fieldFrameFaithful() drives the render orchestrator
@@ -56,8 +73,7 @@ void Engine::fieldFrame() {
     eng(c).objectTable.dispatch();   // 0x80026c88 NATIVE
     eng(c).modePerFrameDispatch();   // 0x80022a80 NATIVE
                                      // (Engine::modePerFrameDispatch)
-    tomba::camera::CutsceneCamera(c, tomba::camera::kCameraObject)
-        .update();             // 0x8006ec44 NATIVE (CutsceneCamera::update)
+    eng(c).cameraFrame();      // 0x8006ec44
     eng(c).sceneStateStep();   // 0x80050de4 NATIVE (Engine::sceneStateStep)
     eng(c).areaModeDispatch(); // 0x8001cac0 NATIVE (Engine::areaModeDispatch)
   }

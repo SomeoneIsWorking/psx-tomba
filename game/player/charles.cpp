@@ -52,6 +52,15 @@ constexpr std::uint32_t kFloorY = 0x1F8001A4u; // Collision_floorAt's floor heig
 constexpr std::uint32_t kCameraTranslation = render::CameraLattice::kCameraMatrix + 0x14u; // s32 x, y, z
 constexpr std::uint32_t kAreaByte = 0x800BF870u;  // the area, and A0x is its mode overlay
 constexpr std::uint32_t kEntryByte = 0x800BF871u; // the entry it was reached by
+// The camera's distance from what it looks at, negative: the eye radius FUN_8006E464 and the area overlays' camera
+// modes place the eye at, which the areas' own camera events set.
+constexpr std::uint32_t kCameraDistance = 0x1F8000EEu;
+// The pull-back: his origin kept within this share of the view's half extents, by at most this share of the area's
+// distance, eased this share of the way each frame and by at most kPullStep units.
+constexpr double kPullFit = 0.8;
+constexpr double kPullMost = 1.0 / 3.0;
+constexpr double kPullEase = 1.0 / 8.0;
+constexpr double kPullStep = 24.0;
 constexpr std::uint32_t kHitRadiusField = 0x80u;  // an actor's XZ hitbox radius
 constexpr std::int16_t kHitRadius = 0xAA;         // his, from FUN_8011C52C
 // +0x84, an actor's origin to its feet: Tomba's growth snap keeps G+0x32 + G+0x84 fixed, and his ground probe G+0x62
@@ -476,50 +485,134 @@ void Charles::releaseJump(Core &core, std::uint32_t node) {
   jumpFrames_ = 0x10u;
 }
 
-// The camera stays Tomba's, so the screen edge holds Charles: his hitbox stays inside the draw window (the wide
-// canvas when wide), moved along the camera's right axis, as the scene camera and the GTE project him.
-void Charles::holdOnScreen(Core &core, std::uint32_t node) {
+Charles::View Charles::viewOf(Core &core, std::uint32_t node) const {
   psx::cpu::Gte &gte = core.gte();
-  const double h = static_cast<double>(gte.readControl(psx::gte::kH) & 0xFFFFu);
-  const double ofx = static_cast<double>(static_cast<std::int32_t>(gte.readControl(psx::gte::kOfx))) / 65536.0;
   const std::uint32_t m = render::CameraLattice::kCameraMatrix;
   const double p[3] = {static_cast<double>(s16(core, node + 0x2Eu)),
                        static_cast<double>(s16(core, node + 0x32u)),
                        static_cast<double>(s16(core, node + 0x36u))};
-  auto view = [&](std::uint32_t row) {
-    double v = static_cast<std::int32_t>(core.mem_r32(kCameraTranslation + row * 4u));
+  auto row = [&](std::uint32_t r) {
+    double v = static_cast<std::int32_t>(core.mem_r32(kCameraTranslation + r * 4u));
     for (std::uint32_t col = 0; col < 3u; ++col) {
-      v += s16(core, m + (row * 3u + col) * 2u) * p[col] / 4096.0;
+      v += s16(core, m + (r * 3u + col) * 2u) * p[col] / 4096.0;
     }
     return v;
   };
-  const double vx = view(0u);
-  const double vz = view(2u);
-  if (h == 0.0 || vz <= 0.0) {
-    return;
+  return {.x = row(0u),
+          .y = row(1u),
+          .z = row(2u),
+          .h = static_cast<double>(gte.readControl(psx::gte::kH) & 0xFFFFu),
+          .ofx = static_cast<double>(static_cast<std::int32_t>(gte.readControl(psx::gte::kOfx))) / 65536.0,
+          .ofy = static_cast<double>(static_cast<std::int32_t>(gte.readControl(psx::gte::kOfy))) / 65536.0};
+}
+
+// His origin projects inside the draw window (the wide canvas when wide), in front of the eye.
+bool Charles::inView(Core &core, std::uint32_t node) const {
+  const View v = viewOf(core, node);
+  if (v.h == 0.0 || v.z < v.h / 2.0) {
+    return false;
+  }
+  const psx::present::CullWindow window = wide_window::drawWindow(&core);
+  const double sx = v.ofx + v.x * v.h / v.z;
+  const double sy = v.ofy + v.y * v.h / v.z;
+  return sx >= window.left && sx <= window.right && sy >= 0.0 && sy <= 2.0 * v.ofy;
+}
+
+// The camera stays Tomba's, so the screen edge holds Charles: his hitbox stays inside the draw window, moved along the
+// camera's right axis, as the scene camera and the GTE project him. A step longer than his hitbox is no edge he walked
+// into (a camera cut or re-place, a room swap): that is left to the placement.
+bool Charles::holdOnScreen(Core &core, std::uint32_t node) {
+  const View v = viewOf(core, node);
+  if (v.h == 0.0 || v.z <= 0.0) {
+    return false;
   }
   const psx::present::CullWindow window = wide_window::drawWindow(&core);
   const double radius = s16(core, node + kHitRadiusField);
   // The view x that puts his hitbox's edge on each side of the window.
-  const double lo = (window.left - ofx) * vz / h + radius;
-  const double hi = (window.right - ofx) * vz / h - radius;
-  const double target = lo > hi ? (lo + hi) / 2.0 : std::clamp(vx, lo, hi);
-  const double shift = target - vx;
+  const double lo = (window.left - v.ofx) * v.z / v.h + radius;
+  const double hi = (window.right - v.ofx) * v.z / v.h - radius;
+  const double target = lo > hi ? (lo + hi) / 2.0 : std::clamp(v.x, lo, hi);
+  const double shift = target - v.x;
   if (shift == 0.0) {
-    return;
+    return true;
+  }
+  if (std::abs(shift) > radius) {
+    return false;
   }
   // Along the view's first row in x and z, scaled so view x moves by the shift; the floor keeps his height.
+  const std::uint32_t m = render::CameraLattice::kCameraMatrix;
   const double rx = s16(core, m);
   const double rz = s16(core, m + 4u);
   const double flat = rx * rx + rz * rz;
   if (flat == 0.0) {
-    return;
+    return false;
   }
   for (const auto [axis, along] : {std::pair{0x2Cu, rx}, std::pair{0x34u, rz}}) {
     const std::int32_t step = static_cast<std::int32_t>(shift * along * 4096.0 / flat * 65536.0);
     core.mem_w32(node + axis, core.mem_r32(node + axis) + static_cast<std::uint32_t>(step));
   }
   keepOnGround(core, node);
+  return true;
+}
+
+// After the camera has moved for the frame it draws: the edge holds him, and where it cannot (a camera cut, a fast
+// pan, a room swap, a ledge above or below the view, a wall the terrain keeps him behind) he is put beside Tomba.
+void Charles::keepInView(Core &core, std::uint32_t node) {
+  const bool held = holdOnScreen(core, node);
+  if (!held || !inView(core, node)) {
+    placeBeside(core, node);
+  }
+  rend(&core)->mNodeXform.buildWithOffset(node);
+}
+
+// The camera distance that keeps his origin within kPullFit of the view's half extents at his depth, as a pull on
+// top of the current one (moving the eye back along the view leaves his view x and y as they are).
+double Charles::pullTarget(Core &core, std::uint32_t node) const {
+  const View v = viewOf(core, node);
+  if (v.h == 0.0 || v.z <= 0.0) {
+    return pull_;
+  }
+  const psx::present::CullWindow window = wide_window::drawWindow(&core);
+  const double halfX = std::min(window.right - v.ofx, v.ofx - window.left) * kPullFit;
+  const double halfY = v.ofy * kPullFit;
+  const double radius = s16(core, node + kHitRadiusField);
+  const double needed = std::max((std::abs(v.x) + radius) / halfX, (std::abs(v.y) + kFeet) / halfY) * v.h;
+  return pull_ + needed - v.z;
+}
+
+void Charles::beforeCamera(Core &core) {
+  const std::uint32_t node = findNode(core);
+  if (node == 0u || core.mem_r8(node + 4u) != kStateRun) {
+    pull_ = 0.0;
+    return;
+  }
+  distance_ = s16(core, kCameraDistance);
+  const double most = -distance_ * kPullMost;
+  const double target = std::clamp(pullTarget(core, node), 0.0, std::max(most, 0.0));
+  pull_ += std::clamp((target - pull_) * kPullEase, -kPullStep, kPullStep);
+  if (pull_ < 0.5) {
+    pull_ = 0.0;
+    return;
+  }
+  pulledDistance_ = static_cast<std::int16_t>(distance_ - static_cast<std::int32_t>(std::lround(pull_)));
+  core.mem_w16(kCameraDistance, static_cast<std::uint16_t>(pulledDistance_));
+  pulled_ = true;
+}
+
+void Charles::afterCamera(Core &core) {
+  if (pulled_) {
+    pulled_ = false;
+    if (s16(core, kCameraDistance) == pulledDistance_) {
+      core.mem_w16(kCameraDistance, static_cast<std::uint16_t>(distance_)); // else the area set a distance of its own
+    }
+  }
+  const std::uint32_t node = findNode(core);
+  if (node == 0u || !stepped_ || core.mem_r8(node + 4u) != kStateRun) {
+    stepped_ = false;
+    return;
+  }
+  stepped_ = false;
+  keepInView(core, node);
 }
 
 void Charles::keepOnGround(Core &core, std::uint32_t node) {
@@ -559,7 +652,7 @@ void Charles::tick(Core &core, std::uint32_t node) {
       placeBeside(core, node);
     }
     steer(core, node);
-    holdOnScreen(core, node);
+    stepped_ = true;
     engine.animTick(node);
     rend(&core)->mNodeXform.buildWithOffset(node);
     core.mem_w8(node + 0x29u, 0u);
