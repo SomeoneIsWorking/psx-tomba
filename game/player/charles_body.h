@@ -33,7 +33,7 @@ public:
   };
   // One frame of G2 with controller 2's buttons (active-high, `Pad_sample`'s form).
   Step step(Core &core, std::uint32_t node, std::uint16_t held);
-  // The sequence G2's mode chose (+0x46). Tomba's and Charles's sequences share the resident table 0x80017FE8's ids
+  // The sequence G2's mode chose (+0x46), or the swing while his throw's pose plays. Tomba's and Charles's sequences share the resident table 0x80017FE8's ids
   // (stand 2, walk 8, jump 0x14), each played from his own poses.
   std::uint32_t sequence(Core &core) const;
 
@@ -43,9 +43,12 @@ private:
   }
   void syncFromNode(Core &core, std::uint32_t node);
   void syncToNode(Core &core, std::uint32_t node) const;
+  void throwShot(Core &core, std::uint32_t node);
 
   std::uint32_t block_ = 0;
-  std::uint16_t held_ = 0;      // last frame's buttons, for the press and release edges
+  std::uint16_t held_ = 0;      // last frame's buttons G2 saw, for the press and release edges
+  std::uint16_t square_ = 0;    // last frame's Square, for his throw's press
+  std::uint8_t throwFrames_ = 0; // frames left of his throw's pose
   std::uint32_t nodeX_ = 0;     // the node's position as G2 last left it: anything else moved him since
   std::uint32_t nodeZ_ = 0;
   std::uint32_t nodeY_ = 0;

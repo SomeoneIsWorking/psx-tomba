@@ -124,7 +124,7 @@ bool hazardFloor(std::uint16_t attribute) {
 
 constexpr std::uint8_t kMover = 1u;
 
-enum : std::uint8_t { kStateInit = 0, kStateRun = 1, kStateGone = 3 };
+enum : std::uint8_t { kStateInit = 0, kStateRun = 1, kStateKnocked = 2, kStateGone = 3 };
 enum : std::uint8_t { kGrounded = 0, kAirborne = 1 };
 
 std::int16_t s16(Core &core, std::uint32_t address) {
@@ -676,6 +676,15 @@ void Charles::tick(Core &core, std::uint32_t node) {
     engine.animTick(node);
     rend(&core)->mNodeXform.buildWithOffset(node);
     core.mem_w8(node + 0x29u, 0u);
+    core.mem_w8(node + 0x2Bu, 0u);
+    break;
+  case kStateKnocked:
+    // A weapon pass knocked him (Weapon_hitActor writes +0, +4..+6 and +0x2B on what it hits): he has no knocked
+    // state, so he shrugs it off and runs on.
+    core.mem_w8(node + 0u, kMover);
+    core.mem_w8(node + 4u, kStateRun);
+    core.mem_w8(node + 5u, 0u);
+    core.mem_w8(node + 6u, kGrounded);
     core.mem_w8(node + 0x2Bu, 0u);
     break;
   case kStateGone:

@@ -149,8 +149,20 @@ which the mod may not write; a native move set would be a second copy of thousan
      is his node's each step. Water and death floors (Tomba's drowning lives in the frame tick, not the modes) and any
      mode leaving the walk family return him beside Tomba. Areas 2, 3, 7 and 20 keep the walk. Setting off: town and
      area 2 presents 60/120/180/240 identical across two runs and to the base build.
-  2. A thrown projectile of his own: a node on the weapon list 0x800F2738 (Spawn list 2) that the enemies' own weapon
-     passes test, never Tomba's weapon select, inventory or his four weapon nodes.
+  2. A thrown projectile of his own: built 2026-12-16. Square throws the game's kind-11 shot (the bananas the user
+     asked about have no object in Tomba 2; this is the game's own thrown weapon): `FUN_800534B0(G2, 0, 0, 11)` spawns
+     it on the weapon list 0x800F2738 from G2, and Tomba's aim packer `FUN_80055E28` runs on G2 with pad 2 in place, so
+     it flies the side he faces, and up or diagonally up with the d-pad as Tomba's does. Its first two ticks
+     (`FUN_8006923C`, `FUN_8006B020` through `FUN_80051614`) read Tomba's hand record G+0xC0 part 7 (0x800E7F40); they
+     run at the throw with that pointer on Charles's hand record, which his node's records share the layout of. The
+     area's weapon pass then tests it as any shot (A00's `func_80113700` over queue A, `jtbl_801093C8` by target kind)
+     and the game answers a hit as for Tomba's (a drum in A00 took it). One kind-11 shot at a time (0x1F800251).
+     Tomba's inventory, selection (G+0x176) and weapon pool are not touched.
+     The passes test every queue-A node, Charles too: retail's Charles is +0 = 9 (bit 3 sends a hit to
+     `Weapon_hitShielded`), ours is 1, so a weapon knocked his node into state 2 and froze him. He now shrugs a knock
+     off (state 2 goes back to running), and his own shot starts just past the sum of both hit radii (+0x80) on its
+     side, else the pass spends it on him. Setting off: town and area 2 presents identical to the base build (one
+     town run whose hidden window went idle captured other presents and is not counted).
   3. His own grab: landing on or catching an enemy knocks it as the game's knock does, since `Tomba_biteStart` and
      the enemies' held states follow G.
   4. Climb: `FUN_80062A30` and `Tomba_surfaceMode` on G2, with his own acquisition pass through

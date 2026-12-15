@@ -7,7 +7,9 @@
 #include "player/actor_tomba.h"
 #include "player/tomba_step.h"
 
+#include <algorithm>
 #include <iterator>
+#include <utility>
 
 namespace tomba::player {
 namespace {
@@ -67,6 +69,23 @@ constexpr std::uint32_t kKeptWords[] = {0x1F80016Cu, 0x1F80019Cu, 0x1F800210u, 0
 // grab follows G (Tomba_biteStart), so neither reaches G2.
 constexpr std::uint16_t kBodyButtons = 0x00F0u | 0x4000u;
 
+// His throw (plan 0064 step 2): Square sends the game's kind-11 shot from his hand. FUN_800534B0 spawns it on the weapon
+// list from the actor it is given; its first two ticks (FUN_8006923C, FUN_8006B020) put it at Tomba's hand record
+// (G+0xC0 part 7, read by FUN_80051614), which points at his hand's record while they run.
+constexpr std::uint16_t kThrowButton = 0x8000u;
+constexpr std::uint32_t kSpawnWeapon = 0x800534B0u; // (actor, 0, 0, kind)
+constexpr std::uint32_t kWeaponList = 0x800F2738u;  // live weapon objects, +0x24 next
+constexpr std::uint32_t kShotKind = 11u;
+constexpr std::uint32_t kShotsLive = 0x1F800251u;   // kind-11 shots in flight
+constexpr std::uint32_t kHand = 7u;
+constexpr std::uint32_t kPackAim = 0x80055E28u;    // (actor, 0): the held d-pad and the side he faces into +0x14A
+constexpr std::uint32_t kTick = 0x1Cu;
+constexpr std::uint32_t kNext = 0x24u;
+constexpr std::uint32_t kShotAim = 0x46u;        // G+0x14A as spawned: bit 0 the side
+constexpr std::uint32_t kHitRadiusField = 0x80u; // the weapon passes' reach: the sum of both
+constexpr std::uint8_t kSwingSequence = 0x10u;
+constexpr std::uint8_t kThrowFrames = 12u;
+
 } // namespace
 
 void CharlesBody::seed(Core &core, std::uint32_t node) {
@@ -93,6 +112,7 @@ void CharlesBody::seed(Core &core, std::uint32_t node) {
   core.mem_w8(block_ + field::kApexLatch, 0u);
   core.mem_w8(block_ + field::kAirState, 0u);
   core.mem_w8(block_ + field::kAirFrames, 0u);
+  throwFrames_ = 0;
   core.mem_w16(block_ + kFacing, core.mem_r16(node + kFacing));
   syncFromNode(core, node);
   held_ = 0;
@@ -119,7 +139,7 @@ void CharlesBody::syncToNode(Core &core, std::uint32_t node) const {
 }
 
 std::uint32_t CharlesBody::sequence(Core &core) const {
-  return core.mem_r8(block_ + field::kAnimation);
+  return throwFrames_ != 0u ? kSwingSequence : core.mem_r8(block_ + field::kAnimation);
 }
 
 CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_t held) {
@@ -138,6 +158,8 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
   // What he stands on: the pair pass's object for his node (cleared after each of his steps), else the floor probe
   // Tomba_groundCheck runs.
   core.mem_w8(block_ + field::kLanded, core.mem_r8(node + field::kLanded));
+  const bool throws = (held & ~square_ & kThrowButton) != 0u;
+  square_ = static_cast<std::uint16_t>(held & kThrowButton);
   held = static_cast<std::uint16_t>(held & kBodyButtons);
   std::uint32_t kept[std::size(kKeptWords)];
   for (std::size_t i = 0; i < std::size(kKeptWords); ++i) {
@@ -156,6 +178,10 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
   psx::cpu::callGuestNow(core, "CharlesBody::step", kTurnBias, block_,
                          static_cast<std::uint32_t>(static_cast<std::int32_t>(s16(core, block_ + kRunHeading))));
   psx::cpu::callGuestNow(core, "CharlesBody::step", kModeTable, block_);
+  if (throws && core.mem_r8(kShotsLive) == 0u && core.mem_r8(block_ + kOuterState) == kRunning) {
+    psx::cpu::callGuestNow(core, "CharlesBody::step", kPackAim, block_, 0u); // with his pad and turn sides in place
+    throwShot(core, node);
+  }
   core.mem_w16(kPadCurrent, padCurrent);
   core.mem_w16(kPadCurrent + 2u, padPrevious);
   core.mem_w16(PadEdges::kPressed, padPressed);
@@ -171,7 +197,49 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
   nodeX_ = core.mem_r32(node + 0x2Cu);
   nodeY_ = core.mem_r32(node + 0x30u);
   nodeZ_ = core.mem_r32(node + 0x34u);
+  if (throwFrames_ != 0u) {
+    --throwFrames_;
+  }
   return Step::kMoved;
+}
+
+void CharlesBody::throwShot(Core &core, std::uint32_t node) {
+  const std::uint32_t hand = core.mem_r32(node + kRecordsField + kHand * 4u);
+  if (hand == 0u) {
+    return;
+  }
+  std::uint32_t before[32];
+  std::size_t count = 0;
+  for (std::uint32_t w = core.mem_r32(kWeaponList); w != 0u && count < std::size(before); w = core.mem_r32(w + kNext)) {
+    before[count++] = w;
+  }
+  psx::cpu::callGuestNow(core, "CharlesBody::throwShot", kSpawnWeapon, block_, 0u, 0u, kShotKind);
+  std::uint32_t shot = 0;
+  for (std::uint32_t w = core.mem_r32(kWeaponList); w != 0u; w = core.mem_r32(w + kNext)) {
+    if (std::find(before, before + count, w) == before + count) {
+      shot = w;
+      break;
+    }
+  }
+  if (shot == 0u) {
+    return; // the weapon list is full
+  }
+  const std::uint32_t tombasHand = ActorTomba::G_ADDR + kRecordsField + kHand * 4u;
+  const std::uint32_t kept = core.mem_r32(tombasHand);
+  core.mem_w32(tombasHand, hand);
+  for (int tick = 0; tick < 2; ++tick) {
+    psx::cpu::callGuestNow(core, "CharlesBody::throwShot", core.mem_r32(shot + kTick), shot);
+  }
+  core.mem_w32(tombasHand, kept);
+  // Out past his own hit radius on the side it flies (the path's direction +0x48/+0x4C in 1/256, reversed by the side
+  // bit of +0x46), or the area's weapon pass spends it on him.
+  const std::int32_t gap = (s16(core, node + kHitRadiusField) + s16(core, shot + kHitRadiusField) + 1) *
+                           ((core.mem_r8(shot + kShotAim) & 1u) != 0u ? -1 : 1);
+  for (const auto [at, axis] : {std::pair{0x2Cu, 0x48u}, std::pair{0x34u, 0x4Cu}}) {
+    const std::int32_t step = s16(core, shot + axis) * gap / 256;
+    core.mem_w32(shot + at, core.mem_r32(node + at) + static_cast<std::uint32_t>(step << 16));
+  }
+  throwFrames_ = kThrowFrames;
 }
 
 } // namespace tomba::player
