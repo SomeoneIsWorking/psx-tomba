@@ -101,7 +101,8 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
 - **Charles plays as Tomba does.** The user would like him to have Tomba's moves (climb, grab, bite, swim,
   weapons), not only the walk and jump he has now. He keeps his own model and animations; he does not take
   Tomba's poses. The design above found that Tomba's code addresses G directly, so this needs its own design:
-  running Tomba's movement and actions for a second G, with Charles's own animations shown for each move.
+  running Tomba's movement and actions for a second G, with Charles's own animations shown for each move. Where
+  Tomba's whole set is out of reach, Charles still gets similar actions of his own.
 - **Weapons.** The user asked whether he could throw things, bananas for example.
 - **Camera.** When the two move apart, the camera pulls back a little, never far, so Charles is always in view.
 - **Bug: he does not come back into view.** Once Charles is outside the camera, nothing brings him back. He must
