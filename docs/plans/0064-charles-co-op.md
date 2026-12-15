@@ -170,6 +170,11 @@ which the mod may not write; a native move set would be a second copy of thousan
   5. Swim: `WaterEntry::landing` on G2 with the swim gate answered for him (he always swims), the water floor that
      returns him beside Tomba becoming his swim start.
 
+  Steps 3 to 5 are open (2026-12-16, by the rule that effort follows what the player gains): each needs a G-bound
+  owner rebuilt for G2 (the held states and `Tomba_biteStart`, the climbable acquisition, the swim gate and drowning in
+  the frame tick), while walk, run, jump and the throw already give him his part. Water and climbs still return him
+  beside Tomba.
+
 ## Next (user, 2026-12-16, after playing it on the Ally)
 
 - **Charles plays as Tomba does.** The user would like him to have Tomba's moves (climb, grab, bite, swim,
