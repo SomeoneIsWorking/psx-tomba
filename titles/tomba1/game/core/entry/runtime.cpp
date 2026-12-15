@@ -15,6 +15,7 @@
 #include "mesh_draw.h"
 #include "native_boot.h"
 #include "native_dispatch.h"
+#include "object_cull.h"
 #include "overlay_sprite_groups.h"
 #include "platform_hle.h"
 #include "sprite_parts.h"
@@ -77,7 +78,8 @@ void Runtime::registerOverrides(Game &game) {
       install(0x80061480u, "gpuTimeoutBeginOverride", gpuTimeoutBeginOverride) &&
       install(0x800614B4u, "gpuTimeoutExpiredOverride", gpuTimeoutExpiredOverride) &&
       install(kDmaCallbackEntry, "dmaCallbackOverride", dmaCallbackOverride) && installMeshDraw(install) &&
-      installSpriteParts(install) && installHudAnchor(install) && installLoadingCard(install);
+      installSpriteParts(install) && installHudAnchor(install) && installLoadingCard(install) &&
+      installObjectCull(install);
   if (!installed) {
     lucent::error("tomba1-runtime", "native override registration refused");
     std::abort();
