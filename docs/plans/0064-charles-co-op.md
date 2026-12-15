@@ -98,11 +98,10 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
 
 ## Next (user, 2026-12-16, after playing it on the Ally)
 
-- **Charles plays as Tomba does.** The user would like him to be Tomba in full with Charles's look: every move
-  Tomba has (climb, grab, bite, swim, weapons), not the walk and jump he has now. The design above found that
-  Tomba's code addresses G directly and the two skeletons differ, so this needs its own design: running Tomba's
-  tick for a second G, and how Charles's model takes Tomba's poses. The look is not a requirement: if Charles's
-  model cannot take Tomba's poses, he may stay Charles with his own animations, as long as he plays like Tomba.
+- **Charles plays as Tomba does.** The user would like him to have Tomba's moves (climb, grab, bite, swim,
+  weapons), not only the walk and jump he has now. He keeps his own model and animations; he does not take
+  Tomba's poses. The design above found that Tomba's code addresses G directly, so this needs its own design:
+  running Tomba's movement and actions for a second G, with Charles's own animations shown for each move.
 - **Weapons.** The user asked whether he could throw things, bananas for example.
 - **Camera.** When the two move apart, the camera pulls back a little, never far, so Charles is always in view.
 - **Bug: he does not come back into view.** Once Charles is outside the camera, nothing brings him back. He must
