@@ -106,6 +106,50 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
 - **Setting.** `PSXPORT_TOMBA2_CHARLES_COOP`, saved, default off. Off maps no window, spawns no node and reports one
   pad port, so the retail path is unchanged.
 
+## Design: Charles plays as Tomba does (2026-12-16)
+
+Fable was consulted on running Tomba's tick for a second G through a swap against a native Charles move set over the
+game's routines. Chosen: neither. Tomba's movement code is `a0`-relative: `ActorTomba_frameTick` 0x8005950C hands G
+in `a0` to the mode table `FUN_80058918`, and its modes (walk, run, jump and the airborne family 0x800574E0,
+0x80057C08, 0x80056C00, 0x80055F48, climb `FUN_80062A30`, `Tomba_waterLanding` 0x800665F4, the floor step 0x800541F4,
+`Tomba_surfaceMode` 0x800532A0) address the actor they are given. What is hardwired to G is the world's view of
+Tomba: the interaction and pickup walks, the bite start `Tomba_biteStart` 0x8001FDB4, the weapon hits
+`Weapon_hitActor` 0x8001DC9C, the camera (G+0x2C is its master position), the suit word, the reward spawners and the
+enemies' contact walks. A swap would make all of those act on Charles as Tomba, item pickups and events included,
+which the mod may not write; a native move set would be a second copy of thousands of lines of mode code.
+
+- **A second block, G2.** A 0x184-byte Tomba-shaped block is Charles's logic body, run by the game's own mode table:
+  each step of his node puts controller 2 in the pad words (`g_PadCurrent` 0x800ECF54, `g_PadPressed` 0x800E7E68,
+  in `Pad_sample`'s form), calls the turn bias `FUN_80055C9C(G2, facing)` and `FUN_80058918(G2)` (not the whole
+  frame tick: its case 1 also commits area exits through 0x80053FDC and builds Tomba's draw), puts Tomba's pad back
+  and copies G2's position and facing to the node. The node keeps his model, records and everything drawn; G2 is
+  never drawn.
+- **Where G2 lives.** In the title data window after his model and template: no node pool holds 0x184 bytes, and the
+  window is never saved, so a restored state re-seeds G2 from his node (his node's position no longer being G2's
+  is the sign). G2's part records (+0xC0, 17 pointers) point at stand-in records in the window, so the pose writes
+  of Tomba's animation step (`FUN_80076904`, `FUN_80054790`) land there and never on Tomba's.
+- **His look.** G2 keeps Tomba's sequence ids and timing (the modes wait on `Animation_stepFramed` 0x80076D68), and
+  each step maps G2's id (+0x46) to a sequence of Charles's own on his node (`Actor_animSelect`), from a table of
+  Tomba's ids; an id with no counterpart of his takes the nearest of his (stand, walk, jump). Tomba's poses are
+  never shown.
+- **What G2 may do.** Modes run only while they act on G2 alone: the area overlays' and the scenes' modes (0x18,
+  0x1A, 0x1D, 0x29.., the event starts that write 0x800BF80E and the cutscene cue `0x1F800137`) and the hazard
+  group (G+4 = 2, `FUN_80067CA4`, which reaches `Tomba_damage`) are never entered: G2 stands instead, and his falls
+  keep the return beside Tomba. Globals the modes write besides G2 (0x1F800166, 0x1F800190 and the other scratchpad
+  words found in step 0) are kept as Tomba left them.
+- **Steps**, each working and committed:
+  0. The write set: every store outside G2 while his modes run, measured in a hidden run, gives the list above.
+  1. Ground and air through `FUN_80058918(G2)`: stand, walk, run, jump, land, replacing `Charles::steer` and
+     `releaseJump`. Areas 2, 3, 7 and 20 keep today's walk at first (their overlays run Tomba's tick).
+  2. A thrown projectile of his own: a node on the weapon list 0x800F2738 (Spawn list 2) that the enemies' own weapon
+     passes test, never Tomba's weapon select, inventory or his four weapon nodes.
+  3. His own grab: landing on or catching an enemy knocks it as the game's knock does, since `Tomba_biteStart` and
+     the enemies' held states follow G.
+  4. Climb: `FUN_80062A30` and `Tomba_surfaceMode` on G2, with his own acquisition pass through
+     `ActorTargeting::tryAcquireTarget` 0x8001FAE0 over the climbables (no item kinds).
+  5. Swim: `WaterEntry::landing` on G2 with the swim gate answered for him (he always swims), the water floor that
+     returns him beside Tomba becoming his swim start.
+
 ## Next (user, 2026-12-16, after playing it on the Ally)
 
 - **Charles plays as Tomba does.** The user would like him to have Tomba's moves (climb, grab, bite, swim,
