@@ -128,19 +128,27 @@ which the mod may not write; a native move set would be a second copy of thousan
   window is never saved, so a restored state re-seeds G2 from his node (his node's position no longer being G2's
   is the sign). G2's part records (+0xC0, 17 pointers) point at stand-in records in the window, so the pose writes
   of Tomba's animation step (`FUN_80076904`, `FUN_80054790`) land there and never on Tomba's.
-- **His look.** G2 keeps Tomba's sequence ids and timing (the modes wait on `Animation_stepFramed` 0x80076D68), and
-  each step maps G2's id (+0x46) to a sequence of Charles's own on his node (`Actor_animSelect`), from a table of
-  Tomba's ids; an id with no counterpart of his takes the nearest of his (stand, walk, jump). Tomba's poses are
-  never shown.
+- **His look.** G2 keeps Tomba's sequence ids and timing (the modes wait on `Animation_stepFramed` 0x80076D68). The
+  ids index the resident human table 0x80017FE8, which both characters play from their own poses (stand 2, walk 8,
+  jump 0x14, attack 0x10, skid 0x6E), so each step selects G2's id (+0x46) on his node (`Actor_animSelect`) as it is.
+  Tomba's poses are never shown.
 - **What G2 may do.** Modes run only while they act on G2 alone: the area overlays' and the scenes' modes (0x18,
   0x1A, 0x1D, 0x29.., the event starts that write 0x800BF80E and the cutscene cue `0x1F800137`) and the hazard
   group (G+4 = 2, `FUN_80067CA4`, which reaches `Tomba_damage`) are never entered: G2 stands instead, and his falls
   keep the return beside Tomba. Globals the modes write besides G2 (0x1F800166, 0x1F800190 and the other scratchpad
   words found in step 0) are kept as Tomba left them.
 - **Steps**, each working and committed:
-  0. The write set: every store outside G2 while his modes run, measured in a hidden run, gives the list above.
-  1. Ground and air through `FUN_80058918(G2)`: stand, walk, run, jump, land, replacing `Charles::steer` and
-     `releaseJump`. Areas 2, 3, 7 and 20 keep today's walk at first (their overlays run Tomba's tick).
+  0. The write set, measured 2026-12-16 in a hidden run: scratchpad temporaries (0x1F800088..8C, C0..C5, 16C..1A9,
+     1BC..1C5, 1E0..1ED, 212), the sound queue 0x800BE2B0, effect nodes and the node pool's free head and count
+     (0x800E8098, 0x800E7E7C: his dust spawns, so these are never put back), the grounded flag 0x800BF81E, and with
+     Square the weapon list 0x800F2738 and Tomba's weapon pool 0x80100690. Kept as Tomba left them: 0x1F80016C,
+     0x1F80019C, 0x1F800210, 0x800BF81C.
+  1. Ground and air through `FUN_80058918(G2)`: built 2026-12-16 (`CharlesBody`, `game/player/charles_body.h`). Stand,
+     walk, run, skid, jump and land with his own poses. Pad 2 reaches G2 as the d-pad and Cross only (Square reaches
+     Tomba's weapon select). The floor test `Tomba_groundCheck` 0x8005444C returns early on a set +0x29, so G2's +0x29
+     is his node's each step. Water and death floors (Tomba's drowning lives in the frame tick, not the modes) and any
+     mode leaving the walk family return him beside Tomba. Areas 2, 3, 7 and 20 keep the walk. Setting off: town and
+     area 2 presents 60/120/180/240 identical across two runs and to the base build.
   2. A thrown projectile of his own: a node on the weapon list 0x800F2738 (Spawn list 2) that the enemies' own weapon
      passes test, never Tomba's weapon select, inventory or his four weapon nodes.
   3. His own grab: landing on or catching an enemy knocks it as the game's knock does, since `Tomba_biteStart` and

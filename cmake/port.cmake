@@ -184,6 +184,7 @@ set(GAME_SRC
   game/player/weapon_swing.cpp
   game/player/cold_field.cpp
   game/player/charles.cpp
+  game/player/charles_body.cpp
   game/player/freeze_touch.cpp
   game/player/snow_field_tick.cpp
   game/player/updraft_contact.cpp

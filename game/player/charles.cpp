@@ -13,6 +13,7 @@
 #include "host_input.h"
 #include "player/actor_tomba.h"
 #include "player/airborne.h"
+#include "player/charles_body.h"
 #include "render/camera_lattice.h"
 #include "render/render.h"
 #include "render/wide_window.h"
@@ -157,14 +158,17 @@ void Charles::fillWindow(Core &core) {
     std::abort();
   }
   const std::uint32_t templateOffset = (static_cast<std::uint32_t>(model.size()) + 15u) & ~15u;
-  if (templateOffset + kTemplateBytes > kWindowBytes) {
-    lucent::error("charles", "model of {} bytes overflows the {}-byte window", model.size(), kWindowBytes);
+  const std::uint32_t bodyOffset = (templateOffset + kTemplateBytes + 15u) & ~15u;
+  if (bodyOffset + CharlesBody::kWindowBytes > kWindowBytes) {
+    lucent::error("charles", "model of {} bytes leaves no room for his body in the {}-byte window", model.size(),
+                  kWindowBytes);
     std::abort();
   }
   const std::span<std::uint8_t> window = core.mapTitleData(kWindowBytes);
   std::copy(model.begin(), model.end(), window.begin());
   std::copy(tmpl.begin(), tmpl.end(), window.begin() + templateOffset);
   templateOffset_ = templateOffset;
+  body_.place(kWindowModel + bodyOffset);
   lucent::info("charles", "model {} bytes and template in the title data window", model.size());
 }
 
@@ -387,6 +391,38 @@ void Charles::init(Core &core, std::uint32_t node) {
   } else {
     placeBeside(core, node);
   }
+  body_.seed(core, node);
+}
+
+// Where his scripts would move him: on sector runs Tomba's own modes move G2 (CharlesBody) and he follows it, playing
+// the sequence it chose from his own poses.
+void Charles::move(Core &core, std::uint32_t node) {
+  if (!onSectors(core)) {
+    steer(core, node);
+    return;
+  }
+  switch (body_.step(core, node, held_)) {
+  case CharlesBody::Step::kStill:
+    psx::cpu::callGuestNow(core, "Charles::move", kActorAnimSelect, node, kAnimIdle, kBlend);
+    return;
+  case CharlesBody::Step::kLost:
+    placeBeside(core, node); // a hazard or a fall: no penalty, back beside Tomba
+    body_.seed(core, node);
+    return;
+  case CharlesBody::Step::kMoved:
+    break;
+  }
+  // Water or a death floor: Tomba's own drowning and void-out run from his frame tick, which G2 has not, so he is back
+  // beside Tomba with no penalty.
+  const std::int16_t y = s16(core, node + 0x32u);
+  if (psx::cpu::callGuestNowResult(core, "Charles::move", kFloorAt, node,
+                                   static_cast<std::uint32_t>(static_cast<std::int32_t>(y))) != 0u &&
+      y + kFeet >= s16(core, kFloorY) && hazardFloor(core.mem_r16(kFloorAttribute))) {
+    placeBeside(core, node);
+    body_.seed(core, node);
+    return;
+  }
+  psx::cpu::callGuestNow(core, "Charles::move", kActorAnimSelect, node, body_.sequence(core), kBlend);
 }
 
 // Where his scripts would move him: the d-pad walks him on the camera's axes, the collision grid keeps him on the
@@ -404,7 +440,6 @@ void Charles::steer(Core &core, std::uint32_t node) {
     dz = dz * 2896 / 4096;
   }
   const bool walking = dx != 0 || dz != 0;
-  const bool sectors = onSectors(core);
   const std::int32_t speed = kWalkSpeed;
   const std::int32_t step = speed >> 8; // a slope he walks down drops at most a stride a frame
   if (walking) {
@@ -414,21 +449,10 @@ void Charles::steer(Core &core, std::uint32_t node) {
     keepOnGround(core, node);
   }
 
-  const std::int16_t y = s16(core, node + 0x32u);
-  const std::int32_t feet = y + kFeet;
+  const std::int32_t feet = s16(core, node + 0x32u) + kFeet;
   // Without sectors the floor is Tomba's.
-  const bool floor =
-      !sectors ||
-      psx::cpu::callGuestNowResult(
-          core, "Charles::steer", kFloorAt, node, static_cast<std::uint32_t>(static_cast<std::int32_t>(y))) != 0u;
-  const std::int32_t floorY = !sectors ? s16(core, ActorTomba::G_ADDR + 0x32u) + s16(core, ActorTomba::G_ADDR + kTombaFeet)
-                              : floor ? s16(core, kFloorY)
-                                      : feet;
+  const std::int32_t floorY = s16(core, ActorTomba::G_ADDR + 0x32u) + s16(core, ActorTomba::G_ADDR + kTombaFeet);
   const auto standY = static_cast<std::uint32_t>(floorY - kFeet) << 16;
-  if (sectors && floor && floorY - feet <= 0 && hazardFloor(core.mem_r16(kFloorAttribute))) {
-    placeBeside(core, node); // water or a death floor: no penalty, back beside Tomba
-    return;
-  }
   if (core.mem_r8(node + 6u) == kGrounded) {
     if ((held & ~jumpHeld_ & psx::input::kButtonCross) != 0u) {
       core.mem_w8(node + 6u, kAirborne);
@@ -451,14 +475,10 @@ void Charles::steer(Core &core, std::uint32_t node) {
     const bool rising = s16(core, node + 0x4Au) < 0;
     const std::int16_t vy =
         static_cast<std::int16_t>(std::min<std::int32_t>(s16(core, node + 0x4Au) + Airborne::kGravity, kFallCap));
-    if (vy == kFallCap && !floor) {
-      placeBeside(core, node);
-      return;
-    }
     core.mem_w16(node + 0x4Au, static_cast<std::uint16_t>(vy));
     core.mem_w32(node + 0x30u, core.mem_r32(node + 0x30u) + static_cast<std::uint32_t>(vy * 0x100));
     const bool onObject = vy > 0 && core.mem_r8(node + 0x29u) != 0u;
-    if (onObject || (vy > 0 && floor && s16(core, node + 0x32u) + kFeet >= floorY)) {
+    if (onObject || (vy > 0 && s16(core, node + 0x32u) + kFeet >= floorY)) {
       if (!onObject) {
         core.mem_w32(node + 0x30u, standY);
       }
@@ -651,7 +671,7 @@ void Charles::tick(Core &core, std::uint32_t node) {
     if (placePending_) {
       placeBeside(core, node);
     }
-    steer(core, node);
+    move(core, node);
     stepped_ = true;
     engine.animTick(node);
     rend(&core)->mNodeXform.buildWithOffset(node);

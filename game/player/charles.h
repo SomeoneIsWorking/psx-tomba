@@ -8,6 +8,8 @@
 // no area keeps them resident, and steers him from the second pad where his scripts would.
 #pragma once
 
+#include "player/charles_body.h"
+
 #include <cstdint>
 
 struct Core;
@@ -43,6 +45,8 @@ private:
   std::uint32_t findNode(Core &core) const;
   void spawn(Core &core);
   void init(Core &core, std::uint32_t node);
+  void move(Core &core, std::uint32_t node);
+  // Without sector runs: the d-pad walks him on the camera's axes and Cross jumps.
   void steer(Core &core, std::uint32_t node);
   void releaseJump(Core &core, std::uint32_t node);
   // His view position under the scene camera, with the GTE's projection.
@@ -78,6 +82,7 @@ private:
   std::uint16_t jumpHeld_ = 0; // the buttons his last step saw, for Cross's edge
   std::uint8_t jumpFrames_ = 0; // frames Cross was held into his jump, as Tomba's G+0x167
   std::uint32_t templateOffset_ = 0;
+  CharlesBody body_;
   bool stepped_ = false;          // his node ran this frame's step
   double pull_ = 0.0;             // how far the camera is pulled back, world units
   std::int16_t distance_ = 0;     // the area's camera distance word, while the pulled one is in place
