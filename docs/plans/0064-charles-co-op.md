@@ -96,6 +96,17 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
 - **Setting.** `PSXPORT_TOMBA2_CHARLES_COOP`, saved, default off. Off maps no window, spawns no node and reports one
   pad port, so the retail path is unchanged.
 
+## Next (user, 2026-12-16, after playing it on the Ally)
+
+- **Charles plays as Tomba does.** The user would like him to be Tomba in full with Charles's look: every move
+  Tomba has (climb, grab, bite, swim, weapons), not the walk and jump he has now. The design above found that
+  Tomba's code addresses G directly and the two skeletons differ, so this needs its own design: running Tomba's
+  tick for a second G, and how Charles's model takes Tomba's poses.
+- **Weapons.** The user asked whether he could throw things, bananas for example.
+- **Camera.** When the two move apart, the camera pulls back a little, never far, so Charles is always in view.
+- **Bug: he does not come back into view.** Once Charles is outside the camera, nothing brings him back. He must
+  always be inside the view; the screen-edge hold above does not cover every case.
+
 ## Proof
 
 With two pads, reached through `warp`: pad 2 drops in as Charles, moves and acts with the game's own
