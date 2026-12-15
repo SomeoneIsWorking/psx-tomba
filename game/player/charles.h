@@ -40,6 +40,7 @@ private:
   void spawn(Core &core);
   void init(Core &core, std::uint32_t node);
   void steer(Core &core, std::uint32_t node);
+  void releaseJump(Core &core, std::uint32_t node);
   void holdOnScreen(Core &core, std::uint32_t node);
   void placeBeside(Core &core, std::uint32_t node);
   // The terrain snap on sector runs; without them the area's own wall push, as Tomba's walk runs it.
@@ -60,6 +61,7 @@ private:
   std::uint16_t place_ = 0;    // area and entry, to put him beside Tomba when they change
   std::uint16_t held_ = 0;     // controller 2's buttons this frame, active-high
   std::uint16_t jumpHeld_ = 0; // the buttons his last step saw, for Cross's edge
+  std::uint8_t jumpFrames_ = 0; // frames Cross was held into his jump, as Tomba's G+0x167
   std::uint32_t templateOffset_ = 0;
 };
 

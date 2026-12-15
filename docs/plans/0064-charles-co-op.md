@@ -56,8 +56,9 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
 - **Moves.** Walk on the d-pad along the camera's axes at his own script speed, facing by `ratan2` as script op 36
   sets it, kept on the path by `Collision::snapObjectToTerrain` and on the floor by `Collision_floorAt` (0x800489E4).
   His A01 script (0x80135C48, handler `FUN_8011A27C`) walks him with op 36 at speed byte 0x10 (16 units a frame) on
-  sequence 8 and stands him on 2 when he arrives; Tomba's speed table is not his. Cross jumps with his freed jump's
-  launch (-0x2800) and gravity (0x380) from `FUN_8011C2A0`, on 0x14. 0x58, his A02 init, is his captive pose.
+  sequence 8 and stands him on 2 when he arrives; Tomba's speed table is not his. Cross jumps as Tomba does, on 0x14:
+  Tomba's launch, gravity and early-release brake (`Airborne`, issue 0138). He stands with his origin 0x80 (+0x84) above
+  the floor, as Tomba stands G+0x84 above it. 0x58, his A02 init, is his captive pose.
 - **Pad 2.** `g_PadBuf2` (0x800BF51A), which `Engine_initSubsystems` registers and nothing reads; the title reports
   two pad ports only while the setting is on. Start on pad 2 drops in and out. A restored state that holds his node
   counts as joined.

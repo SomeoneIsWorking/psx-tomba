@@ -26,6 +26,15 @@ public:
   // FUN_80057C08 (a0 Tomba, a1 mode): the air moves (the Pig suits' stomp, the air attack) and the landing.
   static void airActions(Core *core);
 
+  // Rise and fall gravity, 8.8 added to the velocity each frame.
+  static constexpr std::uint16_t kGravity = 0x360u;
+  // A jump let go before this many frames held is braked.
+  static constexpr std::uint8_t kReleaseFrames = 0xBu;
+  // FUN_80055F48's take-off speed from `tomba`'s +0x174 and +0x6D, before the Pig suits' damping.
+  static std::uint16_t launchSpeed(Core &core, std::uint32_t tomba);
+  // FUN_80056E08's brake for a jump let go after `held` frames (below kReleaseFrames), the Pig suits' with `pig`.
+  static std::uint16_t releaseBrake(Core &core, std::uint8_t held, bool pig);
+
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 };
 

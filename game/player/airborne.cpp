@@ -54,7 +54,7 @@ constexpr std::uint8_t kFastFallPose = 0xE5u;
 constexpr std::uint32_t kJumpSound = 0x1Du;
 constexpr std::uint32_t kGlideSound = 0x35u;
 
-constexpr std::uint16_t kGravity = 0x360u;
+constexpr std::uint16_t kGravity = Airborne::kGravity;
 constexpr std::uint16_t kPigRiseGravity = 0x120u;
 constexpr std::uint16_t kFastFallGravity = 0x500u;
 constexpr std::int16_t kTerminalVelocity = 0x3E00;
@@ -364,11 +364,10 @@ void Step::jumpRelease() {
     return;
   }
   const std::uint8_t held = u8(kJumpHeldFrames);
-  if (held >= 0xBu) {
+  if (held >= Airborne::kReleaseFrames) {
     return;
   }
-  const std::uint32_t brake = has(SuitAbility::PigJump) ? kPigReleaseBrake : kReleaseBrake;
-  setU16(kVelocityY, u16(kVelocityY) + core_.mem_r16(brake + held * 2u));
+  setU16(kVelocityY, u16(kVelocityY) + Airborne::releaseBrake(core_, held, has(SuitAbility::PigJump)));
   setU8(kJumpHeldFrames, 0x10u);
   if (s16(kVelocityY) > 0) {
     setU16(kVelocityY, 0);
@@ -413,11 +412,7 @@ public:
   explicit Launch(Core &core) : TombaStep(core, "Airborne::launch"), jump_(core.r[5]) {}
 
   void run() {
-    if ((u8(0x174u) & 0x30u) != 0u) {
-      setU16(kVelocityY, core_.mem_r16(kBoostedLaunch));
-    } else {
-      setU16(kVelocityY, core_.mem_r16(kLaunchSpeeds + u8(0x6Du) * 2u));
-    }
+    setU16(kVelocityY, Airborne::launchSpeed(core_, tomba_));
     if (jump_ != 0u && has(SuitAbility::PigJump)) {
       setU16(kVelocityY, u16(kVelocityY) + kPigLaunchDamping);
     }
@@ -520,6 +515,17 @@ private:
 };
 
 } // namespace
+
+std::uint16_t Airborne::launchSpeed(Core &core, std::uint32_t tomba) {
+  if ((core.mem_r8(tomba + 0x174u) & 0x30u) != 0u) {
+    return core.mem_r16(kBoostedLaunch);
+  }
+  return core.mem_r16(kLaunchSpeeds + core.mem_r8(tomba + 0x6Du) * 2u);
+}
+
+std::uint16_t Airborne::releaseBrake(Core &core, std::uint8_t held, bool pig) {
+  return core.mem_r16((pig ? kPigReleaseBrake : kReleaseBrake) + held * 2u);
+}
 
 void Airborne::step(Core *core) {
   psx::cpu::PreservedReturnAddress returnAddress(*core);
