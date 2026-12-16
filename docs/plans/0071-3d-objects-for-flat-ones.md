@@ -106,3 +106,16 @@ have no room for fall back to the flat piece, whole. The round bars, ropes and l
 A first build drew each link as separate flat-shaded tubes sorted only by OT bucket; the user: "those chains look
 really bad", "you can render them natively". Checked in A01: smooth interlocking links in the chain's metal colour; with
 the option off, A00 entry 6 was byte-identical across runs and to the earlier build.
+
+## Pulleys (2026-12-16)
+
+User, 2026-12-16 (Fedora), after the chains: "I was thinking we can use pulleys for the bridge also".
+
+Each stake is now a post with a pulley on a fork on its top, the wheel turning in the rope's upright plane. The rope
+leaves the guest's stretch, meets the wheel where it runs tangent to its groove, goes over the top and falls down the
+back to a hanging counterweight, as a rope bridge is tensioned. The wheel, groove and weight follow the rope's own
+thickness (`Pulley::of`). The post's place is searched as before, and the ground under the weight must be drawn and
+flat with the rest, so the weight hangs over proven ground. Rope, post and pulley go on their own host-only draw site,
+depth-tested as the chains' are (`BridgeRope::kSite`). Checked from entry 6 and from the far ledge: each post on the
+ledge's grass, the rope over each wheel and down to its weight; off, byte-identical to the earlier build.
+

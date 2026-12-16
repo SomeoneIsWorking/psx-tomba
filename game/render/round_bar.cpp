@@ -267,38 +267,66 @@ void RoundBars::path(
     carried = math::normalised(math::subtract(carried, math::scale(along, math::dot(carried, along))));
     round[i] = {carried, math::cross(along, carried)};
   }
-  const auto rim = [&](std::size_t i, int j) {
-    const double a = RoundSides::edge(j, sides);
-    return math::add(math::scale(round[i][0], std::cos(a)), math::scale(round[i][1], std::sin(a)));
-  };
   // A corner's light from its normal: full facing the eye, kEdgeShade side-on.
   const auto lit = [&](const Vec3 &at, const Vec3 &normal) {
     const Vec3 toEye = math::normalised(math::subtract(mEye, at));
     return RoundSides::light(std::acos(std::clamp(math::dot(normal, toEye), -1.0, 1.0)));
   };
+  // The sides between two sections, each at a point with its frame and its share t along the art.
+  struct Section {
+    Vec3 at;
+    std::array<Vec3, 2> round;
+    double t = 0.0;
+  };
+  const auto sectionAt = [&](std::size_t i, std::size_t k, double u, double t) {
+    const auto lerp = [&](std::size_t r) {
+      return math::normalised(math::lerp(round[i][r], round[k][r], u));
+    };
+    return Section{.at = math::lerp(points[i], points[k], u), .round = {lerp(0), lerp(1)}, .t = t};
+  };
+  const auto sides = [&](const Section &from, const Section &to) {
+    const auto rimOf = [&](const Section &s, int j) {
+      const double a = RoundSides::edge(j, this->sides);
+      return math::add(math::scale(s.round[0], std::cos(a)), math::scale(s.round[1], std::sin(a)));
+    };
+    for (int j = 0; j < this->sides; ++j) {
+      const std::array<Vec3, 4> normal{rimOf(from, j), rimOf(from, j + 1), rimOf(to, j), rimOf(to, j + 1)};
+      const Vec3 out = math::normalised(math::add(math::add(normal[0], normal[1]), math::add(normal[2], normal[3])));
+      const Vec3 middle = math::add(math::scale(math::add(from.at, to.at), 0.5), math::scale(out, radius));
+      if (math::dot(out, math::subtract(mEye, middle)) <= 0.0) {
+        continue;
+      }
+      const double s0 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j) / this->sides;
+      const double s1 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j + 1) / this->sides;
+      const double t0 = span.t0 + (span.t1 - span.t0) * from.t;
+      const double t1 = span.t0 + (span.t1 - span.t0) * to.t;
+      const std::array<Vec3, 4> at{math::add(from.at, math::scale(normal[0], radius)),
+                                   math::add(from.at, math::scale(normal[1], radius)),
+                                   math::add(to.at, math::scale(normal[2], radius)),
+                                   math::add(to.at, math::scale(normal[3], radius))};
+      hold(art,
+           at,
+           {{{s0, t0}, {s1, t0}, {s0, t1}, {s1, t1}}},
+           {lit(at[0], normal[0]), lit(at[1], normal[1]), lit(at[2], normal[2]), lit(at[3], normal[3])});
+    }
+  };
+  // Each run whole on the art, or the art again every span.repeat units along the path.
+  double along = 0.0;
   const std::size_t runs = closed ? n : n - 1u;
   for (std::size_t i = 0; i < runs; ++i) {
     const std::size_t k = (i + 1u) % n;
-    for (int j = 0; j < sides; ++j) {
-      const Vec3 out =
-          math::normalised(math::add(math::add(rim(i, j), rim(i, j + 1)), math::add(rim(k, j), rim(k, j + 1))));
-      const Vec3 middle = math::add(math::scale(math::add(points[i], points[k]), 0.5), math::scale(out, radius));
-      const Vec3 toEye = math::subtract(mEye, middle);
-      const double facing = math::dot(out, toEye);
-      if (facing <= 0.0) {
-        continue;
-      }
-      const double s0 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j) / sides;
-      const double s1 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j + 1) / sides;
-      const std::array<Vec3, 4> normal{rim(i, j), rim(i, j + 1), rim(k, j), rim(k, j + 1)};
-      const std::array<Vec3, 4> at{math::add(points[i], math::scale(normal[0], radius)),
-                                   math::add(points[i], math::scale(normal[1], radius)),
-                                   math::add(points[k], math::scale(normal[2], radius)),
-                                   math::add(points[k], math::scale(normal[3], radius))};
-      hold(art,
-           at,
-           {{{s0, span.t0}, {s1, span.t0}, {s0, span.t1}, {s1, span.t1}}},
-           {lit(at[0], normal[0]), lit(at[1], normal[1]), lit(at[2], normal[2]), lit(at[3], normal[3])});
+    const double reach = math::length(math::subtract(points[k], points[i]));
+    if (span.repeat <= 0.0) {
+      sides(sectionAt(i, k, 0.0, 0.0), sectionAt(i, k, 1.0, 1.0));
+      continue;
+    }
+    double u = 0.0;
+    while (u < 1.0 && reach > 1e-6) {
+      const double t = std::fmod(along, span.repeat) / span.repeat;
+      const double step = std::min(1.0 - u, (1.0 - t) * span.repeat / reach);
+      sides(sectionAt(i, k, u, t), sectionAt(i, k, u + step, t + step * reach / span.repeat));
+      u += step;
+      along += step * reach;
     }
   }
 }
