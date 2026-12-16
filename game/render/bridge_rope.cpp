@@ -48,12 +48,11 @@ constexpr std::uint32_t kAnchor = 0x1F8000C8u;
 constexpr std::uint32_t kView = 0x1F8000F8u;
 
 // The pulley at the rope's deck end: the deck's rope ends at the wheel's hub, which turns in the rope's upright
-// plane on an iron bracket whose arms run level toward the anchor into the cliff, kBite past where the drawn ground
-// first rises to the hub's height (within kFaceSearch world units).
+// plane against the cliff, drawn only where the ground rises to the hub's height toward the anchor within
+// kFaceSearch world units.
 constexpr double kFaceStep = 4.0;
 constexpr double kFaceSearch = 400.0;
-constexpr double kFaceGap = 3.0; // between the wheel and each arm
-constexpr double kBite = 8.0;
+constexpr double kAxleOut = 3.0; // the axle past each flange
 constexpr int kWheelSides = 16;
 
 // The pulley's sizes from the rope's radius.
@@ -62,21 +61,18 @@ struct Pulley {
   static constexpr double kFlange = 4.0;     // world units: each flange's width, beside the rope
   static constexpr double kFlangeRise = 0.6; // in rope radii past the groove
   static constexpr double kAxle = 0.22;      // in wheel radii
-  static constexpr double kArm = 0.14;       // in wheel radii
 
   double wheel = 0.0; // the groove's floor
   double width = 0.0; // between the flanges' outer faces
   double flange = 0.0;
   double axle = 0.0;
-  double arm = 0.0;
 
   static Pulley of(double rope) {
     const double wheel = kWheel * rope;
     return {.wheel = wheel,
             .width = 2.0 * (rope + kFlange),
             .flange = wheel + kFlangeRise * rope,
-            .axle = kAxle * wheel,
-            .arm = kArm * wheel};
+            .axle = kAxle * wheel};
   }
 };
 
@@ -118,25 +114,25 @@ void strip(const RoundBars &bars, const BarArt &art, std::int16_t half, std::int
 
 } // namespace
 
-std::optional<BridgeRope::Mount> BridgeRope::mountFor(Core &core, const std::array<std::int32_t, 4> &ends) {
+bool BridgeRope::nearCliff(Core &core, const std::array<std::int32_t, 4> &ends) {
   const std::uint32_t map = core.mem_r32(GroundMap::kPointer);
   for (const Tie &tie : ties_) {
     if (tie.map == map && tie.ends == ends) {
-      return tie.mount;
+      return tie.near;
     }
   }
   const double toward = ends[3] > ends[2] ? 1.0 : -1.0;
   const GroundSurface ground(core);
-  std::optional<Mount> found;
+  bool found = false;
   for (double by = 0.0; by <= kFaceSearch; by += kFaceStep) {
     const std::optional<std::int32_t> top =
         ground.top(ends[0], static_cast<std::int32_t>(std::lround(ends[2] + toward * by)));
     if (top && *top <= ends[1]) {
-      found = Mount{.bite = {static_cast<double>(ends[0]), static_cast<double>(ends[1]), ends[2] + toward * (by + kBite)}};
+      found = true;
       break;
     }
   }
-  ties_.push_back({.map = map, .ends = ends, .mount = found});
+  ties_.push_back({.map = map, .ends = ends, .near = found});
   return found;
 }
 
@@ -181,34 +177,24 @@ void BridgeRope::draw(Core *core) {
   const Vec3 deck = worldAt(memory, kDeck, deckX);
   const Vec3 anchor = worldAt(memory, kAnchor, deckX);
   const Pulley pulley = Pulley::of(radius);
-  const std::optional<Mount> mount =
-      mountFor(*core, {deckX, memory.mem_r16s(kDeck + 2u), memory.mem_r16s(kDeck + 4u), memory.mem_r16s(kAnchor + 4u)});
-  if (!mount) {
+  if (!nearCliff(*core,
+                 {deckX, memory.mem_r16s(kDeck + 2u), memory.mem_r16s(kDeck + 4u), memory.mem_r16s(kAnchor + 4u)})) {
     rope.tube(art, wrapped, {0.0, 0.0, 0.0}, {0.0, -1.0, 0.0}, length, radius);
     rope.flush();
     return;
   }
   // The rope stops at the deck end, the hub, in the rope's frame the origin.
-  const auto local = [&](const Vec3 &w) {
-    return ropeOffset(math::subtract(w, deck));
-  };
   const Vec3 away = math::normalised({0.0, 0.0, anchor[2] - deck[2]});
   const Vec3 axle = math::normalised(math::cross(away, {0.0, -1.0, 0.0}));
 
-  // The wheel, its axle and the bracket's two arms back into the rock, iron.
+  // The wheel and its axle, iron.
   const BarArt iron{.metal = kIron};
   const Vec3 hubLocal{0.0, 0.0, 0.0};
   const Vec3 axleLocal = math::normalised(ropeOffset(axle));
   const Vec3 outward =
       math::dot(math::subtract(ropeFrame.eye(), hubLocal), axleLocal) >= 0.0 ? axleLocal : math::scale(axleLocal, -1.0);
-  const double armOut = pulley.width / 2.0 + kFaceGap + pulley.arm;
-  const Vec3 back = math::normalised(ropeOffset(away));
-  const double armLength = math::length(local(mount->bite));
   rope.bias = 0;
-  for (const double side : {-1.0, 1.0}) {
-    rope.tube(iron, {}, math::add(hubLocal, math::scale(axleLocal, side * armOut)), back, armLength, pulley.arm, true);
-  }
-  const double axleHalf = armOut + pulley.arm;
+  const double axleHalf = pulley.width / 2.0 + kAxleOut;
   rope.tube(
       iron, {}, math::subtract(hubLocal, math::scale(outward, axleHalf)), outward, 2.0 * axleHalf, pulley.axle, true);
   // The groove between two flanges.

@@ -17,6 +17,10 @@ The mines level's chain bridge already does this in retail art: its chains run i
 area and the draw of its openings (tomba2-decomp notes, `warp` to it), and read how the opening is made: a model, a
 textured quad with a dark interior, or part of the ground mesh. The A00 openings follow that look, not an invented one.
 
+User, same day, on the invented iron pulley: "the game has its own pulleys you didn't need to invent new ones". Where a
+rope still needs a wheel, it is the game's own pulley model (the wheels the user pointed out by the chains), found by RE
+and drawn with its own art, never a new one.
+
 ## Steps
 
 1. RE the mines bridge's openings: area, owner, art (page, CLUT, cells) and how they sit on the face. Note it in
@@ -27,5 +31,5 @@ textured quad with a dark interior, or part of the ground mesh. The A00 openings
 3. Draw under `ModSettings::solidObjects`: the opening with the mines' art (or its look rebuilt natively if the art
    cannot be shared across overlays), depth-tested at `BridgeRope::kSite`, and the deck rope continuing a short way
    into it so its end is hidden inside.
-4. Remove the pulley (issue 0142's stop-gap) once the openings show.
+4. Remove the invented pulley (issue 0142's stop-gap) once the openings show; any wheel kept is the game's own.
 5. Show: near and far bridge ends at A00, off byte-identical to retail's strip, two runs each.

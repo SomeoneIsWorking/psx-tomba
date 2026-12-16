@@ -2,11 +2,8 @@
 // ModSettings::solidObjects an iron pulley at the deck end where the deck's rope stops (plan 0071, issue 0142).
 #pragma once
 
-#include "math/vec3.h"
-
 #include <array>
 #include <cstdint>
-#include <optional>
 #include <vector>
 
 struct Core;
@@ -32,16 +29,13 @@ public:
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
-  // Where a pulley's bracket arms end in the rock (world); the hub is the deck end.
-  struct Mount {
-    math::Vec3 bite{};
-  };
+  // Whether the ground rises to the deck end's height toward the anchor, so a pulley there sits against the cliff.
   struct Tie {
     std::uint32_t map = 0;
     std::array<std::int32_t, 4> ends{}; // deck x, y, z and anchor z
-    std::optional<Mount> mount;
+    bool near = false;
   };
-  std::optional<Mount> mountFor(Core &core, const std::array<std::int32_t, 4> &ends);
+  bool nearCliff(Core &core, const std::array<std::int32_t, 4> &ends);
 
   std::vector<Tie> ties_;
 };
