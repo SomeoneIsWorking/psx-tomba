@@ -24,6 +24,7 @@ public:
     std::uint32_t records;
     std::uint32_t textureClut; // a1
     std::uint32_t ot;
+    std::uint32_t owner = 0; // the node drawing it, when its emitter names one
   };
   // Word 1's high half: bit 0 semi-transparent, bits 1-2 the page's blend, 0x8000 the frame's last record.
   static constexpr std::uint32_t kSemi = 0x1u;

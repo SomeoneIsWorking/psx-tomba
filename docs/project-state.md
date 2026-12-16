@@ -327,26 +327,17 @@ in-betweens included (A0D lake crop 1.73-2.99 grey levels a present). Still, off
 
 ### S030 — Tomba! 2 better fire (setting, default off)
 
-Partial: plan 0077 steps 1-3 and 6 (4 and 5 dropped). `better_fire` (Settings row "Better fire", `ModSettings::betterFire`, off in faithful mode)
-draws A01's flames (effect kinds 0x201-0x203) and A06's blue fire (`BetterFire`) as a cross-fade of the last two ticks' flipbook frames a
-quarter tick behind the guest, their re-rolled height blended across an in-between, with embers: small copies of the
-frame rising from the flame, as many as its projected width allows (at most 12), each a function of the frame tick and
-the node. Since step 2 the flames' sheet is smoothed at run time into replacement art (psxport `TextureReplacements`)
-with the cross-fade baked in per phase of the logic frame, so the guest's own packet draws it; embers rise in lanes
-from above the flame. Since step 3 the flame sways in rows. Since step 6 A06's blue fire, whose script holds each frame two ticks, takes the same art and its own
-moment through the hold (psxport `DrawPrimitive::artMoment`). Since step 7 the fire the scaled-sprite writer stamps as
-flipbooks (the Evil Flame Pig fight's flame, flame bursts, fire wall and burning boulder; Tomba burning) is smoothed
-into art per sheet and cross-faded with the frame before by a second packet. Not covered (plan 0077 census): MAIN's
-shared burst sheet (kinds 0x14, 0x15, 0x2D, 0x2E, 0x37, 0x1A/0x23, A01's 0x205 and 0x208) and A00's small flames,
-not yet reached in the running game; Tomba burning and the fire wall are owned but were not reached; no embers or
-sway on sprite flames; A01's kind 0x200 is a bubble and MAIN's kind 6 a starburst.
+Partial: plan 0077 step 8 (2026-12-16) replaced steps 1-3, 6 and 7. `better_fire` (Settings row "Better fire",
+`ModSettings::betterFire`, off in faithful mode) draws A01's flames (effect kinds 0x201-0x203), A06's blue fire and
+the sprite-flipbook fire (the Flame Pig's flame, flame bursts, fire wall and burning boulder; Tomba burning) as
+psxport's procedural `FlameShade` in place of the guest's packet: noise-eroded flame or burst ball, ramp from the
+cell's CLUT, sparks, additive, time from the replay clock so every present differs; depth-tested at the fire's front
+and never written, moved after later overlapping depth writers. Not covered (plan 0077 census): MAIN's shared burst
+sheet and A00's small flames; Tomba burning and the fire wall were not reached.
 
-Shown on the Ally (2026-12-08, `ires=0`, fps60, sink 3840x2160, unpaced, at `warp 1/14`, 8 consecutive presents):
-off, byte-identical to main, main and the change each run twice; on, a different mix of frames on every present and
-embers on every present. Step 2 (2026-12-08, same settings): off byte-identical to main 66e12dd4 over two runs each;
-the large flame smooth where step 1 showed 8x texel blocks. Step 7 (Fedora, 2026-12-09, the Flame Pig fight, 16
-presents at each of three moments): off byte-identical to main aaa316e6 over two runs each; on, two runs identical,
-the flames smooth and changing evenly on every present. Cost and crops: plan 0077.
+Shown (Fedora, 2026-12-16, `ires=0`, fps60, sink 3840x2160, unpaced): off, two runs byte-identical to each other; on,
+A01's blob and `warp 1/14`'s eight flames, A06's blue fire and the Flame Pig's burst change on every present with no
+cell blocks. Cost and crops: plan 0077.
 
 ### S031 — Tomba! 2's own pause menu and Options pages carry the port's rows
 

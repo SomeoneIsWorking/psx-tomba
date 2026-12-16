@@ -182,13 +182,16 @@ FxSpriteAnchored::draw(const psx::present::EmitMemory &memory, Variant variant, 
     const uint32_t packet = render::PacketPool(memory).cursor();
     render::PackedMesh::emitScreen(memory, {.list = records, .clutRows = 0, .ot = call.ot});
     if (flame) {
-      fire->dress(memory, *flame, packet, call.ot, publish.scaleX());
+      fire->dress(memory, *flame, packet, call.ot);
     }
     return Drawn::Stamped;
   }
   }
-  const uint32_t tail = render::ScaledSprites::stamp(
-      memory, {.records = node.recordHead(), .textureClut = memory.mem_r32(call.list + kTextureClut), .ot = call.ot});
+  const uint32_t tail = render::ScaledSprites::stamp(memory,
+                                                     {.records = node.recordHead(),
+                                                      .textureClut = memory.mem_r32(call.list + kTextureClut),
+                                                      .ot = call.ot,
+                                                      .owner = call.list});
   memory.mem_w32(call.list + kRecordTail, tail);
   return Drawn::Stamped;
 }

@@ -24,7 +24,7 @@ One fire owner, `BetterFire` (`game/render/better_fire.h`), in the session, ente
   scale pair, state and frame script as the guest leaves them. It appears, moves and goes out with the node: the
   guest's own packet stays the first one drawn, in the anchor's bucket, and every added packet is a host packet after
   it in that slot, so it is culled, ordered and replayed for the in-betweens as the guest's is.
-- **How it is drawn** is better fire's: the flipbook cross-faded between the last two ticks' cells a quarter tick
+- **How it is drawn** is better fire's, since step 8 procedural (step 8 below); before it: the flipbook cross-faded between the last two ticks' cells a quarter tick
   behind the guest (every present, real or in-between, mixes two cells three to one, so none is sharper than its
   neighbour; under the flames' additive blend a cross-fade is exact), the re-rolled height blended across an
   in-between, and embers: small copies of the flame's own frame rising from it, each a pure function of the
@@ -90,6 +90,19 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
    Several flipbooks share a sheet in different orders, so the cross-fade cannot be baked into the art as step 2
    does. Solid records in a frame (the boulder's rock) are left as they are. No embers or sway yet. Done 2026-12-09
    (below).
+8. **Procedural fire replaces steps 1-3, 6 and 7.** User, 2026-12-16: the cross-fades read as blurry and glitchy,
+   and A01's cave walls cut them diagonally. Every flame the table names (both animated-quads kinds and every sprite
+   flipbook) now has its guest packet replaced by a NOP in its slot and is drawn by psxport's `FlameShade` (a
+   host-only record entry) over a bound quad after it: domain-warped value-noise fbm eroding a teardrop (a flame) or
+   an expanding ball (a one-shot flipbook: a burst, aged by its frame), a three-stop ramp from the cell's own CLUT
+   entries sorted by luminance (so A06 stays blue) at the guest's shade, sparks by width (at most 8), Bayer-dithered
+   and added (B+F). Time is the replay clock's ticks, the seed the node (or the flipbook's list and owner), life the
+   ticks since BetterFire's notes first saw the node; A01's re-rolled height is held at its kind's base (the noise
+   flickers it) and A06's wobble blends in an in-between. The bound is placed nearer than the anchor by 200 view units
+   plus the fire's half width, tested and never written (`DepthOrder::Tested`), and the planner moves it after the
+   last later depth writer that overlaps it; with depth off it draws in its slot, untested. The glow below the foot
+   ends at the guest cell's foot. Steps 1-3, 6 and 7's cross-fade, bake, art, sway and embers are deleted, with
+   psxport's per-primitive art moment (no other user). Done 2026-12-16 (below).
 
 ## Census of the game's fire (2026-12-09)
 
@@ -237,3 +250,30 @@ that target, so there is none.
 A sprite flame's cross-fade is a second packet over the first, additive over additive, so where the record
 rasterizer cannot read its target in the pass it syncs (one more a present at the fight). A sheet with an opaque
 texel between its flame cells gets no art (logged), since the art is semi-transparent wherever it covers.
+
+Step 8, Fedora, 2026-12-16 (uncommitted on main), unpaced, `ires=0`, fps60, sink 3840x2160, from a state at
+`warp 1/14`, 300 logic frames (602 presents), `PSXPORT_DEBUG=perf`, one run off and one on:
+
+| | off | on |
+|---|---|---|
+| cpu frame, total | 15029.7 Minsn | 15123.6 Minsn (+0.6 %) |
+| cpu render thread, total | 3999.4 Minsn | 4073.3 Minsn (+1.8 %) |
+| gpu draws, p50 per present | 52 | 51 |
+| gpu render passes, p50 per present | 1 | 1 |
+| gpu pixels, total | 9147.6 Mpx | 9507.9 Mpx (+3.9 %) |
+
+Shown: off, two runs byte-identical to each other over 6 presents (the build without the change not run); on, A01's
+fire-spirit blob (`scratch/i0139/enemy.state`), the eight flames at `warp 1/14`, A06's blue fire (`warp 6/3`, its
+ramp blue from its CLUT) and the Flame Pig's burst over the boulder (`boss 0`, 152 frames on) change on every
+present with no cell blocks (`scratch/fire3/on6/strip.png`, `w114on2/{big,torch,right}.png`, `a06on/cmp.png`,
+`pig1/burst_off_on.png`, off on the top row).
+
+### Step 8 reshaped (2026-12-16)
+
+User, 2026-12-16 (Fedora), on step 8's first flame over A01's fire spirit: "I don't really like it", and of the big
+column "...". It was one pale teardrop, white at its foot, washing over the spirit's face. The flame was designed in an
+offline numpy copy of `record.frag`'s noise before going back in: a coarse sway bending it more the higher it reaches,
+4-octave licks stretched up the flame eating the body harder as it rises, a body tapering to a point from a rounded
+foot faint enough that what burns shows through, a crisp edge. The ramp's CLUT colours are pushed 1.7x from their grey
+and the top stop taken at 0.8, so a near-white palette no longer reads beige. Checked at `warp 1/14`: the spirit's face
+clear under licking tongues, the column in streaked tongues.

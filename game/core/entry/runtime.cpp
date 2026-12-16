@@ -181,10 +181,6 @@ const psx::present::OutlineGlyphs *Runtime::outlineGlyphs(Core &core) const {
   return &sessionOf(&core).cropLayers;
 }
 
-std::span<const psx::present::ArtMoment> Runtime::artMoments(Core &core) const {
-  return sessionOf(&core).betterFire.artMoments();
-}
-
 const psx::mods::ModelSlots *Runtime::modelSlots(Core & /*core*/) const {
   static const render::PlayerModelSlots slots;
   return &slots;
