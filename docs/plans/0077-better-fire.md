@@ -276,4 +276,6 @@ offline numpy copy of `record.frag`'s noise before going back in: a coarse sway 
 4-octave licks stretched up the flame eating the body harder as it rises, a body tapering to a point from a rounded
 foot faint enough that what burns shows through, a crisp edge. The ramp's CLUT colours are pushed 1.7x from their grey
 and the top stop taken at 0.8, so a near-white palette no longer reads beige. Checked at `warp 1/14`: the spirit's face
-clear under licking tongues, the column in streaked tongues.
+clear under licking tongues, the column in streaked tongues. Also checked at A06 (`warp 6/3`, better fire on): the blue fire stays blue from its CLUT, smooth
+with tongues rising off its top (`scratch/fire9/a06on/crop.png`). The Flame Pig's burst was not rechecked on the reshape:
+both runs from `scratch/boss/arena10/arena10.state` stalled at the state load.
