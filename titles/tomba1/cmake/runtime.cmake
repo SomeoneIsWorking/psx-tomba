@@ -23,6 +23,7 @@ add_library(
   "${TOMBA1_ROOT}/game/core/boot/cd_native_startup.cpp"
   "${TOMBA1_ROOT}/game/core/state/context.cpp"
   "${TOMBA1_ROOT}/game/core/debug/dev_life_loss.cpp"
+  "${TOMBA1_ROOT}/game/core/debug/dev_camera_limit.cpp"
   "${TOMBA1_ROOT}/game/core/debug/dev_warp.cpp"
   "${TOMBA1_ROOT}/game/core/debug/debug_menu.cpp"
   "${TOMBA1_ROOT}/game/core/frame/screen_skip.cpp"

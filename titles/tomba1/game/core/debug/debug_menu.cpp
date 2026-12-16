@@ -2,6 +2,7 @@
 
 #include "context.h"
 #include "core.h"
+#include "dev_camera_limit.h"
 #include "dev_life_loss.h"
 #include "dev_warp.h"
 
@@ -43,6 +44,17 @@ DebugMenu::DebugMenu() {
           [](Core &core) {
             return DevWarp::fieldRunning(core) ? std::string() : "a warp is legal only while the field is running";
           },
+  });
+  verb({
+      .name = "camera-limit",
+      .summary = "Hold the camera at the section's left or right limit through its own clamp (off puts it back)",
+      .params = {psx::game::DebugParam::named("side", psx::game::DebugNames::of(DevCameraLimit::kSideNames))},
+      .run =
+          [](const psx::game::DebugCall &call) {
+            call.reply = context(call.core).cameraLimit.arm(
+                call.core, static_cast<DevCameraLimit::Side>(call.values.u32(0)));
+          },
+      .inMenu = false,
   });
   verb({
       .name = "lose-life",

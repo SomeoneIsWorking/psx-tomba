@@ -3,6 +3,7 @@
 
 #include "area_autosave.h"
 #include "area_model_ends.h"
+#include "dev_camera_limit.h"
 #include "dev_life_loss.h"
 #include "dev_warp.h"
 #include "game_runtime.h"
@@ -21,6 +22,7 @@ public:
 
   GuestTaskSlots tasks;
   DevWarp warp;
+  DevCameraLimit cameraLimit;
   DevLifeLoss lifeLoss;
   ScreenSkip screenSkip;
   TitleContinue titleContinue;

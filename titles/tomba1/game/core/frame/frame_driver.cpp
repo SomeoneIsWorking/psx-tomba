@@ -76,6 +76,7 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
 
   context(core).warp.applyArmed(core, frame);
   context(core).lifeLoss.applyArmed(core, frame);
+  context(core).cameraLimit.applyArmed(core);
   context(core).screenSkip.beforeTasks(core);
   context(core).titleContinue.beforeTasks(core);
   context(core).tasks.runScheduledTasks(core);

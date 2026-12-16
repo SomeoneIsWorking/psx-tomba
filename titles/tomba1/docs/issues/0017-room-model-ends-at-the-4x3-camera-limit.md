@@ -1,6 +1,6 @@
 # 0017: at a room's end the model stops where the 4:3 camera stops
 
-Status: resolved (2026-12-16) for the first field's left end. Fix: `AreaModelEnds`
+Status: open (2026-12-16); resolved for the first field's left end. Fix: `AreaModelEnds`
 (`game/render/area_model_ends.cpp`). Owner: the area model link `0x8002DA2C` and its list `0x800B00F8`.
 
 ## Observed
@@ -33,4 +33,26 @@ margin; the 4:3 centre and the right margin are identical. Two 21:9 runs match e
 each other, list only the link's nine blocks and build no end block.
 
 ## Left
-Other room ends (Tombi-Decomp also treats area 1 section 1's right end with prop copies) are not yet looked at.
+Status for the other ends: not surveyed (stopped 2026-12-16). Only area 0 section 0's left end is turned on.
+
+To look at an end, `camera-limit left|right|off` (`DevCameraLimit`) holds the camera at the section's limit from
+`SECTION_CAMERA_BOUNDS` `0x8007B680` (minX, maxX, minY, maxY per section), through the follow's own clamp. It holds
+in rooms where the camera follows Tomba (1/1, 1/2). It does not hold during area 0 section 0's opening scene,
+where the event camera runs.
+
+Seen so far with every end turned on for a look, at 21:9 with the camera held at a limit. None of these is
+judged or turned on:
+- 0/0 right end: 34 edges, 561 quads.
+- 1/1 left end: 2 edges, 37 quads. The straw hut reaches the picture's edge, so little is missing.
+- 1/1 right end: 17 edges, 212 quads. The straw wall and fence carry on. Tombi-Decomp instead stands the room's
+  rock with the cave door again past the end. That copy is a placement the room's data does not hold.
+- 1/2 left end: 6 edges, 76 quads. A strip of clear colour still shows at the far left.
+
+Survey notes:
+- Warps to 0/1 and 0/2 arrive in 0/0, and 9/6 arrives in 9/0 (the game's own arrival).
+- Some warps to x/0 land in an arrival scene, and the next warp is refused until it ends.
+- The warp to 17/0 faults (`guest task 0 exited with fault at 0x01E00080`, ambiguous code-image identity).
+- Areas 2, 5 and 8 are painted or overhead rooms with no block list, so `AreaModelEnds` does not apply there.
+
+Next: for each block-list area (0, 1, 3, 6, 7, 9, 10, 13, 14, 18, 19), hold each end with `camera-limit` at 16:9
+and 21:9. Compare the end turned off and on, and add the ends that look like part of the room to `kRooms`.
