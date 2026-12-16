@@ -26,10 +26,19 @@ struct BarArt {
   std::uint16_t page = 0;
   std::uint16_t clut = 0;
   std::array<std::uint16_t, 4> uv{};
+  // Untextured instead: a bare metal, its colour from `dark` side-on to `bright` facing the eye.
+  struct Metal {
+    std::array<std::uint8_t, 3> dark{};
+    std::array<std::uint8_t, 3> bright{};
+  };
+  std::optional<Metal> metal;
 
   // The texel at (s, t) across the four corners.
   [[nodiscard]] std::uint16_t texel(double s, double t) const;
 };
+
+// Iron: dark side-on to bright steel facing the eye.
+inline constexpr BarArt::Metal kIron{.dark = {0x2E, 0x30, 0x34}, .bright = {0xB0, 0xB4, 0xBC}};
 
 // Where a bar's surface reads `art`: s across the half facing the eye, t along it, again every `repeat` units (0:
 // once).
@@ -128,7 +137,7 @@ public:
   // pool, a host-only POLY_GT4 for host packets).
   void corner(std::uint32_t i, const math::Vec3 &p) const;
   void submit() const {
-    submit(bias);
+    submit(bias, true);
   }
   [[nodiscard]] const Place &place() const {
     return mPlace;
@@ -161,7 +170,7 @@ private:
   // One textured quad, its corners in the guest's Z order with their (s, t) on its art and their light: Gouraud as
   // host packets, flat at the corners' mean in the guest's pool.
   void quad(const Face &face) const;
-  void submit(std::uint32_t at) const;
+  void submit(std::uint32_t at, bool textured) const;
   psx::present::ScreenCull mVisible;
   math::Vec3 mEye;
 };

@@ -16,11 +16,8 @@ namespace {
 
 using math::Vec3;
 
-// FUN_80128B08's POLY_GT4 template: each corner's colour word and UV half, the CLUT and the page.
+// FUN_80128B08's POLY_GT4 template: each corner's colour word.
 constexpr std::array<std::uint32_t, 4> kColour{4u, 0x10u, 0x1Cu, 0x28u};
-constexpr std::array<std::uint32_t, 4> kUv{0x0Cu, 0x18u, 0x24u, 0x30u};
-constexpr std::uint32_t kClut = 0x0Eu;
-constexpr std::uint32_t kPage = 0x1Au;
 constexpr std::uint8_t kRawTexture = 0x01; // the code bit for texels unlit
 
 // Links in units of the piece's width, as the art draws them: two links per piece, each ring 10 of its 16 texels wide
@@ -28,9 +25,6 @@ constexpr std::uint8_t kRawTexture = 0x01; // the code bit for texels unlit
 constexpr double kWidth = 10.0 / 16.0;
 constexpr double kWire = 1.5 / 16.0;
 constexpr int kSides = 6; // round the wire, Gouraud-lit
-// The wire's metal on the art (16 x 16 texels a piece): row 14 of the face-on link's rim between its lit edge (texel 1)
-// and its dark one (texel 4); the links' own light shades it.
-constexpr BarSpan kRim{.s0 = 2.5 / 16.0, .s1 = 2.5 / 16.0, .t0 = 14.0 / 16.0, .t1 = 14.0 / 16.0};
 
 Vec3 cornerAt(const psx::present::EmitMemory &memory, std::uint32_t at) {
   return {static_cast<double>(memory.mem_r16s(at)),
@@ -57,10 +51,7 @@ bool ChainModel::draw(Core &core, const ListCall &call) {
   RoundBars bars(memory, place, visible, GteFrame::read(core.gte()).eye(), kSite);
   bars.sides = kSides;
 
-  BarArt art{.page = memory.mem_r16(call.list + kPage), .clut = memory.mem_r16(call.list + kClut)};
-  for (std::size_t i = 0; i < 4u; ++i) {
-    art.uv[i] = memory.mem_r16(call.list + kUv[i]);
-  }
+  const BarArt art{.metal = kIron}; // under the guest's corner light
   if ((memory.mem_r8(call.list + 7u) & kRawTexture) == 0u) {
     for (std::uint32_t k = 0; k < 3u; ++k) {
       std::uint32_t sum = 0;
@@ -82,8 +73,8 @@ bool ChainModel::draw(Core &core, const ListCall &call) {
   const double width = span * kWidth;
   const double pitch = math::length(math::subtract(bottom, top)) / 2.0;
   const double length = pitch + 4.0 * wire;
-  bars.ring(art, kRim, top, axis, across, length, width, wire);
-  bars.ring(art, kRim, math::add(top, math::scale(axis, pitch)), axis, facing, length, width, wire);
+  bars.ring(art, {}, top, axis, across, length, width, wire);
+  bars.ring(art, {}, math::add(top, math::scale(axis, pitch)), axis, facing, length, width, wire);
 
   return bars.flush();
 }

@@ -109,13 +109,17 @@ the option off, A00 entry 6 was byte-identical across runs and to the earlier bu
 
 ## Pulleys (2026-12-16)
 
-User, 2026-12-16 (Fedora), after the chains: "I was thinking we can use pulleys for the bridge also".
+User, 2026-12-16 (Fedora): "I was thinking we can use pulleys for the bridge also"; then "lower the pulleys", "I think
+the pulleys should be on the side of the cliffs, not on top", and "chains should be iron color".
 
-Each stake is now a post with a pulley on a fork on its top, the wheel turning in the rope's upright plane. The rope
-leaves the guest's stretch, meets the wheel where it runs tangent to its groove, goes over the top and falls down the
-back to a hanging counterweight, as a rope bridge is tensioned. The wheel, groove and weight follow the rope's own
-thickness (`Pulley::of`). The post's place is searched as before, and the ground under the weight must be drawn and
-flat with the rest, so the weight hangs over proven ground. Rope, post and pulley go on their own host-only draw site,
-depth-tested as the chains' are (`BridgeRope::kSite`). Checked from entry 6 and from the far ledge: each post on the
-ledge's grass, the rope over each wheel and down to its weight; off, byte-identical to the earlier build.
-
+The bridge's ropes run almost straight up the cliffs from a deck far below to anchors on the ledges. Each rope now
+comes up over an iron pulley on the cliff face at its ledge's lip and runs on to its anchor. Walking from the anchor
+toward the deck, the lip is the last drawn ground before it falls more than six units a unit across (A00 draws its
+cliffs as such slopes, not as drops). The wheel's top is level with the lip, and it sits as near the face as its rim
+clears the face's ground. It turns in the rope's upright plane on an axle held by two arms that run back into the rock
+under the lip. The rope meets the wheel's outer side, away from the rock, and leaves over its top. The wheel,
+groove, flanges, axle and arms follow the rope's thickness (`Pulley::of`). A rope with no such lip, or whose wheel
+cannot clear the face, keeps the guest's straight run. Wheel, fittings and the chains are untextured Gouraud iron
+(`kIron`, `BarArt::metal`), lit from their normals against the eye. Rope and pulley go on their own host-only draw
+site, depth-tested as the chains' are (`BridgeRope::kSite`). Checked from entry 6 and from the far ledge: a pulley at
+each lip with the rope over it; off, byte-identical to the earlier build.

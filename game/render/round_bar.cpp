@@ -20,13 +20,17 @@ using math::Vec3;
 
 constexpr std::uint8_t kShadedQuad = 0x2C;
 constexpr std::uint8_t kGouraudQuad = 0x3C;
+constexpr std::uint8_t kFlatQuad = 0x28;
+constexpr std::uint8_t kPlainGouraudQuad = 0x38;
+// A bare quad: a POLY_G4 (host) or POLY_F4 (guest pool), kept whatever its area.
+constexpr QuadRtptSubmit::Layout kHostPlainQuad{.templateWords = 9u, .screen = {8u, 0x10u, 0x18u, 0x20u}};
+constexpr QuadRtptSubmit::Layout kGuestPlainQuad{.templateWords = 6u, .screen = {8u, 0x0Cu, 0x10u, 0x14u}};
 // A host quad: a POLY_GT4 with its tag, kept whatever its area.
 constexpr QuadRtptSubmit::Layout kHostQuad{
     .templateWords = QuadRtptSubmit::kGt4.templateWords, .screen = QuadRtptSubmit::kGt4.screen, .flatArea = -1};
 constexpr std::uint32_t kCornerBytes = 4u * 8u;
 constexpr std::uint32_t kSubmitFrameBytes = 16u; // FUN_8003B320 scratches this much below its sp
 constexpr double kEdgeShade = 0.45;
-constexpr double kCapShade = 0.85;
 constexpr std::size_t kArcPieces = 4; // per rounded end of a ring
 
 } // namespace
@@ -137,6 +141,27 @@ void RoundBars::quad(const Face &face) const {
       mMemory.mem_w8(to + k, static_cast<std::uint8_t>(std::clamp(std::lround(tint[k] * shade), 0L, 255L)));
     }
   };
+  // A metal's colour at a corner's light: the bright end only near facing the eye, under the tint as a scale.
+  const auto metal = [&](std::uint32_t to, double shade) {
+    const double w = std::pow(std::clamp((shade - kEdgeShade) / (1.0 - kEdgeShade), 0.0, 1.0), 3.0);
+    for (std::uint32_t k = 0; k < 3u; ++k) {
+      const double c = art.metal->dark[k] + (art.metal->bright[k] - art.metal->dark[k]) * w;
+      mMemory.mem_w8(to + k, static_cast<std::uint8_t>(std::clamp(std::lround(c * tint[k] / kNeutral), 0L, 255L)));
+    }
+  };
+  if (art.metal) {
+    if (mHostSite) {
+      for (std::uint32_t i = 0; i < 4u; ++i) {
+        metal(mTemplate + 4u + i * 8u, light[i]);
+      }
+      mMemory.mem_w8(mTemplate + 7u, kPlainGouraudQuad);
+    } else {
+      metal(mTemplate + 4u, (light[0] + light[1] + light[2] + light[3]) / 4.0);
+      mMemory.mem_w8(mTemplate + 7u, kFlatQuad);
+    }
+    submit(face.bias, false);
+    return;
+  }
   if (mHostSite) {
     for (std::uint32_t i = 0; i < 4u; ++i) {
       colour(mTemplate + 4u + i * 12u, light[i]);
@@ -155,28 +180,33 @@ void RoundBars::quad(const Face &face) const {
     mMemory.mem_w16(mTemplate + 0x1Cu, art.texel(st[2][0], st[2][1]));
     mMemory.mem_w16(mTemplate + 0x24u, art.texel(st[3][0], st[3][1]));
   }
-  submit(face.bias);
+  submit(face.bias, true);
 }
 
-void RoundBars::submit(std::uint32_t at) const {
+void RoundBars::submit(std::uint32_t at, bool textured) const {
   const ListCall call{.list = mTemplate, .ot = mPlace.ot, .count = at, .sp = mPlace.sp, .a1 = mPlace.cornersAt};
   if (!mHostSite) {
-    QuadRtptSubmit::submit(mMemory, call, mVisible, QuadRtptSubmit::kFt4);
+    QuadRtptSubmit::submit(mMemory, call, mVisible, textured ? QuadRtptSubmit::kFt4 : kGuestPlainQuad);
     return;
   }
-  const std::optional<QuadRtptSubmit::Projected> projected =
-      QuadRtptSubmit::project(mMemory, call, mVisible, kHostQuad);
+  const QuadRtptSubmit::Layout &layout = textured ? kHostQuad : kHostPlainQuad;
+  const std::optional<QuadRtptSubmit::Projected> projected = QuadRtptSubmit::project(mMemory, call, mVisible, layout);
   if (!projected) {
     return;
   }
   std::array<std::uint32_t, kHostQuad.templateWords - 1u> body{};
   std::array<psx::gte::WordPlace, kHostQuad.templateWords - 1u> places{};
-  mMemory.readWords(mTemplate + 4u, body);
-  mMemory.readPlaces(mTemplate + 4u, places);
+  const std::size_t words = layout.templateWords - 1u;
+  mMemory.readWords(mTemplate + 4u, std::span(body).first(words));
+  mMemory.readPlaces(mTemplate + 4u, std::span(places).first(words));
   const OrderingTable table(mGuest, mPlace.ot);
   Core &core = mGuest.core();
   core.hostPackets.insertAfter(
-      core, table.slot(OrderingTable::kFarthestBucket), table.slot(projected->bucket), {body, places}, *mHostSite);
+      core,
+      table.slot(OrderingTable::kFarthestBucket),
+      table.slot(projected->bucket),
+      {std::span<const std::uint32_t>(body).first(words), std::span<const psx::gte::WordPlace>(places).first(words)},
+      *mHostSite);
 }
 
 void RoundBars::tube(const BarArt &art,
@@ -225,7 +255,9 @@ void RoundBars::tube(const BarArt &art,
   if (!capped || math::dot(math::subtract(mEye, end), axis) <= 0.0) {
     return;
   }
-  // A fan of quads from the centre, two sides each.
+  // A fan of quads from the centre, two sides each, lit as the cap turns from the eye.
+  const double capLight =
+      RoundSides::light(std::acos(std::clamp(math::dot(axis, math::normalised(math::subtract(mEye, end))), -1.0, 1.0)));
   const auto st = [](double a) {
     return std::array<double, 2>{RoundSides::across(a), 0.5 + 0.5 * std::cos(a)};
   };
@@ -236,7 +268,7 @@ void RoundBars::tube(const BarArt &art,
           math::add(end, around(edge(j + 2))),
           math::add(end, around(edge(j + 1)))},
          {{{0.5, 0.5}, st(edge(j)), st(edge(j + 2)), st(edge(j + 1))}},
-         {kCapShade, kCapShade, kCapShade, kCapShade});
+         {capLight, capLight, capLight, capLight});
   }
 }
 
@@ -296,8 +328,18 @@ void RoundBars::path(
       if (math::dot(out, math::subtract(mEye, middle)) <= 0.0) {
         continue;
       }
-      const double s0 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j) / this->sides;
-      const double s1 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j + 1) / this->sides;
+      // Across the art over the half facing the eye, as tube() wraps it.
+      const Vec3 along = math::normalised(math::subtract(to.at, from.at));
+      const auto across = [&](const Vec3 &at, const Vec3 &n) {
+        Vec3 front = math::subtract(mEye, at);
+        front = math::normalised(math::subtract(front, math::scale(along, math::dot(front, along))));
+        const double a = std::atan2(math::dot(n, math::cross(front, along)), math::dot(n, front));
+        return span.s0 + (span.s1 - span.s0) * RoundSides::across(a);
+      };
+      const double s0 = across(from.at, normal[0]);
+      const double s1 = across(from.at, normal[1]);
+      const double s2 = across(to.at, normal[2]);
+      const double s3 = across(to.at, normal[3]);
       const double t0 = span.t0 + (span.t1 - span.t0) * from.t;
       const double t1 = span.t0 + (span.t1 - span.t0) * to.t;
       const std::array<Vec3, 4> at{math::add(from.at, math::scale(normal[0], radius)),
@@ -306,7 +348,7 @@ void RoundBars::path(
                                    math::add(to.at, math::scale(normal[3], radius))};
       hold(art,
            at,
-           {{{s0, t0}, {s1, t0}, {s0, t1}, {s1, t1}}},
+           {{{s0, t0}, {s1, t0}, {s2, t1}, {s3, t1}}},
            {lit(at[0], normal[0]), lit(at[1], normal[1]), lit(at[2], normal[2]), lit(at[3], normal[3])});
     }
   };

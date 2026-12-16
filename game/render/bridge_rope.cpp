@@ -49,54 +49,45 @@ constexpr std::uint32_t kDeck = 0x1F8000C0u;
 constexpr std::uint32_t kAnchor = 0x1F8000C8u;
 constexpr std::uint32_t kView = 0x1F8000F8u;
 
-// The pulley post behind each anchor, in world units: set back from the anchor away from the deck to the first place
-// whose ground is drawn at its centre, all round it and under its counterweight within kFlat, its foot sunk under the
-// lowest of those.
-constexpr std::int32_t kSetBackFirst = 40;
-constexpr std::int32_t kSetBackLast = 160;
-constexpr std::int32_t kSetBackStep = 20;
-constexpr std::int32_t kStakeRadius = 12;
-constexpr std::int32_t kFlat = 12;
-constexpr std::int32_t kSink = 6;
-// The post, and the pulley on a fork on top of it, turning in the rope's upright plane; the rope runs over the wheel's
-// top, sunk in its groove, and down its back to a counterweight hanging kWeightClear above the ground.
-constexpr double kPostHeight = 70.0;
+// The pulley on the cliff face under each anchor's lip, in world units. Walking from the anchor toward the deck, the
+// lip is the last drawn ground before it falls more than kSteep units a unit across (A00's cliffs are drawn as such
+// slopes) or stops; the face lies past it. The wheel hangs clear of the face with its top level with the lip, turning
+// in the rope's upright plane, on an iron bracket whose arms run back into the rock under the lip.
+constexpr double kLipStep = 4.0;
+constexpr double kLipSearch = 200.0;
+constexpr double kSteep = 6.0;
+constexpr double kFaceGap = 3.0; // between the face and the wheel, and the wheel and each arm
+constexpr double kBite = 8.0;    // the arms' reach into the rock past the lip
 constexpr int kWheelSides = 16;
-constexpr double kForkGap = 2.0; // between the post's top and the wheel's bottom, and the wheel and each prong
-constexpr double kProngRadius = 2.5;
-constexpr double kAxleRadius = 3.0;
 constexpr double kArcStep = std::numbers::pi / 12.0;
-constexpr double kWeightClear = 30.0;
 
-// The pulley's sizes, in rope radii where they follow the rope.
+// The pulley's sizes from the rope's radius.
 struct Pulley {
-  static constexpr double kWheel = 3.0;
-  static constexpr double kSunk = 0.3;   // of the rope in the groove
-  static constexpr double kFlange = 4.0; // world units either side of the rope
-  static constexpr double kWeight = 1.6;
-  static constexpr double kWeightLength = 2.5; // in weight radii
+  static constexpr double kWheel = 2.0;      // in rope radii
+  static constexpr double kSunk = 0.3;       // of the rope in the groove
+  static constexpr double kFlange = 4.0;     // world units: each flange's width, beside the rope
+  static constexpr double kFlangeRise = 0.6; // in rope radii past the groove
+  static constexpr double kAxle = 0.22;      // in wheel radii
+  static constexpr double kArm = 0.14;       // in wheel radii
 
-  double wheel = 0.0;
-  double seat = 0.0; // the rope's centre line round the hub, and its fall behind the post
-  double width = 0.0;
-  double weight = 0.0;
-  double weightLength = 0.0;
+  double wheel = 0.0; // the groove's floor
+  double seat = 0.0;  // the rope's centre line round the hub
+  double width = 0.0; // between the flanges' outer faces
+  double flange = 0.0;
+  double axle = 0.0;
+  double arm = 0.0;
 
   static Pulley of(double rope) {
     const double wheel = kWheel * rope;
     return {.wheel = wheel,
             .seat = wheel + (1.0 - kSunk) * rope,
             .width = 2.0 * (rope + kFlange),
-            .weight = kWeight * rope,
-            .weightLength = kWeightLength * kWeight * rope};
+            .flange = wheel + kFlangeRise * rope,
+            .axle = kAxle * wheel,
+            .arm = kArm * wheel};
   }
 };
-// The post, fork, wheel and weight are a plain stretch of one rail of A00's pole ladder art (LadderModel's, page 0xB,
-// CLUT 0x3EF3), above its first lashing.
-constexpr std::uint16_t kStakePage = 0x0B;
-constexpr std::uint16_t kPageBits = 0x1F;
-constexpr std::uint16_t kStakeClut = 0x3EF3;
-constexpr std::array<std::uint16_t, 4> kStakeUv{204u | 162u << 8, 209u | 162u << 8, 204u | 174u << 8, 209u | 174u << 8};
+
 Vec3 worldAt(const psx::present::EmitMemory &memory, std::uint32_t at, std::int32_t x) {
   return {static_cast<double>(x),
           static_cast<double>(memory.mem_r16s(at + 2u)),
@@ -135,49 +126,55 @@ void strip(const RoundBars &bars, const BarArt &art, std::int16_t half, std::int
 
 } // namespace
 
-std::optional<BridgeRope::Stake>
-BridgeRope::stakeFor(Core &core, const std::array<std::int32_t, 4> &ends, double dropBehind, double weightRadius) {
+std::optional<BridgeRope::Mount>
+BridgeRope::mountFor(Core &core, const std::array<std::int32_t, 4> &ends, double wheel) {
   const std::uint32_t map = core.mem_r32(GroundMap::kPointer);
   for (const Tie &tie : ties_) {
     if (tie.map == map && tie.ends == ends) {
-      return tie.stake;
+      return tie.mount;
     }
   }
-  const double awayX = ends[2] - ends[0];
-  const double awayZ = ends[3] - ends[1];
-  const double reach = std::hypot(awayX, awayZ);
+  const double towardX = ends[0] - ends[2];
+  const double towardZ = ends[1] - ends[3];
+  const double reach = std::hypot(towardX, towardZ);
   const GroundSurface ground(core);
-  std::optional<Stake> found;
-  for (std::int32_t back = kSetBackFirst; reach > 0.0 && !found && back <= kSetBackLast; back += kSetBackStep) {
-    const auto x = static_cast<std::int32_t>(std::lround(ends[2] + awayX / reach * back));
-    const auto z = static_cast<std::int32_t>(std::lround(ends[3] + awayZ / reach * back));
-    std::optional<std::int32_t> highest;
-    std::optional<std::int32_t> lowest;
-    const auto behind = [&](double by) {
-      return std::array<std::int32_t, 2>{static_cast<std::int32_t>(std::lround(awayX / reach * by)),
-                                         static_cast<std::int32_t>(std::lround(awayZ / reach * by))};
-    };
-    for (const auto [dx, dz] : std::array<std::array<std::int32_t, 2>, 8>{{{0, 0},
-                                                                           {kStakeRadius, 0},
-                                                                           {-kStakeRadius, 0},
-                                                                           {0, kStakeRadius},
-                                                                           {0, -kStakeRadius},
-                                                                           behind(dropBehind - weightRadius),
-                                                                           behind(dropBehind),
-                                                                           behind(dropBehind + weightRadius)}}) {
-      const std::optional<std::int32_t> top = ground.top(x + dx, z + dz);
-      if (!top) {
-        lowest.reset();
-        break;
+  const auto topAt = [&](double by) {
+    return ground.top(static_cast<std::int32_t>(std::lround(ends[2] + towardX / reach * by)),
+                      static_cast<std::int32_t>(std::lround(ends[3] + towardZ / reach * by)));
+  };
+  std::optional<Mount> found;
+  std::optional<std::int32_t> lipTop;
+  double lipAt = 0.0;
+  for (double by = 0.0; reach > 0.0 && by <= std::min(kLipSearch, reach); by += kLipStep) {
+    const std::optional<std::int32_t> top = topAt(by);
+    if (lipTop && (!top || *top - *lipTop > kSteep * (by - lipAt))) {
+      // The wheel as near the face as its rim clears the face's ground, its top level with the lip.
+      const double hubY = *lipTop + wheel;
+      double hubAt = by + kFaceGap + wheel;
+      bool clear = false;
+      for (; !clear && hubAt <= by + kFaceGap + 2.0 * wheel; hubAt += kLipStep) {
+        clear = true;
+        for (double under = hubAt - wheel; clear && under <= hubAt + wheel; under += kLipStep) {
+          const std::optional<std::int32_t> below = topAt(under);
+          const double rim = hubY + std::sqrt(std::max(0.0, wheel * wheel - (under - hubAt) * (under - hubAt)));
+          clear = !below || *below > rim;
+        }
       }
-      highest = std::min(highest.value_or(*top), *top);
-      lowest = std::max(lowest.value_or(*top), *top);
+      hubAt -= kLipStep;
+      if (clear) {
+        const auto at = [&](double along, double y) {
+          return Vec3{ends[2] + towardX / reach * along, y, ends[3] + towardZ / reach * along};
+        };
+        found = Mount{.hub = at(hubAt, hubY), .bite = at(lipAt - kBite, hubY)};
+      }
+      break;
     }
-    if (lowest && *lowest - *highest <= kFlat) {
-      found = Stake{.x = x, .z = z, .foot = *lowest + kSink};
+    if (top) {
+      lipTop = top;
+      lipAt = by;
     }
   }
-  ties_.push_back({.map = map, .ends = ends, .stake = found});
+  ties_.push_back({.map = map, .ends = ends, .mount = found});
   return found;
 }
 
@@ -220,54 +217,76 @@ void BridgeRope::draw(Core *core) {
   };
   const auto deckX = static_cast<std::int32_t>(memory.mem_r16s(kDeck));
   const Vec3 deck = worldAt(memory, kDeck, deckX);
+  const Vec3 anchor = worldAt(memory, kAnchor, deckX);
   const Pulley pulley = Pulley::of(radius);
-  const std::optional<Stake> stake = stakeFor(
-      *core, {deckX, memory.mem_r16s(kDeck + 4u), deckX, memory.mem_r16s(kAnchor + 4u)}, pulley.seat, pulley.weight);
-  if (!stake) {
+  const std::optional<Mount> mount =
+      mountFor(*core, {deckX, memory.mem_r16s(kDeck + 4u), deckX, memory.mem_r16s(kAnchor + 4u)}, pulley.wheel);
+  const auto straight = [&] {
     rope.tube(art, wrapped, {0.0, 0.0, 0.0}, {0.0, -1.0, 0.0}, length, radius);
     rope.flush();
+  };
+  if (!mount) {
+    straight();
     return;
   }
   // In the rope's frame: a world point, and a world direction.
   const auto local = [&](const Vec3 &w) {
     return ropeOffset(math::subtract(w, deck));
   };
-  const Vec3 foot{static_cast<double>(stake->x), static_cast<double>(stake->foot), static_cast<double>(stake->z)};
+  const Vec3 &hub = mount->hub;
   const Vec3 up{0.0, -1.0, 0.0};
-  const Vec3 away = math::normalised({foot[0] - deck[0], 0.0, foot[2] - deck[2]});
+  const Vec3 away = math::normalised({anchor[0] - deck[0], 0.0, anchor[2] - deck[2]});
   const Vec3 axle = math::normalised(math::cross(away, up));
-  const Vec3 postTop = math::add(foot, math::scale(up, kPostHeight));
-  const Vec3 hub = math::add(postTop, math::scale(up, kForkGap + pulley.wheel));
   // The wheel's plane: h along `away`, v up, about the hub.
   const auto onWheel = [&](double h, double v) {
     return math::add(hub, math::add(math::scale(away, h), math::scale(up, v)));
   };
-
-  // The rope meets the wheel where it runs tangent to its seat, over the top from the deck's side.
+  // The two places a rope from `p` runs tangent to the seat, as angles from `away`, toward up.
   const double seat = pulley.seat;
-  const double deckH = math::dot(math::subtract(deck, hub), away);
-  const double deckV = math::dot(math::subtract(deck, hub), up);
-  const double deckReach = std::hypot(deckH, deckV);
-  if (deckReach <= seat) {
-    rope.tube(art, wrapped, {0.0, 0.0, 0.0}, {0.0, -1.0, 0.0}, length, radius);
-    rope.flush();
+  const auto tangents = [&](const Vec3 &p) -> std::optional<std::array<double, 2>> {
+    const double h = math::dot(math::subtract(p, hub), away);
+    const double v = math::dot(math::subtract(p, hub), up);
+    const double to = std::hypot(h, v);
+    if (to <= seat) {
+      return std::nullopt;
+    }
+    const double at = std::atan2(v, h);
+    const double spread = std::acos(seat / to);
+    return std::array<double, 2>{at - spread, at + spread};
+  };
+  // The rope comes up the wheel's outer side, away from the rock, and leaves over its top for the anchor; the wrap
+  // between runs over the top, so the deck's contact is taken above the anchor's.
+  const auto fromDeck = tangents(deck);
+  const auto toAnchor = tangents(anchor);
+  if (!fromDeck || !toAnchor) {
+    straight();
     return;
   }
-  const double toDeck = std::atan2(deckV, deckH);
-  const double spread = std::acos(seat / deckReach);
-  const double upper = std::sin(toDeck - spread) > std::sin(toDeck + spread) ? toDeck - spread : toDeck + spread;
-  // The arc runs from there back over the top to the wheel's back (angle 0), so the contact is taken in (-pi, pi].
-  const double meet = std::atan2(std::sin(upper), std::cos(upper));
+  const auto outer = [](const std::array<double, 2> &t) {
+    return std::cos(t[0]) < std::cos(t[1]) ? t[0] : t[1];
+  };
+  const auto upper = [](const std::array<double, 2> &t) {
+    return std::sin(t[0]) > std::sin(t[1]) ? t[0] : t[1];
+  };
+  const double leave = std::atan2(std::sin(upper(*toAnchor)), std::cos(upper(*toAnchor)));
+  double meet = std::atan2(std::sin(outer(*fromDeck)), std::cos(outer(*fromDeck)));
+  if (meet < leave) {
+    meet += 2.0 * std::numbers::pi;
+  }
+  if (meet - leave > 1.5 * std::numbers::pi) {
+    straight();
+    return;
+  }
+  // From the deck's side over the top to the anchor's side, then on to the anchor.
   std::vector<Vec3> line;
-  const int arcs = std::max(1, static_cast<int>(std::ceil(std::abs(meet) / kArcStep)));
+  const int arcs = std::max(1, static_cast<int>(std::ceil((meet - leave) / kArcStep)));
   for (int k = 0; k <= arcs; ++k) {
-    const double a = meet * (1.0 - static_cast<double>(k) / arcs);
+    const double a = meet + (leave - meet) * static_cast<double>(k) / arcs;
     line.push_back(local(onWheel(seat * std::cos(a), seat * std::sin(a))));
   }
-  const double weightTop = stake->foot - kWeightClear - pulley.weightLength;
-  line.push_back(local(onWheel(seat, hub[1] - weightTop)));
+  line.push_back(local(anchor));
 
-  // The guest's stretch to its anchor keeps the guest's bias; the rest sorts at its own depth.
+  // The guest's stretch keeps the guest's bias; the rest sorts at its own depth.
   const Vec3 toMeet = math::normalised(line.front());
   const double reach = std::min<double>(length, math::length(line.front()));
   rope.tube(art, wrapped, {0.0, 0.0, 0.0}, toMeet, reach, radius);
@@ -275,49 +294,31 @@ void BridgeRope::draw(Core *core) {
   line.insert(line.begin(), math::scale(toMeet, reach));
   rope.path(art, wrapped, line, radius);
 
-  const BarArt wood{
-      .page = static_cast<std::uint16_t>((art.page & ~kPageBits) | kStakePage), .clut = kStakeClut, .uv = kStakeUv};
-  const Vec3 upLocal = math::normalised(ropeOffset(up));
-  const Vec3 axleLocal = math::normalised(ropeOffset(axle));
-  // The axle's end toward the eye, so the wheel's and the axle's caps face it.
+  // The wheel, its axle and the bracket's two arms back into the rock, iron.
+  const BarArt iron{.metal = kIron};
   const Vec3 hubLocal = local(hub);
+  const Vec3 axleLocal = math::normalised(ropeOffset(axle));
   const Vec3 outward =
       math::dot(math::subtract(ropeFrame.eye(), hubLocal), axleLocal) >= 0.0 ? axleLocal : math::scale(axleLocal, -1.0);
-  rope.tube(wood, wrapped, local(foot), upLocal, kPostHeight, kStakeRadius, true);
-  const double prongOut = pulley.width / 2.0 + kForkGap + kProngRadius;
+  const double armOut = pulley.width / 2.0 + kFaceGap + pulley.arm;
+  const Vec3 back = math::normalised(ropeOffset(away));
+  const double armLength = math::length(math::subtract(local(mount->bite), hubLocal));
   for (const double side : {-1.0, 1.0}) {
-    rope.tube(wood,
-              wrapped,
-              math::add(local(postTop), math::scale(axleLocal, side * prongOut)),
-              upLocal,
-              kForkGap + pulley.wheel + kAxleRadius,
-              kProngRadius,
-              true);
+    rope.tube(iron, {}, math::add(hubLocal, math::scale(axleLocal, side * armOut)), back, armLength, pulley.arm, true);
   }
-  const double axleHalf = prongOut + kProngRadius + kForkGap;
-  rope.tube(wood,
-            wrapped,
-            math::subtract(hubLocal, math::scale(outward, axleHalf)),
-            outward,
-            2.0 * axleHalf,
-            kAxleRadius,
-            true);
+  const double axleHalf = armOut + pulley.arm;
+  rope.tube(
+      iron, {}, math::subtract(hubLocal, math::scale(outward, axleHalf)), outward, 2.0 * axleHalf, pulley.axle, true);
+  // The groove between two flanges.
   rope.sides = kWheelSides;
-  rope.tube(wood,
-            wrapped,
-            math::subtract(hubLocal, math::scale(outward, pulley.width / 2.0)),
-            outward,
-            pulley.width,
-            pulley.wheel,
-            true);
+  const double groove = pulley.width - 2.0 * Pulley::kFlange;
+  rope.tube(
+      iron, {}, math::subtract(hubLocal, math::scale(outward, groove / 2.0)), outward, groove, pulley.wheel, true);
+  for (const double side : {-1.0, 1.0}) {
+    const double from = side * (groove / 2.0) + (side < 0.0 ? -Pulley::kFlange : 0.0);
+    rope.tube(iron, {}, math::add(hubLocal, math::scale(outward, from)), outward, Pulley::kFlange, pulley.flange, true);
+  }
   rope.sides = RoundSides::kDefault;
-  rope.tube(wood,
-            wrapped,
-            local(onWheel(seat, hub[1] - stake->foot + kWeightClear)),
-            upLocal,
-            pulley.weightLength,
-            pulley.weight,
-            true);
   rope.flush();
 }
 

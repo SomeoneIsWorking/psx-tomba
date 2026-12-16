@@ -1,7 +1,8 @@
 // game/render/bridge_rope.h — A00's rope-bridge ropes, FUN_80134064: the guest's flat strip, or under
-// ModSettings::solidObjects a round rope over a pulley on a post on the drawn ground behind its anchor, down to a
-// hanging counterweight (plan 0071).
+// ModSettings::solidObjects a round rope over an iron pulley on the cliff face under its anchor's lip (plan 0071).
 #pragma once
+
+#include "math/vec3.h"
 
 #include <array>
 #include <cstdint>
@@ -22,7 +23,7 @@ public:
   // rotation and its deck end loaded in the GTE: the rope runs from the local origin along -y for `length`.
   static constexpr std::uint32_t kDraw = 0x80134064u;
 
-  // The solid rope, post and pulley's own draw site, host-only (no guest function starts at an odd address): each
+  // The solid rope and pulley's own draw site, host-only (no guest function starts at an odd address): each
   // tests and writes depth.
   static constexpr std::uint32_t kSite = kDraw | 1u;
 
@@ -31,21 +32,18 @@ public:
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
-  // A rope's pulley post: the nearest place behind its anchor, away from the deck, where ground is drawn flat all
-  // round and under its counterweight.
-  struct Stake {
-    std::int32_t x = 0;
-    std::int32_t z = 0;
-    std::int32_t foot = 0; // World Y, pointing down
+  // A rope's pulley on the cliff face under its anchor's lip: the wheel's hub, and where the bracket's arms end in
+  // the rock (world).
+  struct Mount {
+    math::Vec3 hub{};
+    math::Vec3 bite{};
   };
   struct Tie {
     std::uint32_t map = 0;
     std::array<std::int32_t, 4> ends{}; // deck x, z and anchor x, z
-    std::optional<Stake> stake;
+    std::optional<Mount> mount;
   };
-  // `dropBehind`: how far behind the post the rope falls to its counterweight of `weightRadius`.
-  std::optional<Stake>
-  stakeFor(Core &core, const std::array<std::int32_t, 4> &ends, double dropBehind, double weightRadius);
+  std::optional<Mount> mountFor(Core &core, const std::array<std::int32_t, 4> &ends, double wheel);
 
   std::vector<Tie> ties_;
 };
