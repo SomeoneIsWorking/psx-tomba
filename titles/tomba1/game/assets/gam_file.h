@@ -1,4 +1,4 @@
-// A .GAM file: "GAM\0", the unpacked length, then a byte LZ (tomba1-decomp docs/notes/title-screen.md).
+// A .GAM file: "GAM\0", the unpacked length, then a byte LZ (tomba1-decomp docs/psx-tomba/notes/title-screen.md).
 #pragma once
 
 #include <cstdint>

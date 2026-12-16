@@ -55,9 +55,11 @@ configure/build time into `build/`, so the headers are never committed and a map
 
 ## Tomba! 1
 
-Tomba! 1's decomp is `external/tomba1-decomp` (MIT, ours): `config/symbols/scus_942.36.txt`, `x_shared.txt` for the
-code every X area overlay carries, and one file per overlay (`x00`..`x19`, `info`, `info2`, ...). Its map already holds
-every name `titles/tomba1/game/` uses. The same generator emits `tomba1::sym::<image>`; the hand copies it replaces
+Tomba! 1's decomp is `external/tomba1-decomp`, our fork of the fully matched Tombi-Decomp (MIT). Upstream's USA names
+are its `config/scus94236/symbol_addrs_*.txt` and the PAL twins in `reuse.txt`; ours, which hold every name
+`titles/tomba1/game/` uses, are `config/scus94236/psx-tomba/` (`scus_942.36.txt`, `x_shared.txt` for the code every X
+area overlay carries, one file per overlay), read by no build there. The generator takes upstream's name where it has
+one and ours otherwise; `docs/psx-tomba/our-names.md` lists where the two differ. The same generator emits `tomba1::sym::<image>`; the hand copies it replaces
 are 112 address constants and 32 `install`/`Entry`/`Element` literals in 21 files under `titles/tomba1/game/`
 (`core/boot` 5, `core/debug` 2, `core/entry`, `core/frame` 2, `core/task` 2, `render` 9), converted after Tomba! 2's
 step 3 in the same order: `core` first, then `render`.

@@ -6,4 +6,6 @@
 	url = https://github.com/SomeoneIsWorking/tomba2-decomp.git
 [submodule "external/tomba1-decomp"]
 	path = external/tomba1-decomp
-	url = https://github.com/SomeoneIsWorking/tomba1-decomp.git
+	url = https://github.com/SomeoneIsWorking/Tombi-Decomp.git
+	branch = psx-tomba
+	shallow = true

@@ -12,7 +12,7 @@ class Disc;
 namespace tomba1 {
 
 // The title overlay's background and logo sprite lists over their files (tomba1-decomp
-// docs/notes/title-screen.md); nullopt when the disc does not hold them.
+// docs/psx-tomba/notes/title-screen.md); nullopt when the disc does not hold them.
 std::optional<psx::present::ArtScene> titleArt(psx::cd::Disc &disc);
 
 } // namespace tomba1

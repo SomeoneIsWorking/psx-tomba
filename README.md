@@ -105,7 +105,7 @@ publishing it under `scratch/bin/<slug>/`; a title whose disc is absent gets no 
 - [`docs/features.md`](docs/features.md): where each title joins psxport's feature hops
 - [`docs/guest-addresses.md`](docs/guest-addresses.md): Tomba! 2 guest function to native owner
 - [`docs/draw-emitters.md`](docs/draw-emitters.md): Tomba! 2's native model emitters and their callers
-- [`external/tomba1-decomp`](external/tomba1-decomp): Tomba! 1's decomp repository (symbol map, RE chain, prior art)
+- [`external/tomba1-decomp`](external/tomba1-decomp): Tomba! 1's decomp repository, our fork of the fully matched [Tombi-Decomp](https://github.com/afsenovilla/Tombi-Decomp) (MIT); our names, RE chain and prior art under its `config/scus94236/psx-tomba/` and `docs/psx-tomba/`
 
 Open defects live in [`docs/issues/`](docs/issues/). New analysis starts from the executable, the
 overlays, and independent runtime observation.

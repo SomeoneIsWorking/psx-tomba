@@ -2,7 +2,7 @@
 
 ## Tomba! 1
 
-Moved to `external/tomba1-decomp/docs/prior-art.md` (the Tomba! 1 decomp repository).
+Moved to `external/tomba1-decomp/docs/psx-tomba/prior-art.md` (the Tomba! 1 decomp repository).
 
 ## Tomba! 2
 
