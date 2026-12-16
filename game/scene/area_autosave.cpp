@@ -12,6 +12,7 @@
 #include <lucent/log.h>
 
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -33,23 +34,6 @@ constexpr int kOpCalls = 64;
 
 } // namespace
 
-std::optional<std::uint8_t> AreaAutosave::slot(Core &core) {
-  Memcard &memcard = core.game->memcard;
-  const std::optional<std::string> last = core.game->cardAutosave.fileName();
-  for (std::uint8_t number = 0; last && number < kFiles; ++number) {
-    const auto name = fileName(number);
-    if (*last == name.data() && (memcard.dirFind(name.data()) < 0 || core.game->cardAutosave.owns(name.data()))) {
-      return number;
-    }
-  }
-  for (std::uint8_t number = kFiles; number-- > 0;) {
-    if (memcard.dirFind(fileName(number).data()) < 0) {
-      return number;
-    }
-  }
-  return std::nullopt;
-}
-
 void AreaAutosave::arrived(Core &core) {
   if (std::exchange(due_, false)) {
     write(core);
@@ -61,13 +45,15 @@ void AreaAutosave::write(Core &core) {
   if (c->mem_r8(DevWarp::kLoadMode) != DevWarp::kOrdinaryPlay) {
     return;
   }
-  const std::optional<std::uint8_t> number = slot(core);
+  const std::optional<int> number = core.game->cardAutosave.slot(kFiles, [](int file) {
+    return std::string(fileName(file).data());
+  });
   if (!number) {
     lucent::warn(
         "autosave", "the card holds every Tomba! 2 file; area {} not autosaved", c->mem_r8(FrameCut::kAreaByte));
     return;
   }
-  const auto name = fileName(*number);
+  const auto name = fileName(static_cast<std::uint8_t>(*number));
   const bool exists = core.game->memcard.dirFind(name.data()) >= 0;
   psx::cpu::callGuestNow(*c, __func__, kAreaStartPosition);
 

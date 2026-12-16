@@ -3,7 +3,6 @@
 #pragma once
 
 #include <cstdint>
-#include <optional>
 
 class Core;
 
@@ -22,10 +21,6 @@ public:
   static void write(Core &core);
 
 private:
-  // The autosave's file number: its last file while the card still holds that save (or no file there), else the
-  // highest number with no file; none when the card holds all of them.
-  static std::optional<std::uint8_t> slot(Core &core);
-
   bool due_ = false;
 };
 

@@ -1,11 +1,13 @@
 // The one per-Core owner of Tomba! 1's native subsystem state.
 #pragma once
 
+#include "area_autosave.h"
 #include "dev_life_loss.h"
 #include "dev_warp.h"
 #include "game_runtime.h"
 #include "guest_task_slots.h"
 #include "screen_skip.h"
+#include "title_continue.h"
 
 class Core;
 
@@ -20,6 +22,8 @@ public:
   DevWarp warp;
   DevLifeLoss lifeLoss;
   ScreenSkip screenSkip;
+  TitleContinue titleContinue;
+  AreaAutosave areaAutosave;
 };
 
 Context &context(Core &core);

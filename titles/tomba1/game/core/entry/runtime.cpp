@@ -21,6 +21,7 @@
 #include "platform_hle.h"
 #include "sprite_parts.h"
 #include "sync_native.h"
+#include "title_continue.h"
 #include "tomba1/game/assets/title_art.h"
 
 #include <cstdlib>
@@ -80,7 +81,7 @@ void Runtime::registerOverrides(Game &game) {
       install(0x800614B4u, "gpuTimeoutExpiredOverride", gpuTimeoutExpiredOverride) &&
       install(kDmaCallbackEntry, "dmaCallbackOverride", dmaCallbackOverride) && installMeshDraw(install) &&
       installSpriteParts(install) && installHudAnchor(install) && installLoadingCard(install) &&
-      installObjectCull(install) && installAreaModelBlocks(install);
+      installObjectCull(install) && installAreaModelBlocks(install) && TitleContinue::installResident(install);
   if (!installed) {
     lucent::error("tomba1-runtime", "native override registration refused");
     std::abort();
@@ -101,7 +102,8 @@ void Runtime::stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &lan
   }
   const auto content = psx::code_module::publishStockReadLanding(core, landing);
   if (content && !(installOverlaySpriteGroups(installerFor(core), content->identity) &&
-                   BackdropRing::install(installerFor(core), content->identity))) {
+                   BackdropRing::install(installerFor(core), content->identity) &&
+                   TitleContinue::installOverlay(installerFor(core), content->identity))) {
     lucent::error("tomba1-runtime", "overlay override registration refused for SHA-256 {}", content->hex);
     std::abort();
   }

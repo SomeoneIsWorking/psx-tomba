@@ -26,6 +26,9 @@ add_library(
   "${TOMBA1_ROOT}/game/core/debug/dev_warp.cpp"
   "${TOMBA1_ROOT}/game/core/debug/debug_menu.cpp"
   "${TOMBA1_ROOT}/game/core/frame/screen_skip.cpp"
+  "${TOMBA1_ROOT}/game/core/save/area_autosave.cpp"
+  "${TOMBA1_ROOT}/game/core/save/save_file.cpp"
+  "${TOMBA1_ROOT}/game/core/save/title_continue.cpp"
   "${TOMBA1_ROOT}/game/core/frame/frame_driver.cpp"
   "${TOMBA1_ROOT}/game/core/task/disc_loader.cpp"
   "${TOMBA1_ROOT}/game/core/task/guest_task_slots.cpp"
@@ -54,6 +57,7 @@ set(TOMBA1_PRIVATE_INCLUDE_DIRS
     "${TOMBA1_ROOT}/game/core/state"
     "${TOMBA1_ROOT}/game/core/debug"
     "${TOMBA1_ROOT}/game/core/frame"
+    "${TOMBA1_ROOT}/game/core/save"
     "${TOMBA1_ROOT}/game/core/boot"
     "${TOMBA1_ROOT}/game/core/task"
     "${TOMBA1_ROOT}/game/render")
