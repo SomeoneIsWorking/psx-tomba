@@ -32,7 +32,7 @@ public:
   // FUN_800205CC — the item-8 interaction, which pushes or rotates Tomba against the item.
   void type8Interact(uint32_t item);
   // FUN_800235A0 — the item-7 interaction. Returns 1 whenever the proximity/step leaf reports a hit.
-  std::uint8_t type7Interact(uint32_t item);
+  std::uint8_t type7Interact(uint32_t actor, uint32_t item);
 
 private:
   ActorInteraction(const ActorInteraction &) = delete;

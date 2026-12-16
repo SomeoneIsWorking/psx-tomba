@@ -1,6 +1,8 @@
 // game/player/water_entry.h — where Tomba meets water: swimming with the swim bit, the water fall without it.
 #pragma once
 
+#include <cstdint>
+
 class Core;
 
 namespace tomba::native {
@@ -16,6 +18,14 @@ class WaterEntry {
 public:
   // Tomba_waterLanding 0x800665F4 (a0 Tomba) -> 1 on water: the area's swim start, or mode 4 substate 0xB.
   static void landing(Core *core);
+  // The area's swim start on `actor` (Tomba's block or Charles's, plan 0064), past the suit gate; false where the
+  // area's water does not swim (area 6 before its flag), which starts the water fall (mode 4 substate 0xB) instead.
+  static bool startSwim(Core &core, std::uint32_t actor);
+  // A floor attribute's type is water (0x100 or 0x200).
+  static constexpr bool waterFloor(std::uint16_t attribute) {
+    const std::uint16_t type = attribute & 0xF00u;
+    return type == 0x100u || type == 0x200u;
+  }
   // A00 TombaTick_hazardFloor 0x8010E408 (a0 Tomba): area 0's floor tick, its water floors and the sea edges of
   // entries 0x1D and 0x1F.
   static void seasideTick(Core *core);

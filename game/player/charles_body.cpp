@@ -2,10 +2,12 @@
 #include "player/charles_body.h"
 
 #include "core.h"
+#include "guest_abi.h"
 #include "guest_call.h"
 #include "input/pad_edges.h"
 #include "player/actor_tomba.h"
 #include "player/tomba_step.h"
+#include "player/water_entry.h"
 
 #include <algorithm>
 #include <iterator>
@@ -35,12 +37,23 @@ std::int16_t s16(Core &core, std::uint32_t address) {
 }
 
 // Modes that act on more than the block they are given: the area overlays' and scenes' modes, and Tomba's model
-// change (0x3A streams his model into slot 0x2F). G2 stands instead.
-bool modeAllowed(std::uint8_t mode) {
+// change (0x3A streams his model into slot 0x2F). G2 stands instead. The swim, 0x1D, is the area's own mode: in areas 0,
+// 6, 8 and 14 it moves the block it is given and reads only the floor and pad temporaries (A00 FUN_8010A7F8, A06
+// FUN_80112838, A0E FUN_8010AB24 and A08 FUN_801100F4 with their helpers).
+constexpr std::uint32_t kAreaByte = 0x800BF870u;
+constexpr std::uint8_t kSwimMode = 0x1Du;
+constexpr std::uint8_t kCarrySwimMode = 0x32u;
+
+bool swimArea(std::uint8_t area) {
+  return area == 0u || area == 6u || area == 8u || area == 0xEu;
+}
+
+bool modeAllowed(Core &core, std::uint8_t mode) {
   switch (mode) {
+  case kSwimMode:
+    return swimArea(core.mem_r8(kAreaByte));
   case 0x18:
   case 0x1A:
-  case 0x1D:
   case 0x29:
   case 0x2A:
   case 0x2B:
@@ -65,6 +78,51 @@ bool modeAllowed(std::uint8_t mode) {
 // 0x1F800212 and the grounded flag 0x800BF81E (FUN_8005ACC8).
 constexpr std::uint32_t kKeptWords[] = {0x1F80016Cu, 0x1F80019Cu, 0x1F800210u, 0x800BF81Cu};
 
+// Scratch words the modes keep across frames: the junction word (0x1F80018E, which Tomba's interaction walks also set
+// for the door, talk and sign he faces) and its two headings (Tomba_junctionTurn 0x800559F4, modes 10 and 11), and the
+// water surface the swim bobs at (0x1F80019E, TombaSwim_bob). G2 has his own, so neither sees the other's and G2 never
+// acts on what Tomba faces.
+constexpr std::uint32_t kModeWords[] = {0x1F80018Eu, 0x1F800194u, 0x1F800196u, 0x1F80019Eu};
+constexpr std::size_t kSurfaceWord = 3u;
+
+// His grab (Tomba's bite): the movers the area's Tomba contact walk answers through ActorTomba_type7Interact
+// (0x800235A0), which meets them through CollisionResolve_classifyBodyContact and takes one he lands on through
+// FUN_8001FF7C and Tomba_biteStart (hold 1, mode 3). Only A00's walk FUN_801130C4 (kind 7) and A04's FUN_8010F1CC
+// (kind 0x27) call it; the other areas answer their enemies with overlay handlers that also start events, which G2
+// may not.
+struct EnemyKind {
+  std::uint8_t area;
+  std::uint8_t kind;
+};
+constexpr EnemyKind kEnemyKinds[] = {{0u, 0x07u}, {4u, 0x27u}};
+constexpr std::uint32_t kEnemyContact = 0x800235A0u; // (actor, mover)
+constexpr std::uint32_t kMovers = 0x1F80013Cu;       // queue A: this frame's movers
+constexpr std::uint32_t kMoverCount = 0x1F800144u;
+constexpr std::uint32_t kVitalityField = 0x16Eu; // FUN_8001FF7C hurts a block with vitality: G2 meets them with none
+constexpr std::uint32_t kStatusField = 0x174u;   // ailments and their HUD notes (FUN_80058304): none of Tomba's
+constexpr std::uint32_t kHoldField = 0x78u;
+constexpr std::uint32_t kDrop = 0x80053D90u; // (actor): lets go of what it holds, as a scene's hold does
+
+// Tomba_biteStart's callees, each on the block it is given.
+constexpr std::uint32_t kContactAngle = 0x1F80009Cu;
+constexpr std::uint32_t kTargetReset = 0x80053D0Cu; // (actor): forgets the climbable +0x158
+constexpr std::uint32_t kSetPose = 0x80054D14u;     // Engine_walkStart (actor, pose, blend)
+constexpr std::uint32_t kBounce = 0x800538E0u;      // (actor, position, 0)
+constexpr std::uint32_t kBiteSpark = 0x800312D4u;   // (effect, position, -20)
+constexpr std::uint32_t kBounceSpark = 0x80031470u; // (1, position, 0, heading)
+constexpr std::uint32_t kSfx = 0x80074590u;
+constexpr std::uint8_t kSpinPose = 0xE5u; // the pose that bounces off rather than bites
+constexpr std::uint32_t kBiteFrameSize = 0x30u;
+
+// Tomba's hold and throw: his bite and carry poses have no counterpart among Charles's, so the carry plays his own jump,
+// walk or stand, and the throw (Tomba's 0x22..0x25) his swing.
+constexpr std::uint8_t kHoldMode = 3u;
+constexpr std::uint8_t kCarryMode = 0x10u;
+constexpr std::uint8_t kJunctionMode = 10u; // a turn onto the sector a junction cell links, up or down the screen
+constexpr std::uint8_t kJunctionWalkMode = 11u;
+constexpr std::uint8_t kFirstThrowPose = 0x22u;
+constexpr std::uint8_t kLastThrowPose = 0x25u;
+
 // Controller 2's buttons G2 reads: the d-pad and Cross. Square swings Tomba's weapon from his weapon nodes and Circle's
 // grab follows G (Tomba_biteStart), so neither reaches G2.
 constexpr std::uint16_t kBodyButtons = 0x00F0u | 0x4000u;
@@ -83,12 +141,12 @@ constexpr std::uint32_t kTick = 0x1Cu;
 constexpr std::uint32_t kNext = 0x24u;
 constexpr std::uint32_t kShotAim = 0x46u;        // G+0x14A as spawned: bit 0 the side
 constexpr std::uint32_t kHitRadiusField = 0x80u; // the weapon passes' reach: the sum of both
-constexpr std::uint8_t kSwingSequence = 0x10u;
 constexpr std::uint8_t kThrowFrames = 12u;
 
 } // namespace
 
 void CharlesBody::seed(Core &core, std::uint32_t node) {
+  release(core);
   const std::uint32_t g = ActorTomba::G_ADDR;
   for (std::uint32_t at = 0; at < kBlockBytes; at += 4u) {
     core.mem_w32(block_ + at, core.mem_r32(g + at));
@@ -112,6 +170,10 @@ void CharlesBody::seed(Core &core, std::uint32_t node) {
   core.mem_w8(block_ + field::kApexLatch, 0u);
   core.mem_w8(block_ + field::kAirState, 0u);
   core.mem_w8(block_ + field::kAirFrames, 0u);
+  core.mem_w8(block_ + kHoldField, 0u);
+  core.mem_w8(block_ + kStatusField, 0u);
+  core.mem_w32(block_ + 0x158u, 0u);
+  std::fill(std::begin(modeWords_), std::end(modeWords_), std::uint16_t{0});
   throwFrames_ = 0;
   core.mem_w16(block_ + kFacing, core.mem_r16(node + kFacing));
   syncFromNode(core, node);
@@ -139,7 +201,29 @@ void CharlesBody::syncToNode(Core &core, std::uint32_t node) const {
 }
 
 std::uint32_t CharlesBody::sequence(Core &core) const {
-  return throwFrames_ != 0u ? kSwingSequence : core.mem_r8(block_ + field::kAnimation);
+  if (throwFrames_ != 0u) {
+    return kSwing;
+  }
+  const std::uint8_t pose = core.mem_r8(block_ + field::kAnimation);
+  switch (core.mem_r8(block_ + field::kMode)) {
+  case kHoldMode:
+  case kCarryMode:
+    if (pose >= kFirstThrowPose && pose <= kLastThrowPose) {
+      return kSwing;
+    }
+    break;
+  case kJunctionMode:
+  case kJunctionWalkMode:
+  case kSwimMode:
+  case kCarrySwimMode:
+    break;
+  default:
+    return pose;
+  }
+  if (core.mem_r8(block_ + field::kAirState) != 0u) {
+    return kJump;
+  }
+  return s16(core, block_ + field::kRunSpeed) != 0 ? kWalk : kStand;
 }
 
 CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_t held) {
@@ -152,7 +236,7 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
       core.mem_r32(node + 0x34u) != nodeZ_) {
     syncFromNode(core, node);
   }
-  if (core.mem_r8(block_ + kOuterState) != kRunning || !modeAllowed(core.mem_r8(block_ + field::kMode))) {
+  if (core.mem_r8(block_ + kOuterState) != kRunning || !modeAllowed(core, core.mem_r8(block_ + field::kMode))) {
     seed(core, node);
   }
   // What he stands on: the pair pass's object for his node (cleared after each of his steps), else the floor probe
@@ -164,6 +248,11 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
   std::uint32_t kept[std::size(kKeptWords)];
   for (std::size_t i = 0; i < std::size(kKeptWords); ++i) {
     kept[i] = core.mem_r32(kKeptWords[i]);
+  }
+  std::uint16_t tombasWords[std::size(kModeWords)];
+  for (std::size_t i = 0; i < std::size(kModeWords); ++i) {
+    tombasWords[i] = core.mem_r16(kModeWords[i]);
+    core.mem_w16(kModeWords[i], modeWords_[i]);
   }
   const std::uint16_t padCurrent = core.mem_r16(kPadCurrent);
   const std::uint16_t padPrevious = core.mem_r16(kPadCurrent + 2u);
@@ -181,6 +270,11 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
   if (throws && core.mem_r8(kShotsLive) == 0u && core.mem_r8(block_ + kOuterState) == kRunning) {
     psx::cpu::callGuestNow(core, "CharlesBody::step", kPackAim, block_, 0u); // with his pad and turn sides in place
     throwShot(core, node);
+  }
+  contacts(core, node);
+  for (std::size_t i = 0; i < std::size(kModeWords); ++i) {
+    modeWords_[i] = core.mem_r16(kModeWords[i]);
+    core.mem_w16(kModeWords[i], tombasWords[i]);
   }
   core.mem_w16(kPadCurrent, padCurrent);
   core.mem_w16(kPadCurrent + 2u, padPrevious);
@@ -240,6 +334,114 @@ void CharlesBody::throwShot(Core &core, std::uint32_t node) {
     core.mem_w32(shot + at, core.mem_r32(node + at) + static_cast<std::uint32_t>(step << 16));
   }
   throwFrames_ = kThrowFrames;
+}
+
+void CharlesBody::contacts(Core &core, std::uint32_t node) {
+  if (core.mem_r8(block_ + kOuterState) != kRunning) {
+    return;
+  }
+  const std::uint8_t area = core.mem_r8(kAreaByte);
+  const auto entry =
+      std::find_if(std::begin(kEnemyKinds), std::end(kEnemyKinds), [&](const EnemyKind &e) { return e.area == area; });
+  if (entry == std::end(kEnemyKinds)) {
+    return;
+  }
+  const std::uint16_t vitality = core.mem_r16(block_ + kVitalityField);
+  core.mem_w16(block_ + kVitalityField, 0u);
+  contacting_ = true;
+  const std::uint32_t movers = core.mem_r32(kMovers);
+  const std::uint32_t count = core.mem_r8(kMoverCount);
+  for (std::uint32_t i = 0; i < count; ++i) {
+    const std::uint32_t mover = core.mem_r32(movers + i * 4u);
+    if (mover == node || (core.mem_r8(mover) & 1u) == 0u || core.mem_r8(mover + 2u) != entry->kind) {
+      continue;
+    }
+    psx::cpu::callGuestNow(core, "CharlesBody::contacts", kEnemyContact, block_, mover);
+    if (core.mem_r32(block_ + field::kTarget) == mover) {
+      break; // he took it
+    }
+  }
+  contacting_ = false;
+  core.mem_w16(block_ + kVitalityField, vitality);
+}
+
+void CharlesBody::release(Core &core) {
+  if (block_ == 0u || core.mem_r8(block_ + kHoldField) == 0u || core.mem_r32(block_ + field::kTarget) == 0u) {
+    return;
+  }
+  psx::cpu::callGuestNow(core, "CharlesBody::release", kDrop, block_);
+  core.mem_w32(block_ + field::kTarget, 0u);
+}
+
+bool CharlesBody::swim(Core &core, std::uint16_t attribute, std::int16_t surface) {
+  const std::uint8_t mode = core.mem_r8(block_ + field::kMode);
+  if (mode == kSwimMode || mode == kCarrySwimMode) {
+    return true;
+  }
+  if (!swimArea(core.mem_r8(kAreaByte))) {
+    return false;
+  }
+  core.mem_w16(block_ + field::kFloorAttribute, attribute);
+  modeWords_[kSurfaceWord] = static_cast<std::uint16_t>(surface); // as Tomba_groundCheck sets it from the floor
+  return WaterEntry::startSwim(core, block_) && core.mem_r8(block_ + field::kMode) == kSwimMode;
+}
+
+// Tomba_biteStart with G2 for G: a0 the enemy, a1 the hold (negative for a scene's), a2 the mode, a3 the pose.
+bool CharlesBody::bite(Core &core) {
+  if (!contacting_) {
+    return false;
+  }
+  const std::uint32_t enemy = core.r[psx::cpu::kA0];
+  const std::uint32_t hold = core.r[psx::cpu::kA1];
+  const std::uint32_t mode = core.r[psx::cpu::kA2];
+  const std::uint32_t pose = core.r[psx::cpu::kA3];
+  psx::cpu::GuestFrameScope frame(core, core.r[psx::cpu::kSp] - kBiteFrameSize);
+  const std::uint32_t g2 = block_;
+  const bool spin = core.mem_r8(g2 + field::kAnimation) == kSpinPose;
+  const auto call = [&](std::uint32_t fn, auto... args) { psx::cpu::callGuestNow(core, "CharlesBody::bite", fn, args...); };
+  if ((hold & 0x8000u) != 0u || mode == kCarryMode || !spin) {
+    core.mem_w8(g2 + kHoldField, hold & 0xFu);
+    core.mem_w8(g2 + field::kApexLatch, 2u);
+    core.mem_w8(g2 + kOuterState, kRunning);
+    core.mem_w16(g2 + field::kGroundSpeed, 0u);
+    core.mem_w8(g2 + field::kMode, mode);
+    core.mem_w8(g2 + field::kSubstate, 0u);
+    call(kSetPose, g2, pose, spin ? 0u : 4u);
+    call(kTargetReset, g2);
+    for (const auto [at, value] : {std::pair{0u, 2u}, std::pair{4u, 2u}, std::pair{5u, 1u}, std::pair{6u, 0u}}) {
+      core.mem_w8(enemy + at, static_cast<std::uint8_t>(value));
+    }
+    core.mem_w32(g2 + field::kTarget, enemy);
+    call(kBiteSpark, 7u, g2 + field::kX, static_cast<std::uint32_t>(-0x14));
+  } else {
+    for (const auto [at, value] : {std::pair{0u, 2u}, std::pair{4u, 2u}, std::pair{5u, 2u}, std::pair{6u, 0u}}) {
+      core.mem_w8(enemy + at, static_cast<std::uint8_t>(value));
+    }
+    core.mem_w8(enemy + 0x2Bu, static_cast<std::uint8_t>((core.mem_r32(kContactAngle) + 0x800u) >> 4));
+    core.mem_w8(g2 + field::kMode, 2u);
+    core.mem_w8(g2 + field::kSubstate, 1u);
+    core.mem_w8(g2 + field::kPhase, 0u);
+    core.mem_w8(g2 + field::kAirState, 1u);
+    core.mem_w8(g2 + field::kApexLatch, 0u);
+    core.mem_w8(g2 + field::kLanded, 0u);
+    call(kTargetReset, g2);
+    call(kSfx, 0x1Du, 0u, 0u);
+    core.mem_w16(g2 + field::kGroundSpeed, 0u);
+    call(kSetPose, g2, 0x13u, 2u);
+    if (core.mem_r8(g2 + 0x181u) == 0u) {
+      call(kBounce, g2, g2 + field::kX, 0u);
+    } else {
+      core.mem_w8(g2 + 0x181u, 0u);
+    }
+    const std::uint32_t at = core.r[psx::cpu::kSp] + 0x10u;
+    core.mem_w16(at + 2u, core.mem_r16(g2 + field::kX + 2u));
+    core.mem_w16(at + 6u, static_cast<std::uint16_t>(core.mem_r16(g2 + field::kY + 2u) + core.mem_r16(g2 + field::kLean)));
+    core.mem_w16(at + 0xAu, core.mem_r16(g2 + field::kZ + 2u));
+    call(kBounceSpark, 1u, at, 0u, g2 + kFacing);
+    call(kSfx, 0xDu, static_cast<std::uint32_t>(-6), 0u);
+  }
+  core.r[psx::cpu::kV0] = 1u;
+  return true;
 }
 
 } // namespace tomba::player

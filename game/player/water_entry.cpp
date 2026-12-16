@@ -47,18 +47,13 @@ constexpr std::uint8_t kSeaEdgeB = 0x1Fu;
 constexpr std::uint8_t kSpikeEntry = 0x1Cu;
 constexpr std::uint32_t kEntry = 0x2Au;
 
-bool waterFloor(std::uint16_t attribute) {
-  const std::uint16_t type = attribute & 0xF00u;
-  return type == 0x100u || type == 0x200u;
-}
-
 class Landing : public TombaStep {
 public:
   explicit Landing(Core &core) : TombaStep(core, "WaterEntry::landing") {}
 
   std::uint32_t run() {
     const std::uint16_t attribute = u16(kFloorAttribute);
-    if ((attribute & 0x8000u) == 0u || !waterFloor(attribute)) {
+    if ((attribute & 0x8000u) == 0u || !WaterEntry::waterFloor(attribute)) {
       return 0;
     }
     if (!has(SuitAbility::Swim)) {
@@ -66,26 +61,7 @@ public:
       setU8(kSubstate, 0xB);
       return 1;
     }
-    const std::uint8_t area = core_.mem_r8(kArea);
-    if (area == 0u) {
-      call(kSwimStartArea0, tomba_);
-    } else if (area == 6u) {
-      if ((core_.mem_r16(kAreaEventFlags) & 0x40u) != 0u) {
-        call(kSwimStartArea6, tomba_);
-      } else {
-        setU8(kMode, 4);
-        setU8(kSubstate, 0xB);
-      }
-    } else if (area == 8u) {
-      call(kSwimStartArea8, tomba_);
-    } else if (area == 0xEu) {
-      call(kSwimStartArea14, tomba_);
-    }
-    setU8(kApexLatch, 0);
-    setU16(kGroundSpeed, 0);
-    setU16(kDropVelocity, 0);
-    setU8(kAirState, 0);
-    setU8(0x148u, 0);
+    WaterEntry::startSwim(core_, tomba_);
     return 1;
   }
 };
@@ -125,7 +101,7 @@ private:
 
   void waterFloorTick(std::uint16_t attribute) {
     core_.mem_w8(kWaterSound, 0);
-    if (!waterFloor(attribute) || u8(kGroup) >= 2u) {
+    if (!WaterEntry::waterFloor(attribute) || u8(kGroup) >= 2u) {
       return;
     }
     if (has(SuitAbility::Swim)) {
@@ -246,6 +222,38 @@ private:
 };
 
 } // namespace
+
+bool WaterEntry::startSwim(Core &core, std::uint32_t actor) {
+  const auto set = [&](std::uint32_t field, std::uint32_t value) {
+    core.mem_w8(actor + field, static_cast<std::uint8_t>(value));
+  };
+  bool swims = true;
+  const auto areaStart = [&](std::uint32_t start) {
+    psx::cpu::callGuestNow(core, "WaterEntry::startSwim", start, actor);
+  };
+  const std::uint8_t area = core.mem_r8(kArea);
+  if (area == 0u) {
+    areaStart(kSwimStartArea0);
+  } else if (area == 6u) {
+    if ((core.mem_r16(kAreaEventFlags) & 0x40u) != 0u) {
+      areaStart(kSwimStartArea6);
+    } else {
+      set(kMode, 4);
+      set(kSubstate, 0xB);
+      swims = false;
+    }
+  } else if (area == 8u) {
+    areaStart(kSwimStartArea8);
+  } else if (area == 0xEu) {
+    areaStart(kSwimStartArea14);
+  }
+  set(kApexLatch, 0);
+  core.mem_w16(actor + kGroundSpeed, 0);
+  core.mem_w16(actor + kDropVelocity, 0);
+  set(kAirState, 0);
+  set(0x148u, 0);
+  return swims;
+}
 
 void WaterEntry::landing(Core *core) {
   psx::cpu::PreservedReturnAddress returnAddress(*core);

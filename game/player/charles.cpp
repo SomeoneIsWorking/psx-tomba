@@ -3,6 +3,7 @@
 
 #include "core.h"
 #include "core/debug/dev_warp.h"
+#include "core/overrides/native_override_catalog.h"
 #include "disc_file.h"
 #include "engine_types.h"
 #include "entry/mod_settings.h"
@@ -14,6 +15,7 @@
 #include "player/actor_tomba.h"
 #include "player/airborne.h"
 #include "player/charles_body.h"
+#include "player/water_entry.h"
 #include "render/camera_lattice.h"
 #include "render/render.h"
 #include "render/wide_window.h"
@@ -83,13 +85,14 @@ constexpr std::uint32_t kActorTableSet = 0x800416A8u; // (node, -1, 0): resident
 constexpr std::uint32_t kActorAnimSet = 0x80041718u;
 constexpr std::uint32_t kActorAnimSelect = 0x80041768u;
 constexpr std::uint32_t kFloorAt = 0x800489E4u; // (node, y): nonzero with a floor under the node
+constexpr std::uint32_t kBiteStart = 0x8001FDB4u; // Tomba_biteStart (enemy, hold, mode, pose)
 
 // His A01 script (0x80135C48, handler FUN_8011A27C) walks him with op36 on sequence 8 at speed byte 0x10, units a
 // frame, and stands him on 2 when he arrives; 0x58, his A02 init, is his captive pose. Speed here is 8.8.
-constexpr std::uint32_t kAnimWalk = 0x08u;
+constexpr std::uint32_t kAnimWalk = CharlesBody::kWalk;
 constexpr std::int32_t kWalkSpeed = 0x10 << 8;
-constexpr std::uint32_t kAnimIdle = 0x02u;
-constexpr std::uint32_t kAnimJump = 0x14u; // his freed jump's launch
+constexpr std::uint32_t kAnimIdle = CharlesBody::kStand;
+constexpr std::uint32_t kAnimJump = CharlesBody::kJump; // his freed jump's launch
 constexpr std::uint32_t kBlend = 4u;
 
 // He jumps as Tomba does (Airborne): Tomba's launch speed and gravity, 8.8 added to the 16.16 position, braked when
@@ -118,8 +121,7 @@ constexpr std::uint32_t kWallProbe = 0x1F8000C0u;
 constexpr std::uint8_t kArea7 = 7u; // A07's walk skips the push while he stands on an object (+0x29 2 or 3)
 
 bool hazardFloor(std::uint16_t attribute) {
-  const std::uint16_t type = attribute & kHazardType;
-  return (attribute & kHazard) != 0u && (type == 0x100u || type == 0x200u || type == 0x700u);
+  return (attribute & kHazard) != 0u && (WaterEntry::waterFloor(attribute) || (attribute & kHazardType) == 0x700u);
 }
 
 constexpr std::uint8_t kMover = 1u;
@@ -246,6 +248,14 @@ void Charles::sceneFrame(Core &core) {
   if (node != 0u && retailPresent(core)) {
     eng(&core).spawn.despawn(node);
   }
+}
+
+void Charles::registerOverrides(native::NativeOverrideCatalog &natives) {
+  natives.declare(kBiteStart, "Charles::biteStart", [](Core *core) {
+    if (!eng(core).charles.body_.bite(*core)) {
+      psx::cpu::callOriginalToReturn(*core, kBiteStart, psx::cpu::ExecutionBudget::currentTurn(*core), "Charles::biteStart");
+    }
+  });
 }
 
 void Charles::dropOut() {
@@ -412,15 +422,18 @@ void Charles::move(Core &core, std::uint32_t node) {
   case CharlesBody::Step::kMoved:
     break;
   }
-  // Water or a death floor: Tomba's own drowning and void-out run from his frame tick, which G2 has not, so he is back
-  // beside Tomba with no penalty.
+  // Water swims where the area's swim start takes him. A death floor, or water that does not swim: Tomba's own drowning
+  // and void-out run from his frame tick, which G2 has not, so he is back beside Tomba with no penalty.
   const std::int16_t y = s16(core, node + 0x32u);
   if (psx::cpu::callGuestNowResult(core, "Charles::move", kFloorAt, node,
                                    static_cast<std::uint32_t>(static_cast<std::int32_t>(y))) != 0u &&
       y + kFeet >= s16(core, kFloorY) && hazardFloor(core.mem_r16(kFloorAttribute))) {
-    placeBeside(core, node);
-    body_.seed(core, node);
-    return;
+    const std::uint16_t attribute = core.mem_r16(kFloorAttribute);
+    if (!WaterEntry::waterFloor(attribute) || !body_.swim(core, attribute, s16(core, kFloorY))) {
+      placeBeside(core, node);
+      body_.seed(core, node);
+      return;
+    }
   }
   psx::cpu::callGuestNow(core, "Charles::move", kActorAnimSelect, node, body_.sequence(core), kBlend);
 }
@@ -581,6 +594,7 @@ void Charles::keepInView(Core &core, std::uint32_t node) {
   const bool held = holdOnScreen(core, node);
   if (!held || !inView(core, node)) {
     placeBeside(core, node);
+    body_.seed(core, node); // a swim, hold or junction turn ends where he left it
   }
   rend(&core)->mNodeXform.buildWithOffset(node);
 }

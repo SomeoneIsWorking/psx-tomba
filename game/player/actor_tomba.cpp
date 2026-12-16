@@ -485,8 +485,9 @@ void ActorTomba::ov_type8Interact(Core *c) {
 }
 
 void ActorTomba::ov_type7Interact(Core *c) {
+  const uint32_t actor = c->r[4];
   const uint32_t item = c->r[5];
-  c->r[2] = eng(c).actorTomba.interaction_.type7Interact(item);
+  c->r[2] = eng(c).actorTomba.interaction_.type7Interact(actor, item);
 }
 
 void ActorTomba::ov_growthYSnap(Core *c) {

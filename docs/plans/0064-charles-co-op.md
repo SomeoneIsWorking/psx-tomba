@@ -163,17 +163,33 @@ which the mod may not write; a native move set would be a second copy of thousan
      off (state 2 goes back to running), and his own shot starts just past the sum of both hit radii (+0x80) on its
      side, else the pass spends it on him. Setting off: town and area 2 presents identical to the base build (one
      town run whose hidden window went idle captured other presents and is not counted).
-  3. His own grab: landing on or catching an enemy knocks it as the game's knock does, since `Tomba_biteStart` and
-     the enemies' held states follow G.
-  4. Climb: `FUN_80062A30` and `Tomba_surfaceMode` on G2, with his own acquisition pass through
-     `ActorTargeting::tryAcquireTarget` 0x8001FAE0 over the climbables (no item kinds).
-  5. Swim: `WaterEntry::landing` on G2 with the swim gate answered for him (he always swims), the water floor that
-     returns him beside Tomba becoming his swim start.
+  3. Grab, carry and throw an enemy (Tomba's bite): built 2026-12-16. In Tomba 2 the bite is the grab: an enemy
+     touched from above with the apex latch set (+0x144 = 1) goes to `Tomba_biteStart` 0x8001FDB4 through the
+     resident contact `ActorTomba_type7Interact` 0x800235A0, and modes 3 and 0x10 (hold, carry, the throw that turns
+     the enemy into a weapon-list shot, `FUN_800537B8`) are `a0`-relative. Each step runs that contact on G2 over the
+     movers (queue A) of the kind the area's own Tomba walk sends to it, A00 kind 7 and A04 kind 0x27, with G2's
+     vitality zeroed so the damage branch never runs. `Tomba_biteStart` writes G: a native override takes the call
+     made from Charles's pass and runs both of its branches (grab, and the bounce off an enemy he lands on) on G2; any
+     other call goes to the guest. The native `type7Interact` had dropped `a0` and run the contact on G; it now takes
+     its actor as the guest does. Charles shows his attack swing (0x10) for the throw poses, else his stand, walk or
+     jump. A seed (he is placed beside Tomba) drops a held enemy through `FUN_80053D90`. Other areas' enemies answer
+     Tomba through their overlays' own handlers, which also start events, so Charles touches no enemy there.
+  4. Climb: two different things. Tomba's modes 10 and 11 are the junction turns (`Tomba_junctionTurn` 0x800559F4,
+     tomba2-decomp `collision-sectors.md`): up or down on a junction cell walks him onto the linked sector. They run
+     on G2 with the junction word 0x1F80018E and its headings 0x1F800194/6 his own, so he never acts on what Tomba
+     faces (Tomba's interaction walks set the same word for doors and signs). Built 2026-12-16: in the town, up on
+     sector 1's cells 22-23 takes him into the back (mode 10, z 3968 to 4160) as it takes Tomba. The climbs on vines,
+     poles and ropes (`Tomba_climbStep` 0x80062A30, G+0x158) start inside each area overlay's collider walk, the same
+     walk that opens doors, collects items and starts events for G, so they stay Tomba's; Charles jumps instead
+     (`ActorTargeting::tryAcquireTarget` is the door, talk and sign targeting, not the climbable acquisition).
+  5. Swim: built 2026-12-16. A water floor under him runs the area's own swim start on G2
+     (`WaterEntry::startSwim`, the dispatch `Tomba_waterLanding` uses: A00, A06, A08, A0E), and mode 0x1D, the
+     overlay's swim, runs on G2 in those areas only, with the surface it bobs at (0x1F80019E) his own. He swims when
+     the area would let Tomba swim (A06 needs its flag; Tomba's suit is not asked, since the mod gives him no
+     inventory); elsewhere, or out of view, he is back beside Tomba as before.
 
-  Steps 3 to 5 are open (2026-12-16, by the rule that effort follows what the player gains): each needs a G-bound
-  owner rebuilt for G2 (the held states and `Tomba_biteStart`, the climbable acquisition, the swim gate and drowning in
-  the frame tick), while walk, run, jump and the throw already give him his part. Water and climbs still return him
-  beside Tomba.
+  Setting off after steps 3-5: town and area 2 presents 60/120/180/240 identical across two runs and to the base build.
+  Known, older than these steps: held at the screen edge while running, he cannot turn back from it (issue 0141).
 
 ## Next (user, 2026-12-16, after playing it on the Ally)
 
@@ -211,6 +227,12 @@ Pull-back shown 2026-12-16 in the town state (hidden, unpaced): with Tomba walki
 edge, his view depth grows from 1639 to 2050 (the area's distance is 1750, the most it may grow 583) in steps of 8 to
 10 units a frame, and when he walks back to Tomba it returns to 1791 and on toward the area's own.
 Walls in area 2 shown the same way: walked into the wall beside the door, he stops and slides along it as Tomba does.
+Grab, junction turn and swim shown 2026-12-16 (hidden, unpaced, ires 0, fps60, sink 3840x2160). Grab: with A00's
+flyer (kind 7) placed under his jump by a debug write, G2 took mode 3 with it as target and it went to its held state;
+Cross threw it (mode 3 substates 4 to 7, the enemy became the weapon-list shot 0x80100690 and its node went), he showed
+his swing and went back to standing; Tomba's hold stayed 0. Junction: up on the town's cells 22-23 took him into the
+back (mode 10, sector 2). Swim: at `warp 0/8` (the waterfall cave pool) with Tomba given the swim bit by a debug write,
+both walked off the ledge and G2 swam in mode 0x1D, bobbing with Tomba at the surface.
 Still open: every scene node of his is in a room's list (A01 room 2, A02 room 7, A05 room 7, A06 room 8; tomba2-decomp
 `charles.md`). The A05 room swap requested through `room 7` shows the swap's black screen while his node exists
 (issue 0128); A01's room 2 is its entry 4, where a warp spawns the scene's actors (with `flag set 70 20`) but leaves

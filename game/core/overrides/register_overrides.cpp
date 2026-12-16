@@ -15,6 +15,7 @@
 #include "placed_prop_sm.h"         // class PlacedPropSm — placed scene-prop behaviour (0x80040558)
 #include "player/action_modes.h"    // class ActionModes — Tomba action modes 3, 6, 0x10 and their glide gates
 #include "player/airborne.h"        // class Airborne — the airborne step, the ledge drop and their suit gates
+#include "player/charles.h"         // class Charles — Charles on controller 2 (plan 0064)
 #include "player/climb_step.h"      // class ClimbStep — the climb step and the winged boost off a moving climbable
 #include "player/cold_field.h"      // class ColdField — area 5's cold field tick and ice crust, their cold gates
 #include "player/freeze_touch.h"    // class FreezeTouch — area 4's contact loop and the ice monster's freeze gate
@@ -188,6 +189,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   ActionModes::registerOverrides(natives);    // action modes 3, 6, 0x10; glide gates
   SlopeSlide::registerOverrides(natives);     // mode 0x33 where no area overlay owns it
   WaterEntry::registerOverrides(natives);     // water landing, A00 floor tick; swim gates
+  player::Charles::registerOverrides(natives); // Tomba_biteStart, taken for Charles's block in his contact pass
   WeaponSwing::registerOverrides(natives);    // swing starts; down-attack mod (0x80069BEC, 0x8006B124, 0x8006923C, plan 0079)
   RunSpeed::registerOverrides(natives);       // x speed step; winged steer and snow grip gates (0x80055FBC)
   ColdField::registerOverrides(natives);      // A05 cold field tick and ice crust; cold gates (0x8010A854, 0x8012E454)

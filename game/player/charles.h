@@ -14,6 +14,10 @@
 
 struct Core;
 
+namespace tomba::native {
+class NativeOverrideCatalog;
+} // namespace tomba::native
+
 namespace tomba::player {
 
 class Charles {
@@ -39,6 +43,9 @@ public:
   }
   // Controller 2 leaves; the next frame removes Charles. Start on controller 2 brings him back.
   void dropOut();
+  // Tomba_biteStart (0x8001FDB4): his contact pass takes an enemy for his block, any other caller's for Tomba through
+  // the original.
+  static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
   void fillWindow(Core &core);

@@ -326,20 +326,20 @@ void ActorInteraction::type8Interact(uint32_t item) {
 }
 
 // FUN_800235A0 — postInteractWalk case 7.
-uint8_t ActorInteraction::type7Interact(uint32_t item) {
+// The actor is a0, as the guest takes it: Tomba's G from the areas' contact walks, Charles's G2 from his (plan 0064).
+uint8_t ActorInteraction::type7Interact(uint32_t actor, uint32_t item) {
   Core *c = tomba_.core;
-  const uint32_t G = ActorTomba::G_ADDR;
   // Guest frame per abi_extract --contract 0x800235A0: single epilogue label -> RAII is safe.
   constexpr GuestFrameSpill kSpills[] = {{16, 16}, {17, 20}, {31, 24}};
   GuestFrame<32, 3> frameGuard(c, kSpills);
-  TombaState tomba{c, G};
+  TombaState tomba{c, actor};
 
   const int32_t v0 = (int32_t)tomba::guest::dispatchJalToReturn(
-      *c, {.target = kLeafProximityStep, .returnAddress = 0x800235C0u}, G, item, 1u);
+      *c, {.target = kLeafProximityStep, .returnAddress = 0x800235C0u}, actor, item, 1u);
   uint8_t result = 0;
   if (v0 >= 0) {
     const uint32_t flag = (tomba.transitionSlot() == 0x0Cu) ? 4u : 1u;
-    c->r[4] = G;
+    c->r[4] = actor;
     c->r[5] = item;
     c->r[7] = flag;
     tomba::guest::dispatchJalToReturn(*c, {.target = kLeafStepModeFlag, .returnAddress = 0x80023600u});
