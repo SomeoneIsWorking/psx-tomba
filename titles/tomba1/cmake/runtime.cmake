@@ -42,6 +42,7 @@ add_library(
   "${TOMBA1_ROOT}/game/render/hud_anchor.cpp"
   "${TOMBA1_ROOT}/game/render/loading_card.cpp"
   "${TOMBA1_ROOT}/game/render/area_model_blocks.cpp"
+  "${TOMBA1_ROOT}/game/render/area_model_ends.cpp"
   "${TOMBA1_ROOT}/game/render/object_cull.cpp"
   "${TOMBA1_ROOT}/game/render/mesh_chunk.cpp"
   "${TOMBA1_ROOT}/game/render/mesh_draw.cpp"

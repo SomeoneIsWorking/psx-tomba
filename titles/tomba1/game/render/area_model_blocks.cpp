@@ -1,5 +1,6 @@
 #include "area_model_blocks.h"
 
+#include "context.h"
 #include "core.h"
 #include "guest_widescreen_projection.h"
 #include "r3000.h"
@@ -15,13 +16,12 @@ namespace {
 using psx::cpu::kRa;
 
 constexpr std::uint32_t kLinkHook = 0x8002DA2Cu;
-// The draw list drawAreaModelList 0x8004DB3C walks: count at +3, block pointers from +4.
 constexpr std::uint32_t kList = 0x800B00F8u;
 constexpr std::uint32_t kListCount = kList + 3u;
 constexpr std::uint32_t kListBlocks = kList + 4u;
 // Area 3's hook keeps a byte at +0x164, after the last pointer.
 constexpr std::uint32_t kListCapacity = 0x58u;
-// The room model: block count at +0, block offsets from +4.
+// The room model.
 constexpr std::uint32_t kModelPointer = 0x1F800330u;
 constexpr std::uint32_t kPictureColumns = 320u;
 
@@ -30,7 +30,7 @@ struct Model {
   std::uint32_t count = 0;
 
   std::uint32_t block(Core &c, std::uint32_t index) const {
-    return base + c.mem_r32(base + 4u + index * 4u);
+    return AreaModelList::block(c, base, index);
   }
 };
 
@@ -87,14 +87,12 @@ void widenList(Core &c) {
       wanted[index + step] = true;
     }
   }
-  std::uint32_t entries = c.mem_r8(kListCount);
-  for (std::uint32_t index = 0; index < room.count && entries < kListCapacity; ++index) {
-    if (wanted[index] && !listed[index]) {
-      c.mem_w32(kListBlocks + entries * 4u, room.block(c, index));
-      ++entries;
+  for (std::uint32_t index = 0; index < room.count; ++index) {
+    if (wanted[index] && !listed[index] && !AreaModelList::append(c, room.block(c, index))) {
+      break;
     }
   }
-  c.mem_w8(kListCount, static_cast<std::uint8_t>(entries));
+  context(c).areaModelEnds.list(c, base, edges);
 }
 
 void linkBlocks(Core *core) {
@@ -104,6 +102,30 @@ void linkBlocks(Core *core) {
 }
 
 } // namespace
+
+std::uint32_t AreaModelList::block(Core &core, std::uint32_t model, std::uint32_t index) {
+  return model + core.mem_r32(model + 4u + index * 4u);
+}
+
+bool AreaModelList::listed(Core &core, std::uint32_t pointer) {
+  const std::uint32_t entries = core.mem_r8(kListCount);
+  for (std::uint32_t entry = 0; entry < entries; ++entry) {
+    if (core.mem_r32(kListBlocks + entry * 4u) == pointer) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool AreaModelList::append(Core &core, std::uint32_t pointer) {
+  const std::uint32_t entries = core.mem_r8(kListCount);
+  if (entries >= kListCapacity) {
+    return false;
+  }
+  core.mem_w32(kListBlocks + entries * 4u, pointer);
+  core.mem_w8(kListCount, static_cast<std::uint8_t>(entries + 1u));
+  return true;
+}
 
 bool installAreaModelBlocks(const InstallOverride &install) {
   return install(kLinkHook, "AreaModelBlocks::link", linkBlocks);

@@ -5,7 +5,20 @@
 
 #include "mesh_draw.h"
 
+#include <cstdint>
+
+class Core;
+
 namespace tomba1 {
+
+// The draw list drawAreaModelList 0x8004DB3C walks (count at +3, block pointers from +4) and the room model it lists
+// from (block count at +0, block offsets from +4).
+struct AreaModelList {
+  static std::uint32_t block(Core &core, std::uint32_t model, std::uint32_t index);
+  static bool listed(Core &core, std::uint32_t pointer);
+  // False when the list is full.
+  static bool append(Core &core, std::uint32_t pointer);
+};
 
 // False when the entry was refused.
 bool installAreaModelBlocks(const InstallOverride &install);

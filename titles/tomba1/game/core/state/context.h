@@ -2,6 +2,7 @@
 #pragma once
 
 #include "area_autosave.h"
+#include "area_model_ends.h"
 #include "dev_life_loss.h"
 #include "dev_warp.h"
 #include "game_runtime.h"
@@ -24,6 +25,7 @@ public:
   ScreenSkip screenSkip;
   TitleContinue titleContinue;
   AreaAutosave areaAutosave;
+  AreaModelEnds areaModelEnds;
 };
 
 Context &context(Core &core);
