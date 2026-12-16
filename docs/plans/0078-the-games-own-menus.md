@@ -63,7 +63,7 @@ Per option:
 |---|---|---|
 | Better water, Better fire, Open sea swim, Pits void out, Boss fights, Boss hit points | the game's Options → Extras only (`gameMenu`) | Tomba's own gameplay and look; the game's Options is reachable from the title menu and from pause |
 | Co-op Charles | Extras and RmlUi | a controller choice players also look for in the host settings |
-| Draw distance, Real sea and sky, Vector HP display, Sun shadows, 3D gems and fences | RmlUi for now | a later step moves them the same way |
+| Draw distance, Real sea and sky, Vector HP display, Sun shadows, 3D objects | RmlUi for now | a later step moves them the same way |
 | suit effects | the Items tab (already in the game) and RmlUi | unchanged |
 | resolution, ires, window, aspect, fps60 | RmlUi | framework/host options |
 

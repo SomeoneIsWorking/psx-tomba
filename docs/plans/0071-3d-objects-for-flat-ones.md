@@ -38,7 +38,7 @@ facets in the CLUT's own shades sorted by brightness, lit from a light fixed to 
 world vertical by a fifth of a turn per 20 clock ticks. Its vertices go through the GTE with true depth, its packets
 into the sprite's bucket, culled as the sprite is. An in-between replay runs ahead of its tick's real draw, so the
 turn blends from the last real draw's clock to the one in memory. Checked in A00 entry 9: on, the gem turns on every
-present; off, the guest's sprite. The setting is "3D gems and fences" (`PSXPORT_TOMBA2_SOLID_OBJECTS`).
+present; off, the guest's sprite. The setting is "3D objects" (first named "3D gems and fences") (`PSXPORT_TOMBA2_SOLID_OBJECTS`).
 
 ## Fences built (2026-12-02)
 
@@ -51,3 +51,17 @@ with the opaque side's texels in three quarters of the face's colour. The slab i
 rebuilt only when the art's texels or CLUT change in VRAM. Everything goes into the record's own bucket, from inside
 the entity loop's depth-tested site. Checked in A00 entry 0: on, both fences have depth and the gem behind the hill
 fence shows through its gaps and hides behind its rails; off, the guest's quads.
+
+## Ladders built (2026-12-16)
+
+User, 2026-12-16 (Fedora): "work on Tomba 2 3D ladders and maybe more 2D objects to 3D conversions".
+
+A00's ladders are back-to-back ground GT4 pairs like the fences, chosen by art: the pole ladder (page 0xB, CLUT
+0x3EF3, by the huts) and the rope ladder (page 0xC, CLUT 0x3032, on the big tree). With the setting on,
+`LadderModel` (`game/render/ladder_model.h`) reads the art's bars once per art change: rails are texel columns opaque
+over 0.7 of the height, rungs rows opaque over 0.4 of the columns between rails. Each bar is drawn as an eight-sided
+cylinder along the card's plane, its radius half the bar's width, its sides textured across the bar's texels and
+shaded by how far they turn from the eye; sides facing away are skipped. The guest's packet stays, hidden inside the
+cylinders. The card geometry, the art's texel reads and the GTE projection the fence and ladder share are
+`GroundCard`, `CardTexels` and `projectGround` (`game/render/ground_card.h`). Checked in A00 with Tomba moved to the
+hut ladder (sector 1, x 11600): on, rails and rungs are round and turn with the camera; off, the guest's quads.

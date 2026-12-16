@@ -43,6 +43,7 @@
 #include "overlay_ground_gt3gt4.h"
 
 #include "fence_slab.h"
+#include "ladder_model.h"
 #include "water_surface.h"
 
 #include "core.h"
@@ -171,6 +172,11 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
         pool =
             sessionOf(&memory.core())
                 .fenceSlab.draw(
+                    memory, {.record = rec, .packet = packet, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
+      } else if (fences && tomba::render::LadderModel::isLadder(memory, rec)) {
+        pool =
+            sessionOf(&memory.core())
+                .ladderModel.draw(
                     memory, {.record = rec, .packet = packet, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
       }
     } else if (emitted.sliver) {

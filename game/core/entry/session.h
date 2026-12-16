@@ -26,6 +26,7 @@
 #include "render/better_fire.h"
 #include "render/crop_layers.h"
 #include "render/fence_slab.h"
+#include "render/ladder_model.h"
 #include "render/player_model.h"
 #include "render/replay_clock.h"
 #include "render/screen_fade.h"
@@ -68,6 +69,7 @@ public:
   render::ReplayClock skyClock{render::kFrameTick}; // the frame tick OpenSea's clouds drift by
   render::SkyClouds skyClouds;                      // OpenSea's clouds, their forms built from the backdrop's sprites
   render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
+  render::LadderModel ladderModel;   // the entity loop's ladder records as rails and rungs, likewise
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   render::BetterFire betterFire;     // its flames, under ModSettings::betterFire
   render::PlayerModel playerModel;   // Tomba from a visual pack's meshes (psxport plan 0204)

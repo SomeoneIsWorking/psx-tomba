@@ -160,7 +160,7 @@ const std::array<psx::game::TitleIntSetting, 28> kTitleIntSettings{{
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
     {.id = "solid_objects",
-     .label = "3D gems and fences",
+     .label = "3D objects",
      .unit = "",
      .var = &cvSolidObjects,
      .range = {.min = 0, .max = 1, .step = 1},

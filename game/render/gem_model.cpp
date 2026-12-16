@@ -7,6 +7,7 @@
 #include "gpu_device.h"
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
+#include "math/vec3.h"
 
 #include <algorithm>
 #include <array>
@@ -96,22 +97,10 @@ Mat multiply(const Mat &a, const Mat &b) {
   return out;
 }
 
-Vec subtract(const Vec &a, const Vec &b) {
-  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
-}
-
-Vec cross(const Vec &a, const Vec &b) {
-  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
-}
-
-double dot(const Vec &a, const Vec &b) {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-Vec normalised(const Vec &v) {
-  const double length = std::sqrt(dot(v, v));
-  return {v[0] / length, v[1] / length, v[2] / length};
-}
+using math::cross;
+using math::dot;
+using math::normalised;
+using math::subtract;
 
 std::uint32_t fixed(double v) {
   return static_cast<std::uint16_t>(static_cast<std::int16_t>(std::lround(v * 4096.0)));

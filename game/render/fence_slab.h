@@ -2,6 +2,7 @@
 #pragma once
 
 #include "emit_memory.h"
+#include "ground_card.h"
 
 #include <array>
 #include <cstdint>
@@ -27,14 +28,6 @@ public:
   std::uint32_t draw(const psx::present::EmitMemory &memory, const Draw &draw);
 
 private:
-  struct Art {
-    std::uint16_t clut = 0;
-    std::uint16_t page = 0;
-    std::uint8_t u0 = 0;
-    std::uint8_t v0 = 0;
-    std::uint8_t u1 = 0;
-    std::uint8_t v1 = 0;
-  };
   // An edge between an opaque texel and a clear one, in texels from the art's corner; `opaque` is the texel the wall
   // takes its colour from, along the edge.
   struct Edge {
@@ -45,9 +38,9 @@ private:
     std::array<std::uint8_t, 2> uvTo;
   };
   // The art's edges, rebuilt when its texels or CLUT change in VRAM.
-  const std::vector<Edge> &edges(Core &core, const Art &art);
+  const std::vector<Edge> &edges(Core &core);
 
-  std::vector<std::uint16_t> texels_;
+  CardTexels texels_;
   std::vector<Edge> edges_;
 };
 

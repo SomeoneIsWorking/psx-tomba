@@ -305,7 +305,9 @@ set(GAME_SRC
   game/render/scaled_sprites.cpp         # FUN_80027A4C — scaled sprite-record writer
   game/render/perobj_dispatch.cpp
   game/render/gem_model.cpp             # gem records as faceted solids (plan 0071)
+  game/render/ground_card.cpp           # a ground record's cutout art in the world (plan 0071)
   game/render/fence_slab.cpp            # fence records as slabs (plan 0071)
+  game/render/ladder_model.cpp          # ladder records as rails and rungs (plan 0071)
   game/render/water_surface.cpp         # water surface records drawn finer, swelling (plan 0075)
   game/render/better_fire.cpp           # flames cross-faded, with embers (plan 0077)
   game/render/player_model.cpp          # Tomba from a visual pack's meshes (psxport plan 0204)

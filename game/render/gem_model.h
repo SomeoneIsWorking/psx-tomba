@@ -1,6 +1,7 @@
 // game/render/gem_model.h — GemModel: a gem record drawn as a faceted solid in place of its sprite (plan 0071).
 #pragma once
 
+#include "math/vec3.h"
 #include "replay_clock.h"
 
 #include <array>
@@ -14,7 +15,7 @@ namespace tomba::render {
 // each facet a shade of the gem's own CLUT, lit from a light fixed to the view as the sprite art is.
 class GemModel {
 public:
-  using Vec = std::array<double, 3>;
+  using Vec = math::Vec3;
   static constexpr std::uint8_t kFirstKind = 4;
   static constexpr std::uint8_t kLastKind = 10;
 
