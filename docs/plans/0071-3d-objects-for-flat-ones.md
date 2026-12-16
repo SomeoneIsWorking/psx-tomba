@@ -65,3 +65,16 @@ shaded by how far they turn from the eye; sides facing away are skipped. The gue
 cylinders. The card geometry, the art's texel reads and the GTE projection the fence and ladder share are
 `GroundCard`, `CardTexels` and `projectGround` (`game/render/ground_card.h`). Checked in A00 with Tomba moved to the
 hut ladder (sector 1, x 11600): on, rails and rungs are round and turn with the camera; off, the guest's quads.
+
+## Ropes built (2026-12-16)
+
+User, 2026-12-16 (Fedora), circling the ropes below A00's cliff ledges: "You can also try tying these ropes better".
+
+They are the rope bridge's four ropes (`FUN_801341E8`), each a flat strip from a deck corner to a fixed anchor on the
+ledge, drawn by `FUN_80134064` (tomba2-decomp `docs/notes/sector-visibility-gates.md`). `BridgeRope`
+(`game/render/bridge_rope.h`) replaces that function: off, it builds the guest's strip; on, the rope is a round bar
+with its art wrapped across the half facing the eye, lashed with a thicker band at the deck, and tied round a capped
+wooden stake standing upright at the anchor (a plain stretch of the pole ladder's rail art). Everything goes through
+the guest's own submit (`QuadRtptSubmit`, bias -8), under the rope's own rotation from the caller. Checked in A00
+entry 6: on, round ropes tied to stakes at both ledges; off, byte-identical to the build without the override (two
+runs each, same state and step).

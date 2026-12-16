@@ -51,7 +51,7 @@ public:
   static bool vectorHud();
   // PSXPORT_TOMBA2_SUN_SHADOWS: under the real sky, the field casts shadows from its sun (plan 0069).
   static bool sunShadows();
-  // PSXPORT_TOMBA2_SOLID_OBJECTS: gems, fences and ladders drawn as solids in place of their flat art (plan 0071).
+  // PSXPORT_TOMBA2_SOLID_OBJECTS: gems, fences, ladders and bridge ropes drawn as solids in place of their flat art (plan 0071).
   static bool solidObjects();
   // PSXPORT_TOMBA2_CHARLES_COOP: a second controller plays Charles alongside Tomba (plan 0064).
   static bool charlesCoop();
