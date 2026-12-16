@@ -26,7 +26,7 @@ and drawn with its own art, never a new one.
 1. RE the mines bridge's openings: area, owner, art (page, CLUT, cells) and how they sit on the face. Note it in
    tomba2-decomp.
 2. Place: each A00 rope's deck end lies on its cliff (`BridgeRope`, `kDeck`); the opening is centred on the deck end,
-   facing along the rope toward the deck, on the face found from `GroundSurface` the way `BridgeRope::mountFor` finds
+   facing along the rope toward the deck, on the face found from `GroundSurface` the way `BridgeRope::nearCliff` finds
    it, so it sits on proven ground.
 3. Draw under `ModSettings::solidObjects`: the opening with the mines' art (or its look rebuilt natively if the art
    cannot be shared across overlays), depth-tested at `BridgeRope::kSite`, and the deck rope continuing a short way
