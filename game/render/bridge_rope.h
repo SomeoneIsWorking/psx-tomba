@@ -1,5 +1,5 @@
 // game/render/bridge_rope.h — A00's rope-bridge ropes, FUN_80134064: the guest's flat strip, or under
-// ModSettings::solidObjects a round rope lashed at the deck and tied round a stake at its cliff anchor (plan 0071).
+// ModSettings::solidObjects a round rope (plan 0071).
 #pragma once
 
 #include <cstdint>

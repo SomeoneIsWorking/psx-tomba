@@ -73,8 +73,10 @@ User, 2026-12-16 (Fedora), circling the ropes below A00's cliff ledges: "You can
 They are the rope bridge's four ropes (`FUN_801341E8`), each a flat strip from a deck corner to a fixed anchor on the
 ledge, drawn by `FUN_80134064` (tomba2-decomp `docs/notes/sector-visibility-gates.md`). `BridgeRope`
 (`game/render/bridge_rope.h`) replaces that function: off, it builds the guest's strip; on, the rope is a round bar
-with its art wrapped across the half facing the eye, lashed with a thicker band at the deck, and tied round a capped
-wooden stake standing upright at the anchor (a plain stretch of the pole ladder's rail art). Everything goes through
-the guest's own submit (`QuadRtptSubmit`, bias -8), under the rope's own rotation from the caller. Checked in A00
-entry 6: on, round ropes tied to stakes at both ledges; off, byte-identical to the build without the override (two
-runs each, same state and step).
+with its art wrapped across the half facing the eye, through the guest's own submit (`QuadRtptSubmit`, bias -8) under
+the rope's rotation from the caller. Checked in A00 entry 6: on, round ropes; off, byte-identical to the build without
+the override (two runs each, same state and step).
+
+Not tied yet. A first version stood a stake at each rope's guest anchor; the user rejected it ("What is that? ... you
+can't do stuff like that"): the near anchor (y -2250, z 5804) is in the air in front of the cliff, so the stake
+floated. A tie must sit on ground the collision or the ground map shows is there, not on the rope's anchor alone.

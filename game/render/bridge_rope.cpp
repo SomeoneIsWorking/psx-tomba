@@ -40,27 +40,8 @@ constexpr std::uint8_t kRawQuad = 0x2D;
 constexpr std::uint8_t kShadedQuad = 0x2C;
 constexpr std::uint8_t kNeutral = 0x80;
 
-// The world view the caller composed the rope's rotation with.
-constexpr std::uint32_t kView = 0x1F8000F8u;
-
 constexpr int kSides = 8;
 constexpr double kEdgeShade = 0.45;
-constexpr double kCapShade = 0.85;
-// Lashings and the stake, in rope radii and world units.
-constexpr double kBandRadius = 1.35;
-constexpr double kBandLength = 40.0;
-constexpr double kStakeRadius = 2.0;
-constexpr double kStakeAbove = 120.0;
-constexpr double kStakeBelow = 60.0;
-constexpr double kStakeBand = 1.3; // the rope's turns round the stake, in stake radii
-// The stake is a plain stretch of one rail of A00's pole ladder art (LadderModel's, page 0xB, CLUT 0x3EF3), above its
-// first lashing.
-constexpr std::uint16_t kStakePage = 0x0B;
-constexpr std::uint16_t kPageBits = 0x1F;
-constexpr std::uint16_t kStakeClut = 0x3EF3;
-constexpr std::array<std::uint16_t, 4> kStakeUv{204u | 162u << 8, 209u | 162u << 8, 204u | 174u << 8,
-                                                209u | 174u << 8};
-
 struct Art {
   std::uint16_t page = 0;
   std::uint16_t clut = 0;
@@ -132,10 +113,9 @@ struct Rope {
   }
 
   // A round bar of `art` from `base` along unit `axis` for `length`, the art wrapped across the half facing the eye
-  // and repeated every guest segment, `t0`..`t1` of its height per segment; capped at its far end when `capped` and
-  // the eye is beyond it.
-  void tube(const Art &art, const Vec3 &base, const Vec3 &axis, double length, double radius, double t0, double t1,
-            bool capped = false) const {
+  // and repeated every guest segment, `t0`..`t1` of its height per segment.
+  void tube(const Art &art, const Vec3 &base, const Vec3 &axis, double length, double radius, double t0,
+            double t1) const {
     Vec3 toward = math::subtract(eye, base);
     toward = math::subtract(toward, math::scale(axis, math::dot(toward, axis)));
     if (math::length(toward) < 1e-6) {
@@ -165,17 +145,6 @@ struct Rope {
              {{{s0, t0}, {s1, t0}, {s0, t1}, {s1, t1}}},
              kEdgeShade + (1.0 - kEdgeShade) * std::max(0.0, std::cos((a0 + a1) / 2.0)));
       }
-    }
-    const Vec3 end = math::add(base, math::scale(axis, length));
-    if (!capped || math::dot(math::subtract(eye, end), axis) <= 0.0) {
-      return;
-    }
-    // A fan of quads from the centre, two sides each.
-    const auto st = [](double a) { return std::array<double, 2>{0.5 + 0.5 * std::sin(a), 0.5 + 0.5 * std::cos(a)}; };
-    for (int j = 0; j < kSides; j += 2) {
-      quad(art, {end, math::add(end, around(edge(j))), math::add(end, around(edge(j + 2))),
-                 math::add(end, around(edge(j + 1)))},
-           {{{0.5, 0.5}, st(edge(j)), st(edge(j + 2)), st(edge(j + 1))}}, kCapShade);
     }
   }
 };
@@ -249,26 +218,7 @@ void BridgeRope::draw(Core *core) {
                 rotation[0][2] * v[0] + rotation[1][2] * v[1] + rotation[2][2] * v[2]};
   };
   rope.eye = math::scale(toRope(translation), -1.0);
-  // World up (-y) in view space, then in the rope's frame.
-  const Vec3 viewUp{-memory.mem_r16s(kView + 2u) / 4096.0, -memory.mem_r16s(kView + 8u) / 4096.0,
-                    -memory.mem_r16s(kView + 14u) / 4096.0};
-  const Vec3 up = math::normalised(toRope(viewUp));
-
-  const double radius = std::abs(half);
-  const Vec3 along{0.0, -1.0, 0.0};
-  const Vec3 deck{0.0, 0.0, 0.0};
-  const Vec3 anchor{0.0, -static_cast<double>(length), 0.0};
-  const Art stakeArt{.page = static_cast<std::uint16_t>((rope.art.page & ~kPageBits) | kStakePage),
-                    .clut = kStakeClut,
-                    .uv = kStakeUv};
-  rope.tube(rope.art, deck, along, length, radius, 0.0, 1.0);
-  rope.tube(rope.art, math::add(deck, math::scale(along, -kBandLength / 2.0)), along, kBandLength,
-            radius * kBandRadius, 0.0, 0.35);
-  const double stake = radius * kStakeRadius;
-  rope.tube(stakeArt, math::subtract(anchor, math::scale(up, kStakeBelow)), up, kStakeBelow + kStakeAbove, stake, 0.0,
-            1.0, true);
-  rope.tube(rope.art, math::subtract(anchor, math::scale(up, kBandLength / 2.0)), up, kBandLength, stake * kStakeBand,
-            0.0, 0.35);
+  rope.tube(rope.art, {0.0, 0.0, 0.0}, {0.0, -1.0, 0.0}, length, std::abs(half), 0.0, 1.0);
 }
 
 void BridgeRope::registerOverrides(native::NativeOverrideCatalog &natives) {
