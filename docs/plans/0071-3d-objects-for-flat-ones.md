@@ -88,3 +88,18 @@ and sorting at its own depth beyond, as the stake does. A rope with no such plac
 stands 60 back (40 back is the rock slope rising into the side cliff), the other three 40. Checked from entry 6, from
 the near ledge and from the far ledge (`spot 0 6 17 14500 -2320 6150`): each stake's foot is on the ledge's grass, and
 Tomba and the fisherman sort in front of the stakes and the rope behind them.
+
+## Chains built (2026-12-16)
+
+User, 2026-12-16 (Fedora): "Just reminded me of 3D chains also".
+
+A01's chains are flat GT4 pieces, one per 0x50 units, through A01's quad submit 0x80133F38 (tomba2-decomp
+`docs/notes/a01-chains.md`). Under `ModSettings::solidObjects`, `ChainModel` (`game/render/chain_model.h`) draws each
+piece as two round links, a side-on one at its top and a face-on one at its middle, from the piece's own corners, art
+(the face-on link's rim row) and corner light. The links go to psxport's host packets after their OT slots, because
+the guest pool has no room for them. The hook piece, culled pieces and a full host-packet store fall back to the flat
+piece. The round bars, ropes and links share one owner, `RoundBars` (`game/render/round_bar.h`), and the ladders share
+its side angles and light. Checked in A01: round links alternate down the chain with their rim shading, and the far
+lit chain shows as links where it was edge-on and flat. With the option off, two runs of A00 entry 6 were
+byte-identical.
+

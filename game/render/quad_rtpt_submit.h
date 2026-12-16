@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 struct Core;
 
@@ -48,6 +49,16 @@ public:
   // RTPS), `call.count` the bucket bias, `call.sp` the guest stack it scratches 16 bytes below. The template takes the
   // projected SXYs; AVSZ4 plus the bias, compressed, is the bucket; the quad drops on a GTE overflow, an out-of-range
   // bucket, a flat quad or when no corner lies in the draw window. Whether it linked.
+  // The same gates and projection without the link: the template takes the projected SXYs; the bucket and the
+  // corners, none when a gate drops the quad.
+  struct Projected {
+    std::uint32_t bucket = 0;
+    std::array<psx::gte::ProjectedVertex, 4> corners{};
+  };
+  static std::optional<Projected> project(const psx::present::EmitMemory &memory,
+                                          const render::ListCall &call,
+                                          const psx::present::ScreenCull &visible,
+                                          const Layout &layout);
   static bool submit(const psx::present::EmitMemory &memory,
                      const render::ListCall &call,
                      const psx::present::ScreenCull &visible,

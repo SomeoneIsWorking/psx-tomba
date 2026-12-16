@@ -3,10 +3,10 @@
 
 #include "core.h"
 #include "guest_ordering_table.h"
+#include "round_bar.h"
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 
 namespace tomba::render {
 namespace {
@@ -19,9 +19,6 @@ constexpr std::array<std::array<std::uint16_t, 2>, 2> kLadders{{{0x000Bu, 0x3EF3
 // A column opaque down this share of the art's height is a rail; a row opaque across this share of the rest, a rung.
 constexpr double kRailShare = 0.7;
 constexpr double kRungShare = 0.4;
-// Sides around each bar, and the shade of a side turned from the eye against one facing it.
-constexpr int kSides = 8;
-constexpr double kEdgeShade = 0.45;
 
 std::uint32_t shade(std::uint32_t rgb, double light) {
   std::uint32_t out = 0;
@@ -141,7 +138,7 @@ std::uint32_t LadderModel::draw(const psx::present::EmitMemory &memory, const Dr
     };
     // The texel across the bar at angle `a`, the front half spread over the run and the back half mirrored.
     const auto acrossTexel = [&](double a) {
-      const double c = bar.across0 + (bar.across1 - bar.across0) * (0.5 + 0.5 * std::sin(a));
+      const double c = bar.across0 + (bar.across1 - bar.across0) * RoundSides::across(a);
       return static_cast<std::uint32_t>(std::clamp(std::lround(c), static_cast<long>(bar.across0),
                                                    static_cast<long>(bar.across1 - 1)));
     };
@@ -150,9 +147,9 @@ std::uint32_t LadderModel::draw(const psx::present::EmitMemory &memory, const Dr
       const std::uint32_t t = bar.rail ? static_cast<std::uint32_t>(along) : across;
       return ((art.u0 + s) & 0xFFu) | (((art.v0 + t) & 0xFFu) << 8u);
     };
-    for (int side = 0; side < kSides; ++side) {
-      const double a0 = (2.0 * std::numbers::pi * side / kSides) - std::numbers::pi;
-      const double a1 = (2.0 * std::numbers::pi * (side + 1) / kSides) - std::numbers::pi;
+    for (int side = 0; side < RoundSides::kDefault; ++side) {
+      const double a0 = RoundSides::edge(side, RoundSides::kDefault);
+      const double a1 = RoundSides::edge(side + 1, RoundSides::kDefault);
       const Vec3 middle = outward(0.5 * (a0 + a1));
       const Vec3 mid = math::add(math::lerp(start, end, 0.5), math::scale(middle, radius));
       if (math::dot(middle, math::subtract(viewer, mid)) <= 0.0) {
@@ -165,8 +162,8 @@ std::uint32_t LadderModel::draw(const psx::present::EmitMemory &memory, const Dr
       if (!quad.valid) {
         continue;
       }
-      const std::uint32_t lit0 = shade(rgb, kEdgeShade + (1.0 - kEdgeShade) * std::max(0.0, std::cos(a0)));
-      const std::uint32_t lit1 = shade(rgb, kEdgeShade + (1.0 - kEdgeShade) * std::max(0.0, std::cos(a1)));
+      const std::uint32_t lit0 = shade(rgb, RoundSides::light(a0));
+      const std::uint32_t lit1 = shade(rgb, RoundSides::light(a1));
       const std::uint32_t c0 = acrossTexel(a0);
       const std::uint32_t c1 = acrossTexel(a1);
       pool = linkCardQuad(memory,
