@@ -77,6 +77,14 @@ with its art wrapped across the half facing the eye, through the guest's own sub
 the rope's rotation from the caller. Checked in A00 entry 6: on, round ropes; off, byte-identical to the build without
 the override (two runs each, same state and step).
 
-Not tied yet. A first version stood a stake at each rope's guest anchor; the user rejected it ("What is that? ... you
-can't do stuff like that"): the near anchor (y -2250, z 5804) is in the air in front of the cliff, so the stake
-floated. A tie must sit on ground the collision or the ground map shows is there, not on the rope's anchor alone.
+A first version stood a stake at each rope's guest anchor; the user rejected it ("What is that? ... you can't do stuff
+like that"): an anchor can sit at a ledge's lip or on rock, so that stake floated in front of the cliff. A tie must sit
+on ground the ground map shows is there, not on the rope's anchor alone.
+
+Tied (2026-12-16). Each stake stands at the first place 40 to 160 units behind its anchor, away from the deck, where
+`GroundSurface` finds drawn ground at the stake's centre and all round it within 12 units of height; its foot is sunk
+under the lowest of those. The rope runs from the deck to a tie on the stake, keeping the guest's bias up to its anchor
+and sorting at its own depth beyond, as the stake does. A rope with no such place keeps the guest's anchor. Near-left
+stands 60 back (40 back is the rock slope rising into the side cliff), the other three 40. Checked from entry 6, from
+the near ledge and from the far ledge (`spot 0 6 17 14500 -2320 6150`): each stake's foot is on the ledge's grass, and
+Tomba and the fisherman sort in front of the stakes and the rope behind them.

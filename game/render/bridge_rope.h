@@ -1,8 +1,11 @@
 // game/render/bridge_rope.h — A00's rope-bridge ropes, FUN_80134064: the guest's flat strip, or under
-// ModSettings::solidObjects a round rope (plan 0071).
+// ModSettings::solidObjects a round rope tied to a stake on the drawn ground behind its anchor (plan 0071).
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <optional>
+#include <vector>
 
 struct Core;
 
@@ -18,8 +21,24 @@ public:
   // rotation and its deck end loaded in the GTE: the rope runs from the local origin along -y for `length`.
   static constexpr std::uint32_t kDraw = 0x80134064u;
 
-  static void draw(Core *core);
+  void draw(Core *core);
   static void registerOverrides(native::NativeOverrideCatalog &natives);
+
+private:
+  // A rope's stake: the nearest place behind its anchor, away from the deck, where ground is drawn flat all round.
+  struct Stake {
+    std::int32_t x = 0;
+    std::int32_t z = 0;
+    std::int32_t foot = 0; // World Y, pointing down
+  };
+  struct Tie {
+    std::uint32_t map = 0;
+    std::array<std::int32_t, 4> ends{}; // deck x, z and anchor x, z
+    std::optional<Stake> stake;
+  };
+  std::optional<Stake> stakeFor(Core &core, const std::array<std::int32_t, 4> &ends);
+
+  std::vector<Tie> ties_;
 };
 
 } // namespace tomba::render
