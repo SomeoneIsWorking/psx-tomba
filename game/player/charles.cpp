@@ -66,6 +66,7 @@ constexpr double kPullEase = 1.0 / 8.0;
 constexpr double kPullStep = 24.0;
 constexpr std::uint32_t kHitRadiusField = 0x80u;  // an actor's XZ hitbox radius
 constexpr std::int16_t kHitRadius = 0xAA;         // his, from FUN_8011C52C
+constexpr double kEdgeReach = 1.5; // the view x error of his whole-unit position: under one unit in x and in z
 // +0x84, an actor's origin to its feet: Tomba's growth snap keeps G+0x32 + G+0x84 fixed, and his ground probe G+0x62
 // is the same height. His, from FUN_8011C52C.
 constexpr std::uint32_t kFeetField = 0x84u;
@@ -566,13 +567,9 @@ bool Charles::holdOnScreen(Core &core, std::uint32_t node) {
   const double hi = (window.right - v.ofx) * v.z / v.h - radius;
   const double target = lo > hi ? (lo + hi) / 2.0 : std::clamp(v.x, lo, hi);
   const double shift = target - v.x;
-  if (shift == 0.0) {
-    return true;
-  }
   if (std::abs(shift) > radius) {
     return false;
   }
-  // Along the view's first row in x and z, scaled so view x moves by the shift; the floor keeps his height.
   const std::uint32_t m = render::CameraLattice::kCameraMatrix;
   const double rx = s16(core, m);
   const double rz = s16(core, m + 4u);
@@ -580,6 +577,18 @@ bool Charles::holdOnScreen(Core &core, std::uint32_t node) {
   if (flat == 0.0) {
     return false;
   }
+  // At an edge (within the error of the whole units the view reads) G2's run meets it as a wall, or the run would go
+  // on into it and have to skid back out before he could turn.
+  if (lo <= hi) {
+    const double out = v.x >= hi - kEdgeReach ? 1.0 : v.x <= lo + kEdgeReach ? -1.0 : 0.0;
+    if (out != 0.0) {
+      body_.meetWall(core, out * rx, out * rz);
+    }
+  }
+  if (shift == 0.0) {
+    return true;
+  }
+  // Along the view's first row in x and z, scaled so view x moves by the shift; the floor keeps his height.
   for (const auto [axis, along] : {std::pair{0x2Cu, rx}, std::pair{0x34u, rz}}) {
     const std::int32_t step = static_cast<std::int32_t>(shift * along * 4096.0 / flat * 65536.0);
     core.mem_w32(node + axis, core.mem_r32(node + axis) + static_cast<std::uint32_t>(step));

@@ -55,6 +55,9 @@ public:
   // Tomba_biteStart (0x8001FDB4) while his contact pass runs: the enemy in a0 is taken by G2, as retail's takes it for
   // G. False outside the pass: the original runs for Tomba.
   bool bite(Core &core);
+  // Something holds him back: a wall to G2's run on the side (`outX`, `outZ`) points to, as Tomba's wall probe answers
+  // one, so his run brakes into it and turns away from it at once.
+  void meetWall(Core &core, double outX, double outZ);
 
 private:
   std::uint32_t records() const {
@@ -66,6 +69,7 @@ private:
   // The enemies the area's Tomba contact walk answers through ActorTomba_type7Interact, met by G2.
   void contacts(Core &core, std::uint32_t node);
   void release(Core &core);
+  void pushedBack(Core &core, std::uint32_t node);
 
   std::uint32_t block_ = 0;
   std::uint16_t held_ = 0;      // last frame's buttons G2 saw, for the press and release edges

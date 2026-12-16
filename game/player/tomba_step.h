@@ -28,6 +28,9 @@ inline constexpr std::uint32_t kVelocityY = 0x4Au;
 inline constexpr std::uint32_t kDropVelocity = 0x50u;
 inline constexpr std::uint32_t kGroundSpeed = 0x58u;
 inline constexpr std::uint32_t kLean = 0x62u;
+// The wall answer: +0x5F the side (bit 0), the probe's hit this frame (bit 2), push-off (bit 3).
+inline constexpr std::uint32_t kWall = 0x5Fu;
+inline constexpr std::uint32_t kWallProbe = 0x60u; // ActorTomba_settleStep's wall probe hit
 inline constexpr std::uint32_t kFloorAttribute = 0x6Au;
 inline constexpr std::uint32_t kStepClock = 0x40u; // s16: the substate's frame count
 inline constexpr std::uint32_t kHold = 0x78u;

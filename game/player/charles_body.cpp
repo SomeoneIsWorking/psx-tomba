@@ -10,6 +10,7 @@
 #include "player/water_entry.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <utility>
 
@@ -29,6 +30,9 @@ constexpr std::uint32_t kRecordsField = 0xC0u;
 constexpr std::uint32_t kFacing = 0x56u;
 constexpr std::uint32_t kRunHeading = 0x140u; // the run's heading, which the turn bias takes (TombaState::facing)
 constexpr std::uint32_t kOuterState = 4u;  // frameTick's state: 1 runs the mode table
+// +0x5F bit 2: ActorTomba_settleStep's hit, which FUN_8002288C keeps one frame.
+constexpr std::uint8_t kWallThisFrame = 4u;
+constexpr std::uint32_t kRunDirection = 0x48u; // s16 x, then z at +0x4C: the run's direction, which +0x44 scales
 constexpr std::uint8_t kRunning = 1u;
 constexpr std::int16_t kNodeFeet = 0x80; // his node's +0x84, from FUN_8011C52C
 
@@ -234,6 +238,7 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
   // Placed, pushed out by an object or restored from a state since G2 last moved him.
   if (core.mem_r32(node + 0x2Cu) != nodeX_ || core.mem_r32(node + 0x30u) != nodeY_ ||
       core.mem_r32(node + 0x34u) != nodeZ_) {
+    pushedBack(core, node);
     syncFromNode(core, node);
   }
   if (core.mem_r8(block_ + kOuterState) != kRunning || !modeAllowed(core, core.mem_r8(block_ + field::kMode))) {
@@ -264,6 +269,11 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
   core.mem_w16(kPadReleased, static_cast<std::uint16_t>(held_ & ~held));
   held_ = held;
 
+  // FUN_8002288C, the head of Tomba's frame: the wall answer lasts one frame past the probe or edge that gave it.
+  if ((core.mem_r8(block_ + field::kWall) & kWallThisFrame) == 0u) {
+    core.mem_w8(block_ + field::kWall, 0u);
+  }
+  core.mem_w8(block_ + field::kWallProbe, 0u);
   psx::cpu::callGuestNow(core, "CharlesBody::step", kTurnBias, block_,
                          static_cast<std::uint32_t>(static_cast<std::int32_t>(s16(core, block_ + kRunHeading))));
   psx::cpu::callGuestNow(core, "CharlesBody::step", kModeTable, block_);
@@ -295,6 +305,25 @@ CharlesBody::Step CharlesBody::step(Core &core, std::uint32_t node, std::uint16_
     --throwFrames_;
   }
   return Step::kMoved;
+}
+
+// An object's push-out (CollisionResolve_cylinderResolve answers G's with +0x5F, his node's with none) or the screen
+// edge put him back: a wall to the run on the side he was put back from. A step longer than his hitbox is a placement.
+void CharlesBody::pushedBack(Core &core, std::uint32_t node) {
+  const double dx = static_cast<std::int32_t>(nodeX_ - core.mem_r32(node + 0x2Cu)) / 65536.0;
+  const double dz = static_cast<std::int32_t>(nodeZ_ - core.mem_r32(node + 0x34u)) / 65536.0;
+  if (std::sqrt(dx * dx + dz * dz) <= s16(core, node + kHitRadiusField)) {
+    meetWall(core, dx, dz);
+  }
+}
+
+// Side 0 is the run's positive direction (RunSpeed's direction 0), side 1 the negative.
+void CharlesBody::meetWall(Core &core, double outX, double outZ) {
+  const double along = outX * s16(core, block_ + kRunDirection) + outZ * s16(core, block_ + kRunDirection + 4u);
+  if (along == 0.0) {
+    return;
+  }
+  core.mem_w8(block_ + field::kWall, static_cast<std::uint8_t>((along > 0.0 ? 0u : 1u) | kWallThisFrame));
 }
 
 void CharlesBody::throwShot(Core &core, std::uint32_t node) {

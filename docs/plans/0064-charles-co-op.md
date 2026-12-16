@@ -67,7 +67,10 @@ From the RE in tomba2-decomp `docs/notes/charles.md`.
   through the scene camera (0x1F8000F8, its translation at +0x14) and the GTE's H, OFX and OFY and moved along the
   camera's right axis until his hitbox (+0x80, 0xAA) is inside the draw window (`wide_window::drawWindow`, the wide
   canvas when wide). A step longer than his hitbox, or an origin still outside the window on either axis or in front
-  of the eye, puts him beside Tomba (issue 0140).
+  of the eye, puts him beside Tomba (issue 0140). At an edge, and whenever an object's push-out puts his node back,
+  his run meets a wall: G2+0x5F takes the side he is held from along his run with bit 2, as
+  `ActorTomba_settleStep`'s wall probe writes it, so Tomba's run brakes into it and starts away from it at once. G2's
+  step clears its wall answer as `FUN_8002288C` clears G's at the head of Tomba's frame (issue 0141).
 - **Camera pull-back.** The eye's distance is the negated s16 0x1F8000EE: `FUN_8006E464` places the eye target at that
   radius round the scene centre and eases the eye half way each frame, and A02, A07 and A0K's camera modes read it too.
   The areas' camera events write it as absolute values (A00 0x8010D1FC: -0x514, -0x3E8, -0x7CE, -0x6A4) and the
@@ -189,7 +192,7 @@ which the mod may not write; a native move set would be a second copy of thousan
      inventory); elsewhere, or out of view, he is back beside Tomba as before.
 
   Setting off after steps 3-5: town and area 2 presents 60/120/180/240 identical across two runs and to the base build.
-  Known, older than these steps: held at the screen edge while running, he cannot turn back from it (issue 0141).
+  Held at the screen edge, he could not turn back from it: fixed 2026-12-16 (issue 0141).
 
 ## Next (user, 2026-12-16, after playing it on the Ally)
 

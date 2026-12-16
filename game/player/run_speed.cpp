@@ -11,6 +11,7 @@ namespace tomba {
 namespace {
 
 using tomba_field::kAirState;
+using tomba_field::kWall;
 
 constexpr std::uint32_t kRunSpeedStep = 0x80055FBCu;
 constexpr std::uint32_t kSpeedRows = 0x800A455Cu;   // {accel, step, cap, brake} by G+0x6D
@@ -19,7 +20,6 @@ constexpr std::uint32_t kForcedSlowA = 0x800BF816u; // both set: the cap is 0xC0
 constexpr std::uint32_t kForcedSlowB = 0x800BF84Du;
 
 constexpr std::uint32_t kSpeedX = 0x44u;
-constexpr std::uint32_t kWall = 0x5Fu; // bit 0 the wall side, bit 3 a wall to push off
 constexpr std::uint32_t kTurnFrames = 0x96u;
 constexpr std::uint32_t kDirection = 0x149u; // last direction; 4/5 the turn skid
 constexpr std::uint32_t kSlowWalk = 0x14Bu;
