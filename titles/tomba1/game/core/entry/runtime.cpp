@@ -1,5 +1,6 @@
 #include "runtime.h"
 
+#include "area_model_blocks.h"
 #include "backdrop_ring.h"
 #include "cd_native_startup.h"
 #include "context.h"
@@ -79,7 +80,7 @@ void Runtime::registerOverrides(Game &game) {
       install(0x800614B4u, "gpuTimeoutExpiredOverride", gpuTimeoutExpiredOverride) &&
       install(kDmaCallbackEntry, "dmaCallbackOverride", dmaCallbackOverride) && installMeshDraw(install) &&
       installSpriteParts(install) && installHudAnchor(install) && installLoadingCard(install) &&
-      installObjectCull(install);
+      installObjectCull(install) && installAreaModelBlocks(install);
   if (!installed) {
     lucent::error("tomba1-runtime", "native override registration refused");
     std::abort();
