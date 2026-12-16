@@ -18,6 +18,9 @@ public:
   // middle, as host packets after their OT slots. False, nothing drawn, for a piece that is
   // culled, is not a link (the hook piece), or finds the host packets full.
   static bool draw(Core &core, const ListCall &call);
+  // The links' own draw site, host-only (no guest function starts at an odd address): each tests and writes depth.
+  static constexpr std::uint32_t kSite = 0x80133F39u;
+  static void markDepth(Core &core);
 };
 
 } // namespace tomba::render

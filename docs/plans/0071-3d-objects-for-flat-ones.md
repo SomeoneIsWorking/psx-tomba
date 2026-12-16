@@ -96,10 +96,13 @@ User, 2026-12-16 (Fedora): "Just reminded me of 3D chains also".
 A01's chains are flat GT4 pieces, one per 0x50 units, through A01's quad submit 0x80133F38 (tomba2-decomp
 `docs/notes/a01-chains.md`). Under `ModSettings::solidObjects`, `ChainModel` (`game/render/chain_model.h`) draws each
 piece as two round links, a side-on one at its top and a face-on one at its middle, from the piece's own corners, art
-(the face-on link's rim row) and corner light. The links go to psxport's host packets after their OT slots, because
-the guest pool has no room for them. The hook piece, culled pieces and a full host-packet store fall back to the flat
-piece. The round bars, ropes and links share one owner, `RoundBars` (`game/render/round_bar.h`), and the ladders share
-its side angles and light. Checked in A01: round links alternate down the chain with their rim shading, and the far
-lit chain shows as links where it was edge-on and flat. With the option off, two runs of A00 entry 6 were
-byte-identical.
+and corner light. A link is one swept tube of round wire (shared sections at each joint, six sides, Gouraud-lit from
+its normals against the eye, the art's rim metal as its texel) sent as host packets after their OT slots under their
+own host-only draw site, which psxport's depth test marks (`ChainModel::kSite`, `DepthOrder::Polygon`): the links test
+and write depth per pixel, so they interlock. The hook piece, culled pieces and a piece whose links the host packets
+have no room for fall back to the flat piece, whole. The round bars, ropes and links share one owner, `RoundBars`
+(`game/render/round_bar.h`), and the ladders share its side angles and light.
 
+A first build drew each link as separate flat-shaded tubes sorted only by OT bucket; the user: "those chains look
+really bad", "you can render them natively". Checked in A01: smooth interlocking links in the chain's metal colour; with
+the option off, A00 entry 6 was byte-identical across runs and to the earlier build.

@@ -39,6 +39,7 @@
 #include "backdrop_plane.h"
 #include "backdrop_sprites.h"
 #include "collision_resolve.h" // class CollisionResolve — actor-vs-object cylinder resolve (0x80023D48)
+#include "chain_model.h"
 #include "cube_text_ledger.h"  // class CubeTextLedger — cube-text popup ledger (deactivate/spawn)
 #include "cutscene_camera.h" // class CutsceneCamera — resetFollowAccum/pushMode/restoreMode/snapToMasterOffsetY200/orbitTick
 #include "demo.h"            // class Demo — DEMO main-menu title cursor sub-machine (registerOverrides)
@@ -131,6 +132,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
       natives); // A00-overlay GROUND/SCENE GT3/GT4 + entity loop (0x8013FB88/8013FE58/801401B8)
   OverlayGroundGt3Gt4::markDepth(game.core);
   Render::markBillboardDepth(game.core);
+  render::ChainModel::markDepth(game.core);
   TileGridLayer::registerOverrides(
       natives); // A00-overlay field scroll-wrap + tile-grid sprite emitter (0x8011534C/0x80115598)
   render::BackdropPlane::registerOverrides(natives);    // A0E boss arena waterfall plane (0x80110CA4)

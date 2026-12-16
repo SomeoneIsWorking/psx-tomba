@@ -1,6 +1,7 @@
 // game/render/round_bar.h — RoundBars: round bars and chain-link rings for the solid objects (plan 0071), built from
 // shaded POLY_FT4s through a guest's quad projection (QuadRtptSubmit) under the object's GTE rotation, linked into the
-// guest's packet pool or, for geometry the pool has no room for, inserted after their OT slots as host packets.
+// guest's packet pool (flat, the guest's POLY_FT4) or, for geometry the pool has no room for, inserted after their OT
+// slots as host packets (Gouraud POLY_GT4s).
 #pragma once
 
 #include "emit_memory.h"
@@ -11,6 +12,8 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
+#include <vector>
 
 namespace psx::cpu {
 class Gte;
@@ -89,18 +92,11 @@ public:
   std::array<std::uint8_t, 3> tint{kNeutral, kNeutral, kNeutral}; // the colour a fully lit face takes
   int sides = RoundSides::kDefault; // around a whole bar; the half facing the eye is drawn
 
-  // The most quads tube() links for a bar of `length`, and ring() for one ring; whether `quads` more fit the host
-  // packets.
-  [[nodiscard]] int tubeQuads(const BarSpan &span, double length, bool capped = false) const;
-  [[nodiscard]] int ringQuads() const;
+  // Whether `quads` more fit the host packets.
   [[nodiscard]] bool hostFits(int quads) const;
 
-  // One shaded textured quad, its corners in the guest's Z order with their (s, t) on `art`.
-  void quad(const BarArt &art,
-            const std::array<math::Vec3, 4> &at,
-            const std::array<std::array<double, 2>, 4> &st,
-            double shade) const;
-  // A round bar from `base` along unit `axis` for `length`; `capped` closes its far end when the eye sees it.
+  // A round bar from `base` along unit `axis` for `length`; `capped` closes its far end when the eye sees it; held as
+  // path()'s are, at the bias it is held at.
   void tube(const BarArt &art,
             const BarSpan &span,
             const math::Vec3 &base,
@@ -108,8 +104,17 @@ public:
             double length,
             double radius,
             bool capped = false) const;
+  // A round bar of `radius` swept through `points` in turn (and back to the first when `closed`) as one surface,
+  // each joint's section halfway between its two runs: its sides facing the eye are held for flush().
+  void path(const BarArt &art,
+            const BarSpan &span,
+            std::span<const math::Vec3> points,
+            double radius,
+            bool closed = false) const;
+  // The held sides drawn back to front, or none and false when the host packets have no room for them all.
+  bool flush() const;
   // A chain link: a ring of round wire `wire` thick at `centre`, `length` long along unit `axis` and `width` wide in
-  // the plane whose unit normal is `normal`, its ends rounded.
+  // the plane whose unit normal is `normal`, its ends rounded; held as path()'s are.
   void ring(const BarArt &art,
             const BarSpan &span,
             const math::Vec3 &centre,
@@ -119,9 +124,12 @@ public:
             double width,
             double wire) const;
 
-  // Corner `i` of the place's quad, and the quad submitted as the template stands.
+  // Corner `i` of the place's quad, and the quad submitted as the template stands (the place's own in the guest's
+  // pool, a host-only POLY_GT4 for host packets).
   void corner(std::uint32_t i, const math::Vec3 &p) const;
-  void submit() const;
+  void submit() const {
+    submit(bias);
+  }
   [[nodiscard]] const Place &place() const {
     return mPlace;
   }
@@ -135,6 +143,25 @@ private:
   psx::present::EmitMemory mMemory;
   std::optional<std::uint32_t> mHostSite;
   Place mPlace;
+  std::uint32_t mTemplate = 0;
+  struct Face {
+    BarArt art;
+    std::array<math::Vec3, 4> at;
+    std::array<std::array<double, 2>, 4> st;
+    std::array<double, 4> light;
+    double depth = 0.0;
+    std::uint32_t bias = 0;
+  };
+  mutable std::vector<Face> mHeld;
+
+  void hold(const BarArt &art,
+            const std::array<math::Vec3, 4> &at,
+            const std::array<std::array<double, 2>, 4> &st,
+            const std::array<double, 4> &light) const;
+  // One textured quad, its corners in the guest's Z order with their (s, t) on its art and their light: Gouraud as
+  // host packets, flat at the corners' mean in the guest's pool.
+  void quad(const Face &face) const;
+  void submit(std::uint32_t at) const;
   psx::present::ScreenCull mVisible;
   math::Vec3 mEye;
 };

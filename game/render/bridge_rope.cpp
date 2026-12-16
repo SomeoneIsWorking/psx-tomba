@@ -182,6 +182,7 @@ void BridgeRope::draw(Core *core) {
       stakeFor(*core, {deckX, memory.mem_r16s(kDeck + 4u), deckX, memory.mem_r16s(kAnchor + 4u)});
   if (!stake) {
     rope.tube(art, wrapped, {0.0, 0.0, 0.0}, {0.0, -1.0, 0.0}, length, radius);
+    rope.flush();
     return;
   }
   const double stakeX = stake->x;
@@ -207,6 +208,7 @@ void BridgeRope::draw(Core *core) {
             up,
             kBandLength,
             kStakeRadius * kBandRadius);
+  rope.flush();
 }
 
 void BridgeRope::registerOverrides(native::NativeOverrideCatalog &natives) {

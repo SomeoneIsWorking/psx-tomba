@@ -2,6 +2,7 @@
 #include "chain_model.h"
 
 #include "core.h"
+#include "depth_test.h"
 #include "horizontal_visibility_cull.h"
 #include "quad_rtpt_submit.h"
 #include "round_bar.h"
@@ -26,9 +27,10 @@ constexpr std::uint8_t kRawTexture = 0x01; // the code bit for texels unlit
 // with wire 3 texels thick, long enough that each link's ends pass through its neighbours.
 constexpr double kWidth = 10.0 / 16.0;
 constexpr double kWire = 1.5 / 16.0;
-// The wire's cross-section on the art (16 x 16 texels a piece): row 14 of the face-on link's left side, its lit edge
-// at texel 1 to its dark edge at texel 4.
-constexpr BarSpan kRim{.s0 = 1.0 / 16.0, .s1 = 4.4 / 16.0, .t0 = 14.0 / 16.0, .t1 = 14.0 / 16.0};
+constexpr int kSides = 6; // round the wire, Gouraud-lit
+// The wire's metal on the art (16 x 16 texels a piece): row 14 of the face-on link's rim between its lit edge (texel 1)
+// and its dark one (texel 4); the links' own light shades it.
+constexpr BarSpan kRim{.s0 = 2.5 / 16.0, .s1 = 2.5 / 16.0, .t0 = 14.0 / 16.0, .t1 = 14.0 / 16.0};
 
 Vec3 cornerAt(const psx::present::EmitMemory &memory, std::uint32_t at) {
   return {static_cast<double>(memory.mem_r16s(at)),
@@ -52,14 +54,8 @@ bool ChainModel::draw(Core &core, const ListCall &call) {
     return false; // the guest submit culls it the same way
   }
   const RoundBars::Place place{.templateAt = call.list, .cornersAt = call.a1, .sp = call.sp, .ot = call.ot};
-  RoundBars bars(memory,
-                 place,
-                 visible,
-                 GteFrame::read(core.gte()).eye(),
-                 QuadRtptSubmit::kA01ChainLink);
-  if (!bars.hostFits(2 * bars.ringQuads())) {
-    return false;
-  }
+  RoundBars bars(memory, place, visible, GteFrame::read(core.gte()).eye(), kSite);
+  bars.sides = kSides;
 
   BarArt art{.page = memory.mem_r16(call.list + kPage), .clut = memory.mem_r16(call.list + kClut)};
   for (std::size_t i = 0; i < 4u; ++i) {
@@ -89,7 +85,11 @@ bool ChainModel::draw(Core &core, const ListCall &call) {
   bars.ring(art, kRim, top, axis, across, length, width, wire);
   bars.ring(art, kRim, math::add(top, math::scale(axis, pitch)), axis, facing, length, width, wire);
 
-  return true;
+  return bars.flush();
+}
+
+void ChainModel::markDepth(Core &core) {
+  core.depthTest.mark(kSite, psx::present::DepthOrder::Polygon);
 }
 
 } // namespace tomba::render

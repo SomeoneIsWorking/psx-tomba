@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 namespace tomba::render {
 
@@ -18,17 +19,15 @@ namespace {
 using math::Vec3;
 
 constexpr std::uint8_t kShadedQuad = 0x2C;
-constexpr std::uint32_t kTemplateWords = 10u; // a POLY_FT4 with its tag
+constexpr std::uint8_t kGouraudQuad = 0x3C;
+// A host quad: a POLY_GT4 with its tag, kept whatever its area.
+constexpr QuadRtptSubmit::Layout kHostQuad{
+    .templateWords = QuadRtptSubmit::kGt4.templateWords, .screen = QuadRtptSubmit::kGt4.screen, .flatArea = -1};
 constexpr std::uint32_t kCornerBytes = 4u * 8u;
 constexpr std::uint32_t kSubmitFrameBytes = 16u; // FUN_8003B320 scratches this much below its sp
 constexpr double kEdgeShade = 0.45;
 constexpr double kCapShade = 0.85;
-constexpr int kArcPieces = 3;         // per rounded end of a ring
-constexpr double kJointOverlap = 0.4; // a ring piece runs on past each joint by this many wire radii
-
-int pieces(const BarSpan &span, double length) {
-  return span.repeat > 0.0 ? static_cast<int>(std::ceil(length / span.repeat)) : 1;
-}
+constexpr std::size_t kArcPieces = 4; // per rounded end of a ring
 
 } // namespace
 
@@ -86,9 +85,10 @@ RoundBars::RoundBars(const psx::present::EmitMemory &memory,
                      std::optional<std::uint32_t> hostSite)
     : mHost(hostSite ? std::make_unique<psx::present::HostMemory>() : nullptr), mGuest(memory),
       mMemory(mHost ? psx::present::EmitMemory(memory.core(), *mHost) : memory), mHostSite(hostSite), mPlace(place),
+      mTemplate(hostSite ? place.sp - kSubmitFrameBytes - kHostQuad.templateWords * 4u : place.templateAt),
       mVisible(visible), mEye(eye) {
   if (mHost) {
-    mHost->zero(place.templateAt, kTemplateWords * 4u);
+    mHost->zero(mTemplate, kHostQuad.templateWords * 4u);
     mHost->zero(place.cornersAt, kCornerBytes);
     mHost->zero(place.sp - kSubmitFrameBytes, kSubmitFrameBytes);
   }
@@ -98,15 +98,7 @@ RoundBars::~RoundBars() = default;
 
 bool RoundBars::hostFits(int quads) const {
   return mGuest.core().hostPackets.fits(static_cast<std::size_t>(quads),
-                                        static_cast<std::size_t>(quads) * (kTemplateWords - 1u));
-}
-
-int RoundBars::tubeQuads(const BarSpan &span, double length, bool capped) const {
-  return pieces(span, length) * (sides / 2 + 1) + (capped ? sides / 2 : 0);
-}
-
-int RoundBars::ringQuads() const {
-  return (2 + 2 * kArcPieces) * (sides / 2 + 1);
+                                        static_cast<std::size_t>(quads) * (kHostQuad.templateWords - 1u));
 }
 
 void RoundBars::corner(std::uint32_t i, const Vec3 &p) const {
@@ -116,43 +108,71 @@ void RoundBars::corner(std::uint32_t i, const Vec3 &p) const {
   }
 }
 
-void RoundBars::quad(const BarArt &art,
+void RoundBars::hold(const BarArt &art,
                      const std::array<Vec3, 4> &at,
                      const std::array<std::array<double, 2>, 4> &st,
-                     double shade) const {
-  const std::uint32_t tmpl = mPlace.templateAt;
+                     const std::array<double, 4> &light) const {
+  Vec3 middle{};
+  for (const Vec3 &corner : at) {
+    middle = math::add(middle, math::scale(corner, 0.25));
+  }
+  mHeld.push_back({.art = art,
+                   .at = at,
+                   .st = st,
+                   .light = light,
+                   .depth = math::length(math::subtract(mEye, middle)),
+                   .bias = bias});
+}
+
+void RoundBars::quad(const Face &face) const {
+  const BarArt &art = face.art;
+  const auto &at = face.at;
+  const auto &st = face.st;
+  const auto &light = face.light;
   for (std::uint32_t i = 0; i < 4u; ++i) {
     corner(i, at[i]);
   }
-  for (std::uint32_t k = 0; k < 3u; ++k) {
-    mMemory.mem_w8(tmpl + 4u + k, static_cast<std::uint8_t>(std::lround(tint[k] * shade)));
+  const auto colour = [&](std::uint32_t to, double shade) {
+    for (std::uint32_t k = 0; k < 3u; ++k) {
+      mMemory.mem_w8(to + k, static_cast<std::uint8_t>(std::clamp(std::lround(tint[k] * shade), 0L, 255L)));
+    }
+  };
+  if (mHostSite) {
+    for (std::uint32_t i = 0; i < 4u; ++i) {
+      colour(mTemplate + 4u + i * 12u, light[i]);
+      mMemory.mem_w16(mTemplate + 0x0Cu + i * 12u, art.texel(st[i][0], st[i][1]));
+    }
+    mMemory.mem_w8(mTemplate + 7u, kGouraudQuad);
+    mMemory.mem_w16(mTemplate + 0x0Eu, art.clut);
+    mMemory.mem_w16(mTemplate + 0x1Au, art.page);
+  } else {
+    colour(mTemplate + 4u, (light[0] + light[1] + light[2] + light[3]) / 4.0);
+    mMemory.mem_w8(mTemplate + 7u, kShadedQuad);
+    mMemory.mem_w16(mTemplate + 0x0Cu, art.texel(st[0][0], st[0][1]));
+    mMemory.mem_w16(mTemplate + 0x0Eu, art.clut);
+    mMemory.mem_w16(mTemplate + 0x14u, art.texel(st[1][0], st[1][1]));
+    mMemory.mem_w16(mTemplate + 0x16u, art.page);
+    mMemory.mem_w16(mTemplate + 0x1Cu, art.texel(st[2][0], st[2][1]));
+    mMemory.mem_w16(mTemplate + 0x24u, art.texel(st[3][0], st[3][1]));
   }
-  mMemory.mem_w8(tmpl + 7u, kShadedQuad);
-  mMemory.mem_w16(tmpl + 0x0Cu, art.texel(st[0][0], st[0][1]));
-  mMemory.mem_w16(tmpl + 0x0Eu, art.clut);
-  mMemory.mem_w16(tmpl + 0x14u, art.texel(st[1][0], st[1][1]));
-  mMemory.mem_w16(tmpl + 0x16u, art.page);
-  mMemory.mem_w16(tmpl + 0x1Cu, art.texel(st[2][0], st[2][1]));
-  mMemory.mem_w16(tmpl + 0x24u, art.texel(st[3][0], st[3][1]));
-  submit();
+  submit(face.bias);
 }
 
-void RoundBars::submit() const {
-  const ListCall call{
-      .list = mPlace.templateAt, .ot = mPlace.ot, .count = bias, .sp = mPlace.sp, .a1 = mPlace.cornersAt};
+void RoundBars::submit(std::uint32_t at) const {
+  const ListCall call{.list = mTemplate, .ot = mPlace.ot, .count = at, .sp = mPlace.sp, .a1 = mPlace.cornersAt};
   if (!mHostSite) {
     QuadRtptSubmit::submit(mMemory, call, mVisible, QuadRtptSubmit::kFt4);
     return;
   }
   const std::optional<QuadRtptSubmit::Projected> projected =
-      QuadRtptSubmit::project(mMemory, call, mVisible, QuadRtptSubmit::kFt4);
+      QuadRtptSubmit::project(mMemory, call, mVisible, kHostQuad);
   if (!projected) {
     return;
   }
-  std::array<std::uint32_t, kTemplateWords - 1u> body{};
-  std::array<psx::gte::WordPlace, kTemplateWords - 1u> places{};
-  mMemory.readWords(mPlace.templateAt + 4u, body);
-  mMemory.readPlaces(mPlace.templateAt + 4u, places);
+  std::array<std::uint32_t, kHostQuad.templateWords - 1u> body{};
+  std::array<psx::gte::WordPlace, kHostQuad.templateWords - 1u> places{};
+  mMemory.readWords(mTemplate + 4u, body);
+  mMemory.readPlaces(mTemplate + 4u, places);
   const OrderingTable table(mGuest, mPlace.ot);
   Core &core = mGuest.core();
   core.hostPackets.insertAfter(
@@ -192,13 +212,13 @@ void RoundBars::tube(const BarArt &art,
       }
       const double s0 = span.s0 + (span.s1 - span.s0) * RoundSides::across(a0);
       const double s1 = span.s0 + (span.s1 - span.s0) * RoundSides::across(a1);
-      quad(art,
+      hold(art,
            {math::add(near, around(a0)),
             math::add(near, around(a1)),
             math::add(far, around(a0)),
             math::add(far, around(a1))},
            {{{s0, span.t0}, {s1, span.t0}, {s0, span.t1}, {s1, span.t1}}},
-           RoundSides::light((a0 + a1) / 2.0));
+           {RoundSides::light(a0), RoundSides::light(a1), RoundSides::light(a0), RoundSides::light(a1)});
     }
   }
   const Vec3 end = math::add(base, math::scale(axis, length));
@@ -210,14 +230,93 @@ void RoundBars::tube(const BarArt &art,
     return std::array<double, 2>{RoundSides::across(a), 0.5 + 0.5 * std::cos(a)};
   };
   for (int j = 0; j < sides; j += 2) {
-    quad(art,
+    hold(art,
          {end,
           math::add(end, around(edge(j))),
           math::add(end, around(edge(j + 2))),
           math::add(end, around(edge(j + 1)))},
          {{{0.5, 0.5}, st(edge(j)), st(edge(j + 2)), st(edge(j + 1))}},
-         kCapShade);
+         {kCapShade, kCapShade, kCapShade, kCapShade});
   }
+}
+
+void RoundBars::path(
+    const BarArt &art, const BarSpan &span, std::span<const Vec3> points, double radius, bool closed) const {
+  const std::size_t n = points.size();
+  if (n < 2u) {
+    return;
+  }
+  const auto point = [&](std::ptrdiff_t i) -> const Vec3 & {
+    const auto count = static_cast<std::ptrdiff_t>(n);
+    return points[static_cast<std::size_t>(closed ? (i % count + count) % count
+                                                  : std::clamp<std::ptrdiff_t>(i, 0, count - 1))];
+  };
+  // Each section's frame: along the path, and two directions round it carried from the section before.
+  std::vector<std::array<Vec3, 2>> round(n);
+  Vec3 carried{};
+  for (std::size_t i = 0; i < n; ++i) {
+    const auto at = static_cast<std::ptrdiff_t>(i);
+    const Vec3 along = math::normalised(math::subtract(point(at + 1), point(at - 1)));
+    if (i == 0u) {
+      const Vec3 bend = math::cross(math::subtract(point(at + 1), point(at)), math::subtract(point(at - 1), point(at)));
+      carried = math::length(bend) > 1e-6
+                    ? math::normalised(bend)
+                    : math::normalised(
+                          math::cross(along, std::abs(along[1]) < 0.9 ? Vec3{0.0, 1.0, 0.0} : Vec3{1.0, 0.0, 0.0}));
+    }
+    carried = math::normalised(math::subtract(carried, math::scale(along, math::dot(carried, along))));
+    round[i] = {carried, math::cross(along, carried)};
+  }
+  const auto rim = [&](std::size_t i, int j) {
+    const double a = RoundSides::edge(j, sides);
+    return math::add(math::scale(round[i][0], std::cos(a)), math::scale(round[i][1], std::sin(a)));
+  };
+  // A corner's light from its normal: full facing the eye, kEdgeShade side-on.
+  const auto lit = [&](const Vec3 &at, const Vec3 &normal) {
+    const Vec3 toEye = math::normalised(math::subtract(mEye, at));
+    return RoundSides::light(std::acos(std::clamp(math::dot(normal, toEye), -1.0, 1.0)));
+  };
+  const std::size_t runs = closed ? n : n - 1u;
+  for (std::size_t i = 0; i < runs; ++i) {
+    const std::size_t k = (i + 1u) % n;
+    for (int j = 0; j < sides; ++j) {
+      const Vec3 out =
+          math::normalised(math::add(math::add(rim(i, j), rim(i, j + 1)), math::add(rim(k, j), rim(k, j + 1))));
+      const Vec3 middle = math::add(math::scale(math::add(points[i], points[k]), 0.5), math::scale(out, radius));
+      const Vec3 toEye = math::subtract(mEye, middle);
+      const double facing = math::dot(out, toEye);
+      if (facing <= 0.0) {
+        continue;
+      }
+      const double s0 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j) / sides;
+      const double s1 = span.s0 + (span.s1 - span.s0) * static_cast<double>(j + 1) / sides;
+      const std::array<Vec3, 4> normal{rim(i, j), rim(i, j + 1), rim(k, j), rim(k, j + 1)};
+      const std::array<Vec3, 4> at{math::add(points[i], math::scale(normal[0], radius)),
+                                   math::add(points[i], math::scale(normal[1], radius)),
+                                   math::add(points[k], math::scale(normal[2], radius)),
+                                   math::add(points[k], math::scale(normal[3], radius))};
+      hold(art,
+           at,
+           {{{s0, span.t0}, {s1, span.t0}, {s0, span.t1}, {s1, span.t1}}},
+           {lit(at[0], normal[0]), lit(at[1], normal[1]), lit(at[2], normal[2]), lit(at[3], normal[3])});
+    }
+  }
+}
+
+bool RoundBars::flush() const {
+  std::vector<Face> faces;
+  faces.swap(mHeld);
+  if (mHostSite && !hostFits(static_cast<int>(faces.size()))) {
+    return false;
+  }
+  // Host packets draw in the order inserted, the guest's pool the reverse.
+  std::ranges::sort(faces, [host = mHostSite.has_value()](const Face &a, const Face &b) {
+    return host ? a.depth > b.depth : a.depth < b.depth;
+  });
+  for (const Face &face : faces) {
+    quad(face);
+  }
+  return true;
 }
 
 void RoundBars::ring(const BarArt &art,
@@ -236,23 +335,13 @@ void RoundBars::ring(const BarArt &art,
   std::size_t n = 0;
   for (const double sign : {1.0, -1.0}) {
     const Vec3 end = math::add(centre, math::scale(axis, sign * straight));
-    for (int k = 0; k <= kArcPieces; ++k) {
-      const double a = std::numbers::pi * k / kArcPieces;
+    for (std::size_t k = 0; k <= kArcPieces; ++k) {
+      const double a = std::numbers::pi * static_cast<double>(k) / kArcPieces;
       line.at(n++) = math::add(
           end, math::add(math::scale(across, sign * bend * std::cos(a)), math::scale(axis, sign * bend * std::sin(a))));
     }
   }
-  const double overlap = wire * kJointOverlap;
-  for (std::size_t i = 0; i < line.size(); ++i) {
-    const Vec3 &from = line.at(i);
-    const Vec3 &to = line.at((i + 1) % line.size());
-    const double reach = math::length(math::subtract(to, from));
-    if (reach < 1e-6) {
-      continue;
-    }
-    const Vec3 along = math::scale(math::subtract(to, from), 1.0 / reach);
-    tube(art, span, math::subtract(from, math::scale(along, overlap)), along, reach + 2.0 * overlap, wire);
-  }
+  path(art, span, line, wire, true);
 }
 
 } // namespace tomba::render
