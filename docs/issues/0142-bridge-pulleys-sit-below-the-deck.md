@@ -1,7 +1,7 @@
 ---
 id: 0142
 title: A00 bridge pulleys sit below the deck and the rope flickers
-status: open
+status: fixed
 created: 2026-12-16
 ---
 
@@ -19,3 +19,7 @@ To do, at the owner:
   the cliff edge level with or above the deck, never below it.
 - The deck's own side ropes are still the guest's flat textured strips: draw them as round 3D ropes
   (`RoundBars::path`, as the stretch to the pulley is now).
+
+Fixed 2026-12-16: the rope stretch up the cliff is gone; the pulley's hub is the deck end, where the deck's rope stops,
+on a level bracket into the cliff (`BridgeRope::mountFor`). Checked from the report's state
+(`scratch/pulley2/on/crop.png`). Openings in the cliff for the ropes are plan 0080 (user: "next week").

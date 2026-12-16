@@ -1,5 +1,5 @@
 // game/render/bridge_rope.h — A00's rope-bridge ropes, FUN_80134064: the guest's flat strip, or under
-// ModSettings::solidObjects a round rope over an iron pulley on the cliff face under its anchor's lip (plan 0071).
+// ModSettings::solidObjects an iron pulley at the deck end where the deck's rope stops (plan 0071, issue 0142).
 #pragma once
 
 #include "math/vec3.h"
@@ -32,18 +32,16 @@ public:
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
-  // A rope's pulley on the cliff face under its anchor's lip: the wheel's hub, and where the bracket's arms end in
-  // the rock (world).
+  // Where a pulley's bracket arms end in the rock (world); the hub is the deck end.
   struct Mount {
-    math::Vec3 hub{};
     math::Vec3 bite{};
   };
   struct Tie {
     std::uint32_t map = 0;
-    std::array<std::int32_t, 4> ends{}; // deck x, z and anchor x, z
+    std::array<std::int32_t, 4> ends{}; // deck x, y, z and anchor z
     std::optional<Mount> mount;
   };
-  std::optional<Mount> mountFor(Core &core, const std::array<std::int32_t, 4> &ends, double wheel);
+  std::optional<Mount> mountFor(Core &core, const std::array<std::int32_t, 4> &ends);
 
   std::vector<Tie> ties_;
 };
