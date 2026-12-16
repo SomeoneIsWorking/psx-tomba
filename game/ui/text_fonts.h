@@ -112,10 +112,25 @@ letterGlyphs(const OutlineGrid &grid) {
   return glyphs;
 }
 
-constexpr std::array<OutlineGlyph, kButtons.size()> iconGlyphs() {
-  std::array<OutlineGlyph, kButtons.size()> glyphs{};
+// The icon font's arrows after its buttons, right, left, up and down: a grey fill (index 4) in a white rim (index 1),
+// lettered from PromptFont's solid arrows.
+inline constexpr int kIconArrows = 4;
+inline constexpr std::uint16_t kArrowInk = 15;
+inline constexpr std::array<std::u32string_view, 4> kArrows{U"→", U"←", U"↑", U"↓"};
+inline constexpr psx::present::OutlineLettering kArrowLettering{
+    .fillFirst = 4, .fillCount = 1, .rimIndex = 1, .rimWidth = 1.0};
+
+constexpr std::array<OutlineGlyph, kButtons.size() + kArrows.size()> iconGlyphs() {
+  std::array<OutlineGlyph, kButtons.size() + kArrows.size()> glyphs{};
   for (std::size_t b = 0; b < kButtons.size(); b++) {
     glyphs[b] = kIconGrid.button(kIconButtons + static_cast<int>(b), kButtons[b], true);
+  }
+  for (std::size_t a = 0; a < kArrows.size(); a++) {
+    OutlineGlyph arrow = kIconGrid.glyph(kIconArrows + static_cast<int>(a), 0, OutlineFace::Prompt);
+    arrow.text = kArrows[a];
+    arrow.width = kArrowInk; // the bitmap's ink, its shadow included
+    arrow.height = kArrowInk;
+    glyphs[kButtons.size() + a] = arrow;
   }
   return glyphs;
 }
@@ -142,7 +157,8 @@ inline constexpr int kButtonInk = 4;
 inline constexpr std::array<int, 1> kShadowIndices{6};
 inline constexpr std::array<int, 3> kEdgeIndices{3, 4, 5};
 
-constexpr psx::present::OutlineFont font(std::span<const OutlineGlyph> glyphs) {
+constexpr psx::present::OutlineFont font(std::span<const OutlineGlyph> glyphs,
+                                         const psx::present::OutlineLettering &lettering = {}) {
   return {.page = kPage,
           .glyphs = glyphs,
           .textFace = "Fredoka.ttf",
@@ -154,7 +170,8 @@ constexpr psx::present::OutlineFont font(std::span<const OutlineGlyph> glyphs) {
           .edgeIndices = kEdgeIndices,
           .shadowX = 1,
           .shadowY = 1,
-          .buttonInk = kButtonInk};
+          .buttonInk = kButtonInk,
+          .lettering = lettering};
 }
 
 // Continue, New Game, Load Game and Options: sprite definitions 0x90, 0x8E, 0x8F and 0x91.
@@ -216,7 +233,7 @@ constexpr Font digitFamily(int digit) {
 inline constexpr std::array<psx::present::OutlineFont, 8> kFonts{
     font(kTextGlyphs),
     font(kSmallGlyphs),
-    font(kIconGlyphs),
+    font(kIconGlyphs, kArrowLettering),
     {.page = {.x = 832, .y = 256, .depth = psx::gpu::TexDepth::Indexed4},
      .glyphs = kLabelGlyphs,
      .textFace = "Sniglet-ExtraBold.ttf",
