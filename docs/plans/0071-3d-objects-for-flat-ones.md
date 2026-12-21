@@ -125,3 +125,10 @@ cannot clear the face, keeps the guest's straight run. Wheel, fittings and the c
 (`kIron`, `BarArt::metal`), lit from their normals against the eye. Rope and pulley go on their own host-only draw
 site, depth-tested as the chains' are (`BridgeRope::kSite`). Checked from entry 6 and from the far ledge: a pulley at
 each lip with the rope over it; off, byte-identical to the earlier build.
+
+As it stands (2026-12-22, issues 0142 and 0143): the deck's ends bob up to 60 units with the bridge, so the pulley is
+fixed to the cliff instead. `BridgeRope::lipAt` walks the drawn ground from behind the rope's anchor toward the deck to
+the last point before it falls more than two units a unit across; the hub is level with that lip and its flanges just
+clear it. The rope is a round bar from the deck's corner to the hub. The wheel is projected under the camera alone,
+from the hub, so the rope's turning rotation cannot move it. No rope runs over the ledge to the guest's anchor. With no
+ground drawn there the rope keeps the guest's straight run and has no pulley.

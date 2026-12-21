@@ -2,11 +2,13 @@
 // docs/notes/sector-visibility-gates.md (FUN_801341E8) for where each rope runs.
 #include "bridge_rope.h"
 
+#include "camera_lattice.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
 #include "depth_test.h"
 #include "entry/mod_settings.h"
 #include "entry/session.h"
+#include "gte_registers.h"
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
 #include "list_job.h"
@@ -31,7 +33,7 @@ constexpr std::uint32_t kFrameBytes = 0x70u;
 constexpr std::uint32_t kTemplate = 0x10u;
 constexpr std::uint32_t kCorners = 0x38u;
 constexpr std::int16_t kSegment = 0x78;
-constexpr std::uint32_t kBucketBias = static_cast<std::uint32_t>(-8); // the rope's; the stake sorts at its own depth
+constexpr std::uint32_t kBucketBias = static_cast<std::uint32_t>(-8); // the rope's; the pulley sorts at its own depth
 
 // The rope's art on the bridge node.
 constexpr std::uint32_t kPage = 0x60u;
@@ -45,13 +47,15 @@ constexpr std::uint8_t kRawQuad = 0x2D;
 // composed the rope's rotation with.
 constexpr std::uint32_t kDeck = 0x1F8000C0u;
 constexpr std::uint32_t kAnchor = 0x1F8000C8u;
-constexpr std::uint32_t kView = 0x1F8000F8u;
+constexpr std::uint32_t kView = CameraLattice::kCameraMatrix;
 
-// The pulley at the rope's deck end: the deck's rope ends at the wheel's hub, which turns in the rope's upright
-// plane against the cliff, drawn only where the ground rises to the hub's height toward the anchor within
-// kFaceSearch world units.
-constexpr double kFaceStep = 4.0;
-constexpr double kFaceSearch = 400.0;
+// The pulley's cliff: walking from behind the rope's anchor toward the deck, the last drawn ground before it falls
+// more than kLipFall down a unit across.
+constexpr std::int32_t kLipStep = 4;
+constexpr std::int32_t kLipBehind = 100;
+constexpr std::int32_t kLipReach = 200;
+constexpr std::int32_t kLipFall = 2;
+constexpr double kFaceGap = 4.0; // between the flanges and the lip
 constexpr double kAxleOut = 3.0; // the axle past each flange
 constexpr int kWheelSides = 16;
 
@@ -69,10 +73,8 @@ struct Pulley {
 
   static Pulley of(double rope) {
     const double wheel = kWheel * rope;
-    return {.wheel = wheel,
-            .width = 2.0 * (rope + kFlange),
-            .flange = wheel + kFlangeRise * rope,
-            .axle = kAxle * wheel};
+    return {
+        .wheel = wheel, .width = 2.0 * (rope + kFlange), .flange = wheel + kFlangeRise * rope, .axle = kAxle * wheel};
   }
 };
 
@@ -112,28 +114,46 @@ void strip(const RoundBars &bars, const BarArt &art, std::int16_t half, std::int
   bars.submit();
 }
 
+// The wheel and its axle, iron, about the hub at the frame's origin; the axle lies along world x.
+void drawPulley(RoundBars &bars, const Pulley &pulley, const Vec3 &eye) {
+  const BarArt iron{.metal = kIron};
+  const Vec3 outward{eye[0] >= 0.0 ? 1.0 : -1.0, 0.0, 0.0};
+  const double axleHalf = pulley.width / 2.0 + kAxleOut;
+  bars.tube(iron, {}, math::scale(outward, -axleHalf), outward, 2.0 * axleHalf, pulley.axle, true);
+  // The groove between two flanges.
+  bars.sides = kWheelSides;
+  const double groove = pulley.width - 2.0 * Pulley::kFlange;
+  bars.tube(iron, {}, math::scale(outward, -groove / 2.0), outward, groove, pulley.wheel, true);
+  for (const double side : {-1.0, 1.0}) {
+    const double from = side * (groove / 2.0) + (side < 0.0 ? -Pulley::kFlange : 0.0);
+    bars.tube(iron, {}, math::scale(outward, from), outward, Pulley::kFlange, pulley.flange, true);
+  }
+  bars.flush();
+}
+
 } // namespace
 
-bool BridgeRope::nearCliff(Core &core, const std::array<std::int32_t, 4> &ends) {
+std::optional<BridgeRope::Lip> BridgeRope::lipAt(Core &core, std::int32_t x, std::int32_t anchorZ, int toward) {
   const std::uint32_t map = core.mem_r32(GroundMap::kPointer);
-  for (const Tie &tie : ties_) {
-    if (tie.map == map && tie.ends == ends) {
-      return tie.near;
+  for (const Cliff &cliff : cliffs_) {
+    if (cliff.map == map && cliff.x == x && cliff.anchorZ == anchorZ) {
+      return cliff.lip;
     }
   }
-  const double toward = ends[3] > ends[2] ? 1.0 : -1.0;
   const GroundSurface ground(core);
-  bool found = false;
-  for (double by = 0.0; by <= kFaceSearch; by += kFaceStep) {
-    const std::optional<std::int32_t> top =
-        ground.top(ends[0], static_cast<std::int32_t>(std::lround(ends[2] + toward * by)));
-    if (top && *top <= ends[1]) {
-      found = true;
+  std::optional<Lip> lip;
+  for (std::int32_t by = -kLipBehind; by <= kLipReach; by += kLipStep) {
+    const std::int32_t z = anchorZ + toward * by;
+    const std::optional<std::int32_t> top = ground.top(x, z);
+    if (lip && (!top || *top - lip->y > kLipFall * kLipStep)) {
       break;
     }
+    if (top) {
+      lip = Lip{.y = *top, .z = z};
+    }
   }
-  ties_.push_back({.map = map, .ends = ends, .near = found});
-  return found;
+  cliffs_.push_back({.map = map, .x = x, .anchorZ = anchorZ, .lip = lip});
+  return lip;
 }
 
 void BridgeRope::draw(Core *core) {
@@ -175,39 +195,43 @@ void BridgeRope::draw(Core *core) {
   };
   const auto deckX = static_cast<std::int32_t>(memory.mem_r16s(kDeck));
   const Vec3 deck = worldAt(memory, kDeck, deckX);
-  const Vec3 anchor = worldAt(memory, kAnchor, deckX);
-  const Pulley pulley = Pulley::of(radius);
-  if (!nearCliff(*core,
-                 {deckX, memory.mem_r16s(kDeck + 2u), memory.mem_r16s(kDeck + 4u), memory.mem_r16s(kAnchor + 4u)})) {
+  const std::int32_t anchorZ = memory.mem_r16s(kAnchor + 4u);
+  const int toward = deck[2] > anchorZ ? 1 : -1;
+  const std::optional<Lip> lip = lipAt(*core, deckX, anchorZ, toward);
+  if (!lip) {
     rope.tube(art, wrapped, {0.0, 0.0, 0.0}, {0.0, -1.0, 0.0}, length, radius);
     rope.flush();
     return;
   }
-  // The rope stops at the deck end, the hub, in the rope's frame the origin.
-  const Vec3 away = math::normalised({0.0, 0.0, anchor[2] - deck[2]});
-  const Vec3 axle = math::normalised(math::cross(away, {0.0, -1.0, 0.0}));
-
-  // The wheel and its axle, iron.
-  const BarArt iron{.metal = kIron};
-  const Vec3 hubLocal{0.0, 0.0, 0.0};
-  const Vec3 axleLocal = math::normalised(ropeOffset(axle));
-  const Vec3 outward =
-      math::dot(math::subtract(ropeFrame.eye(), hubLocal), axleLocal) >= 0.0 ? axleLocal : math::scale(axleLocal, -1.0);
-  rope.bias = 0;
-  const double axleHalf = pulley.width / 2.0 + kAxleOut;
-  rope.tube(
-      iron, {}, math::subtract(hubLocal, math::scale(outward, axleHalf)), outward, 2.0 * axleHalf, pulley.axle, true);
-  // The groove between two flanges.
-  rope.sides = kWheelSides;
-  const double groove = pulley.width - 2.0 * Pulley::kFlange;
-  rope.tube(
-      iron, {}, math::subtract(hubLocal, math::scale(outward, groove / 2.0)), outward, groove, pulley.wheel, true);
-  for (const double side : {-1.0, 1.0}) {
-    const double from = side * (groove / 2.0) + (side < 0.0 ? -Pulley::kFlange : 0.0);
-    rope.tube(iron, {}, math::add(hubLocal, math::scale(outward, from)), outward, Pulley::kFlange, pulley.flange, true);
+  // The pulley hangs against the cliff, its hub level with the lip, and the rope runs from it to
+  // the deck, where its end shows.
+  const Pulley pulley = Pulley::of(radius);
+  const CameraLattice::Point hub{
+      static_cast<std::int16_t>(deckX),
+      static_cast<std::int16_t>(lip->y),
+      static_cast<std::int16_t>(lip->z + toward * std::lround(pulley.flange + kFaceGap)),
+  };
+  const Vec3 run = ropeOffset(
+      math::subtract({static_cast<double>(hub.x), static_cast<double>(hub.y), static_cast<double>(hub.z)}, deck));
+  const double reach = math::length(run);
+  if (reach > 0.0) {
+    rope.tube(art, wrapped, run, math::scale(run, -1.0 / reach), reach, radius, true);
+    rope.flush();
   }
-  rope.sides = RoundSides::kDefault;
-  rope.flush();
+
+  // Under the camera alone, from the hub, so the swinging rope's rotation never reaches the wheel.
+  psx::cpu::Gte &gte = core->gte();
+  std::array<std::uint32_t, psx::gte::kRotationWords + psx::gte::kTranslationWords> ropeWords{};
+  for (std::uint32_t i = 0; i < ropeWords.size(); ++i) {
+    ropeWords[i] = gte.readControl(psx::gte::kRotation + i);
+  }
+  CameraLattice::loadView(memory, hub);
+  const Vec3 eye = GteFrame::read(gte).eye();
+  RoundBars wheel(memory, place, visible, eye, kSite);
+  drawPulley(wheel, pulley, eye);
+  for (std::uint32_t i = 0; i < ropeWords.size(); ++i) {
+    gte.writeControl(psx::gte::kRotation + i, ropeWords[i]);
+  }
 }
 
 void BridgeRope::markDepth(Core &core) {

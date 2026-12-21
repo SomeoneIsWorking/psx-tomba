@@ -1,9 +1,10 @@
 // game/render/bridge_rope.h — A00's rope-bridge ropes, FUN_80134064: the guest's flat strip, or under
-// ModSettings::solidObjects an iron pulley at the deck end where the deck's rope stops (plan 0071, issue 0142).
+// ModSettings::solidObjects a round rope from the deck to an iron pulley fixed to the cliff's lip (plan 0071, issues
+// 0142 and 0143).
 #pragma once
 
-#include <array>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 struct Core;
@@ -29,15 +30,21 @@ public:
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
-  // Whether the ground rises to the deck end's height toward the anchor, so a pulley there sits against the cliff.
-  struct Tie {
-    std::uint32_t map = 0;
-    std::array<std::int32_t, 4> ends{}; // deck x, y, z and anchor z
-    bool near = false;
+  // The edge of the cliff a rope is anchored on: the ground's height there (World Y points down) and its z.
+  struct Lip {
+    std::int32_t y = 0;
+    std::int32_t z = 0;
   };
-  bool nearCliff(Core &core, const std::array<std::int32_t, 4> &ends);
+  struct Cliff {
+    std::uint32_t map = 0;
+    std::int32_t x = 0;
+    std::int32_t anchorZ = 0;
+    std::optional<Lip> lip;
+  };
+  // The lip near `anchorZ` in the plane `x`, looking `toward` (+1 or -1 in z) the deck; none where no ground is drawn.
+  std::optional<Lip> lipAt(Core &core, std::int32_t x, std::int32_t anchorZ, int toward);
 
-  std::vector<Tie> ties_;
+  std::vector<Cliff> cliffs_;
 };
 
 } // namespace tomba::render

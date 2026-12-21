@@ -71,7 +71,7 @@ public:
   render::SkyClouds skyClouds;                      // OpenSea's clouds, their forms built from the backdrop's sprites
   render::FenceSlab fenceSlab;       // the entity loop's fence records as slabs, under ModSettings::solidObjects
   render::LadderModel ladderModel;   // the entity loop's ladder records as rails and rungs, likewise
-  render::BridgeRope bridgeRope;     // A00's bridge ropes round and staked, likewise
+  render::BridgeRope bridgeRope;     // A00's bridge ropes round, each to its pulley, likewise
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   render::BetterFire betterFire;     // its flames, under ModSettings::betterFire
   render::PlayerModel playerModel;   // Tomba from a visual pack's meshes (psxport plan 0204)

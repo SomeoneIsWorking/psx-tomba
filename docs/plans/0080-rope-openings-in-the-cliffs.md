@@ -27,14 +27,13 @@ with its own art, replacing the invented wheel.
 
 1. RE the mines bridge's openings: area, owner, art (page, CLUT, cells) and how they sit on the face. Note it in
    tomba2-decomp.
-2. Place: each A00 rope's deck end lies on its cliff (`BridgeRope`, `kDeck`); the opening is centred on the deck end,
-   facing along the rope toward the deck, on the face found from `GroundSurface` the way `BridgeRope::nearCliff` finds
-   it, so it sits on proven ground.
+2. Place: the deck ends bob with the bridge (issue 0143), so the opening is fixed to the cliff at the lip
+   `BridgeRope::lipAt` finds from the drawn ground, facing the deck, where the pulley stands now.
 3. Draw under `ModSettings::solidObjects`: the opening with the mines' art (or its look rebuilt natively if the art
    cannot be shared across overlays), depth-tested at `BridgeRope::kSite`, and the deck rope continuing a short way
    into it so its end is hidden inside.
-4. The pulley end: replace the invented wheel with the game's own pulley model at the same place (deck end, against
-   the cliff).
+4. The pulley end: replace the invented wheel with the game's own pulley model at the same place (level with the
+   cliff's lip, against the face).
 5. One constant in `BridgeRope` picks the opening end or the pulley end; each end's code is its own function, and the
    one not picked still builds. Ship with the one the user last asked for.
 6. Show each end: near and far bridge ends at A00, off byte-identical to retail's strip, two runs each.
