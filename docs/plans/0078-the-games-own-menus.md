@@ -94,3 +94,10 @@ Each step is shown with hidden runs at `ires=0`, `fps60=1`, sink 3840x2160, reac
 lane's layer-14 `town.state` over the control channel (`tap`, `step`, `pshot`); captures in `scratch/gamemenu/`
 (`opt3/` the Options and Extras pages, `drop1/` the drop-out, `id/` the three-row pause page against main), reduced
 to 960x540.
+
+## All port options in the game's Options (2026-12-22)
+
+Reports `20261220-210031` and `20261220-210407` (Fedora): the game's Options should hold every port option, in proper
+categories with several levels of submenus. Having better fire in the game's menu and other extras in the RmlUi menu
+is confusing: one was looked for in the other. So step 6 grows: every setting has one home, the game's Options,
+grouped by category (picture, look, gameplay, co-op, controls), each category its own page. Goes with psxport plan 0237.
