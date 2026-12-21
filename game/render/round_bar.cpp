@@ -105,6 +105,14 @@ bool RoundBars::hostFits(int quads) const {
                                         static_cast<std::size_t>(quads) * (kHostQuad.templateWords - 1u));
 }
 
+bool RoundBars::reaches(const std::array<Vec3, 4> &at) const {
+  for (std::uint32_t i = 0; i < 4u; ++i) {
+    corner(i, at[i]);
+  }
+  const ListCall call{.list = mTemplate, .ot = mPlace.ot, .count = bias, .sp = mPlace.sp, .a1 = mPlace.cornersAt};
+  return QuadRtptSubmit::project(mMemory, call, mVisible, mHostSite ? kHostQuad : QuadRtptSubmit::kFt4).has_value();
+}
+
 void RoundBars::corner(std::uint32_t i, const Vec3 &p) const {
   const std::uint32_t at = mPlace.cornersAt + i * 8u;
   for (std::uint32_t k = 0; k < 3u; ++k) {

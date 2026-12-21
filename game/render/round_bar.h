@@ -104,6 +104,9 @@ public:
   // Whether `quads` more fit the host packets.
   [[nodiscard]] bool hostFits(int quads) const;
 
+  // Whether a quad of these corners (the guest's Z order) lies in the draw window and the OT's depth range.
+  [[nodiscard]] bool reaches(const std::array<math::Vec3, 4> &at) const;
+
   // A round bar from `base` along unit `axis` for `length`; `capped` closes its far end when the eye sees it; held as
   // path()'s are, at the bias it is held at.
   void tube(const BarArt &art,

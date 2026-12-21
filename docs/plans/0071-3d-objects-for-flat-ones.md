@@ -99,8 +99,10 @@ piece as two round links, a side-on one at its top and a face-on one at its midd
 and corner light. A link is one swept tube of round wire (shared sections at each joint, six sides, Gouraud-lit from
 its normals against the eye, the art's rim metal as its texel) sent as host packets after their OT slots under their
 own host-only draw site, which psxport's depth test marks (`ChainModel::kSite`, `DepthOrder::Polygon`): the links test
-and write depth per pixel, so they interlock. The hook piece, culled pieces and a piece whose links the host packets
-have no room for fall back to the flat piece, whole. The round bars, ropes and links share one owner, `RoundBars`
+and write depth per pixel, so they interlock. The end piece is the side-on link that closes the chain (issue 0147).
+Pieces are culled by the links' own extent, and a culled piece is not reported to the guest as dropped, since the guest
+then skips the next one (issue 0156). A piece whose links the host packets have no room for falls back to the flat
+piece, whole. The round bars, ropes and links share one owner, `RoundBars`
 (`game/render/round_bar.h`), and the ladders share its side angles and light.
 
 A first build drew each link as separate flat-shaded tubes sorted only by OT bucket; the user: "those chains look
