@@ -53,11 +53,18 @@ public:
 
 private:
   // FUN_80107AFC — the MAIN door/sub-scene transition (sm[0x4c]==1..4). sm[0x4e]: 0
-  // teardown+fade-clear+load, 1 FADE-OUT (to black), 2 await load, 3 FADE-IN, 4 done->return to
-  // field. Cases 1/2/3 run the per-frame update tail (fade frames keep the world ticking).
-  // Faithful to transition.c.
+  // teardown+fade-clear+load, 1 the torch-lit corridor fades in from black, 2 the walk, 3 it fades out to white, 4
+  // done->return to field. It lasts kCorridor frames, or until Start or Cross. Cases 1/2/3 run the per-frame update
+  // tail (fade frames keep the world ticking). Faithful to transition.c.
   void main();
   void skipCorridor();
+  // The load-done flag. The corridor's light (FUN_8002C920) hangs ahead while it is clear and closes in once it is
+  // set, so the corridor raises it when the walk ends; the load itself is complete from case 0.
+  inline static constexpr std::uint32_t kLoadDone = 0x1F80019Bu;
+  // The corridor's length in frames, five seconds at 30 a second, and its fades and walk.
+  inline static constexpr std::uint8_t kCorridor = 150;
+  inline static constexpr std::uint8_t kCorridorFade = 0x1F;
+  inline static constexpr std::uint8_t kCorridorWalk = kCorridor - (2 * kCorridorFade);
   void skipClearCard();
   void cardPictureLoadBd4(std::uint32_t set);
 

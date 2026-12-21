@@ -65,14 +65,14 @@ void FieldTransition::cardPictureLoadBd4(std::uint32_t set) {
 }
 
 // FUN_80107afc — the MAIN door/sub-scene transition (sm[0x4c]==1..4). sm[0x4e]:
-// 0 teardown+fade-clear+load, 1 FADE-OUT (to black), 2 await load, 3 FADE-IN, 4
+// 0 teardown+fade-clear+load, 1 the corridor fades in from black, 2 the walk down it, 3 it fades out to white, 4
 // done->return to field. Cases 1/2/3 run the per-frame update tail (fade frames
 // keep the world ticking). Faithful to transition.c.
 void FieldTransition::main() {
   Core *c = core;
   uint32_t sm = c->mem_r32(0x1f800138u);
   uint16_t st = c->mem_r16(sm + 0x4e);
-  if (st >= 1 && st <= 3 && c->mem_r8(0x1f80019bu) != 0 && PadEdges::startPressed(*c)) {
+  if (st >= 1 && st <= 3 && PadEdges::startOrCrossPressed(*c)) {
     skipCorridor();
     return;
   }
@@ -84,13 +84,14 @@ void FieldTransition::main() {
     psx::cpu::callGuestNow(*c, __func__, 0x8007b0f0u);
     psx::cpu::callGuestNow(*c, __func__, 0x801079acu); // scene teardown
     sm = c->mem_r32(0x1f800138u);
-    c->mem_w8(sm + 0x6b, 0x1f);
+    c->mem_w8(sm + 0x6b, kCorridorFade);
     c->mem_w16(sm + 0x4e, (uint16_t)(c->mem_r16(sm + 0x4e) + 1));
     fade(c).applyLeafCall(0xffffffu, ScreenFade::kSubtractive, 4);
     areaLoadBd4(c->mem_r8(0x800bf870u),
                 0); // FUN_80044bd4(0x800452c0,bf870,0,1)
+    c->mem_w8(kLoadDone, 0);
     return;
-  case 1: { // FADE-OUT — subtractive ramp
+  case 1: { // in from black — subtractive ramp
     uint32_t u = (uint32_t)c->mem_r8(sm + 0x6b) & 0x1f;
     fade(c).applyLeafCall((u << 19) | (u << 11) | (u << 3), ScreenFade::kSubtractive, 4);
     uint8_t v = (uint8_t)(c->mem_r8(sm + 0x6b) - 1);
@@ -100,13 +101,17 @@ void FieldTransition::main() {
     }
     break;
   }
-  case 2: // await sync load (1f80019b set by load)
-    if (c->mem_r8(0x1f80019bu) != 0) {
-      c->mem_w8(sm + 0x6b, 0x1f);
+  case 2: { // the walk, its frames counted in sm[0x6b], which case 1 leaves 0
+    const std::uint8_t walked = static_cast<std::uint8_t>(c->mem_r8(sm + 0x6b) + 1u);
+    c->mem_w8(sm + 0x6b, walked);
+    if (walked >= kCorridorWalk) {
+      c->mem_w8(kLoadDone, 1);
+      c->mem_w8(sm + 0x6b, kCorridorFade);
       c->mem_w16(sm + 0x4e, (uint16_t)(c->mem_r16(sm + 0x4e) + 1));
     }
     break;
-  case 3: { // FADE-IN — additive ramp
+  }
+  case 3: { // out to white — additive ramp
     uint32_t u = ((uint32_t)c->mem_r8(sm + 0x6b) * (uint32_t)-8) & 0xff;
     fade(c).applyLeafCall((u << 16) | (u << 8) | u, ScreenFade::kAdditive, 4);
     uint8_t v = (uint8_t)(c->mem_r8(sm + 0x6b) - 1);
@@ -134,14 +139,15 @@ void FieldTransition::main() {
   psx::cpu::callGuestNow(*c, __func__, 0x8003fa1cu); // per-frame update (fade frames)
 }
 
-// Start leaves the door corridor (cases 1-3) through case 3's own last step, drawing nothing that frame.
+// Start or Cross leaves the door corridor (cases 1-3) through case 3's own last step, drawing nothing that frame.
 void FieldTransition::skipCorridor() {
   Core *c = core;
   uint32_t sm = c->mem_r32(0x1f800138u);
+  c->mem_w8(kLoadDone, 1);
   c->mem_w8(sm + 0x6b, 0);
   c->mem_w16(sm + 0x4e, 4);
   psx::cpu::callGuestNow(*c, __func__, 0x80050894u, 0);
-  lucent::info("transition", "door corridor skipped (Start)");
+  lucent::info("transition", "door corridor skipped (Start or Cross)");
 }
 
 // Start leaves the boss-clear card (f3c case 3) through FUN_8003EBE0's own last frame: its frame count at the

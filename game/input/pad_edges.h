@@ -26,6 +26,10 @@ public:
   static bool startPressed(Core &core) {
     return (core.mem_r16(kPressed) & kStart) != 0;
   }
+  // The buttons that leave a scene the player does not control.
+  static bool startOrCrossPressed(Core &core) {
+    return (core.mem_r16(kPressed) & (kStart | kCross)) != 0;
+  }
 };
 
 } // namespace tomba
