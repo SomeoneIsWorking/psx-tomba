@@ -92,7 +92,7 @@ private:
                                     psx::present::TransformRule::Translation::View};
   psx::present::RingRule gridScroll_;
   psx::present::RingRule a02Scroll_{{0x100u, 0x180u}};
-  psx::present::RingRule a02Band_{{0x800u, 0u}};
+  psx::present::RingRule a02Band_{{0x800u, 0u}, 0x100u}; // eight wheel frames 16 texels apart
   psx::present::RingRule a06Scroll_{{0x100u, 0u}};
   psx::present::RingRule a0fScroll_{{0u, 0x40u}};
   // Each by the scenery walker or emitter that reads the overlay's words.

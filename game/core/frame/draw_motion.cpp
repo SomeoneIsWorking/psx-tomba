@@ -110,7 +110,7 @@ constexpr RecordByte kTileGridLive{.offset = 0, .low = 1, .high = 1};
 constexpr std::uint32_t kA01Sway = render::SwayModelEmitter::kSwayPhase;
 constexpr std::array kAngleLow{MotionField{.offset = 0, .motion = Motion::Angle12Low}};
 // UV scrolls the area objects step in the update, read as u16 >> 4: A02's U (& 0xFF) | V (mod 0x180) and band
-// (+0x100 mod 0x800); A06's U (& 0xFF).
+// (+0x100 mod 0x800, the conveyor wheels' flipbook); A06's U (& 0xFF).
 constexpr std::uint32_t kA02Scroll = render::UnlitModelEmitter::kA02ScrollU;
 static_assert(render::UnlitModelEmitter::kA02ScrollV == kA02Scroll + 2u);
 constexpr std::uint32_t kA02Band = render::UnlitModelEmitter::kA02Band;

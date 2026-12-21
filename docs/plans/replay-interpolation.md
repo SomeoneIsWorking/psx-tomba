@@ -356,7 +356,7 @@ What steps at 30 Hz, by RE (`scratch/replay-gaps/{main,a01,a02,a06,a0a,a0d,a0f}`
   `wo`).
 - **UV scrolls**, all read as `u16 >> 4` or a byte: A02 `0x8012C928` (`+= speed >> 8 & 0xFF`, A02:801255A4 from the
   object A02:80118B50) and `0x8012C92A` (`+0xC` or `+0x20` mod 0x180, A02:801255C0 from A02:80118354, 801199EC) and
-  `0x8012C92C` (`+0x100` mod 0x800); A06 `0x8014A450` (`-(|v| >> 7) - 8 & 0xFF`, A06:8013D6BC from A06:80134564), all in
+  `0x8012C92C` (`+0x100` mod 0x800, the conveyor wheels' eight-frame flipbook, which lands on whole frames; 0158); A06 `0x8014A450` (`-(|v| >> 7) - 8 & 0xFF`, A06:8013D6BC from A06:80134564), all in
   the update; A0F `0x8012092E` (`-2 & 0x3F` after the walker A0F:80115364 drew). Tracked by `RingRule` with fixed
   periods, live while the overlay is resident. Scanned 2026-11-11 (`scratch/review-fix/areas`): every track pairs (A02
   1457, A06 627, A0F 1563 draws, 0 unpaired); A02's words did not move at `warp 2/0` or `2/1` nor A06's at `6/0` in 16
