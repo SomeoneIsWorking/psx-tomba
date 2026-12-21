@@ -19,7 +19,7 @@ constexpr std::uint32_t kFrameSize = 0x20u;
 
 constexpr std::uint32_t kFun80053670 = 0x80053670u;
 constexpr std::uint32_t kFun8005376C = 0x8005376Cu;
-constexpr std::uint32_t kFun800537B8 = 0x800537B8u;
+constexpr std::uint32_t kSpawnThrown = 0x800537B8u; // (Tomba, held node, thrown kind) -> the thrown node, 0 none
 constexpr std::uint32_t kFun80053BF8 = 0x80053BF8u;
 constexpr std::uint32_t kFun80053D0C = 0x80053D0Cu;
 constexpr std::uint32_t kSettleStep = 0x80054650u; // ActorTomba_settleStep
@@ -30,7 +30,7 @@ constexpr std::uint32_t kFun80055704 = 0x80055704u;
 constexpr std::uint32_t kFun80055E28 = 0x80055E28u;
 constexpr std::uint32_t kFun80055FBC = 0x80055FBCu;
 constexpr std::uint32_t kFun80057C08 = 0x80057C08u;
-constexpr std::uint32_t kFun8005B134 = 0x8005B134u;
+constexpr std::uint32_t kThrownKind = 0x8005B134u; // (Tomba, held node) -> its thrown kind, -1 none
 constexpr std::uint32_t kFun8005B20C = 0x8005B20Cu;
 constexpr std::uint32_t kFun8005B370 = 0x8005B370u;
 constexpr std::uint32_t kTargetKind = 0x8005B5E4u; // (target) -> its kind, 0 none
@@ -410,8 +410,8 @@ private:
         } else {
           setTargetU8(4u, 3u);
         }
-        const auto placed = static_cast<std::int32_t>(result(kFun8005B134, tomba_, target_));
-        const std::uint32_t next = placed == -1 ? 0u : result(kFun800537B8, tomba_, target_);
+        const std::uint32_t kind = result(kThrownKind, tomba_, target_);
+        const std::uint32_t next = kind == 0xFFFFFFFFu ? 0u : result(kSpawnThrown, tomba_, target_, kind);
         if (next == 0u) {
           setPose(kHoldPose, 0u);
           setU8(kAirState, 1);
