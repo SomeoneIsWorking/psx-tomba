@@ -62,20 +62,39 @@ GroundCard::GroundCard(const psx::present::EmitMemory &memory, std::uint32_t rec
     corners_[i] = {static_cast<double>(static_cast<std::int16_t>(xy & 0xFFFFu)),
                    static_cast<double>(static_cast<std::int16_t>(xy >> 16u)),
                    static_cast<double>(static_cast<std::int16_t>(z[i]))};
-    const bool right = (uv[i] & 0xFFu) != art_.u0;
-    const bool bottom = (uv[i] >> 8u) != art_.v0;
-    byUv_[(bottom ? 2u : 0u) + (right ? 1u : 0u)] = corners_[i];
+    texels_[i] = {static_cast<double>((uv[i] & 0xFFu) - art_.u0), static_cast<double>((uv[i] >> 8u) - art_.v0)};
   }
+  maps_ = {mapOf({0u, 1u, 2u}), mapOf({1u, 2u, 3u})};
+}
+
+GroundCard::TexelMap GroundCard::mapOf(const std::array<std::size_t, 3> &triangle) const {
+  const auto [a, b, c] = triangle;
+  const Texel ab{texels_[b][0] - texels_[a][0], texels_[b][1] - texels_[a][1]};
+  const Texel ac{texels_[c][0] - texels_[a][0], texels_[c][1] - texels_[a][1]};
+  const double area = ab[0] * ac[1] - ab[1] * ac[0];
+  const Vec3 toB = math::subtract(corners_[b], corners_[a]);
+  const Vec3 toC = math::subtract(corners_[c], corners_[a]);
+  TexelMap map;
+  map.perS = math::scale(math::subtract(math::scale(toB, ac[1]), math::scale(toC, ab[1])), 1.0 / area);
+  map.perT = math::scale(math::subtract(math::scale(toC, ab[0]), math::scale(toB, ac[0])), 1.0 / area);
+  map.origin = math::subtract(corners_[a],
+                              math::add(math::scale(map.perS, texels_[a][0]), math::scale(map.perT, texels_[a][1])));
+  return map;
 }
 
 Vec3 GroundCard::at(double s, double t) const {
-  const double width = art_.u1 - art_.u0;
-  const double height = art_.v1 - art_.v0;
-  return math::lerp(math::lerp(byUv_[0], byUv_[1], s / width), math::lerp(byUv_[2], byUv_[3], s / width), t / height);
+  // Which side of the triangles' shared edge the texel lies on, against the first triangle's corner.
+  const Texel &p = texels_[1];
+  const Texel &q = texels_[2];
+  const auto side = [&](double u, double v) {
+    return (q[0] - p[0]) * (v - p[1]) - (q[1] - p[1]) * (u - p[0]);
+  };
+  const TexelMap &map = maps_[side(s, t) * side(texels_[0][0], texels_[0][1]) >= 0.0 ? 0u : 1u];
+  return math::add(map.origin, math::add(math::scale(map.perS, s), math::scale(map.perT, t)));
 }
 
 double GroundCard::texel() const {
-  return math::length(math::subtract(byUv_[1], byUv_[0])) / (art_.u1 - art_.u0);
+  return math::length(maps_[0].perS);
 }
 
 Vec3 GroundCard::normalToward(const Vec3 &viewer) const {

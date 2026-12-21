@@ -38,7 +38,8 @@ public:
   [[nodiscard]] const math::Vec3 &corner(std::size_t i) const {
     return corners_[i];
   }
-  // The world point at texel offset (s, t) from the art's (u0, v0) corner.
+  // The world point at texel offset (s, t) from the art's (u0, v0) corner, as the quad's triangles map texels: the
+  // corners' UVs need not fill the art's box (the rope ladder's top piece narrows).
   [[nodiscard]] math::Vec3 at(double s, double t) const;
   // World units per texel across the art.
   [[nodiscard]] double texel() const;
@@ -46,9 +47,19 @@ public:
   [[nodiscard]] math::Vec3 normalToward(const math::Vec3 &viewer) const;
 
 private:
+  // One triangle's affine map from texel offsets to the world.
+  struct TexelMap {
+    math::Vec3 origin{}; // at texel offset (0, 0)
+    math::Vec3 perS{};
+    math::Vec3 perT{};
+  };
+  using Texel = std::array<double, 2>;
+  [[nodiscard]] TexelMap mapOf(const std::array<std::size_t, 3> &triangle) const;
+
   Art art_;
   std::array<math::Vec3, 4> corners_{};
-  std::array<math::Vec3, 4> byUv_{}; // top-left, top-right, bottom-left, bottom-right
+  std::array<Texel, 4> texels_{};  // each corner's offset from (u0, v0)
+  std::array<TexelMap, 2> maps_{}; // corners 0 1 2, then 1 2 3
 };
 
 // The art's texels, 4-bit through its CLUT: whether each is opaque, rows of `width` by `height`. Re-read from VRAM on
