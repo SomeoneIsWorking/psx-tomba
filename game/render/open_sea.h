@@ -19,12 +19,16 @@
 
 #include <cstdint>
 
+class Core;
+
 namespace tomba::render {
 
 class OpenSea {
 public:
   // Drawn just before `header`, the grid's draw mode packet at the head of the background bucket.
   static void draw(const psx::present::EmitMemory &memory, std::uint32_t header, ShoreWater &shore);
+  // Its surface tiles read the depth the world's ground writes.
+  static void markDepth(Core &core);
 };
 
 } // namespace tomba::render

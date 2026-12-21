@@ -496,6 +496,12 @@ private:
 
 } // namespace
 
+void OpenSea::markDepth(Core &core) {
+  // A tile passing behind a cliff sorts against the cliff's long triangles by its mean depth alone, so the slot order
+  // draws it over them or under as the camera turns.
+  core.depthTest.mark(kSite, psx::present::DepthOrder::Tested);
+}
+
 void OpenSea::draw(const psx::present::EmitMemory &memory, std::uint32_t header, ShoreWater &shore) {
   psx::cpu::Gte &gte = memory.core().gte();
   const psx::present::GteGuard guard(gte);

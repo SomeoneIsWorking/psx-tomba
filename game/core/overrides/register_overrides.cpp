@@ -38,8 +38,9 @@
 #include "assembly_rider.h"         // class AssemblyRider — pump arm-end rider per-frame tick (0x80118B10)
 #include "backdrop_plane.h"
 #include "backdrop_sprites.h"
-#include "collision_resolve.h" // class CollisionResolve — actor-vs-object cylinder resolve (0x80023D48)
+#include "bridge_rope.h" // class BridgeRope — A00 rope-bridge ropes, flat or round (0x80134064)
 #include "chain_model.h"
+#include "collision_resolve.h" // class CollisionResolve — actor-vs-object cylinder resolve (0x80023D48)
 #include "cube_text_ledger.h"  // class CubeTextLedger — cube-text popup ledger (deactivate/spawn)
 #include "cutscene_camera.h" // class CutsceneCamera — resetFollowAccum/pushMode/restoreMode/snapToMasterOffsetY200/orbitTick
 #include "demo.h"            // class Demo — DEMO main-menu title cursor sub-machine (registerOverrides)
@@ -59,9 +60,9 @@
 #include "narration_scroller.h"    // class NarrationScroller — SOP narration crawl (0x8010C79C)
 #include "node_xform.h"            // class NodeXform — per-object child-transform-propagate family
 #include "obj_model_view.h"        // class ObjModelView — shared effect-mesh model-view compose leaf (0x800318A0)
+#include "open_sea.h"              // class OpenSea — the seaside sea and sky in the grid emitter's place
 #include "overlay_ground_gt3gt4.h" // class OverlayGroundGt3Gt4 — A00-overlay GROUND/SCENE GT3/GT4 cluster
 #include "overlay_gt3gt4.h"        // class OverlayGt3Gt4 — A00 and A08 model GT3/GT4 packet emitters
-#include "bridge_rope.h"            // class BridgeRope — A00 rope-bridge ropes, flat or round (0x80134064)
 #include "quad_rtpt_submit.h"      // class QuadRtptSubmit — 0x8003xxxx rope/flame quad rotate+RTPT submit
 #include "rain_streaks.h"          // class RainStreaks — A08 rain streaks (0x80116904)
 #include "render/area_map.h"
@@ -132,6 +133,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
       natives); // A00-overlay GROUND/SCENE GT3/GT4 + entity loop (0x8013FB88/8013FE58/801401B8)
   OverlayGroundGt3Gt4::markDepth(game.core);
   Render::markBillboardDepth(game.core);
+  render::OpenSea::markDepth(game.core);
   render::ChainModel::markDepth(game.core);
   render::BridgeRope::markDepth(game.core);
   TileGridLayer::registerOverrides(
@@ -184,19 +186,20 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   RegisterEngineAnimLeafOverrides(natives); // Engine::animTick/walkStart fallthrough native-ize (0x8004190C/80054D14)
   Trig::registerOverrides(natives); // Trig::rsin/ratan2/angleCmp fallthrough native-ize (0x80083E80/80085690/80077768)
   Mtx::registerOverrides(natives);  // MR_init identity-matrix leaf (0x80051794)
-  startup_overrides_install(natives);         // Engine::allocRecordForSelector (0x8008913C)
-  id_routed_leaves_install(natives);          // id-routed state-1 common tail (0x80122BF4)
-  PlacedPropSm::registerOverrides(natives);   // placed scene-prop behaviour handler (0x80040558)
-  ActorTargeting::registerOverrides(natives); // acquire a target: reach, band, arc (0x8001FAE0)
-  BossFight::registerOverrides(natives);      // Evil Pig tick and Tomba contact per arena (plan 0076)
-  HazardFall::registerOverrides(natives);     // death floor substate; pit void-out mod (0x800678E8)
-  Airborne::registerOverrides(natives);       // airborne step and ledge drop; suit gates (0x800574E0, 0x80056C00)
-  ActionModes::registerOverrides(natives);    // action modes 3, 6, 0x10; glide gates
-  SlopeSlide::registerOverrides(natives);     // mode 0x33 where no area overlay owns it
-  WaterEntry::registerOverrides(natives);     // water landing, A00 floor tick; swim gates
+  startup_overrides_install(natives);          // Engine::allocRecordForSelector (0x8008913C)
+  id_routed_leaves_install(natives);           // id-routed state-1 common tail (0x80122BF4)
+  PlacedPropSm::registerOverrides(natives);    // placed scene-prop behaviour handler (0x80040558)
+  ActorTargeting::registerOverrides(natives);  // acquire a target: reach, band, arc (0x8001FAE0)
+  BossFight::registerOverrides(natives);       // Evil Pig tick and Tomba contact per arena (plan 0076)
+  HazardFall::registerOverrides(natives);      // death floor substate; pit void-out mod (0x800678E8)
+  Airborne::registerOverrides(natives);        // airborne step and ledge drop; suit gates (0x800574E0, 0x80056C00)
+  ActionModes::registerOverrides(natives);     // action modes 3, 6, 0x10; glide gates
+  SlopeSlide::registerOverrides(natives);      // mode 0x33 where no area overlay owns it
+  WaterEntry::registerOverrides(natives);      // water landing, A00 floor tick; swim gates
   player::Charles::registerOverrides(natives); // Tomba_biteStart, taken for Charles's block in his contact pass
-  WeaponSwing::registerOverrides(natives);    // swing starts; down-attack mod (0x80069BEC, 0x8006B124, 0x8006923C, plan 0079)
-  RunSpeed::registerOverrides(natives);       // x speed step; winged steer and snow grip gates (0x80055FBC)
+  WeaponSwing::registerOverrides(
+      natives);                         // swing starts; down-attack mod (0x80069BEC, 0x8006B124, 0x8006923C, plan 0079)
+  RunSpeed::registerOverrides(natives); // x speed step; winged steer and snow grip gates (0x80055FBC)
   ColdField::registerOverrides(natives);      // A05 cold field tick and ice crust; cold gates (0x8010A854, 0x8012E454)
   ClimbStep::registerOverrides(natives);      // climb step; winged boost (0x80062A30)
   FreezeTouch::registerOverrides(natives);    // A04 contact loop; freeze gate (0x8010F1CC)
