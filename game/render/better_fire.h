@@ -19,9 +19,9 @@ namespace tomba::render {
 // sprite flipbooks the scaled-sprite writer stamps. Under the setting each stamp of a fire cell is drawn as nothing,
 // and a psxport FlameShade over a bound polygon after it in its slot draws fire in its place: noise rising through a
 // teardrop (a ball for a one-shot burst), coloured by the cell's own CLUT, with sparks. Where it stands, how big it is
-// and how long it has burned come from the guest; its motion comes from the frame tick, fractional in an in-between,
-// so it moves smoothly at any rate. With depth on, it is drawn after the walls over it and hidden only where they are
-// nearer (psx::present::DepthOrder::Tested).
+// and how long it has burned come from the guest; its motion comes from the ticks the game played, fractional in an
+// in-between, so it moves smoothly at any rate and stands still under the pause menu. With depth on, it is drawn after
+// the walls over it and hidden only where they are nearer (psx::present::DepthOrder::Tested).
 class BetterFire {
 public:
   struct Flame {
@@ -29,6 +29,7 @@ public:
     std::uint32_t records; // this tick's frame
     std::int32_t xScale;   // the scale pair it is stamped with: steady where the guest re-rolls it, blended in-between
     std::int32_t yScale;
+    psx::present::FlameShade::Shape shape;
     float life; // psx::present::FlameShade::life
   };
   // The flame `node` draws with `records` this tick, when it is one; a real draw notes it.
@@ -45,7 +46,7 @@ private:
     std::uint32_t update; // the node's update routine
     std::int32_t xScale;
     std::int32_t yScale;
-    std::uint16_t firstTick;
+    double lit; // PlayClock ticks it was first drawn at
   };
   using Notes = std::unordered_map<std::uint32_t, Note>;
   [[nodiscard]] const Notes *earlierNotes(std::uint16_t tick) const;
@@ -60,7 +61,7 @@ private:
   Notes noting_;   // the real draw at notingTick_
   Notes previous_; // the real draw before it
   std::optional<std::uint16_t> notingTick_;
-  ReplayClock clock_{kFrameTick};
+  PlayClock clock_;
 };
 
 } // namespace tomba::render

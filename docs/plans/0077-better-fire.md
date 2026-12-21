@@ -279,3 +279,14 @@ and the top stop taken at 0.8, so a near-white palette no longer reads beige. Ch
 clear under licking tongues, the column in streaked tongues. Also checked at A06 (`warp 6/3`, better fire on): the blue fire stays blue from its CLUT, smooth
 with tongues rising off its top (`scratch/fire9/a06on/crop.png`). The Flame Pig's burst was not rechecked on the reshape:
 both runs from `scratch/boss/arena10/arena10.state` stalled at the state load.
+
+### The player's reports (2026-12-22)
+
+- Issue 0151: time is `PlayClock`'s (`game/render/replay_clock.h`): the frame tick runs on under the pause menu, so ticks
+  count only while the page gate `0x1F800136` is 0. A flame first drawn while a page holds the game (a state loaded
+  there) is already lit.
+- Issues 0149 and 0152: A01's flames that fill their cells, the crawling slime's (kind 0x203) and the pillar over the
+  lava (sub-kind 2), use psxport's `FlameShade::kPlume`: an egg-shaped body fitted to the sheet's eight cells (widest a
+  third of the way up, half its width at two thirds, rounded under the foot), its top torn into tongues. Every other
+  flame keeps the tapering tongue.
+- Issue 0155: a fire is no longer moved past a nearer opaque polygon that writes no depth.

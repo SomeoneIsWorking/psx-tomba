@@ -331,8 +331,10 @@ Partial: plan 0077 step 8 (2026-12-16) replaced steps 1-3, 6 and 7. `better_fire
 `ModSettings::betterFire`, off in faithful mode) draws A01's flames (effect kinds 0x201-0x203), A06's blue fire and
 the sprite-flipbook fire (the Flame Pig's flame, flame bursts, fire wall and burning boulder; Tomba burning) as
 psxport's procedural `FlameShade` in place of the guest's packet: noise-eroded flame or burst ball, ramp from the
-cell's CLUT, sparks, additive, time from the replay clock so every present differs; depth-tested at the fire's front
-and never written, moved after later overlapping depth writers. Not covered (plan 0077 census): MAIN's shared burst
+cell's CLUT, sparks, additive, time from the ticks the game played (`PlayClock`) so every present differs and the
+pause menu holds it still; A01's crawling slime and lava pillar as plumes as wide as their cells; depth-tested at the fire's front
+and never written, moved after later overlapping depth writers up to the first nearer
+wall that writes none. Not covered (plan 0077 census): MAIN's shared burst
 sheet and A00's small flames; Tomba burning and the fire wall were not reached.
 
 Shown (Fedora, 2026-12-16, `ires=0`, fps60, sink 3840x2160, unpaced): off, two runs byte-identical to each other; on,

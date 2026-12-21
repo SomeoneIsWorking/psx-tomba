@@ -40,8 +40,6 @@ void ovRide(Core *c) {
   rend(c)->ride();
 }
 
-// 0x1F800136: 0 play, 1 the pause menu over the field draw, 2 and up a page that holds the field draw off.
-constexpr std::uint32_t kPageGate = 0x1F800136u;
 constexpr std::uint32_t kStageTask = 0x1F800138u;
 constexpr std::uint32_t kTaskPage = 0x6Bu;
 
@@ -71,7 +69,7 @@ void Render::frameLists() {
 void Render::pageStep() {
   Core *c = mCore;
   DrawReplay &replay = sessionOf(c).drawReplay;
-  if (!replay.frame().replaying() && c->mem_r8(kPageGate) >= 2u) {
+  if (!replay.frame().replaying() && c->mem_r8(render::kPageGate) >= 2u) {
     const std::uint8_t page = c->mem_r8(c->mem_r32(kStageTask) + kTaskPage);
     replay.beforeDraw(*c, {.variant = DrawSection::Variant::Page, .page = page});
   }

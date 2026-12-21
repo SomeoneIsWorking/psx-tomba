@@ -27,3 +27,6 @@ all that layers them.
   layering is the same with the mod on and off.
 
 Still open: the report's own place or enemy is needed (a bug report with its state).
+
+2026-12-22: issue 0155 fixed one way this can happen: a fire was moved past nearer models that write no depth whenever a
+depth writer (an item, a chain) was drawn later over it. Whether that was this report's case is not known.

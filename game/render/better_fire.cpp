@@ -38,6 +38,7 @@ constexpr std::uint32_t kFlameDraw = 0x800286CCu;
 
 // Effect node fields.
 constexpr std::uint32_t kState = 0x04;   // u8: 1 burning, 2 dying (the height shrinks to 0x60), 3 freed
+constexpr std::uint32_t kTag = 0x03;     // u8, its kind's row | 0x80
 constexpr std::uint32_t kSubKind = 0x07; // u8, set by the spawner
 constexpr std::uint32_t kUpdate = 0x1C;  // u32 the node's update routine
 constexpr std::uint32_t kScales = 0x34;  // u16 width scale, u16 height scale (0x100 is the frame as drawn)
@@ -47,6 +48,11 @@ constexpr std::uint8_t kBurning = 1;
 std::int32_t rolledBase(std::uint8_t subKind) {
   return subKind == 0u || subKind == 3u ? 0x100 : subKind == 1u ? 0x180 : 0x200;
 }
+
+// A01's flames whose cells fill their quad: the crawling slime's low fire (kind 0x203) and the pillar over the lava
+// (sub-kind 2) burn as plumes, the rest as tongues.
+constexpr std::uint8_t kSlimeTag = 0x83;
+constexpr std::uint8_t kPillar = 2;
 
 // Ticks one interval spans at most (ReplayClock's bound): two fields for each in-between and its own frame.
 constexpr std::uint16_t kLongestStep = 2u * (psx::present::ReplayFrame::kMaxInBetweens + 1);
@@ -211,6 +217,11 @@ std::optional<SpriteBook> spriteBook(const psx::present::EmitMemory &memory, std
   return std::nullopt;
 }
 
+// The noise's time: it wraps before a float loses the fraction of a tick.
+float shadeTime(const PlayClock::Moment &moment) {
+  return static_cast<float>(std::fmod(moment.ticks, 65536.0));
+}
+
 // A quad's extent, in drawing coordinates.
 struct Extent {
   float left = std::numeric_limits<float>::max();
@@ -255,21 +266,29 @@ BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, st
     noting_.clear();
     notingTick_ = tick;
   }
+  const PlayClock::Moment moment = clock_.now(core);
   const std::uint32_t scales = memory.mem_r32(node + kScales);
   const std::uint8_t state = memory.mem_r8(node + kState);
-  const std::int32_t base = rolledBase(memory.mem_r8(node + kSubKind));
+  const std::uint8_t subKind = memory.mem_r8(node + kSubKind);
+  const std::int32_t base = rolledBase(subKind);
+  const bool plume = kind->rolls && (subKind == kPillar || memory.mem_r8(node + kTag) == kSlimeTag);
   // A re-rolled height is the base's: the fire flickers by its own noise, smoothly.
   const auto height = static_cast<std::int32_t>(scales >> 16);
   Note now{.update = kind->update,
            .xScale = static_cast<std::int32_t>(scales & 0xFFFFu),
            .yScale = kind->rolls ? std::min(height, base) : height,
-           .firstTick = tick};
-  Flame flame{.node = node, .records = records, .xScale = now.xScale, .yScale = now.yScale, .life = 1.0f};
+           .lit = moment.held ? moment.ticks - kLightTicks : moment.ticks};
+  Flame flame{.node = node,
+              .records = records,
+              .xScale = now.xScale,
+              .yScale = now.yScale,
+              .shape = plume ? FlameShade::kPlume : FlameShade::kFlame,
+              .life = 1.0f};
   const Notes *notes = earlierNotes(tick);
   const auto found = notes != nullptr ? notes->find(node) : Notes::const_iterator{};
   if (notes != nullptr && found != notes->end() && found->second.update == now.update) {
     const Note &earlier = found->second;
-    now.firstTick = earlier.firstTick;
+    now.lit = earlier.lit;
     if (t) {
       const auto blend = [&t](std::int32_t from, std::int32_t to) {
         return static_cast<std::int32_t>(std::lround(static_cast<float>(from) + (static_cast<float>(to - from) * *t)));
@@ -279,9 +298,7 @@ BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, st
     }
   }
   // It burns up from the tick it was first drawn, and a dying A01 flame fades as it shrinks.
-  const double burned = clock_.ticks(core) - static_cast<double>(now.firstTick);
-  const double since = burned - (65536.0 * std::floor((burned + 32768.0) / 65536.0));
-  flame.life = static_cast<float>(std::clamp(since / kLightTicks, 0.0, 1.0));
+  flame.life = static_cast<float>(std::clamp((moment.ticks - now.lit) / kLightTicks, 0.0, 1.0));
   if (kind->rolls && state != kBurning) {
     flame.life =
         std::min(flame.life, std::clamp(static_cast<float>(flame.yScale) / static_cast<float>(base), 0.0f, 1.0f));
@@ -313,11 +330,11 @@ void BetterFire::dress(const psx::present::EmitMemory &memory,
   const FlameShade fire{.base = {(quad.left + quad.right) * 0.5f, foot},
                         .up = {0.0f, quad.top - foot},
                         .halfWidth = halfWidth,
-                        .time = static_cast<float>(clock_.ticks(core)),
+                        .time = shadeTime(clock_.now(core)),
                         .seed = mix(flame.node, memory.mem_r32(flame.node + kUpdate)),
                         .life = flame.life,
                         .ramp = ramp(memory, page, clut, shade),
-                        .shape = FlameShade::kFlame,
+                        .shape = flame.shape,
                         .sparks = sparksFor(halfWidth)};
   core.hostPackets.replace(core, root, packet, std::array<std::uint32_t, kGt4Words>{});
   draw(memory, fire, anchor, root, packet, kFlameDraw);
@@ -360,7 +377,6 @@ void BetterFire::dressSprites(const psx::present::EmitMemory &memory,
     return;
   }
   Core &core = memory.core();
-  const std::optional<float> t = sessionOf(&core).drawReplay.frame().replaying();
   const std::uint32_t root = OrderingTable(memory, stamp.ot).slot(OrderingTable::kFarthestBucket);
   Extent cells;
   std::optional<std::uint32_t> first;
@@ -388,7 +404,8 @@ void BetterFire::dressSprites(const psx::present::EmitMemory &memory,
   const GtePlace anchor = memory.loadVertex(firstDrawn + ScaledSprites::kScreen[0]).place();
   const float width = cells.right - cells.left;
   const float height = cells.bottom - cells.top;
-  FlameShade fire{.time = static_cast<float>(clock_.ticks(core)),
+  const PlayClock::Moment moment = clock_.now(core);
+  FlameShade fire{.time = shadeTime(moment),
                   .seed = mix(book->list, stamp.owner),
                   .ramp = ramp(memory, texels.page, texels.clut, shade)};
   if (book->loops) {
@@ -404,7 +421,7 @@ void BetterFire::dressSprites(const psx::present::EmitMemory &memory,
     fire.up = {0.0f, -up};
     fire.halfWidth = width * 0.5f / FlameShade::kAcross;
     fire.shape = FlameShade::kBurst;
-    fire.life = (static_cast<float>(book->index) + t.value_or(1.0f)) / static_cast<float>(book->frames + 1u);
+    fire.life = (static_cast<float>(book->index) + moment.share) / static_cast<float>(book->frames + 1u);
   }
   fire.sparks = sparksFor(fire.halfWidth);
   draw(memory, fire, anchor, root, last, ScaledSprites::kWriter);
