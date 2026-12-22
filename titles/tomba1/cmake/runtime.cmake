@@ -30,6 +30,7 @@ add_library(
   "${TOMBA1_ROOT}/game/core/input/pad_mode.cpp"
   "${TOMBA1_ROOT}/game/core/save/area_autosave.cpp"
   "${TOMBA1_ROOT}/game/core/save/save_file.cpp"
+  "${TOMBA1_ROOT}/game/core/save/save_pages.cpp"
   "${TOMBA1_ROOT}/game/core/save/title_continue.cpp"
   "${TOMBA1_ROOT}/game/core/frame/frame_driver.cpp"
   "${TOMBA1_ROOT}/game/core/task/disc_loader.cpp"

@@ -1,5 +1,6 @@
 #include "card_load_machine.h"
 
+#include "card_pages.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
 #include "entry/session.h"
@@ -55,6 +56,7 @@ void restoreAreaSlot(Core &core) {
 
 void stepCardLoadMachine(Core &core, const StepCardLoadMachineArgs &args) {
   auto [mode, inGame] = args;
+  const std::uint32_t pageMode = inGame == 0u ? mode | CardPages::kFromTitle : mode;
   Core *c = &core;
   const std::uint8_t state = c->mem_r8(kMachineState);
   switch (state) {
@@ -66,7 +68,7 @@ void stepCardLoadMachine(Core &core, const StepCardLoadMachineArgs &args) {
     break;
   }
   case 1:
-    psx::cpu::callGuestNow(*c, __func__, 0x8007be18u, mode); // overlay slot browser
+    psx::cpu::callGuestNow(*c, __func__, 0x8007be18u, pageMode); // overlay slot browser
     if (c->mem_r16(c->mem_r32(kStatePtr) + 0x50) < 2u) {
       break;
     }
@@ -93,7 +95,7 @@ void stepCardLoadMachine(Core &core, const StepCardLoadMachineArgs &args) {
     }
     break;
   case 4: {
-    psx::cpu::callGuestNow(*c, __func__, 0x8007be18u, mode); // run the chosen action (sets sm[0x6b])
+    psx::cpu::callGuestNow(*c, __func__, 0x8007be18u, pageMode); // run the chosen action (sets sm[0x6b])
     const bool loadAccepted = mode == 0u && c->mem_r8(c->mem_r32(kStatePtr) + 0x6b) == 7u;
     if (!loadAccepted && inGame == 1u) {
       reselectStateIndex(*c, inGame);

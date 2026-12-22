@@ -21,6 +21,7 @@
 #include "overhead_room.h"
 #include "overlay_sprite_groups.h"
 #include "platform_hle.h"
+#include "save_pages.h"
 #include "sprite_parts.h"
 #include "sync_native.h"
 #include "title_continue.h"
@@ -109,6 +110,7 @@ void Runtime::stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &lan
   if (content && !(installOverlaySpriteGroups(installerFor(core), content->identity) &&
                    BackdropRing::install(installerFor(core), content->identity) &&
                    OverheadRoom::install(installerFor(core), content->identity) &&
+                   SavePages::installOverlay(installerFor(core), content->identity) &&
                    TitleContinue::installOverlay(installerFor(core), content->identity))) {
     lucent::error("tomba1-runtime", "overlay override registration refused for SHA-256 {}", content->hex);
     std::abort();

@@ -1,7 +1,7 @@
 ---
 id: 0168
 title: Saving and loading without the memory card
-status: planned
+status: in-progress
 created: 2026-12-22
 ---
 
@@ -63,3 +63,18 @@ pause menu's Save and Load.
 3. Both: the words that remain.
 4. Both: the lists, newest first, with where and when, autosaves marked.
 5. Quit to the desktop from the title and pause menus, and other console wording ("PRESS START"), with plan 0237.
+
+## Built: 1 to 4 (2026-12-22)
+
+`CardPages` (`game/scene/card_pages.h`) and Tomba! 1's `SavePages` (`titles/tomba1/game/core/save/save_pages.h`). The
+date shows in Tomba! 2's list only; Tomba! 1's rows have no room for it. Tomba! 2's browser kept the save details it had
+read before an autosave, so opening a page now reads the card again. The autosave is left out of a save list rather
+than shown and refused. Tomba! 1's "Do you want to overwrite?" stays.
+
+Shown, on copies of a card: Tomba! 2's title load goes from the list straight into the game; the pause menu's load list
+opens newest first with the date. The save page, reached by switching the open load page to save, starts with a new
+save; an existing one asks "Replace this save?" and back returns to the list; the new save is written with no question,
+the other files unchanged. Tomba! 1's load and save lists the same. Not run: a save point's own way into the page, a
+card without a format, a full card, a damaged save.
+
+Left: 5.

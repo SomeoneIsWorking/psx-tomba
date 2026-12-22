@@ -79,6 +79,7 @@
 #include "render/subdivided_ground.h"
 #include "scene/card_check.h"
 #include "scene/card_page_pattern.h"
+#include "scene/card_pages.h"
 #include "scene/cutscene_fast_forward.h"
 #include "scene/scene_events.h" // class SceneEvents — scene-event ARM (FUN_80040B48 sole owner)
 #include "world/pipe_junction.h" // class PipeJunction — the mine's crossing pipe, both sides open (0x80047B5C)
@@ -249,6 +250,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   TitleMenu::registerOverrides(natives);
   scene::CardCheck::registerOverrides(natives);
   scene::CardPagePattern::registerOverrides(natives);
+  scene::CardPages::registerOverrides(natives);
 }
 
 } // namespace tomba
