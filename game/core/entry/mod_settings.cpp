@@ -42,25 +42,11 @@ psx::config::Var<long> cvMono("PSXPORT_TOMBA2_MONO", 0, psx::config::kSaved);
 psx::config::Var<long> cvMusicVolume("PSXPORT_TOMBA2_MUSIC_VOLUME", 7, psx::config::kSaved);
 psx::config::Var<long> cvEffectsVolume("PSXPORT_TOMBA2_EFFECTS_VOLUME", 9, psx::config::kSaved);
 psx::config::Var<long> cvPadLayout("PSXPORT_TOMBA2_PAD_LAYOUT", 0, psx::config::kSaved);
-const psx::config::Registration kRegistration{cvDrawDistance,
-                                              cvPitVoidOut,
-                                              cvSeaAndSky,
-                                              cvVectorHud,
-                                              cvSunShadows,
-                                              cvSolidObjects,
-                                              cvSeaSwim,
-                                              cvBetterWater,
-                                              cvBetterFire,
-                                              cvCharlesCoop,
-                                              cvBossFights,
-                                              cvBossHitPoints,
-                                              cvDownAttacks,
-                                              cvQuickSandPit,
-                                              cvJump,
-                                              cvStomp,
-                                              cvSwim,
-                                              cvCold,
-                                              cvSnow};
+const psx::config::Registration kRegistration{
+    cvDrawDistance, cvPitVoidOut, cvSeaAndSky,   cvVectorHud,     cvSunShadows,    cvSolidObjects, cvSeaSwim,
+    cvBetterWater,  cvBetterFire, cvCharlesCoop, cvBossFights,    cvBossHitPoints, cvDownAttacks,  cvQuickSandPit,
+    cvJump,         cvStomp,      cvSwim,        cvCold,          cvSnow,          cvSpeak,        cvMessageSpeed,
+    cvVoicesOff,    cvMono,       cvMusicVolume, cvEffectsVolume, cvPadLayout};
 
 // In SuitAction order.
 const std::array<psx::config::Var<long> *, 6> kSuitActions{&cvJump, &cvStomp, &cvSwim, &cvCold, &cvSnow, &cvSpeak};
