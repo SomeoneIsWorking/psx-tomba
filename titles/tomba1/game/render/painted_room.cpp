@@ -3,6 +3,7 @@
 #include "card_pages.h"
 #include "core.h"
 #include "mesh_chunk.h"
+#include "overhead_room.h"
 #include "overlay_images.h"
 
 #include <algorithm>
@@ -23,20 +24,12 @@ constexpr std::uint32_t kPool = 0x800A3D08u;
 constexpr std::uint32_t kPoolSlots = 10u;
 constexpr std::uint32_t kSlotBytes = 0x6Cu;
 
-// Kind 3: a scrolling block map. The overlay's positioner copies the map from block 0x800B0680[0] into a texture and
-// its drawer, 0x800EBA58 while bit 1 is set and 0x800EA3A4 otherwise, emits the first two rows of a 12-byte table
-// (x, y, u, v, w, h) at an origin read through e+0x40, less 0x20 when positive, while e+0x6B is set. Past the map's
-// last column the copy runs on into the next block row.
+// Kind 3: an overhead room's map (OverheadRoom), drawn while e+0x6B is set by 0x800EBA58 while bit 1 is set and by
+// 0x800EA3A4 otherwise.
 constexpr std::uint8_t kTablePicture = 3u;
 constexpr std::uint32_t kDrawerSelect = 0x800A539Au;
 constexpr std::uint32_t kSelectedDrawer = 0x800EBA58u;
 constexpr std::uint32_t kDefaultDrawer = 0x800EA3A4u;
-constexpr std::uint32_t kTableRows = 2u;
-constexpr std::uint32_t kTableRowBytes = 12u;
-constexpr std::int32_t kOriginInset = 0x20;
-constexpr std::uint32_t kMapWidthBlocks = 0x800A39DCu;
-constexpr std::uint32_t kFirstBlock = 0x800B0680u;
-constexpr std::int32_t kBlockColumns = 32;
 
 // Kind 2: the resident 0x8004E244 emits 0x12-byte rows (tpage, x, y, u, v, w, h, ...) at (e+0x12, e+0x16) from the
 // list 0x8007EBEC names by e+3, up to a 0x7FFF tpage.
@@ -49,12 +42,11 @@ struct PictureSource {
   std::uint64_t overlay = 0;
   std::uint8_t kind = 0;
   std::uint32_t drawer = 0;
-  std::uint32_t table = 0;
 };
 
 constexpr std::array kSources{
-    PictureSource{.overlay = kAreaTwoOverlay, .kind = kTablePicture, .drawer = kDefaultDrawer, .table = 0x800EDAECu},
-    PictureSource{.overlay = kAreaFiveOverlay, .kind = kTablePicture, .drawer = kSelectedDrawer, .table = 0x800FDCB8u},
+    PictureSource{.overlay = kAreaTwoOverlay, .kind = kTablePicture, .drawer = kDefaultDrawer},
+    PictureSource{.overlay = kAreaFiveOverlay, .kind = kTablePicture, .drawer = kSelectedDrawer},
     PictureSource{.overlay = kAreaTwoRoomsOverlay, .kind = kListPicture},
     PictureSource{.overlay = kAreaFiveRoomsOverlay, .kind = kListPicture},
 };
@@ -103,25 +95,6 @@ std::int32_t s16(std::uint16_t value) {
   return static_cast<std::int16_t>(value);
 }
 
-Columns tableColumns(Core &core, std::uint32_t entity, const PictureSource &source) {
-  std::int32_t origin = s16(core.mem_r16(core.mem_r32(entity + 0x40u) + 2u));
-  if (origin > 0) {
-    origin -= kOriginInset;
-  }
-  Columns columns;
-  for (std::uint32_t row = source.table; row < source.table + kTableRows * kTableRowBytes; row += kTableRowBytes) {
-    columns.add(origin + s16(core.mem_r16(row)), s16(core.mem_r16(row + 8u)));
-  }
-  const std::int32_t mapWidth = core.mem_r16(kMapWidthBlocks);
-  if (mapWidth == 0) {
-    return {};
-  }
-  const std::int32_t mapLeft = origin - (core.mem_r16(kFirstBlock) % mapWidth) * kBlockColumns;
-  columns.left = std::max(columns.left, mapLeft);
-  columns.right = std::min(columns.right, mapLeft + mapWidth * kBlockColumns);
-  return columns;
-}
-
 Columns listColumns(Core &core, std::uint32_t entity) {
   const std::int32_t origin = s16(core.mem_r16(entity + 0x12u));
   Columns columns;
@@ -148,12 +121,21 @@ PictureBeyondBuffer PaintedRoomProjection::pictureBeyondBuffer(Core &core) const
   if (!entity) {
     return {};
   }
-  const Columns columns =
-      source->kind == kTablePicture ? tableColumns(core, *entity, *source) : listColumns(core, *entity);
+  PictureBeyondBuffer beyond;
+  if (source->kind == kTablePicture) {
+    const auto map = OverheadRoom::mapColumns(core, *entity);
+    if (!map) {
+      return {};
+    }
+    // The view stops at the map's own edges too, so near one it reaches further on the other side.
+    beyond.picture = HorizontalMargins{-map->left, map->right - MeshChunk::kGuestWidth};
+    beyond.view = beyond.picture;
+    return beyond;
+  }
+  const Columns columns = listColumns(core, *entity);
   if (columns.left > columns.right) {
     return {};
   }
-  PictureBeyondBuffer beyond;
   beyond.picture = HorizontalMargins{-columns.left, columns.right - MeshChunk::kGuestWidth};
   return beyond;
 }

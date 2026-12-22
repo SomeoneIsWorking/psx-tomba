@@ -49,6 +49,7 @@ add_library(
   "${TOMBA1_ROOT}/game/render/object_cull.cpp"
   "${TOMBA1_ROOT}/game/render/mesh_chunk.cpp"
   "${TOMBA1_ROOT}/game/render/mesh_draw.cpp"
+  "${TOMBA1_ROOT}/game/render/overhead_room.cpp"
   "${TOMBA1_ROOT}/game/render/overlay_sprite_groups.cpp"
   "${TOMBA1_ROOT}/game/render/packet_pool.cpp"
   "${TOMBA1_ROOT}/game/render/painted_room.cpp"
