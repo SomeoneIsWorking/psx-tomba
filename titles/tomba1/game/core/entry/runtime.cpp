@@ -6,6 +6,7 @@
 #include "context.h"
 #include "core.h"
 #include "crt0_boot.h"
+#include "event_title.h"
 #include "frame_driver.h"
 #include "game.h"
 #include "guest_code_module.h"
@@ -81,7 +82,8 @@ void Runtime::registerOverrides(Game &game) {
       install(0x800614B4u, "gpuTimeoutExpiredOverride", gpuTimeoutExpiredOverride) &&
       install(kDmaCallbackEntry, "dmaCallbackOverride", dmaCallbackOverride) && installMeshDraw(install) &&
       installSpriteParts(install) && installHudAnchor(install) && installLoadingCard(install) &&
-      installObjectCull(install) && installAreaModelBlocks(install) && TitleContinue::installResident(install);
+      installObjectCull(install) && installEventTitle(install) && installAreaModelBlocks(install) &&
+      TitleContinue::installResident(install);
   if (!installed) {
     lucent::error("tomba1-runtime", "native override registration refused");
     std::abort();

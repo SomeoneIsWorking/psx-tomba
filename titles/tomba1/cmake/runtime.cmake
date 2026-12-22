@@ -41,6 +41,7 @@ add_library(
   "${TOMBA1_ROOT}/game/core/entry/identity.cpp"
   "${TOMBA1_ROOT}/game/render/backdrop_ring.cpp"
   "${TOMBA1_ROOT}/game/render/card_pages.cpp"
+  "${TOMBA1_ROOT}/game/render/event_title.cpp"
   "${TOMBA1_ROOT}/game/render/hud_anchor.cpp"
   "${TOMBA1_ROOT}/game/render/loading_card.cpp"
   "${TOMBA1_ROOT}/game/render/area_model_blocks.cpp"
