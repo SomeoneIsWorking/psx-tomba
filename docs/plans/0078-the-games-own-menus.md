@@ -126,3 +126,7 @@ opens the port's menu, so there is one Options screen. Steps:
 3. Options, from the pause menu and from the title, opens the menu over the screen it was chosen on
    (`GameMenus::openOptions`), and the retail pages and the Extras row are gone. Built 2026-12-22. The title's attract
    timer waits while the menu is open.
+
+Shown 2026-12-22 from the pause menu and the title: volumes, voices and speakers reach the option block and its saved
+bytes and are kept in the settings file; the title waits behind the menu; with Jump button on Circle, Circle jumps.
+Left: Vibration, with pad rumble.

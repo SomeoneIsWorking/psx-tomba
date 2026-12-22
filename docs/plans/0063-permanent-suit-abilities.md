@@ -247,8 +247,11 @@ Still on the suit word, by the scan of every `lh/lhu 0x17E` + `andi` (MAIN and t
 ## Pig speak (asked for 2026-12-22)
 
 One more row on the Abilities page, "Speak" (As worn / Pig / None), lent by the Pig Suit and the Swimming Pig Suit:
-the Circus Village's pigs understand Tomba without the suit on. Built 2026-12-22 (`PigSpeech`, `SuitAbility::Speak`),
-not yet played.
+the Circus Village's pigs understand Tomba without the suit on. Built 2026-12-22 (`PigSpeech`, `SuitAbility::Speak`).
+
+Shown in A07: with every suit owned and none worn, the game's own test `0x80130D44` answers "not understood" at As worn
+and "understood" at Pig; at None it answers "not understood" with the Pig Suit worn. A conversation held this way is
+still to be seen.
 
 - All of it is four A07 leaves, called from 52 places. `0x80130CF8` and `0x80130D44` answer whether he is understood
   and complete event 0x23 when he is; `0x80130D80` and `0x80130DD8` say the caller's line, or line 2 when he is not.
