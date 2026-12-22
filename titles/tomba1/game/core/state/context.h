@@ -8,6 +8,7 @@
 #include "dev_warp.h"
 #include "game_runtime.h"
 #include "guest_task_slots.h"
+#include "pad_mode.h"
 #include "screen_skip.h"
 #include "title_continue.h"
 
@@ -21,6 +22,7 @@ public:
   explicit Context(Core &core);
 
   GuestTaskSlots tasks;
+  PadMode padMode;
   DevWarp warp;
   DevCameraLimit cameraLimit;
   DevLifeLoss lifeLoss;

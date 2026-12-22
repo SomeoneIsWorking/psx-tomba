@@ -22,7 +22,8 @@ public:
   std::unique_ptr<psx::game::TitleSessionState> createSession(Game &game) override;
   std::unique_ptr<psx::game::FrameDriver> createFrameDriver(Game &game) override;
   void deliverPad(Core &core, const psx::input::PadDelivery &delivery) override;
-  // The pad decoder FUN_80028D70 takes ID 0x73 (type 7) and reads the left stick at buffer +6 and +7 on port 1.
+  // The pad decoder FUN_80028D70 takes ID 0x73 (type 7) and reads the left stick at buffer +6 and +7 on port 1;
+  // PadMode answers as a digital pad while the player steers with the d-pad.
   bool analogPad() const override {
     return true;
   }

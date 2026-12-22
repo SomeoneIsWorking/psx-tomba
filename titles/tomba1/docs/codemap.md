@@ -13,6 +13,7 @@ Frame loop: owned. `tomba1::FrameDriver` runs the guest task pass and delivers t
 | `tomba1::identity` | `titles/tomba1/game/core/entry/identity.h` | Size, SHA-256, PS-X EXE header and disc facts from `titles/tomba1/executable.json`; the host extracts the executable to `scratch/bin/tomba1/` |
 | `tomba1::Runtime` | `titles/tomba1/game/core/entry/runtime.h` | The `GameRuntime`: stock VSync, libcd, libgte and pad buffers, the native overrides, session, frame driver, Record path, widescreen policy, the code-module landing at `0x800E7388`, the user-data folder `tomba1` (card and bug reports); the displayed height, 224 lines; the only headers `tomba1_runtime` exports |
 | `Context` | `titles/tomba1/game/core/state/context.h` | Per-Game title state: the task slots |
+| `PadMode` | `titles/tomba1/game/core/input/pad_mode.h` | The pad kind delivered: a digital pad while the d-pad is used and the left stick rests, analog once the stick moves, since the analog decoder `0x800288C4` drops the d-pad |
 | `runNativeBootPrefix` | `titles/tomba1/game/core/boot/native_boot.h` | The finite boot prefix up to retail main's outer loop |
 | `initializeSynchronousCd`, CD overrides | `titles/tomba1/game/core/boot/cd_native_startup.h` | CD startup and the CdControl/CdControlF/CdSync/CdReady overrides over `StockLibcd` |
 | `bindTitleLibraryOwners` | `titles/tomba1/game/core/boot/sync_native.h` | The stock library bindings, the DMACallback entry (prior pointer and DICR write) and the GPU timeout leaves |
