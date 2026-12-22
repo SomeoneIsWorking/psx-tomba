@@ -244,14 +244,16 @@ Still on the suit word, by the scan of every `lh/lhu 0x17E` + `andi` (MAIN and t
 - robe magic (0x7C00): A07 `0x8010BC9C` makes its actor a target (`0x1F800184`, `0x800BF840 = 0x4B`) only while a
   robe is worn. It belongs to the robe cast, `0x800552EC`, and stays worn-only along with it.
 
-## Pig speak (asked for 2026-12-22, not started)
+## Pig speak (asked for 2026-12-22)
 
-One more row on the Abilities page, for the Pig Suit and the Swimming Pig Suit: owning the suit lets Tomba talk
-with those who only speak to a pig, without wearing it. Default As worn, like the others.
+One more row on the Abilities page, "Speak" (As worn / Pig / None), lent by the Pig Suit and the Swimming Pig Suit:
+the Circus Village's pigs understand Tomba without the suit on. Built 2026-12-22 (`PigSpeech`, `SuitAbility::Speak`),
+not yet played.
 
-- Known site: A07's 0x180 predicates `0x80130CF8`, `0x80130D44`, `0x80130D80`, `0x80130DD8`, which choose the Circus
-  Village people's lines (`0x80042354`). Look for others that pick a line or let a talk start by the suit word.
-- This replaces "costume checks stay worn-only" above for talking alone. The event steps that dress or undress him
-  (A07 `0x80121C64`, `0x80125BAC`; A08 `0x80132564`, `0x801219A0`) stay worn-only.
-- To check first: which lines a pig hears that Tomba does not, and whether any event needs him to be heard as Tomba, so
-  the power never hides one.
+- All of it is four A07 leaves, called from 52 places. `0x80130CF8` and `0x80130D44` answer whether he is understood
+  and complete event 0x23 when he is; `0x80130D80` and `0x80130DD8` say the caller's line, or line 2 when he is not.
+  The first of each pair also takes area 7's clear bit (0x80 of `0x800BFE56`): cured, anybody is understood. Being understood only adds, so no event is lost.
+- A scan of every overlay and MAIN for tests of the suit word (`0x17E` with 0x80, 0x100 or 0x180) and of the worn item
+  (`G+0x6F` with 0x10 or 0x11) finds no other talk check.
+- The event steps that dress or undress him (A07 `0x80121C64`, `0x80125BAC`; A08 `0x80132564`) and the other costume
+  checks stay worn-only.

@@ -18,7 +18,8 @@ constexpr std::uint32_t kWornItem = player::ActorTomba::G_ADDR + 0x6Fu;
 constexpr std::uint16_t kLightClothes = 0x30u;
 
 // In SuitAbility order.
-constexpr std::array<std::uint16_t, 9> kMasks{0x20u, 0x60u, 0x40u, 0x640u, 0x180u, 0x180u, 0x100u, 0x40u, 0x400u};
+constexpr std::array<std::uint16_t, 10> kMasks{
+    0x20u, 0x60u, 0x40u, 0x640u, 0x180u, 0x180u, 0x100u, 0x40u, 0x400u, 0x180u};
 
 // The choice in force for `action`: the player's while one of his suits lends it, else the worn suit's.
 long chosen(Core &core, SuitAction action) {
@@ -49,6 +50,8 @@ bool SuitAbilities::has(Core &core, SuitAbility ability) {
     return always(SuitAction::Stomp);
   case SuitAbility::Swim:
     return always(SuitAction::Swim);
+  case SuitAbility::Speak:
+    return always(SuitAction::Speak);
   case SuitAbility::ColdImmunity:
     return always(SuitAction::Cold);
   case SuitAbility::FreezeImmunity: // the Evil Flame Pig Robe's alone

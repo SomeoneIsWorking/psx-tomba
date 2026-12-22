@@ -189,6 +189,7 @@ set(GAME_SRC
   game/player/freeze_touch.cpp
   game/player/snow_field_tick.cpp
   game/player/updraft_contact.cpp
+  game/player/pig_speech.cpp
   game/player/pipe_area_tick.cpp
   game/player/climb_step.cpp
   game/player/action_modes.cpp

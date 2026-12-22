@@ -10,7 +10,7 @@
 #include "engine/engine.h"
 #include "entry/session.h"
 #include "game.h"
-#include "mtx.h" // class Mtx — libgte matrix leaves (MR_init identity, 0x80051794)
+#include "mtx.h"             // class Mtx — libgte matrix leaves (MR_init identity, 0x80051794)
 #include "object/sand_pit.h" // class SandPit — the sorting room's sand pit and its one-trip mod (A02 0x80118590)
 #include "overrides/native_override_catalog.h"
 #include "placed_prop_sm.h"         // class PlacedPropSm — placed scene-prop behaviour (0x80040558)
@@ -21,6 +21,7 @@
 #include "player/cold_field.h"      // class ColdField — area 5's cold field tick and ice crust, their cold gates
 #include "player/freeze_touch.h"    // class FreezeTouch — area 4's contact loop and the ice monster's freeze gate
 #include "player/hazard_fall.h"     // class HazardFall — the death floor substate and the pit void-out mod (0x800678E8)
+#include "player/pig_speech.h"      // class PigSpeech — A07: whether the pigs understand Tomba
 #include "player/pipe_area_tick.h"  // class PipeAreaTick — area 1's floor tick and the fluttering Bird's column sink
 #include "player/run_speed.h"       // class RunSpeed — the x speed step and its winged and snow-grip gates
 #include "player/slope_slide.h"     // class SlopeSlide — mode 0x33 where no area overlay owns it
@@ -212,6 +213,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   ClimbStep::registerOverrides(natives);      // climb step; winged boost (0x80062A30)
   FreezeTouch::registerOverrides(natives);    // A04 contact loop; freeze gate (0x8010F1CC)
   SnowFieldTick::registerOverrides(natives);  // A04 floor tick; winged-suit gate (0x8010B024)
+  PigSpeech::registerOverrides(natives);      // A07 (0x80130CF8, D44, D80, DD8)
   UpdraftContact::registerOverrides(natives); // A01 vents (0x8010D90C), A0B updraft (0x8010A93C)
   PipeAreaTick::registerOverrides(natives);   // A01 floor tick; flutter sink (0x8010C7BC)
   ActorBump::registerOverrides(natives);      // actor bump: interact / push apart / recoil (0x8010EA80)

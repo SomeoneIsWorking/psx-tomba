@@ -13,7 +13,7 @@ namespace tomba {
 
 // What a suit can change about how Tomba acts. Each has one setting: 0 leaves it to the worn suit, as retail plays; a
 // higher choice takes it from a suit he owns, whatever he wears.
-enum class SuitAction : std::uint8_t { Jump, Stomp, Swim, Cold, Snow };
+enum class SuitAction : std::uint8_t { Jump, Stomp, Swim, Cold, Snow, Speak };
 
 inline constexpr long kAsWorn = 0;
 inline constexpr long kJumpPig = 1; // the three jumps exclude each other
@@ -81,7 +81,7 @@ public:
   static int bossHitPoints();
   // PSXPORT_TOMBA2_DOWN_ATTACKS: down (or down and a side) with the attack swings the blackjack below Tomba.
   static bool downAttacks();
-  // PSXPORT_TOMBA2_JUMP, _STOMP, _SWIM, _COLD, _SNOW: the player's choice for a suit's action (plan 0063).
+  // PSXPORT_TOMBA2_JUMP, _STOMP, _SWIM, _COLD, _SNOW, _SPEAK: the player's choice for a suit's action (plan 0063).
   static long suitAction(SuitAction action);
   static std::span<const SuitPower> suitPowers();
   // PSXPORT_TOMBA2_MESSAGE_SPEED, _VOICES_OFF, _MONO, _MUSIC_VOLUME, _EFFECTS_VOLUME, _PAD_LAYOUT.

@@ -34,6 +34,7 @@ psx::config::Var<long> cvStomp("PSXPORT_TOMBA2_STOMP", kAsWorn, psx::config::kSa
 psx::config::Var<long> cvSwim("PSXPORT_TOMBA2_SWIM", kAsWorn, psx::config::kSaved);
 psx::config::Var<long> cvCold("PSXPORT_TOMBA2_COLD", kAsWorn, psx::config::kSaved);
 psx::config::Var<long> cvSnow("PSXPORT_TOMBA2_SNOW", kAsWorn, psx::config::kSaved);
+psx::config::Var<long> cvSpeak("PSXPORT_TOMBA2_SPEAK", kAsWorn, psx::config::kSaved);
 // Retail's own defaults (FUN_8007B328).
 psx::config::Var<long> cvMessageSpeed("PSXPORT_TOMBA2_MESSAGE_SPEED", 1, psx::config::kSaved);
 psx::config::Var<long> cvVoicesOff("PSXPORT_TOMBA2_VOICES_OFF", 0, psx::config::kSaved);
@@ -62,7 +63,7 @@ const psx::config::Registration kRegistration{cvDrawDistance,
                                               cvSnow};
 
 // In SuitAction order.
-const std::array<psx::config::Var<long> *, 5> kSuitActions{&cvJump, &cvStomp, &cvSwim, &cvCold, &cvSnow};
+const std::array<psx::config::Var<long> *, 6> kSuitActions{&cvJump, &cvStomp, &cvSwim, &cvCold, &cvSnow, &cvSpeak};
 
 constexpr std::array<std::uint8_t, 1> kBirdOnly{suit_items::kBird};
 constexpr std::array<std::uint8_t, 1> kSquirrelOnly{suit_items::kSquirrel};
@@ -76,7 +77,7 @@ constexpr auto kHeavier = [] {
   }
   return items;
 }();
-constexpr std::array<SuitPower, 7> kSuitPowers{{
+constexpr std::array<SuitPower, 8> kSuitPowers{{
     {SuitAction::Jump, kJumpPig, "Jump", kPigs},
     {SuitAction::Jump, kJumpFlutter, "Flutter", kBirdOnly},
     {SuitAction::Jump, kJumpGlide, "Glide", kSquirrelOnly},
@@ -84,10 +85,12 @@ constexpr std::array<SuitPower, 7> kSuitPowers{{
     {SuitAction::Swim, kAlways, "Swim", kSwimmingPigOnly},
     {SuitAction::Cold, kAlways, "Cold", kWarm},
     {SuitAction::Snow, kAlways, "Snow", kHeavier},
+    {SuitAction::Speak, kAlways, "Speak", kPigs},
 }};
 
 const std::array<const char *, 5> kJumps{"As worn", "Pig jump", "Bird flutter", "Squirrel glide", "None"};
 const std::array<const char *, 3> kWornAlways{"As worn", "Always", "None"};
+const std::array<const char *, 3> kLanguages{"As worn", "Pig", "None"};
 const std::array<const char *, 2> kOffOn{"Off", "On"};
 const std::array<const char *, 2> kOnOff{"On", "Off"}; // retail's order for Voices
 const std::array<const char *, 3> kSpeeds{"Slow", "Normal", "Fast"};
@@ -96,7 +99,7 @@ const std::array<const char *, 2> kPadLayouts{"Cross", "Circle"};
 constexpr long kVolumeMax = 9;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
 // The last six are the game's own options, in GameOption's order.
-constexpr std::size_t kFirstGameOption = 19;
+constexpr std::size_t kFirstGameOption = 20;
 const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
@@ -210,6 +213,12 @@ const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kT
      .var = &cvSnow,
      .range = {.min = 0, .max = 2, .step = 1},
      .labels = kWornAlways},
+    {.id = "speak",
+     .label = "Speak",
+     .unit = "",
+     .var = &cvSpeak,
+     .range = {.min = 0, .max = 2, .step = 1},
+     .labels = kLanguages},
     {.id = "message_speed",
      .label = "Message speed",
      .unit = "",

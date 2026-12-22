@@ -24,6 +24,7 @@ enum class SuitAbility : std::uint8_t {
   Swim,           // 0x100: the Swimming Pig Suit's swim
   Updraft,        // 0x40: the Squirrel's longer reach into updrafts
   FreezeImmunity, // 0x400: A0B's updraft never freezes the Evil Flame Pig Robe
+  Speak,          // 0x180: the Circus Village's pigs understand the Pig suits
 };
 
 class SuitAbilities {
