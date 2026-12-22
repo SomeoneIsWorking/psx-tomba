@@ -111,3 +111,8 @@ Options pages counterintuitive, and likes the new menu's look. So the new menu i
   `TitleIntSetting::gameMenu`'s use here. Backing out of the menu returns to Options.
 - The retail Options pages and the pause menu's "Drop out Charles" stay.
 - The Items tab keeps its line on what the selected suit lends: a shortcut to the same settings.
+
+Suggested further (2026-12-22, a maybe): the game's Options itself, from the pause menu and from the title, opens the
+port's menu, so there is one Options screen. That needs the retail settings (Messages, Sound, Screen adjust, Controls)
+as rows in the menu, each reading and writing the game's own setting, before the retail pages stop being shown. The
+Extras row is the first step.
