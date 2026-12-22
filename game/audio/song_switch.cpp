@@ -8,6 +8,9 @@
 #include "guest_abi.h"
 #include "guest_call.h"
 
+#include <algorithm>
+#include <array>
+
 namespace tomba {
 
 namespace {
@@ -22,6 +25,8 @@ constexpr std::uint32_t kVolumeMusic = 0x800FB165u;
 constexpr std::uint32_t kArea = 0x800BF870u;
 constexpr std::uint8_t kAreaUsingSfxVolume = 0x15;
 constexpr std::uint16_t kNone = 0xFFFFu;
+constexpr std::int32_t kVoices = 24;
+constexpr std::array<std::uint32_t, 2> kMenuStings{0u, 1u}; // the pause menu opening and closing
 // libsnd.
 constexpr std::uint32_t kReserveVoices = 0x800963A0u;
 constexpr std::uint32_t kSeqSetVol = 0x80091F50u;
@@ -37,6 +42,32 @@ bool isTone(std::uint32_t song) {
 
 std::int16_t sequenceOf(Core &c, std::uint32_t song) {
   return static_cast<std::int16_t>(c.mem_r16(kSongTable + (song * 8u)));
+}
+
+std::int32_t slotsOf(Core &c, std::uint32_t song) {
+  return c.mem_r16s(kSongTable + (song * 8u) + 4u);
+}
+
+void setVolume(Core &c, std::uint32_t song) {
+  const bool music = song < 4u || (song >= 11u && song < 13u);
+  const std::uint32_t level = c.mem_r8((music && c.mem_r8(kArea) != kAreaUsingSfxVolume) ? kVolumeMusic : kVolumeSfx);
+  const auto volume = static_cast<std::int16_t>((level * 0x7Fu) / 9u);
+  psx::cpu::callGuestNow(c, "SongSwitch::setVolume", kSeqSetVol, sequenceOf(c, song), volume, volume);
+}
+
+// Slots [from, to): held for a song, or free again.
+void holdSlots(Core &c, std::int32_t from, std::int32_t to) {
+  for (std::int32_t i = from; i < to; ++i) {
+    c.mem_w32(kSlots + (static_cast<std::uint32_t>(i) * kSlotStride), 0xFFFFFFFFu);
+  }
+}
+
+void freeSlots(Core &c, std::int32_t from, std::int32_t to) {
+  for (std::int32_t i = from; i < to; ++i) {
+    const std::uint32_t slot = kSlots + (static_cast<std::uint32_t>(i) * kSlotStride);
+    c.mem_w8(slot, 0);
+    c.mem_w8(slot + 1u, c.mem_r8(slot + 1u) & 0xC0u);
+  }
 }
 
 audio::record::ChannelRecord recordOf(Core &c, std::int16_t sequence) {
@@ -75,6 +106,11 @@ void SongSwitch::play(std::uint32_t request) {
     return;
   }
   const std::uint32_t current = c.mem_r16(kCurrentSong);
+  endSting();
+  if (isTone(current) && std::ranges::find(kMenuStings, song) != kMenuStings.end()) {
+    playOver(song);
+    return;
+  }
   bool parking = false;
   switch (song) {
   case 0:
@@ -113,26 +149,69 @@ void SongSwitch::play(std::uint32_t request) {
   c.mem_w16(kCurrentSong, static_cast<std::uint16_t>(song));
   const std::uint32_t entry = kSongTable + (song * 8u);
   psx::cpu::callGuestNow(c, __func__, kReserveVoices, c.mem_r8(entry + 4u));
-  const bool music = song < 4u || (song >= 11u && song < 13u);
-  const std::uint32_t level = c.mem_r8((music && c.mem_r8(kArea) != kAreaUsingSfxVolume) ? kVolumeMusic : kVolumeSfx);
-  const auto volume = static_cast<std::int16_t>((level * 0x7Fu) / 9u);
   const std::int16_t sequence = sequenceOf(c, song);
-  psx::cpu::callGuestNow(c, __func__, kSeqSetVol, sequence, volume, volume);
+  setVolume(c, song);
   if (resuming) {
     replay(c, sequence);
     paused_.reset();
   } else {
     psx::cpu::callGuestNow(c, __func__, kSeqPlay, sequence, 1, (request & 0x80u) == 0 ? 1 : 0);
   }
-  const auto slots = static_cast<std::int16_t>(c.mem_r16(entry + 4u));
-  c.mem_w32(kSlotCount, static_cast<std::uint32_t>(static_cast<std::int32_t>(slots)));
-  for (std::int32_t i = 0; i < slots; ++i) {
-    c.mem_w32(kSlots + (static_cast<std::uint32_t>(i) * kSlotStride), 0xFFFFFFFFu);
+  const std::int32_t slots = slotsOf(c, song);
+  c.mem_w32(kSlotCount, static_cast<std::uint32_t>(slots));
+  holdSlots(c, 0, slots);
+}
+
+bool SongSwitch::stingOver() const {
+  const std::uint16_t current = core->mem_r16(kCurrentSong);
+  if (current >= kSongs) {
+    return false;
   }
+  const auto slots = static_cast<std::int32_t>(core->mem_r32(kSlotCount));
+  return slots > slotsOf(*core, current);
+}
+
+void SongSwitch::playOver(std::uint32_t sting) {
+  Core &c = *core;
+  const std::int32_t own = slotsOf(c, c.mem_r16(kCurrentSong));
+  const std::int32_t slots = std::min(kVoices, own + slotsOf(c, sting));
+  psx::cpu::callGuestNow(c, __func__, kReserveVoices, slots);
+  setVolume(c, sting);
+  psx::cpu::callGuestNow(c, __func__, kSeqPlay, sequenceOf(c, sting), 1, 1);
+  c.mem_w32(kSlotCount, static_cast<std::uint32_t>(slots));
+  holdSlots(c, own, slots);
+}
+
+void SongSwitch::endSting() {
+  if (!stingOver()) {
+    return;
+  }
+  Core &c = *core;
+  for (const std::uint32_t sting : kMenuStings) {
+    psx::cpu::callGuestNow(c, __func__, kSeqStop, sequenceOf(c, sting));
+  }
+  const std::int32_t own = slotsOf(c, c.mem_r16(kCurrentSong));
+  freeSlots(c, own, static_cast<std::int32_t>(c.mem_r32(kSlotCount)));
+  c.mem_w32(kSlotCount, static_cast<std::uint32_t>(own));
+  psx::cpu::callGuestNow(c, __func__, kReserveVoices, own);
+}
+
+void SongSwitch::tick() {
+  if (!stingOver()) {
+    return;
+  }
+  Core &c = *core;
+  for (const std::uint32_t sting : kMenuStings) {
+    if ((recordOf(c, sequenceOf(c, sting)).flags() & kPlaying) != 0u) {
+      return;
+    }
+  }
+  endSting();
 }
 
 void SongSwitch::stop() {
   GuestFrame<0x18, 1> frame(core, kStopSpills);
+  endSting();
   release(false);
 }
 
@@ -147,12 +226,7 @@ void SongSwitch::release(bool keepPaused) {
   } else {
     psx::cpu::callGuestNow(c, __func__, kSeqStop, sequenceOf(c, current));
   }
-  const auto count = static_cast<std::int32_t>(c.mem_r32(kSlotCount));
-  for (std::int32_t i = 0; i < count; ++i) {
-    const std::uint32_t slot = kSlots + (static_cast<std::uint32_t>(i) * kSlotStride);
-    c.mem_w8(slot, 0);
-    c.mem_w8(slot + 1u, c.mem_r8(slot + 1u) & 0xC0u);
-  }
+  freeSlots(c, 0, static_cast<std::int32_t>(c.mem_r32(kSlotCount)));
   c.mem_w32(kSlotCount, 0);
   c.mem_w16(kCurrentSong, kNone);
   psx::cpu::callGuestNow(c, __func__, kReserveVoices, 0);

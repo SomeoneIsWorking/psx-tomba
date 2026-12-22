@@ -81,7 +81,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `SceneEvents`, `ParallaxBg`, `ModeStateArm` | `game/scene/` | Scene-event arms, the SOP parallax background, mode-state arms |
 | `CutsceneFastForward` | `game/scene/cutscene_fast_forward.h` | Holding Square in a cutscene: the frame driver's pass count and the dialog box's page turns (FUN_8007D594, plan 0066) |
 | `Sequencer` | `game/audio/sequencer*.cpp` | libsnd's per-VBlank sequencer and its channel leaves |
-| `Sfx`, `AudioDispatch`, `MusicCoord`, `MusicList`, `SongSwitch` | `game/audio/` | Sound effects, field audio dispatch, music coordination, Sound Test and area BGM, the sequenced-song switcher (a tone under a pause sting resumes where it stopped) |
+| `Sfx`, `AudioDispatch`, `MusicCoord`, `MusicList`, `SongSwitch` | `game/audio/` | Sound effects, field audio dispatch, music coordination, Sound Test and area BGM, the sequenced-song switcher (a dialogue's tone plays on under the pause menu's stings, which take voices of their own) |
 | `NativeMusic` | `game/audio/native_music.h`, `game/audio/native_audio.h` | The real-time SEP/VAB music player mixed into the SPU sink |
 | `tomba::Audio` | `game/audio/audio.h` | The `TitleAudio`: mixes `NativeMusic`, names the song, plays a Sound Test entry |
 | `CutsceneCamera`, `LookAngleBuilder` | `game/camera/` | The cutscene/free camera, its look builder, mode table and guest math |

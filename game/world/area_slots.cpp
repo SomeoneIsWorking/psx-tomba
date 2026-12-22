@@ -190,6 +190,8 @@ void AreaSlots::updateTail() {
   c->r[31] = 0x80075C60u;
   psx::cpu::callGuestNow(*c, __func__, 0x80099490u);
 
+  eng(c).songSwitch.tick();
+
   // (5) Key2 branch. gen reassigns r17:=0x800C0000 right here, before the key2 read, and the S5
   // zero-write below is UNCONDITIONAL — it lives in the branch's delay slot, so it fires whether
   // or not key2 == -1 (was gated on `key2 != -1`, dropping the write on the skip path).
@@ -379,9 +381,14 @@ static void eov_areaSlotsClassify(Core *c) {
   eng(c).areaSlots.classifySlotStates(c->r[4]);
 }
 
+static void eov_areaSlotsUpdateTail(Core *c) {
+  eng(c).areaSlots.updateTail();
+}
+
 void AreaSlots::registerOverrides(native::NativeOverrideCatalog &natives) {
   natives.declare(0x80074A38u, "AreaSlots::primeCountdown", eov_areaSlotsPrime);
   natives.declare(0x8007496Cu, "AreaSlots::updateCell", eov_areaSlotsUpdateCell);
+  natives.declare(0x80075A80u, "AreaSlots::updateTail", eov_areaSlotsUpdateTail);
   natives.declare(0x800998E4u, "AreaSlots::classifySlotStates", eov_areaSlotsClassify);
 }
 
