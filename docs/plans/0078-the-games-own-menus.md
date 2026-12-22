@@ -102,7 +102,7 @@ categories with several levels of submenus. Having better fire in the game's men
 is confusing: one was looked for in the other. So step 6 grows: every setting has one home, the game's Options,
 grouped by category (picture, look, gameplay, co-op, controls), each category its own page. Goes with psxport plan 0237.
 
-## One list of settings (2026-12-22, planned)
+## One Options screen (2026-12-22, planned)
 
 With the port's own menu drawn in the game's style (`assets/menu/`), the user finds settings split between it and the
 Options pages counterintuitive, and likes the new menu's look. So the new menu is the one list:
@@ -112,7 +112,10 @@ Options pages counterintuitive, and likes the new menu's look. So the new menu i
 - The retail Options pages and the pause menu's "Drop out Charles" stay.
 - The Items tab keeps its line on what the selected suit lends: a shortcut to the same settings.
 
-Suggested further (2026-12-22, a maybe): the game's Options itself, from the pause menu and from the title, opens the
-port's menu, so there is one Options screen. That needs the retail settings (Messages, Sound, Screen adjust, Controls)
-as rows in the menu, each reading and writing the game's own setting, before the retail pages stop being shown. The
-Extras row is the first step.
+Decided (2026-12-22, the user left the choice to us): the game's Options itself, from the pause menu and from the title,
+opens the port's menu, so there is one Options screen. Steps:
+
+1. The Extras row opens the menu, and its page goes.
+2. The retail settings (Messages, Sound, Screen adjust, Controls) become rows in the menu, each reading and writing the
+   game's own setting.
+3. Once all of them work there, Options opens the menu and the retail pages stop being shown.
