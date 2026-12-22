@@ -39,6 +39,8 @@ public:
   static psx::game::DrawDistance drawDistance();
   // PSXPORT_TOMBA2_PIT_VOID_OUT: a fall onto a death floor voids out as a water fall does.
   static bool pitVoidOut();
+  // PSXPORT_TOMBA2_QUICK_SAND_PIT: one barrow load fills the sorting room's pit (plan 0165).
+  static bool quickSandPit();
   // PSXPORT_TOMBA2_SEA_AND_SKY: the backdrop's sea is the game's water to the horizon under a sky with 3D clouds.
   static bool seaAndSky();
   // PSXPORT_TOMBA2_BETTER_WATER: the game's water surfaces drawn finer, swelling and lit (plan 0075).
@@ -51,7 +53,8 @@ public:
   static bool vectorHud();
   // PSXPORT_TOMBA2_SUN_SHADOWS: under the real sky, the field casts shadows from its sun (plan 0069).
   static bool sunShadows();
-  // PSXPORT_TOMBA2_SOLID_OBJECTS: gems, fences, ladders and bridge ropes drawn as solids in place of their flat art (plan 0071).
+  // PSXPORT_TOMBA2_SOLID_OBJECTS: gems, fences, ladders and bridge ropes drawn as solids in place of their flat art
+  // (plan 0071).
   static bool solidObjects();
   // PSXPORT_TOMBA2_CHARLES_COOP: a second controller plays Charles alongside Tomba (plan 0064).
   static bool charlesCoop();

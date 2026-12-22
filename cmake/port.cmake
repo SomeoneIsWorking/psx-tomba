@@ -200,6 +200,7 @@ set(GAME_SRC
   game/scene/scene_transition.cpp
   game/scene/transition_state3.cpp
   game/object/object_list.cpp
+  game/object/sand_pit.cpp
   game/object/array8_dispatch.cpp
   game/world/object_table.cpp
   game/object/animation.cpp

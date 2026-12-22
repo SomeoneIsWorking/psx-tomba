@@ -16,6 +16,7 @@ namespace {
 psx::config::Var<long>
     cvDrawDistance("PSXPORT_TOMBA2_DRAW_DISTANCE", ModSettings::kDrawDistanceDefaultPercent, psx::config::kSaved);
 psx::config::Var<long> cvPitVoidOut("PSXPORT_TOMBA2_PIT_VOID_OUT", 0, psx::config::kSaved);
+psx::config::Var<long> cvQuickSandPit("PSXPORT_TOMBA2_QUICK_SAND_PIT", 0, psx::config::kSaved);
 psx::config::Var<long> cvSeaAndSky("PSXPORT_TOMBA2_SEA_AND_SKY", 0, psx::config::kSaved);
 psx::config::Var<long> cvVectorHud("PSXPORT_TOMBA2_VECTOR_HUD", 0, psx::config::kSaved);
 psx::config::Var<long> cvSunShadows("PSXPORT_TOMBA2_SUN_SHADOWS", 0, psx::config::kSaved);
@@ -25,9 +26,8 @@ psx::config::Var<long> cvBetterFire("PSXPORT_TOMBA2_BETTER_FIRE", 0, psx::config
 psx::config::Var<long> cvSeaSwim("PSXPORT_TOMBA2_SEA_SWIM", 0, psx::config::kSaved);
 psx::config::Var<long> cvCharlesCoop("PSXPORT_TOMBA2_CHARLES_COOP", 0, psx::config::kSaved);
 psx::config::Var<long> cvBossFights("PSXPORT_TOMBA2_BOSS_FIGHTS", 0, psx::config::kSaved);
-psx::config::Var<long> cvBossHitPoints("PSXPORT_TOMBA2_BOSS_HIT_POINTS",
-                                       ModSettings::kBossHitPointsDefault,
-                                       psx::config::kSaved);
+psx::config::Var<long>
+    cvBossHitPoints("PSXPORT_TOMBA2_BOSS_HIT_POINTS", ModSettings::kBossHitPointsDefault, psx::config::kSaved);
 psx::config::Var<long> cvDownAttacks("PSXPORT_TOMBA2_DOWN_ATTACKS", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdFlutter("PSXPORT_TOMBA2_SUIT_BIRD_FLUTTER", 0, psx::config::kSaved);
 psx::config::Var<long> cvBirdAirControl("PSXPORT_TOMBA2_SUIT_BIRD_AIR_CONTROL", 0, psx::config::kSaved);
@@ -49,7 +49,7 @@ const psx::config::Registration kRegistration{
     cvSeaSwim,      cvBirdFlutter, cvBirdAirControl,  cvSquirrelGlide,   cvSquirrelAirControl, cvSquirrelCold,
     cvPigJump,      cvPigStomp,    cvSwimmingPigSwim, cvSwimmingPigJump, cvSwimmingPigStomp,   cvFlameRobeCold,
     cvSnowGrip,     cvFreezeGuard, cvSquirrelUpdraft, cvFlameRobeFreeze, cvBetterWater,        cvBetterFire,
-    cvCharlesCoop,  cvBossFights,  cvBossHitPoints,   cvDownAttacks};
+    cvCharlesCoop,  cvBossFights,  cvBossHitPoints,   cvDownAttacks,     cvQuickSandPit};
 
 // In SuitEffect order.
 const std::array<psx::config::Var<long> *, 15> kSuitEffects{
@@ -81,7 +81,7 @@ constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
 constexpr const char *kHeavierRow = "Any heavier suit";
 // One row per suit, each effect a part of it; an owned suit lends the effects that are on.
 // The game's Options -> Extras rows lead (kExtras); all but co-op leave the overlay for them.
-const std::array<psx::game::TitleIntSetting, 28> kTitleIntSettings{{
+const std::array<psx::game::TitleIntSetting, 29> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
      .unit = "",
@@ -163,6 +163,12 @@ const std::array<psx::game::TitleIntSetting, 28> kTitleIntSettings{{
      .label = "3D objects",
      .unit = "",
      .var = &cvSolidObjects,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn},
+    {.id = "quick_sand_pit",
+     .label = "Sand pit fills in one trip",
+     .unit = "",
+     .var = &cvQuickSandPit,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
     {.id = "suit_bird_flutter",
@@ -302,6 +308,10 @@ psx::game::DrawDistance ModSettings::drawDistance() {
 
 bool ModSettings::pitVoidOut() {
   return psx::config::enh_int(cvPitVoidOut) != 0;
+}
+
+bool ModSettings::quickSandPit() {
+  return psx::config::enh_int(cvQuickSandPit) != 0;
 }
 
 bool ModSettings::seaAndSky() {

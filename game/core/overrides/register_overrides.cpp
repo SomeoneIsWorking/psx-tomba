@@ -11,6 +11,7 @@
 #include "entry/session.h"
 #include "game.h"
 #include "mtx.h" // class Mtx — libgte matrix leaves (MR_init identity, 0x80051794)
+#include "object/sand_pit.h" // class SandPit — the sorting room's sand pit and its one-trip mod (A02 0x80118590)
 #include "overrides/native_override_catalog.h"
 #include "placed_prop_sm.h"         // class PlacedPropSm — placed scene-prop behaviour (0x80040558)
 #include "player/action_modes.h"    // class ActionModes — Tomba action modes 3, 6, 0x10 and their glide gates
@@ -194,6 +195,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   PlacedPropSm::registerOverrides(natives);    // placed scene-prop behaviour handler (0x80040558)
   ActorTargeting::registerOverrides(natives);  // acquire a target: reach, band, arc (0x8001FAE0)
   BossFight::registerOverrides(natives);       // Evil Pig tick and Tomba contact per arena (plan 0076)
+  SandPit::registerOverrides(natives);         // the sorting room's sand pit; one-trip mod (A02 0x80118590)
   HazardFall::registerOverrides(natives);      // death floor substate; pit void-out mod (0x800678E8)
   Airborne::registerOverrides(natives);        // airborne step and ledge drop; suit gates (0x800574E0, 0x80056C00)
   ActionModes::registerOverrides(natives);     // action modes 3, 6, 0x10; glide gates
