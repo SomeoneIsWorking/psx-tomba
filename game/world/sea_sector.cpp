@@ -3,6 +3,7 @@
 #include "core.h"
 #include "entry/mod_settings.h"
 #include "guest_call.h"
+#include "sched/task_slot_layout.h"
 #include "world/area_entries.h"
 #include "world/ground_surface.h"
 
@@ -343,7 +344,9 @@ void SeaSector::extend(Core &core) {
 }
 
 void SeaSector::sync(Core &core) {
-  if (AreaEntries::current(core) != kSeasideArea) {
+  // The title resets the area to this one's number and leaves the last area's table pointers over reused RAM.
+  if (core.mem_r32(sched::taskSlotBase(0) + sched::kTaskEntry) != sched::kStageGameEntry ||
+      AreaEntries::current(core) != kSeasideArea) {
     return;
   }
   const std::uint32_t table = core.mem_r32(kAreaTable);
