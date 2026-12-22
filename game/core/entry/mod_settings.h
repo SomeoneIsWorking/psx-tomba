@@ -1,9 +1,10 @@
-// mod_settings.h — Tomba! 2's optional gameplay mods: saved settings, each off by default.
+// mod_settings.h — Tomba! 2's saved settings: the optional mods, each off by default, and the game's own options.
 #pragma once
 
 #include "draw_distance.h"
 #include "title_settings.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -38,6 +39,11 @@ struct SuitPower {
   [[nodiscard]] bool on() const;
   void toggle() const; // between this choice and the worn suit's
 };
+
+// The game's own options, which its Options pages held: message speed 0..2, voices off, mono, music and effects volume
+// 0..9, and the pad layout (0 Cross jumps, 1 Circle jumps). GameOptions (ui/game_options.h) gives them to the game.
+enum class GameOption : std::uint8_t { MessageSpeed, VoicesOff, Mono, MusicVolume, EffectsVolume, PadLayout };
+inline constexpr std::size_t kGameOptions = 6;
 
 // The settings menu's mod rows. Each read goes through psx::config::enh_int, so a comparison run sees every mod off.
 class ModSettings {
@@ -78,6 +84,8 @@ public:
   // PSXPORT_TOMBA2_JUMP, _STOMP, _SWIM, _COLD, _SNOW: the player's choice for a suit's action (plan 0063).
   static long suitAction(SuitAction action);
   static std::span<const SuitPower> suitPowers();
+  // PSXPORT_TOMBA2_MESSAGE_SPEED, _VOICES_OFF, _MONO, _MUSIC_VOLUME, _EFFECTS_VOLUME, _PAD_LAYOUT.
+  static std::uint8_t gameOption(GameOption option);
   // The action `setting` chooses for, or none.
   static std::optional<SuitAction> actionOf(const psx::game::TitleIntSetting &setting);
 

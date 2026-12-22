@@ -22,6 +22,7 @@
 #include "guest_call.h"
 #include "sched/scheduler.h"
 #include "title_menu.h"
+#include "ui/game_menus.h"
 #include "world/placement.h" // ov_place_objects (FUN_80072A78)
 #include "world/pool.h"      // ov_pool_init_run (FUN_8007B18C) + siblings
 #include <algorithm>
@@ -103,8 +104,10 @@ uint32_t Demo::s2SubMachine() {
 
     sm = c->mem_r32(SM_PTR); // reload (matches guest instruction path re-read)
     int16_t timer = (int16_t)c->mem_r16(sm + 0x5a);
-    c->mem_w16(sm + 0x5a, (uint16_t)(timer - 1));
-    if (timer == 1) {
+    if (!GameMenus::optionsOpen(*c)) { // the attract demo waits for the menu to close
+      c->mem_w16(sm + 0x5a, (uint16_t)(--timer));
+    }
+    if (timer == 0) {
       result = 1; // attract launch
     } else {
       uint16_t edges = c->mem_r16(0x800e7e68u);
@@ -468,8 +471,8 @@ static void demo_frame_s1(Core *c) {
 // Substate s2 (0x80106464) — the title menu, sub-machine 0x8010696C (sets the intro timer sm[0x5a]=450, runs the
 // title input). Outcome 1 -> s7 (attract launch); outcome 2 runs the selected item (TitleMenu::Item in sm[0x68]):
 // Continue -> s5 with the newest save loaded, New Game -> s5 as retail's Start Game does from s3, Load Game -> s4,
-// Options -> s6 as retail's s3 does. Retail's second list s3 (Start Game / Options) is never entered. All paths end
-// with TAIL_REND (attract render 0x80075A80).
+// Options opens the port's menu and stays (retail's s3 goes to s6). Retail's second list s3 (Start Game / Options) is
+// never entered. All paths end with TAIL_REND (attract render 0x80075A80).
 static void demo_tail_rend(Core *c);
 static void demo_tail_cf2c(Core *c);
 
@@ -507,14 +510,8 @@ static void demo_frame_s2(Core *c) {
       c->mem_w8(0x800bf84au, 0);
       c->mem_w16(sm + 0x4a, 0);
       break;
-    default: // Options -> s6 (sub-page)
-      c->mem_w8(sm + 0x68, 0);
-      c->mem_w16(sm + 0x48, 6);
-      c->mem_w8(sm + 0x6b, 0);
-      c->mem_w16(sm + 0x50, 0);
-      c->r[31] = 0x8010655Cu;
-      psx::cpu::callGuestNow(*c, __func__, 0x800750d8u); // page close (SYNC)
-      c->mem_w8(0x800bf808u, 0);
+    default: // Options: the port's menu over the title, which stays on this item (retail goes to s6)
+      GameMenus::openOptions(*c);
       break;
     }
   }
@@ -572,9 +569,10 @@ static void demo_frame_s4(Core *c) {
   }
 }
 
-// Substate s6 (0x801065EC) — the Options page, sub-machine 0x8007B45C; if sm[0x50]==3 draw the title list with
-// Options selected and its edges (retail's 0x80106824(1,1) + 0x80106690(1)). Then on sm[0x6b] 1 or 2 (retail: s3 with
-// Options or Start Game selected) -> s2 with Options selected, TAIL_CF2C; else stay -> TAIL_REND.
+// Substate s6 (0x801065EC) — retail's Options page, entered only by a save state holding it: sub-machine 0x8007B45C;
+// if sm[0x50]==3 draw the title list with Options selected and its edges (retail's 0x80106824(1,1) + 0x80106690(1)).
+// Then on sm[0x6b] 1 or 2 (retail: s3 with Options or Start Game selected) -> s2 with Options selected, TAIL_CF2C; else
+// stay -> TAIL_REND.
 static void demo_frame_s6(Core *c) {
   c->r[31] = 0x801065F4u;
   psx::cpu::callGuestNow(*c, __func__, 0x8007b45cu); // page sub-machine (SYNC)

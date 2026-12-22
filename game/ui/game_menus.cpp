@@ -26,10 +26,6 @@ namespace {
 
 constexpr std::uint32_t PauseMenu_step = 0x801084F8u;             // GAME
 constexpr std::uint32_t GuestUiDraws_pauseMainPage = 0x8007EAE4u; // ()
-constexpr std::uint32_t OptionsMenu_step = 0x8007B45Cu;           // ()
-constexpr std::uint32_t OptionsMenu_drawTop = 0x8007F104u;        // ()
-constexpr std::uint32_t OptionsPage_pushBackdrop = 0x8007FC24u;   // ()
-constexpr std::uint32_t Font_iconGlyphEmit = 0x80078988u;         // (x, y, 0, icons, bucket on the stack)
 constexpr std::uint32_t UiSprite_drawFixedDef152 = 0x8007E998u;   // (x, y, attribute): the feather cursor
 constexpr std::uint32_t UiSprite_quads = 0x8007E1B8u;             // (placement, definition, templates, attributes)
 constexpr std::uint32_t SongSwitch_play = 0x80074BF8u;            // (mode): 0 the pause tone, 1 back
@@ -41,14 +37,9 @@ constexpr std::uint32_t g_PauseMenuRows = 0x800A2854u;     // 3 string pointers:
 constexpr std::uint32_t g_PauseFramePieces = 0x800A58E8u;  // 9 s16 definition indices
 constexpr std::uint32_t g_SpriteDefinitions = 0x80017334u; // definition index -> its s16
 constexpr std::uint32_t g_UiTemplates = 0x800ECF58u;
-constexpr std::uint32_t g_OptionsTitle = 0x800A2884u; // "Select Options"
-constexpr std::uint32_t g_OptionsRows = 0x800A2888u;  // 4 string pointers: Messages, Sound, Screen adjust, Controls
-constexpr std::uint32_t g_SelectHint = 0x800A28F4u;   // ":Select"
-constexpr std::uint32_t g_SelectIcon = 0x800172ACu;   // the Cross icon's token string
 
 constexpr std::uint16_t kUp = 0x0010u;
 constexpr std::uint16_t kDown = 0x0040u;
-constexpr std::uint16_t kTriangle = 0x1000u;
 
 constexpr int kCursorSound = 0x15;
 constexpr int kConfirmSound = 0x11;
@@ -65,18 +56,6 @@ constexpr std::uint8_t kFieldHeldOff = 2u;
 constexpr int kPauseTop = 0x58;
 constexpr int kPausePitch = 16;
 constexpr std::size_t kRetailPauseRows = 3;
-
-// The Options pages, by sm[0x50].
-constexpr std::uint16_t kTopPage = 0u;
-constexpr std::uint16_t kRetiredExtrasPage =
-    5u; // the port's own page until 2026-12-22; an older save state may hold it
-constexpr std::size_t kRetailOptionsRows = 4;
-constexpr int kOptionsTop = 0x4C;
-constexpr int kOptionsPitch = 0x18;
-constexpr std::uint8_t kSelectedOption = 8u;
-
-// The port's row on page 0: it opens the port's own menu (assets/menu) over the page.
-constexpr std::string_view kExtrasLabel = "Extras";
 
 constexpr GuestFrameSpill kSpills[] = {{31, 0x5C}};
 constexpr int kFrameBytes = 0x60;
@@ -223,16 +202,6 @@ void pauseFrame(Core &core, int left, int grow) {
   }
 }
 
-// ---- The Options pages ----
-
-constexpr std::array<RowText, kRetailOptionsRows + 1u> kOptionsRows{{
-    {.retail = g_OptionsRows},
-    {.retail = g_OptionsRows + 4u},
-    {.retail = g_OptionsRows + 8u},
-    {.retail = g_OptionsRows + 12u},
-    {.port = kExtrasLabel},
-}};
-
 } // namespace
 
 void GameMenus::pauseDraw(Core *c) {
@@ -294,74 +263,31 @@ void GameMenus::pauseStep(Core *c) {
     return;
   }
   const auto page = static_cast<std::uint8_t>(row + kOptionsPage);
+  if (page == kOptionsPage) {
+    sound(core, kConfirmSound);
+    openOptions(core); // over the pause menu, which is there again when it closes
+    return;
+  }
   sm.setF6b(page);
   sm.setS50(0u);
-  if (page == kOptionsPage) {
-    core.mem_w8(g_MenuEntry, 0u);
-  } else {
-    core.mem_w8(g_MenuEntry, page != kLoadPage ? 1u : 0u);
-    psx::cpu::callGuestNow(core, __func__, ModeStateArm_arm, 0u, 0u, 0u);
-  }
+  core.mem_w8(g_MenuEntry, page != kLoadPage ? 1u : 0u);
+  psx::cpu::callGuestNow(core, __func__, ModeStateArm_arm, 0u, 0u, 0u);
   core.mem_w8(g_PageGate, kFieldHeldOff);
   sound(core, kConfirmSound);
 }
 
-void GameMenus::optionsTopDraw(Core *c) {
-  Core &core = *c;
-  GuestFrame<kFrameBytes, 1> frame(c, kSpills);
-  core.mem_w32(core.r[psx::cpu::kSp] + 16u, 0u);
-  psx::cpu::callGuestNow(core, __func__, Font_iconGlyphEmit, 0x26u, 200u, 0u, g_SelectIcon);
-  Font::drawTextSmall(c, {.x = 0x32, .y = 200, .w = 6, .str = core.mem_r32(g_SelectHint), .color = 0u});
-  Font::drawText(c, {.x = 0x20, .y = 0x20, .w = 0, .str = core.mem_r32(g_OptionsTitle), .color = 0u});
-  const std::uint8_t selected = entry(core, kOptionsRows.size());
-  std::array<int, kOptionsRows.size()> xs{};
-  const int left = centredColumn(core, std::span<const RowText>(kOptionsRows), xs);
-  for (std::size_t i = 0; i < kOptionsRows.size(); ++i) {
-    kOptionsRows[i].draw(
-        core, xs[i], kOptionsTop + (static_cast<int>(i) * kOptionsPitch), i == selected ? kSelectedOption : 0u);
-  }
-  cursor(core, left, kOptionsTop + (selected * kOptionsPitch), 0u);
-  psx::cpu::callGuestNow(core, __func__, OptionsPage_pushBackdrop);
+void GameMenus::openOptions(Core &core) {
+  core.game->rml_overlay.setVisible(true);
+  lucent::info("game-menus", "options: the port's menu");
 }
 
-void GameMenus::optionsStep(Core *c) {
-  Core &core = *c;
-  const bool replay = replaying(core);
-  const std::uint16_t pressed = core.mem_r16(PadEdges::kPressed);
-  TaskSm sm(c);
-  if (sm.s50() == kRetiredExtrasPage) {
-    sm.setS50(kTopPage);
-    core.mem_w8(g_MenuEntry, static_cast<std::uint8_t>(kRetailOptionsRows));
-  }
-  const bool live = !replay && sm.s50() == kTopPage;
-  const std::uint8_t row = core.mem_r8(g_MenuEntry);
-  // Page 0 refuses Down past Controls; Down there moves to Extras after the guest's step drew the page.
-  const bool toExtras = live && row == kRetailOptionsRows - 1u && (pressed & kDown) != 0u &&
-                        (pressed & (kTriangle | PadEdges::kCircle | PadEdges::kCross | kUp)) == 0u;
-  // Cross on Extras: the guest's step draws the page without the press, which opens the port's menu.
-  const bool openMenu = live && row == kRetailOptionsRows && (pressed & PadEdges::kCross) != 0u &&
-                        (pressed & (kTriangle | PadEdges::kCircle)) == 0u;
-  if (openMenu) {
-    core.mem_w16(PadEdges::kPressed, 0u);
-  }
-  psx::cpu::callOriginalToReturn(core, OptionsMenu_step, psx::cpu::ExecutionBudget::currentTurn(core), __func__);
-  if (toExtras) {
-    core.mem_w8(g_MenuEntry, static_cast<std::uint8_t>(kRetailOptionsRows));
-    sound(core, kCursorSound);
-  }
-  if (openMenu) {
-    core.mem_w16(PadEdges::kPressed, pressed);
-    sound(core, kConfirmSound);
-    core.game->rml_overlay.setVisible(true);
-    lucent::info("game-menus", "options: the port's menu");
-  }
+bool GameMenus::optionsOpen(Core &core) {
+  return core.game->rml_overlay.visible();
 }
 
 void GameMenus::registerOverrides(native::NativeOverrideCatalog &natives) {
   natives.declareOverlay("GAME", PauseMenu_step, "GameMenus::pauseStep", pauseStep);
   natives.declare(GuestUiDraws_pauseMainPage, "GameMenus::pauseDraw", render::uiDraw<pauseDraw>);
-  natives.declare(OptionsMenu_step, "GameMenus::optionsStep", optionsStep);
-  natives.declare(OptionsMenu_drawTop, "GameMenus::optionsTopDraw", optionsTopDraw);
 }
 
 } // namespace tomba

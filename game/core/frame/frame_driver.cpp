@@ -10,6 +10,7 @@
 #include "render.h"
 #include "render/guest_ordering_table.h"
 #include "scene/cutscene_fast_forward.h"
+#include "ui/game_options.h"
 #include "world/sea_sector.h"
 
 #include <array>
@@ -192,6 +193,7 @@ void FrameDriver::runPass(Core &core, uint32_t frame, PassRole role) {
   game.perf.phaseEnd(GpuPerf::Phase::Present);
 
   devControl_.applyArmed(core, frame);
+  GameOptions::sync(core);
   SeaSector::sync(core);
   session.waterSurface.sync(core);
   session.cd.audioTrace("post");

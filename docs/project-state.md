@@ -259,7 +259,7 @@ retail's average-depth sort drew it over (0083). Other opaque world emitters sti
 User, 2026-12-06: the pits-void-out mod plays the drowning animation; it should
 play the normal pit fall, then void out instead of a game over (issue 0122).
 
-`PSXPORT_TOMBA2_PIT_VOID_OUT` (the game's Options → Extras row "Pits void out", `tomba::ModSettings`): `HazardFall`
+`PSXPORT_TOMBA2_PIT_VOID_OUT` (the menu's Gameplay row "Pits void out", `tomba::ModSettings`): `HazardFall`
 (`game/player/hazard_fall.cpp`) owns the death-floor fall `0x800678E8` (substate 5). Its step 0 zeroes vitality
 (`0x8006793C`, `0x80067944`); the fall, the respawn pick `0x800662D8` and the reload request `0x800BF80D = 3`
 follow, and the field run makes that reload the game over only because vitality is 0. On, step 0 runs natively with
@@ -346,10 +346,9 @@ cell blocks. Cost and crops: plan 0077.
 ### S031 — Tomba! 2's own pause menu and Options pages carry the port's rows
 
 Partial: plan 0078. `GameMenus` (`game/ui/game_menus.cpp`) owns the pause menu's step and draw and the Options top page's
-draw, and wraps the Options step: Select Options gains a fifth row, Extras, which opens the port's own menu
-(`assets/menu/`) over the page. The pause menu gains "Drop out Charles" while controller 2 plays Charles
-(`Charles::dropOut`, the same path as controller 2's Start), its frame grown by one row. Still to come: the retail
-settings as rows in that menu, and Options opening it. The Extras page shown below was replaced on 2026-12-22.
+draw; Options, there and on the title, opens the port's own menu (`assets/menu/`) over the screen. The pause menu gains "Drop out Charles" while controller 2 plays Charles
+(`Charles::dropOut`, the same path as controller 2's Start), its frame grown by one row. The retail
+settings are rows in that menu (`GameOptions`). The Extras pages shown below were replaced on 2026-12-22.
 
 Shown on the Ally (2026-12-08, hidden, unpaced, `ires=0`, fps60, sink 3840x2160, from the land lane's layer-14
 `town.state`): the five-row Select Options page, Down to Extras, the Extras page, Left turning Better water and Better
@@ -366,8 +365,8 @@ and holds there, Left steps back to 5, all saved to the run's settings file; the
 
 ### S032 — Tomba! 2 boss fights you fight (setting, default off)
 
-Verified: plan 0076, all six Evil Pigs (A0A-A0F). `boss_fights` (Options → Extras row "Boss fights",
-`ModSettings::bossFights`, off in faithful mode) gives the pig one bar of `boss_hit_points` (Extras row "Boss hit
+Verified: plan 0076, all six Evil Pigs (A0A-A0F). `boss_fights` (the menu's Gameplay row "Boss fights",
+`ModSettings::bossFights`, off in faithful mode) gives the pig one bar of `boss_hit_points` (its row "Boss hit
 points", default 6), shown as a second vitality gauge at the screen's right in the game's own art (`BossGauge`).
 The bar is split into one phase per throw the pig needs (its own `+0x6E`: 3, the Last Evil Pig 5). Each blackjack,
 weapon or jump hit (`BossFight::beforeTick`) takes a point; at each phase's mark (for 3 throws 2/3, 1/3 and 0 of the
@@ -396,7 +395,7 @@ whose list emitter is still guest code draws him retail; suits draw retail.
 
 ### S034 — Tomba! 2 downward and diagonal-down attacks (setting, default off)
 
-Verified: plan 0079 steps 1-4. `down_attacks` (Options → Extras row "Down attacks", `ModSettings::downAttacks`, off in
+Verified: plan 0079 steps 1-4. `down_attacks` (the menu's Gameplay row "Down attacks", `ModSettings::downAttacks`, off in
 faithful mode): in the air, down with the attack sends the blackjack, the boomerang family and kind 11 straight down,
 and down with a side diagonally down, through the game's own flight, hit pass and return (`WeaponSwing`:
 FUN_80069BEC, FUN_8006B124, FUN_8006923C); on the ground they go level, as a down swing there would be lost in the

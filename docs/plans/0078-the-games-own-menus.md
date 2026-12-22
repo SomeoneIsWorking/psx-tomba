@@ -117,6 +117,12 @@ opens the port's menu, so there is one Options screen. Steps:
 
 1. The Extras row opens the menu, and its page goes. Built 2026-12-22 (`GameMenus::optionsStep`); psxport's
    `TitleIntSetting::gameMenu` has no user left and goes once no checkout sets it.
-2. The retail settings (Messages, Sound, Screen adjust, Controls) become rows in the menu, each reading and writing the
-   game's own setting.
-3. Once all of them work there, Options opens the menu and the retail pages stop being shown.
+2. The retail settings become rows in the menu. Built 2026-12-22: Music, Sound effects, Voices, Speakers (a Sound page),
+   Message speed (Gameplay) and Jump button (Controls; retail's Configuration). The player's settings file owns them, not
+   the guest: `GameOptions::sync` writes the option block `0x800FB160` and its saved bytes, and runs retail's sound apply
+   `FUN_80075D58`, whenever they differ, so loading a save no longer brings its own volumes back. Left out: Screen adjust
+   (shifts the picture for a CRT, never saved) and Vibration (psxport drives no pad motor yet, so the row would do
+   nothing; it comes with rumble).
+3. Options, from the pause menu and from the title, opens the menu over the screen it was chosen on
+   (`GameMenus::openOptions`), and the retail pages and the Extras row are gone. Built 2026-12-22. The title's attract
+   timer waits while the menu is open.

@@ -34,6 +34,13 @@ psx::config::Var<long> cvStomp("PSXPORT_TOMBA2_STOMP", kAsWorn, psx::config::kSa
 psx::config::Var<long> cvSwim("PSXPORT_TOMBA2_SWIM", kAsWorn, psx::config::kSaved);
 psx::config::Var<long> cvCold("PSXPORT_TOMBA2_COLD", kAsWorn, psx::config::kSaved);
 psx::config::Var<long> cvSnow("PSXPORT_TOMBA2_SNOW", kAsWorn, psx::config::kSaved);
+// Retail's own defaults (FUN_8007B328).
+psx::config::Var<long> cvMessageSpeed("PSXPORT_TOMBA2_MESSAGE_SPEED", 1, psx::config::kSaved);
+psx::config::Var<long> cvVoicesOff("PSXPORT_TOMBA2_VOICES_OFF", 0, psx::config::kSaved);
+psx::config::Var<long> cvMono("PSXPORT_TOMBA2_MONO", 0, psx::config::kSaved);
+psx::config::Var<long> cvMusicVolume("PSXPORT_TOMBA2_MUSIC_VOLUME", 7, psx::config::kSaved);
+psx::config::Var<long> cvEffectsVolume("PSXPORT_TOMBA2_EFFECTS_VOLUME", 9, psx::config::kSaved);
+psx::config::Var<long> cvPadLayout("PSXPORT_TOMBA2_PAD_LAYOUT", 0, psx::config::kSaved);
 const psx::config::Registration kRegistration{cvDrawDistance,
                                               cvPitVoidOut,
                                               cvSeaAndSky,
@@ -82,8 +89,15 @@ constexpr std::array<SuitPower, 7> kSuitPowers{{
 const std::array<const char *, 5> kJumps{"As worn", "Pig jump", "Bird flutter", "Squirrel glide", "None"};
 const std::array<const char *, 3> kWornAlways{"As worn", "Always", "None"};
 const std::array<const char *, 2> kOffOn{"Off", "On"};
+const std::array<const char *, 2> kOnOff{"On", "Off"}; // retail's order for Voices
+const std::array<const char *, 3> kSpeeds{"Slow", "Normal", "Fast"};
+const std::array<const char *, 2> kSpeakers{"Stereo", "Mono"};
+const std::array<const char *, 2> kPadLayouts{"Cross", "Circle"};
+constexpr long kVolumeMax = 9;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
-const std::array<psx::game::TitleIntSetting, 19> kTitleIntSettings{{
+// The last six are the game's own options, in GameOption's order.
+constexpr std::size_t kFirstGameOption = 19;
+const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
      .unit = "",
@@ -196,6 +210,40 @@ const std::array<psx::game::TitleIntSetting, 19> kTitleIntSettings{{
      .var = &cvSnow,
      .range = {.min = 0, .max = 2, .step = 1},
      .labels = kWornAlways},
+    {.id = "message_speed",
+     .label = "Message speed",
+     .unit = "",
+     .var = &cvMessageSpeed,
+     .range = {.min = 0, .max = 2, .step = 1},
+     .labels = kSpeeds},
+    {.id = "voices",
+     .label = "Voices",
+     .unit = "",
+     .var = &cvVoicesOff,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOnOff},
+    {.id = "speakers",
+     .label = "Speakers",
+     .unit = "",
+     .var = &cvMono,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kSpeakers},
+    {.id = "music_volume",
+     .label = "Music",
+     .unit = "",
+     .var = &cvMusicVolume,
+     .range = {.min = 0, .max = kVolumeMax, .step = 1}},
+    {.id = "effects_volume",
+     .label = "Sound effects",
+     .unit = "",
+     .var = &cvEffectsVolume,
+     .range = {.min = 0, .max = kVolumeMax, .step = 1}},
+    {.id = "pad_layout",
+     .label = "Jump button",
+     .unit = "",
+     .var = &cvPadLayout,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kPadLayouts},
 }};
 
 } // namespace
@@ -258,6 +306,11 @@ int ModSettings::bossHitPoints() {
 
 long ModSettings::suitAction(SuitAction action) {
   return psx::config::enh_int(*kSuitActions[static_cast<std::size_t>(action)]);
+}
+
+std::uint8_t ModSettings::gameOption(GameOption option) {
+  const psx::game::TitleIntSetting &setting = kTitleIntSettings.at(kFirstGameOption + static_cast<std::size_t>(option));
+  return static_cast<std::uint8_t>(setting.range.clamp(setting.var->get()));
 }
 
 std::span<const SuitPower> ModSettings::suitPowers() {
