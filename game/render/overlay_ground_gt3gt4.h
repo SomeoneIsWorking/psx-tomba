@@ -60,15 +60,23 @@ public:
   static constexpr Variant kFarthest{{false, 0u}, {false, 0u}};
   static constexpr Variant kA0L{{false, 1u}, {false, 2u}};
 
+  // Which winding the backface gate reads: the guest's NCLIP over whole pixels, or the corners' places.
+  // Both: either winding, for a model seen from a side it has no faces for.
+  enum class Facing : std::uint8_t { Words, Places, Both };
+
   // The A00 pair's entries.
 
   // FUN_8013FB88/FUN_8013FE58(rec=a0, ot_base=a1, count=a2) -> advanced rec ptr in v0.
-  static void leaf(Core *c, bool quad, const ListDepth &depth);
+  static void leaf(Core *c, bool quad, const ListDepth &depth, Facing facing);
   // The bodies over any memory; each returns the address past its list.
-  static std::uint32_t
-  emitGt3(const psx::present::EmitMemory &memory, const tomba::render::ListCall &call, const ListDepth &depth);
-  static std::uint32_t
-  emitGt4(const psx::present::EmitMemory &memory, const tomba::render::ListCall &call, const ListDepth &depth);
+  static std::uint32_t emitGt3(const psx::present::EmitMemory &memory,
+                               const tomba::render::ListCall &call,
+                               const ListDepth &depth,
+                               Facing facing);
+  static std::uint32_t emitGt4(const psx::present::EmitMemory &memory,
+                               const tomba::render::ListCall &call,
+                               const ListDepth &depth,
+                               Facing facing);
   static void entityLoop(Core *c); // FUN_801401B8(list=a0) -> loads camera GTE ctrl regs 0..7 from
                                    // 0x1F8000F8, then walks list's u16 index array calling gt3()/gt4()
                                    // per referenced ground record group.
@@ -102,8 +110,6 @@ public:
   static Record record(const psx::present::EmitMemory &memory, std::uint32_t rec, bool quad);
 
 private:
-  // Which winding the backface gate reads: the guest's NCLIP over whole pixels, or the corners' places.
-  enum class Facing : std::uint8_t { Words, Places };
   // A record's packet at `pool`: the bucket it links into, none when a gate drops it. `sliver`: only the whole-pixel
   // winding dropped it, its places facing the camera.
   struct Emitted {

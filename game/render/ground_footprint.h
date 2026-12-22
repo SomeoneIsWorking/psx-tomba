@@ -47,20 +47,31 @@ public:
   // cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell test is known.
   void open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right);
 
+  // A cell A00's gather drew: its map slot, and whether the view group's visibility bits name it. A cell they leave out
+  // is one the retail camera never sees from here, whose models then lack the faces turned this way.
+  struct Listed {
+    std::uint16_t slot = 0;
+    bool framed = true;
+  };
+
   // A00's gather lists its cells' map slots, in its order, into `table`: as many as the guest's list holds (0xFE, up to
   // the word after it at +0x20C), all of them kept here for the entity loop, the list's only reader.
-  void list(Core *c, std::uint32_t table, std::vector<std::uint16_t> slots);
+  void list(Core *c, std::uint32_t table, std::vector<Listed> slots);
   // Every slot A00's last gather listed into `list`, past the guest list's room too; empty when the list holds no such
   // gather (another area's, or a loaded state's before its first gather).
-  [[nodiscard]] std::span<const std::uint16_t> listed(Core *c, std::uint32_t list) const;
+  [[nodiscard]] std::span<const Listed> listed(Core *c, std::uint32_t list) const;
 
   // Whether A00's last gather drew the ground cell under a world x, z; true where no A00 gather is known.
   [[nodiscard]] bool drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const;
 
   // A00's cell test (FUN_8013FAE0): a cell of the opened triangle with a corner in the 4:3 frame's wedge is drawn
   // where its visibility bits name the current view group; the rest of the opened triangle (the wide margins, the draw
-  // distance) no view group was drawn for, so it is drawn (issues 0089, 0098, 0103).
+  // distance) no view group was drawn for, so it is drawn (issues 0089, 0098, 0103). With an increased draw distance
+  // the bits decide nothing: from the hill they drop the town's cells while the objects on them still show (0144).
   [[nodiscard]] bool cellDrawn(Core *c, Cell cell) const;
+
+  // Whether A00's visibility bits (FUN_8013FAE0) name the current view group for a cell of the grid.
+  [[nodiscard]] static bool framed(Core *c, Cell cell);
 
   // Every area's grid gather (A00 FUN_8013F4DC and its copies; a0 table, a1 apex, a2/a3 far corners) opens its
   // triangle, then runs.
@@ -71,10 +82,11 @@ private:
   Triangle reach_;
   Triangle frame_;
   bool a00Gathered_ = false;
+  bool everyCell_ = false;
   std::int32_t columns_ = 0;
   std::int32_t rows_ = 0;
   std::uint32_t a00List_ = 0;
-  std::vector<std::uint16_t> a00Slots_;
+  std::vector<Listed> a00Slots_;
 };
 
 } // namespace tomba::render

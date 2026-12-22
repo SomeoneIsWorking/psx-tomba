@@ -125,7 +125,7 @@ void a00Gather(Core *c,
   const std::int32_t longStep = fixed(bottom.x - top.x) / span;
   // The middle corner on the long edge's left: the short edges bound each row's right end.
   const bool shortRight = (-span * (mid.x - top.x)) + ((bottom.x - top.x) * upper) < 1;
-  std::vector<std::uint16_t> listed;
+  std::vector<GroundFootprint::Listed> listed;
   const auto row = [&](std::int32_t z) {
     const std::int32_t rows = c->mem_r16s(table + 10u);
     if (z < 0 || z >= rows) {
@@ -137,10 +137,11 @@ void a00Gather(Core *c,
     const std::uint32_t slots = c->mem_r32(GroundMap::kPointer) + 4u;
     for (std::int32_t x = first; x <= last; ++x) {
       const std::int16_t slot = c->mem_r16s(slots + (static_cast<std::uint32_t>((x * rows) + z) * 2u));
-      if (slot == -1 || !eng(c).groundFootprint.cellDrawn(c, {.x = x, .z = z})) {
+      const GroundFootprint::Cell cell{.x = x, .z = z};
+      if (slot == -1 || !eng(c).groundFootprint.cellDrawn(c, cell)) {
         continue;
       }
-      listed.push_back(static_cast<std::uint16_t>(slot));
+      listed.push_back({.slot = static_cast<std::uint16_t>(slot), .framed = GroundFootprint::framed(c, cell)});
     }
   };
   std::int32_t z = top.z;
@@ -208,6 +209,7 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
     stretch(right, midX, midZ, ratio);
   }
   const psx::game::DrawDistance reach = ModSettings::drawDistance();
+  everyCell_ = reach.increased();
   if (reach.increased()) {
     const double ratio = static_cast<double>(100 + reach.percent()) / 100.0;
     stretch(left, apex.x, apex.z, ratio);
@@ -221,20 +223,20 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
   reach_ = {.apex = point(apex), .left = point(left), .right = point(right)};
 }
 
-void GroundFootprint::list(Core *c, std::uint32_t table, std::vector<std::uint16_t> slots) {
+void GroundFootprint::list(Core *c, std::uint32_t table, std::vector<Listed> slots) {
   const auto count = static_cast<std::uint8_t>(std::min<std::size_t>(slots.size(), kListSlots));
   for (std::uint32_t n = 0; n < count; ++n) {
-    c->mem_w16(table + 0x10u + (n * 2u), slots[n]);
+    c->mem_w16(table + 0x10u + (n * 2u), slots[n].slot);
   }
   c->mem_w8(table + 6u, count);
   a00List_ = table;
   a00Slots_ = std::move(slots);
 }
 
-std::span<const std::uint16_t> GroundFootprint::listed(Core *c, std::uint32_t list) const {
+std::span<const GroundFootprint::Listed> GroundFootprint::listed(Core *c, std::uint32_t list) const {
   const bool held =
       a00Gathered_ && list == a00List_ && c->mem_r8(list + 6u) == std::min<std::size_t>(a00Slots_.size(), kListSlots);
-  return held ? std::span<const std::uint16_t>(a00Slots_) : std::span<const std::uint16_t>();
+  return held ? std::span<const Listed>(a00Slots_) : std::span<const Listed>();
 }
 
 bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const {
@@ -252,12 +254,19 @@ bool GroundFootprint::cellDrawn(Core *c, Cell cell) const {
   if (!reach_.touches(cell)) {
     return false;
   }
+  if (everyCell_) {
+    return true;
+  }
   const Point corner = point(cell);
   if (!frame_.contains(corner) && !frame_.contains({.x = corner.x + 1.0, .z = corner.z}) &&
       !frame_.contains({.x = corner.x, .z = corner.z + 1.0}) &&
       !frame_.contains({.x = corner.x + 1.0, .z = corner.z + 1.0})) {
     return true;
   }
+  return framed(c, cell);
+}
+
+bool GroundFootprint::framed(Core *c, Cell cell) {
   const std::uint8_t bits = c->mem_r8(c->mem_r32(kA00CellBits) + (static_cast<std::uint32_t>(cell.z) * kA00RowCells) +
                                       static_cast<std::uint32_t>(cell.x));
   return (bits & static_cast<std::uint32_t>(c->mem_r8(kA00ViewGroup) << 4u)) != 0u;

@@ -44,6 +44,7 @@
 
 #include "fence_slab.h"
 #include "ladder_model.h"
+#include "sand_heap.h"
 #include "water_surface.h"
 
 #include "core.h"
@@ -100,7 +101,8 @@ float placedArea(Core &core) {
 // Flag&3==1 takes the farthest SZ, ==2 the nearest (OrderingTable::extremeDepth); else AVSZ3.
 uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
                                       const tomba::render::ListCall &call,
-                                      const ListDepth &depth) {
+                                      const ListDepth &depth,
+                                      Facing facing) {
   uint32_t rec = call.list, count = call.count;
   if (count == 0) {
     return rec;
@@ -111,12 +113,12 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
   const psx::present::ScreenCull visible = tomba::horizontal_cull::forDrawWindow(&memory.core());
   tomba::render::ShoreWater *const shore = ModSettings::seaAndSky() ? &sessionOf(&memory.core()).shoreWater : nullptr;
   const bool water = !memory.hosted() && ModSettings::betterWater();
+  const bool solid = !memory.hosted() && ModSettings::solidObjects();
   uint32_t pool = packets.cursor();
 
   for (; count != 0; count--, rec += kGt3Bytes) {
     packets.reserve(pool, tomba::render::kModelGt3.packetBytes);
-    const Emitted emitted =
-        gt3Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, Facing::Words);
+    const Emitted emitted = gt3Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, facing);
     if (emitted.bucket) {
       table.link({.packet = pool, .words = TAG_WORDS_GT3, .bucket = *emitted.bucket});
       if (water && tomba::render::WaterSurface::isSurface(memory, rec, kGround)) {
@@ -124,6 +126,10 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
             .waterSurface.draw(memory, {.record = rec, .quad = false, .packet = pool, .ot = call.ot}, kGround);
       }
       pool += 40;
+      if (solid && tomba::render::SandHeap::isFace(memory, rec)) {
+        pool = tomba::render::SandHeap::draw(
+            memory, {.record = rec, .quad = false, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
+      }
     } else if (emitted.sliver) {
       drawSliver(memory, call, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, false);
     }
@@ -143,7 +149,8 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
 // +40 rgb3&COL_MASK_GROUND, +44 SXY3, +48 uv3}.
 uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
                                       const tomba::render::ListCall &call,
-                                      const ListDepth &depth) {
+                                      const ListDepth &depth,
+                                      Facing facing) {
   uint32_t rec = call.list, count = call.count;
   if (count == 0) {
     return rec;
@@ -159,8 +166,7 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
 
   for (; count != 0; count--, rec += kGt4Bytes) {
     packets.reserve(pool, tomba::render::kModelGt4.packetBytes);
-    const Emitted emitted =
-        gt4Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, Facing::Words);
+    const Emitted emitted = gt4Record(memory, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, facing);
     if (emitted.bucket) {
       table.link({.packet = pool, .words = TAG_WORDS_GT4, .bucket = *emitted.bucket});
       const uint32_t packet = pool;
@@ -173,6 +179,9 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
             sessionOf(&memory.core())
                 .fenceSlab.draw(
                     memory, {.record = rec, .packet = packet, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
+      } else if (fences && tomba::render::SandHeap::isFace(memory, rec)) {
+        pool = tomba::render::SandHeap::draw(
+            memory, {.record = rec, .quad = true, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
       } else if (fences && tomba::render::LadderModel::isLadder(memory, rec)) {
         pool =
             sessionOf(&memory.core())
@@ -212,7 +221,8 @@ OverlayGroundGt3Gt4::gt3Record(const psx::present::EmitMemory &memory, const Rec
   }
 
   gte.execute(0x4B400006u); // NCLIP
-  const bool front = facing == Facing::Words ? static_cast<int32_t>(gte.readData(24)) > 0 : placedArea(*c) > 0.0f;
+  const auto area = static_cast<int32_t>(gte.readData(24));
+  const bool front = facing == Facing::Both ? area != 0 : facing == Facing::Words ? area > 0 : placedArea(*c) > 0.0f;
   if (!front) {
     return {.sliver = facing == Facing::Words && placedArea(*c) > 0.0f};
   }
@@ -282,7 +292,8 @@ OverlayGroundGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const Rec
   }
 
   gte.execute(0x4B400006u); // NCLIP
-  const bool front = facing == Facing::Words ? static_cast<int32_t>(gte.readData(24)) > 0 : placedArea(*c) > 0.0f;
+  const auto area = static_cast<int32_t>(gte.readData(24));
+  const bool front = facing == Facing::Both ? area != 0 : facing == Facing::Words ? area > 0 : placedArea(*c) > 0.0f;
   if (!front) {
     return {.sliver = facing == Facing::Words && placedArea(*c) > 0.0f};
   }
@@ -400,10 +411,11 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
   }
 
   // A00's gather keeps every cell, past the list's room too (GroundFootprint::list); other lists are the guest's.
-  const std::span<const uint16_t> held = eng(c).groundFootprint.listed(c, list);
+  const std::span<const tomba::render::GroundFootprint::Listed> held = eng(c).groundFootprint.listed(c, list);
   const std::size_t listed = held.empty() ? count : held.size();
   for (std::size_t n = 0; n < listed; ++n) {
-    const uint16_t idx = held.empty() ? c->mem_r16(list + 16u + static_cast<uint32_t>(n) * 2u) : held[n];
+    const uint16_t idx = held.empty() ? c->mem_r16(list + 16u + static_cast<uint32_t>(n) * 2u) : held[n].slot;
+    const Facing facing = held.empty() || held[n].framed ? Facing::Words : Facing::Both;
     // FIX (2026-07-08): a prior draft added a spurious extra pointer dereference here
     // (`rec = mem_r32(table+idx*4); counts = mem_r32(rec+0); recBase = rec+4`). Ground truth
     // (overlay guest 0x801401B8) has only ONE dereference: `table+idx*4` IS the counts word's own
@@ -417,27 +429,27 @@ void OverlayGroundGt3Gt4::entityLoop(Core *c) {
     c->r[4] = recBase;
     c->r[5] = otBase;
     c->r[6] = counts & 0xFFu;
-    leaf(c, false, kA00.gt3);
+    leaf(c, false, kA00.gt3, facing);
     recBase = c->r[2];
 
     c->r[4] = recBase;
     c->r[5] = otBase;
     c->r[6] = (counts >> 16) & 0xFFu;
-    leaf(c, true, kA00.gt4);
+    leaf(c, true, kA00.gt4, facing);
   }
 }
 
-void OverlayGroundGt3Gt4::leaf(Core *c, bool quad, const ListDepth &depth) {
+void OverlayGroundGt3Gt4::leaf(Core *c, bool quad, const ListDepth &depth, Facing facing) {
   const tomba::render::ListCall call = tomba::render::ListCall::fromRegisters(*c);
   // A cell's records share corners: the village projects each about 3.6 times.
   const psx::cpu::ProjectionMemoScope memo(c->gte());
-  c->r[2] = quad ? emitGt4(*c, call, depth) : emitGt3(*c, call, depth);
+  c->r[2] = quad ? emitGt4(*c, call, depth, facing) : emitGt3(*c, call, depth, facing);
 }
 
 namespace {
 
 template <bool Quad, const OverlayGroundGt3Gt4::Variant &Data> void emitAt(Core *c) {
-  OverlayGroundGt3Gt4::leaf(c, Quad, Quad ? Data.gt4 : Data.gt3);
+  OverlayGroundGt3Gt4::leaf(c, Quad, Quad ? Data.gt4 : Data.gt3, OverlayGroundGt3Gt4::Facing::Words);
 }
 
 constexpr const auto &kA00 = OverlayGroundGt3Gt4::kA00;

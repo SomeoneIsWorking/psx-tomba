@@ -313,6 +313,7 @@ set(GAME_SRC
   game/render/chain_model.cpp           # A01 chains as round links (plan 0071)
   game/render/link_mesh.cpp             # the round iron links of a chain (plan 0071, issue 0148)
   game/render/pulley_model.cpp
+  game/render/sand_heap.cpp
   game/render/round_bar.cpp             # round bars for the solid objects (plan 0071)
   game/render/water_surface.cpp         # water surface records drawn finer, swelling (plan 0075)
   game/render/better_fire.cpp           # flames cross-faded, with embers (plan 0077)
