@@ -77,6 +77,7 @@
 #include "render/scaled_sprites.h"
 #include "render/subdivided_ground.h"
 #include "scene/card_check.h"
+#include "scene/card_page_pattern.h"
 #include "scene/cutscene_fast_forward.h"
 #include "scene/scene_events.h" // class SceneEvents — scene-event ARM (FUN_80040B48 sole owner)
 #include "screen_fade.h"        // class ScreenFade — full-screen fade leaf (0x8007E9C8)
@@ -243,6 +244,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   Demo::registerOverrides(natives); // title menu sub-machine (0x8010696C)
   TitleMenu::registerOverrides(natives);
   scene::CardCheck::registerOverrides(natives);
+  scene::CardPagePattern::registerOverrides(natives);
 }
 
 } // namespace tomba

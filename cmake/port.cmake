@@ -250,6 +250,7 @@ set(GAME_SRC
   game/scene/ending.cpp
   game/scene/card_load_machine.cpp
   game/scene/card_check.cpp
+  game/scene/card_page_pattern.cpp
   game/scene/continue_save.cpp
   game/scene/area_autosave.cpp
   game/camera/cutscene_camera.cpp
