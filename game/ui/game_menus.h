@@ -22,12 +22,10 @@ private:
   static void pauseStep(Core *c);
   // GuestUiDraws_pauseMainPage: the rows, the cursor and the frame grown to fit them.
   static void pauseDraw(Core *c);
-  // OptionsMenu_step: the guest's, but for page 0's fifth row (Extras) and page 5, the Extras page.
+  // OptionsMenu_step: the guest's, but for page 0's fifth row, Extras, which opens the port's menu.
   static void optionsStep(Core *c);
   // OptionsMenu_drawTop: Select Options with the Extras row.
   static void optionsTopDraw(Core *c);
-  static void extrasStep(Core &core, bool replaying);
-  static void extrasDraw(Core &core);
 };
 
 } // namespace tomba

@@ -79,41 +79,35 @@ constexpr std::array<SuitPower, 7> kSuitPowers{{
     {SuitAction::Snow, kAlways, "Snow", kHeavier},
 }};
 
-const std::array<const char *, 4> kJumps{"As worn", "Pig jump", "Bird flutter", "Squirrel glide"};
-const std::array<const char *, 2> kWornAlways{"As worn", "Always"};
+const std::array<const char *, 5> kJumps{"As worn", "Pig jump", "Bird flutter", "Squirrel glide", "None"};
+const std::array<const char *, 3> kWornAlways{"As worn", "Always", "None"};
 const std::array<const char *, 2> kOffOn{"Off", "On"};
-constexpr std::size_t kExtras = 8;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
-// The game's Options -> Extras rows lead (kExtras); all but co-op leave the overlay for them.
 const std::array<psx::game::TitleIntSetting, 19> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
      .unit = "",
      .var = &cvBetterWater,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .gameMenu = true},
+     .labels = kOffOn},
     {.id = "better_fire",
      .label = "Better fire",
      .unit = "",
      .var = &cvBetterFire,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .gameMenu = true},
+     .labels = kOffOn},
     {.id = "sea_swim",
      .label = "Open sea swim",
      .unit = "",
      .var = &cvSeaSwim,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .gameMenu = true},
+     .labels = kOffOn},
     {.id = "pit_void_out",
      .label = "Pits void out",
      .unit = "",
      .var = &cvPitVoidOut,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .gameMenu = true},
+     .labels = kOffOn},
     {.id = "charles_coop",
      .label = "Co-op Charles",
      .unit = "",
@@ -125,21 +119,18 @@ const std::array<psx::game::TitleIntSetting, 19> kTitleIntSettings{{
      .unit = "",
      .var = &cvBossFights,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .gameMenu = true},
+     .labels = kOffOn},
     {.id = "boss_hit_points",
      .label = "Boss hit points",
      .unit = "",
      .var = &cvBossHitPoints,
-     .range = kBossHitPointsRange,
-     .gameMenu = true},
+     .range = kBossHitPointsRange},
     {.id = "down_attacks",
      .label = "Down attacks",
      .unit = "",
      .var = &cvDownAttacks,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .gameMenu = true},
+     .labels = kOffOn},
     {.id = "draw_distance",
      .label = "Draw Distance",
      .unit = "%",
@@ -179,31 +170,31 @@ const std::array<psx::game::TitleIntSetting, 19> kTitleIntSettings{{
      .label = "Jump",
      .unit = "",
      .var = &cvJump,
-     .range = {.min = 0, .max = 3, .step = 1},
+     .range = {.min = 0, .max = 4, .step = 1},
      .labels = kJumps},
     {.id = "stomp",
      .label = "Stomp",
      .unit = "",
      .var = &cvStomp,
-     .range = {.min = 0, .max = 1, .step = 1},
+     .range = {.min = 0, .max = 2, .step = 1},
      .labels = kWornAlways},
     {.id = "swim",
      .label = "Swim",
      .unit = "",
      .var = &cvSwim,
-     .range = {.min = 0, .max = 1, .step = 1},
+     .range = {.min = 0, .max = 2, .step = 1},
      .labels = kWornAlways},
     {.id = "cold",
      .label = "Cold",
      .unit = "",
      .var = &cvCold,
-     .range = {.min = 0, .max = 1, .step = 1},
+     .range = {.min = 0, .max = 2, .step = 1},
      .labels = kWornAlways},
     {.id = "snow",
      .label = "Snow",
      .unit = "",
      .var = &cvSnow,
-     .range = {.min = 0, .max = 1, .step = 1},
+     .range = {.min = 0, .max = 2, .step = 1},
      .labels = kWornAlways},
 }};
 
@@ -295,10 +286,6 @@ void SuitPower::toggle() const {
 
 std::span<const psx::game::TitleIntSetting> ModSettings::titleIntSettings() {
   return kTitleIntSettings;
-}
-
-std::span<const psx::game::TitleIntSetting> ModSettings::extras() {
-  return std::span<const psx::game::TitleIntSetting>(kTitleIntSettings).first(kExtras);
 }
 
 } // namespace tomba

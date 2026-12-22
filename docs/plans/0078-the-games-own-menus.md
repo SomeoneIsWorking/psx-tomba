@@ -115,7 +115,8 @@ Options pages counterintuitive, and likes the new menu's look. So the new menu i
 Decided (2026-12-22, the user left the choice to us): the game's Options itself, from the pause menu and from the title,
 opens the port's menu, so there is one Options screen. Steps:
 
-1. The Extras row opens the menu, and its page goes.
+1. The Extras row opens the menu, and its page goes. Built 2026-12-22 (`GameMenus::optionsStep`); psxport's
+   `TitleIntSetting::gameMenu` has no user left and goes once no checkout sets it.
 2. The retail settings (Messages, Sound, Screen adjust, Controls) become rows in the menu, each reading and writing the
    game's own setting.
 3. Once all of them work there, Options opens the menu and the retail pages stop being shown.

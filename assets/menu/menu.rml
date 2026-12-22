@@ -66,7 +66,7 @@
 				<select-button adjust="title:swim" help="Swim in water that would throw him out."><key>Swim</key><value></value></select-button>
 				<select-button adjust="title:cold" help="Stand the cold without freezing."><key>Cold</key><value></value></select-button>
 				<select-button adjust="title:snow" help="Firm footing on snow, and no freezing at an icy touch."><key>Snow</key><value></value></select-button>
-				<div class="readout">Each suit he finds adds what it can do here. As worn: only while he wears it.</div>
+				<div class="readout">Each suit he finds adds what it can do here. As worn: only while he wears it. None: not even then.</div>
 			</pane>
 
 			<pane id="controls" title="Controls">

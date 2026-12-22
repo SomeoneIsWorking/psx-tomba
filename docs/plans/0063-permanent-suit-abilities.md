@@ -30,7 +30,8 @@ The menu's Abilities page has one row per action. Every row starts at "As worn",
 | `COLD` | Always | Squirrel, Evil Flame Pig Robe (whose own freeze guard needs that robe) |
 | `SNOW` | Always: snow grip and area 4's freezing touch | any suit heavier than the Bird |
 
-A choice counts once a suit that lends it is owned (`SuitAbilities::lent`); until then the menu leaves it out, and
+Every row also offers None, which takes the ability away even from the worn suit, so a suit can be worn for its looks
+(asked for 2026-12-22; `noneOf`). A choice counts once a suit that lends it is owned (`SuitAbilities::lent`); until then the menu leaves it out, and
 a row with nothing to choose (`Runtime::offersTitleSettingValue`). The field's Items tab lists what the selected suit lends and turns it on or off. The 15
 `PSXPORT_TOMBA2_SUIT_*` settings named in the older proofs below are gone; saved ones are ignored.
 

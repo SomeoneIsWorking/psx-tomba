@@ -31,7 +31,8 @@ long chosen(Core &core, SuitAction action) {
 bool SuitAbilities::has(Core &core, SuitAbility ability) {
   const bool worn = (core.mem_r16(kSuitWord) & mask(ability)) != 0u;
   const auto always = [&core, worn](SuitAction action) {
-    return worn || chosen(core, action) != kAsWorn;
+    const long choice = chosen(core, action);
+    return choice == kAsWorn ? worn : choice != noneOf(action);
   };
   const long jump = chosen(core, SuitAction::Jump);
   switch (ability) {
@@ -43,7 +44,7 @@ bool SuitAbilities::has(Core &core, SuitAbility ability) {
   case SuitAbility::Updraft:
     return jump == kAsWorn ? worn : jump == kJumpGlide;
   case SuitAbility::AirControl: // both winged jumps steer
-    return jump == kAsWorn ? worn : jump != kJumpPig;
+    return jump == kAsWorn ? worn : jump == kJumpFlutter || jump == kJumpGlide;
   case SuitAbility::Stomp:
     return always(SuitAction::Stomp);
   case SuitAbility::Swim:
@@ -51,13 +52,14 @@ bool SuitAbilities::has(Core &core, SuitAbility ability) {
   case SuitAbility::ColdImmunity:
     return always(SuitAction::Cold);
   case SuitAbility::FreezeImmunity: // the Evil Flame Pig Robe's alone
-    return worn || (chosen(core, SuitAction::Cold) != kAsWorn && owned(core, suit_items::kFlameRobe));
+    return always(SuitAction::Cold) && (worn || owned(core, suit_items::kFlameRobe));
   }
   return worn;
 }
 
 bool SuitAbilities::lightlyDressed(Core &core) {
-  return (core.mem_r16(kSuitWord) & kLightClothes) != 0u && chosen(core, SuitAction::Snow) == kAsWorn;
+  const long snow = chosen(core, SuitAction::Snow);
+  return snow == kAsWorn ? (core.mem_r16(kSuitWord) & kLightClothes) != 0u : snow == kNone;
 }
 
 bool SuitAbilities::owned(Core &core, std::uint8_t item) {
@@ -66,7 +68,7 @@ bool SuitAbilities::owned(Core &core, std::uint8_t item) {
 
 bool SuitAbilities::lent(Core &core, SuitAction action, long choice) {
   return std::ranges::any_of(ModSettings::suitPowers(), [&](const SuitPower &power) {
-    return power.action == action && power.choice == choice &&
+    return power.action == action && (power.choice == choice || choice == noneOf(action)) &&
            std::ranges::any_of(power.suits, [&core](std::uint8_t item) {
              return owned(core, item);
            });

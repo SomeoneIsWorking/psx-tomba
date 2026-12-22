@@ -62,7 +62,7 @@ and 2D layout.
 | S031 | Tomba! 2's own pause menu and Options pages carry the port's rows | partial | — | — |
 | S032 | Tomba! 2 boss fights you fight (setting, default off) | verified | — | G009 |
 | S034 | Tomba! 2 downward and diagonal-down attacks (setting, default off) | verified | — | G010 |
-| S035 | Tomba! 2's own settings menu, with a page per topic (`assets/menu/`) | partial: seen in play; its keyboard key pictures are poor (psxport plan 0206) | — | — |
+| S035 | Tomba! 2's own settings menu, with a page per topic (`assets/menu/`) | partial: seen in play; the game's Options still keeps a second list (plan 0078) | — | — |
 | S036 | Tomba! 2 abilities chosen per action from the suits found (plan 0063, default As worn) | partial: the menu and the Items tab are shown; the jump choices in play are issue 0169 | — | — |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
@@ -345,12 +345,11 @@ cell blocks. Cost and crops: plan 0077.
 
 ### S031 — Tomba! 2's own pause menu and Options pages carry the port's rows
 
-Partial: plan 0078 steps 1-4. `GameMenus` (`game/ui/game_menus.cpp`) owns the pause menu's step and draw and the
-Options top page's draw, and wraps the Options step: Select Options gains a fifth row, Extras, opening an on/off page
-laid out as retail's Controls page with `ModSettings::extras` (Better water, Better fire, Open sea swim, Pits void
-out, Co-op Charles); the first four left the RmlUi Mods tab (`TitleIntSetting::gameMenu`), co-op shows in both. The
-pause menu gains "Drop out Charles" while controller 2 plays Charles (`Charles::dropOut`, the same path as
-controller 2's Start), its frame grown by one row. The other settings stay in RmlUi until a later step moves them.
+Partial: plan 0078. `GameMenus` (`game/ui/game_menus.cpp`) owns the pause menu's step and draw and the Options top page's
+draw, and wraps the Options step: Select Options gains a fifth row, Extras, which opens the port's own menu
+(`assets/menu/`) over the page. The pause menu gains "Drop out Charles" while controller 2 plays Charles
+(`Charles::dropOut`, the same path as controller 2's Start), its frame grown by one row. Still to come: the retail
+settings as rows in that menu, and Options opening it. The Extras page shown below was replaced on 2026-12-22.
 
 Shown on the Ally (2026-12-08, hidden, unpaced, `ires=0`, fps60, sink 3840x2160, from the land lane's layer-14
 `town.state`): the five-row Select Options page, Down to Extras, the Extras page, Left turning Better water and Better

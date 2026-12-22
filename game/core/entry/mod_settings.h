@@ -18,7 +18,14 @@ inline constexpr long kAsWorn = 0;
 inline constexpr long kJumpPig = 1; // the three jumps exclude each other
 inline constexpr long kJumpFlutter = 2;
 inline constexpr long kJumpGlide = 3;
+inline constexpr long kJumpNone = 4;
 inline constexpr long kAlways = 1;
+inline constexpr long kNone = 2;
+
+// The choice of `action` that takes the ability away, even from the suit he wears.
+constexpr long noneOf(SuitAction action) {
+  return action == SuitAction::Jump ? kJumpNone : kNone;
+}
 
 // One choice of an action's setting and the suits that lend it.
 struct SuitPower {
@@ -75,8 +82,6 @@ public:
   static std::optional<SuitAction> actionOf(const psx::game::TitleIntSetting &setting);
 
   static std::span<const psx::game::TitleIntSetting> titleIntSettings();
-  // The rows of the game's Options -> Extras page (plan 0078): better water, better fire, sea swim, pits, co-op.
-  static std::span<const psx::game::TitleIntSetting> extras();
 };
 
 } // namespace tomba

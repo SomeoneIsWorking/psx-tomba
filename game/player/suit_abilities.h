@@ -29,12 +29,12 @@ enum class SuitAbility : std::uint8_t {
 class SuitAbilities {
 public:
   static bool has(Core &core, SuitAbility ability);
-  // The light-clothes handicaps (0x30: no suit or the Bird): the snow slip and area 4's freezing touch. True when worn,
-  // unless Snow is chosen and a heavier suit is his.
+  // The light-clothes handicaps (0x30: no suit or the Bird): the snow slip and area 4's freezing touch. As worn, unless
+  // a heavier suit is his and Snow is chosen: Always lifts them, None keeps them in any suit.
   static bool lightlyDressed(Core &core);
   // Whether the suit is his: in the inventory, or worn.
   static bool owned(Core &core, std::uint8_t item);
-  // Whether a suit that lends `choice` of `action` is his.
+  // Whether a suit that lends `choice` of `action` is his; for None, any suit that lends the action.
   static bool lent(Core &core, SuitAction action, long choice);
   // The guest mask a gate tests, for its log line.
   static std::uint16_t mask(SuitAbility ability);

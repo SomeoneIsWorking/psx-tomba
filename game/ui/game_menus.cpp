@@ -3,7 +3,6 @@
 #include "core.h"
 #include "core/engine/task_sm.h"
 #include "core/overrides/native_override_catalog.h"
-#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
 #include "guest_abi.h"
@@ -20,7 +19,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <string>
 #include <string_view>
 
 namespace tomba {
@@ -29,7 +27,6 @@ namespace {
 constexpr std::uint32_t PauseMenu_step = 0x801084F8u;             // GAME
 constexpr std::uint32_t GuestUiDraws_pauseMainPage = 0x8007EAE4u; // ()
 constexpr std::uint32_t OptionsMenu_step = 0x8007B45Cu;           // ()
-constexpr std::uint32_t OptionsMenu_drawFooter = 0x8007F078u;     // ()
 constexpr std::uint32_t OptionsMenu_drawTop = 0x8007F104u;        // ()
 constexpr std::uint32_t OptionsPage_pushBackdrop = 0x8007FC24u;   // ()
 constexpr std::uint32_t Font_iconGlyphEmit = 0x80078988u;         // (x, y, 0, icons, bucket on the stack)
@@ -48,8 +45,6 @@ constexpr std::uint32_t g_OptionsTitle = 0x800A2884u; // "Select Options"
 constexpr std::uint32_t g_OptionsRows = 0x800A2888u;  // 4 string pointers: Messages, Sound, Screen adjust, Controls
 constexpr std::uint32_t g_SelectHint = 0x800A28F4u;   // ":Select"
 constexpr std::uint32_t g_SelectIcon = 0x800172ACu;   // the Cross icon's token string
-constexpr std::uint32_t g_OptionsOnOff = 0x800A28D8u; // 2 string pointers: On, Off
-constexpr std::uint32_t g_OptionsSlash = 0x800172F0u; // "/"
 
 constexpr std::uint16_t kUp = 0x0010u;
 constexpr std::uint16_t kDown = 0x0040u;
@@ -57,8 +52,6 @@ constexpr std::uint16_t kTriangle = 0x1000u;
 
 constexpr int kCursorSound = 0x15;
 constexpr int kConfirmSound = 0x11;
-constexpr int kBackSound = 0x14;
-constexpr int kBackPan = -9;
 
 constexpr int kGlyph = 8;
 constexpr int kCentreX = 0xA0;
@@ -75,29 +68,15 @@ constexpr std::size_t kRetailPauseRows = 3;
 
 // The Options pages, by sm[0x50].
 constexpr std::uint16_t kTopPage = 0u;
-constexpr std::uint16_t kExtrasPage = 5u;
+constexpr std::uint16_t kRetiredExtrasPage =
+    5u; // the port's own page until 2026-12-22; an older save state may hold it
 constexpr std::size_t kRetailOptionsRows = 4;
 constexpr int kOptionsTop = 0x4C;
 constexpr int kOptionsPitch = 0x18;
 constexpr std::uint8_t kSelectedOption = 8u;
-constexpr std::uint8_t kChosenValue = 3u;
 
-// The Extras page, laid out as Controls (OptionsMenu_drawControls).
+// The port's row on page 0: it opens the port's own menu (assets/menu) over the page.
 constexpr std::string_view kExtrasLabel = "Extras";
-constexpr int kExtrasTitleX = 0x30;
-constexpr int kExtrasTitleY = 0x20;
-constexpr int kExtrasLeft = 0x40;
-constexpr int kExtrasTop = 0x40;
-constexpr int kExtrasCursorX = 0x2C;
-constexpr int kValueRaise = 3;
-constexpr int kFooterY = 200; // OptionsMenu_drawFooter's ":Return" and ":Exit"
-constexpr int kLargeRowHeight = 16;
-// Rows past a page's count go on the next Extras page, shown while the cursor is on one of them.
-constexpr std::size_t kExtrasPageRows =
-    static_cast<std::size_t>(((kFooterY - kLargeRowHeight - kValueRaise - kExtrasTop) / kOptionsPitch) + 1);
-constexpr int kOnX = 0xC4;
-constexpr int kSlashX = 0xE0;
-constexpr int kOffX = 0xF4;
 
 constexpr GuestFrameSpill kSpills[] = {{31, 0x5C}};
 constexpr int kFrameBytes = 0x60;
@@ -345,98 +324,36 @@ void GameMenus::optionsTopDraw(Core *c) {
   psx::cpu::callGuestNow(core, __func__, OptionsPage_pushBackdrop);
 }
 
-void GameMenus::extrasDraw(Core &core) {
-  GuestFrame<kFrameBytes, 1> frame(&core, kSpills);
-  const std::span<const psx::game::TitleIntSetting> rows = ModSettings::extras();
-  const RowText title{.port = kExtrasLabel};
-  title.draw(core, kExtrasTitleX, kExtrasTitleY, 0u);
-  const std::uint8_t selected = entry(core, rows.size());
-  const std::size_t first = selected - (selected % kExtrasPageRows);
-  for (std::size_t i = first; i < std::min(rows.size(), first + kExtrasPageRows); ++i) {
-    const int y = kExtrasTop + (static_cast<int>(i - first) * kOptionsPitch);
-    const RowText label{.port = rows[i].label};
-    label.draw(core, kExtrasLeft, y, i == selected ? kSelectedOption : 0u);
-    if (rows[i].labels.empty()) {
-      const std::string value = rows[i].text();
-      const RowText number{.port = value};
-      number.draw(core, kOnX, y + kValueRaise, kChosenValue);
-      continue;
-    }
-    Font::drawText(&core, {.x = kSlashX, .y = y + kValueRaise, .w = 0, .str = g_OptionsSlash, .color = 0u});
-    const bool on = rows[i].on();
-    const RowText onText{.retail = g_OptionsOnOff};
-    const RowText offText{.retail = g_OptionsOnOff + 4u};
-    onText.draw(core, kOnX, y + kValueRaise, on ? kChosenValue : 0u);
-    offText.draw(core, kOffX, y + kValueRaise, on ? 0u : kChosenValue);
-  }
-  cursor(core, kExtrasCursorX, kExtrasTop + (static_cast<int>(selected - first) * kOptionsPitch), 0u);
-  psx::cpu::callGuestNow(core, __func__, OptionsPage_pushBackdrop);
-}
-
-// Retail's value pages: Circle back to page 0 on the page's own row, Up/Down move, Left/Right step and clamp.
-void GameMenus::extrasStep(Core &core, bool replay) {
-  psx::cpu::callGuestNow(core, __func__, OptionsMenu_drawFooter);
-  extrasDraw(core);
-  if (replay) {
-    return;
-  }
-  const std::span<const psx::game::TitleIntSetting> rows = ModSettings::extras();
-  const std::uint16_t pressed = core.mem_r16(PadEdges::kPressed);
-  const std::uint8_t row = entry(core, rows.size());
-  core.mem_w8(g_MenuEntry, row);
-  if ((pressed & PadEdges::kCircle) != 0u) {
-    sound(core, kBackSound, kBackPan);
-    TaskSm(&core).setS50(kTopPage);
-    core.mem_w8(g_MenuEntry, static_cast<std::uint8_t>(kExtrasPage - 1u));
-    return;
-  }
-  if ((pressed & kUp) != 0u) {
-    if (row != 0u) {
-      core.mem_w8(g_MenuEntry, row - 1u);
-      sound(core, kCursorSound);
-    }
-    return;
-  }
-  if ((pressed & kDown) != 0u) {
-    if (row + 1u < rows.size()) {
-      core.mem_w8(g_MenuEntry, row + 1u);
-      sound(core, kCursorSound);
-    }
-    return;
-  }
-  const psx::game::TitleIntSetting &setting = rows[row];
-  // On is an on/off row's left choice, Off its right; a number steps down on Left and up on Right. Both hold at
-  // their ends.
-  const int dir = ((pressed & PadEdges::kRight) != 0u ? 1 : 0) - ((pressed & PadEdges::kLeft) != 0u ? 1 : 0);
-  const long value = setting.range.clamp(setting.var->get());
-  const long next = setting.range.clamp(value + ((setting.labels.empty() ? dir : -dir) * setting.range.step));
-  if (next == value) {
-    return;
-  }
-  setting.var->set(next, psx::config::Layer::Value);
-  core.game->mods.save();
-  lucent::info("game-menus", "{} {}", setting.id, setting.text());
-  sound(core, kCursorSound);
-}
-
 void GameMenus::optionsStep(Core *c) {
   Core &core = *c;
   const bool replay = replaying(core);
   const std::uint16_t pressed = core.mem_r16(PadEdges::kPressed);
   TaskSm sm(c);
-  if (sm.s50() == kExtrasPage && (replay || (pressed & kTriangle) == 0u)) {
-    extrasStep(core, replay);
-    return;
+  if (sm.s50() == kRetiredExtrasPage) {
+    sm.setS50(kTopPage);
+    core.mem_w8(g_MenuEntry, static_cast<std::uint8_t>(kRetailOptionsRows));
   }
-  // Page 0 refuses Down past Controls; Down there moves to Extras after the guest's step drew the page. Cross on
-  // Extras opens page entry + 1, the Extras page, through the guest's own step.
-  const bool toExtras = !replay && sm.s50() == kTopPage && core.mem_r8(g_MenuEntry) == kRetailOptionsRows - 1u &&
-                        (pressed & kDown) != 0u &&
+  const bool live = !replay && sm.s50() == kTopPage;
+  const std::uint8_t row = core.mem_r8(g_MenuEntry);
+  // Page 0 refuses Down past Controls; Down there moves to Extras after the guest's step drew the page.
+  const bool toExtras = live && row == kRetailOptionsRows - 1u && (pressed & kDown) != 0u &&
                         (pressed & (kTriangle | PadEdges::kCircle | PadEdges::kCross | kUp)) == 0u;
+  // Cross on Extras: the guest's step draws the page without the press, which opens the port's menu.
+  const bool openMenu = live && row == kRetailOptionsRows && (pressed & PadEdges::kCross) != 0u &&
+                        (pressed & (kTriangle | PadEdges::kCircle)) == 0u;
+  if (openMenu) {
+    core.mem_w16(PadEdges::kPressed, 0u);
+  }
   psx::cpu::callOriginalToReturn(core, OptionsMenu_step, psx::cpu::ExecutionBudget::currentTurn(core), __func__);
   if (toExtras) {
     core.mem_w8(g_MenuEntry, static_cast<std::uint8_t>(kRetailOptionsRows));
     sound(core, kCursorSound);
+  }
+  if (openMenu) {
+    core.mem_w16(PadEdges::kPressed, pressed);
+    sound(core, kConfirmSound);
+    core.game->rml_overlay.setVisible(true);
+    lucent::info("game-menus", "options: the port's menu");
   }
 }
 
