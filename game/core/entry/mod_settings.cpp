@@ -5,10 +5,10 @@
 #include "enhancement_gate.h"
 #include "items/suit_items.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <string_view>
 
 namespace tomba {
 namespace {
@@ -29,59 +29,63 @@ psx::config::Var<long> cvBossFights("PSXPORT_TOMBA2_BOSS_FIGHTS", 0, psx::config
 psx::config::Var<long>
     cvBossHitPoints("PSXPORT_TOMBA2_BOSS_HIT_POINTS", ModSettings::kBossHitPointsDefault, psx::config::kSaved);
 psx::config::Var<long> cvDownAttacks("PSXPORT_TOMBA2_DOWN_ATTACKS", 0, psx::config::kSaved);
-psx::config::Var<long> cvBirdFlutter("PSXPORT_TOMBA2_SUIT_BIRD_FLUTTER", 0, psx::config::kSaved);
-psx::config::Var<long> cvBirdAirControl("PSXPORT_TOMBA2_SUIT_BIRD_AIR_CONTROL", 0, psx::config::kSaved);
-psx::config::Var<long> cvSquirrelGlide("PSXPORT_TOMBA2_SUIT_SQUIRREL_GLIDE", 0, psx::config::kSaved);
-psx::config::Var<long> cvSquirrelAirControl("PSXPORT_TOMBA2_SUIT_SQUIRREL_AIR_CONTROL", 0, psx::config::kSaved);
-psx::config::Var<long> cvSquirrelCold("PSXPORT_TOMBA2_SUIT_SQUIRREL_COLD", 0, psx::config::kSaved);
-psx::config::Var<long> cvPigJump("PSXPORT_TOMBA2_SUIT_PIG_JUMP", 0, psx::config::kSaved);
-psx::config::Var<long> cvPigStomp("PSXPORT_TOMBA2_SUIT_PIG_STOMP", 0, psx::config::kSaved);
-psx::config::Var<long> cvSwimmingPigSwim("PSXPORT_TOMBA2_SUIT_SWIMMING_PIG_SWIM", 0, psx::config::kSaved);
-psx::config::Var<long> cvSwimmingPigJump("PSXPORT_TOMBA2_SUIT_SWIMMING_PIG_JUMP", 0, psx::config::kSaved);
-psx::config::Var<long> cvSwimmingPigStomp("PSXPORT_TOMBA2_SUIT_SWIMMING_PIG_STOMP", 0, psx::config::kSaved);
-psx::config::Var<long> cvFlameRobeCold("PSXPORT_TOMBA2_SUIT_FLAME_ROBE_COLD", 0, psx::config::kSaved);
-psx::config::Var<long> cvSnowGrip("PSXPORT_TOMBA2_SUIT_SNOW_GRIP", 0, psx::config::kSaved);
-psx::config::Var<long> cvFreezeGuard("PSXPORT_TOMBA2_SUIT_FREEZE_GUARD", 0, psx::config::kSaved);
-psx::config::Var<long> cvSquirrelUpdraft("PSXPORT_TOMBA2_SUIT_SQUIRREL_UPDRAFT", 0, psx::config::kSaved);
-psx::config::Var<long> cvFlameRobeFreeze("PSXPORT_TOMBA2_SUIT_FLAME_ROBE_FREEZE", 0, psx::config::kSaved);
-const psx::config::Registration kRegistration{
-    cvDrawDistance, cvPitVoidOut,  cvSeaAndSky,       cvVectorHud,       cvSunShadows,         cvSolidObjects,
-    cvSeaSwim,      cvBirdFlutter, cvBirdAirControl,  cvSquirrelGlide,   cvSquirrelAirControl, cvSquirrelCold,
-    cvPigJump,      cvPigStomp,    cvSwimmingPigSwim, cvSwimmingPigJump, cvSwimmingPigStomp,   cvFlameRobeCold,
-    cvSnowGrip,     cvFreezeGuard, cvSquirrelUpdraft, cvFlameRobeFreeze, cvBetterWater,        cvBetterFire,
-    cvCharlesCoop,  cvBossFights,  cvBossHitPoints,   cvDownAttacks,     cvQuickSandPit};
+psx::config::Var<long> cvJump("PSXPORT_TOMBA2_JUMP", kAsWorn, psx::config::kSaved);
+psx::config::Var<long> cvStomp("PSXPORT_TOMBA2_STOMP", kAsWorn, psx::config::kSaved);
+psx::config::Var<long> cvSwim("PSXPORT_TOMBA2_SWIM", kAsWorn, psx::config::kSaved);
+psx::config::Var<long> cvCold("PSXPORT_TOMBA2_COLD", kAsWorn, psx::config::kSaved);
+psx::config::Var<long> cvSnow("PSXPORT_TOMBA2_SNOW", kAsWorn, psx::config::kSaved);
+const psx::config::Registration kRegistration{cvDrawDistance,
+                                              cvPitVoidOut,
+                                              cvSeaAndSky,
+                                              cvVectorHud,
+                                              cvSunShadows,
+                                              cvSolidObjects,
+                                              cvSeaSwim,
+                                              cvBetterWater,
+                                              cvBetterFire,
+                                              cvCharlesCoop,
+                                              cvBossFights,
+                                              cvBossHitPoints,
+                                              cvDownAttacks,
+                                              cvQuickSandPit,
+                                              cvJump,
+                                              cvStomp,
+                                              cvSwim,
+                                              cvCold,
+                                              cvSnow};
 
-// In SuitEffect order.
-const std::array<psx::config::Var<long> *, 15> kSuitEffects{
-    &cvBirdFlutter,
-    &cvBirdAirControl,
-    &cvSquirrelGlide,
-    &cvSquirrelAirControl,
-    &cvSquirrelCold,
-    &cvPigJump,
-    &cvPigStomp,
-    &cvSwimmingPigSwim,
-    &cvSwimmingPigJump,
-    &cvSwimmingPigStomp,
-    &cvFlameRobeCold,
-    &cvSnowGrip,
-    &cvFreezeGuard,
-    &cvSquirrelUpdraft,
-    &cvFlameRobeFreeze,
-};
+// In SuitAction order.
+const std::array<psx::config::Var<long> *, 5> kSuitActions{&cvJump, &cvStomp, &cvSwim, &cvCold, &cvSnow};
 
+constexpr std::array<std::uint8_t, 1> kBirdOnly{suit_items::kBird};
+constexpr std::array<std::uint8_t, 1> kSquirrelOnly{suit_items::kSquirrel};
+constexpr std::array<std::uint8_t, 1> kSwimmingPigOnly{suit_items::kSwimmingPig};
+constexpr std::array<std::uint8_t, 2> kPigs{suit_items::kPig, suit_items::kSwimmingPig};
+constexpr std::array<std::uint8_t, 2> kWarm{suit_items::kSquirrel, suit_items::kFlameRobe};
+constexpr auto kHeavier = [] {
+  std::array<std::uint8_t, suit_items::kLastRobe - suit_items::kSquirrel + 1> items{};
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    items.at(i) = static_cast<std::uint8_t>(suit_items::kSquirrel + i);
+  }
+  return items;
+}();
+constexpr std::array<SuitPower, 7> kSuitPowers{{
+    {SuitAction::Jump, kJumpPig, "Jump", kPigs},
+    {SuitAction::Jump, kJumpFlutter, "Flutter", kBirdOnly},
+    {SuitAction::Jump, kJumpGlide, "Glide", kSquirrelOnly},
+    {SuitAction::Stomp, kAlways, "Stomp", kPigs},
+    {SuitAction::Swim, kAlways, "Swim", kSwimmingPigOnly},
+    {SuitAction::Cold, kAlways, "Cold", kWarm},
+    {SuitAction::Snow, kAlways, "Snow", kHeavier},
+}};
+
+const std::array<const char *, 4> kJumps{"As worn", "Pig jump", "Bird flutter", "Squirrel glide"};
+const std::array<const char *, 2> kWornAlways{"As worn", "Always"};
 const std::array<const char *, 2> kOffOn{"Off", "On"};
 constexpr std::size_t kExtras = 8;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
-constexpr const char *kBirdRow = "Bird Clothes";
-constexpr const char *kSquirrelRow = "Squirrel Clothes";
-constexpr const char *kPigRow = "Pig Suit";
-constexpr const char *kSwimmingPigRow = "Swimming Pig Suit";
-constexpr const char *kFlameRobeRow = "Evil Flame Pig Robe";
-constexpr const char *kHeavierRow = "Any heavier suit";
-// One row per suit, each effect a part of it; an owned suit lends the effects that are on.
 // The game's Options -> Extras rows lead (kExtras); all but co-op leave the overlay for them.
-const std::array<psx::game::TitleIntSetting, 29> kTitleIntSettings{{
+const std::array<psx::game::TitleIntSetting, 19> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
      .unit = "",
@@ -171,134 +175,37 @@ const std::array<psx::game::TitleIntSetting, 29> kTitleIntSettings{{
      .var = &cvQuickSandPit,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
-    {.id = "suit_bird_flutter",
-     .label = "Flutter",
-     .unit = "",
-     .var = &cvBirdFlutter,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kBirdRow},
-    {.id = "suit_bird_air_control",
-     .label = "Air control",
-     .unit = "",
-     .var = &cvBirdAirControl,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kBirdRow},
-    {.id = "suit_squirrel_glide",
-     .label = "Glide",
-     .unit = "",
-     .var = &cvSquirrelGlide,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kSquirrelRow},
-    {.id = "suit_squirrel_air_control",
-     .label = "Air control",
-     .unit = "",
-     .var = &cvSquirrelAirControl,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kSquirrelRow},
-    {.id = "suit_squirrel_cold",
-     .label = "Cold immunity",
-     .unit = "",
-     .var = &cvSquirrelCold,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kSquirrelRow},
-    {.id = "suit_squirrel_updraft",
-     .label = "Updraft",
-     .unit = "",
-     .var = &cvSquirrelUpdraft,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kSquirrelRow},
-    {.id = "suit_pig_jump",
+    {.id = "jump",
      .label = "Jump",
      .unit = "",
-     .var = &cvPigJump,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kPigRow},
-    {.id = "suit_pig_stomp",
+     .var = &cvJump,
+     .range = {.min = 0, .max = 3, .step = 1},
+     .labels = kJumps},
+    {.id = "stomp",
      .label = "Stomp",
      .unit = "",
-     .var = &cvPigStomp,
+     .var = &cvStomp,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kPigRow},
-    {.id = "suit_swimming_pig_swim",
+     .labels = kWornAlways},
+    {.id = "swim",
      .label = "Swim",
      .unit = "",
-     .var = &cvSwimmingPigSwim,
+     .var = &cvSwim,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kSwimmingPigRow},
-    {.id = "suit_swimming_pig_jump",
-     .label = "Jump",
+     .labels = kWornAlways},
+    {.id = "cold",
+     .label = "Cold",
      .unit = "",
-     .var = &cvSwimmingPigJump,
+     .var = &cvCold,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kSwimmingPigRow},
-    {.id = "suit_swimming_pig_stomp",
-     .label = "Stomp",
+     .labels = kWornAlways},
+    {.id = "snow",
+     .label = "Snow",
      .unit = "",
-     .var = &cvSwimmingPigStomp,
+     .var = &cvSnow,
      .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kSwimmingPigRow},
-    {.id = "suit_flame_robe_cold",
-     .label = "Cold immunity",
-     .unit = "",
-     .var = &cvFlameRobeCold,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kFlameRobeRow},
-    {.id = "suit_flame_robe_freeze",
-     .label = "Freeze immunity",
-     .unit = "",
-     .var = &cvFlameRobeFreeze,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kFlameRobeRow},
-    {.id = "suit_snow_grip",
-     .label = "Snow grip",
-     .unit = "",
-     .var = &cvSnowGrip,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kHeavierRow},
-    {.id = "suit_freeze_guard",
-     .label = "Freeze guard",
-     .unit = "",
-     .var = &cvFreezeGuard,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kOffOn,
-     .row = kHeavierRow},
+     .labels = kWornAlways},
 }};
-
-// The row whose effects an owned item lends.
-struct ItemRow {
-  std::uint8_t item;
-  const char *row;
-};
-constexpr std::array<ItemRow, 5> kItemRows{{
-    {suit_items::kBird, kBirdRow},
-    {suit_items::kSquirrel, kSquirrelRow},
-    {suit_items::kPig, kPigRow},
-    {suit_items::kSwimmingPig, kSwimmingPigRow},
-    {suit_items::kFlameRobe, kFlameRobeRow},
-}};
-
-std::span<const psx::game::TitleIntSetting> rowNamed(std::string_view row) {
-  for (std::size_t i = 0; i < kTitleIntSettings.size(); ++i) {
-    if (kTitleIntSettings[i].row != nullptr && row == kTitleIntSettings[i].row) {
-      return psx::game::titleSettingRowAt(kTitleIntSettings, i).parts;
-    }
-  }
-  return {};
-}
 
 } // namespace
 
@@ -358,8 +265,32 @@ int ModSettings::bossHitPoints() {
   return static_cast<int>(kBossHitPointsRange.clamp(cvBossHitPoints.get()));
 }
 
-bool ModSettings::suitEffect(SuitEffect effect) {
-  return psx::config::enh_int(*kSuitEffects[static_cast<std::size_t>(effect)]) != 0;
+long ModSettings::suitAction(SuitAction action) {
+  return psx::config::enh_int(*kSuitActions[static_cast<std::size_t>(action)]);
+}
+
+std::span<const SuitPower> ModSettings::suitPowers() {
+  return kSuitPowers;
+}
+
+std::optional<SuitAction> ModSettings::actionOf(const psx::game::TitleIntSetting &setting) {
+  const auto found = std::ranges::find(kSuitActions, setting.var);
+  if (found == kSuitActions.end()) {
+    return std::nullopt;
+  }
+  return static_cast<SuitAction>(found - kSuitActions.begin());
+}
+
+bool SuitPower::lentBy(std::uint8_t item) const {
+  return std::ranges::find(suits, item) != suits.end();
+}
+
+bool SuitPower::on() const {
+  return kSuitActions[static_cast<std::size_t>(action)]->get() == choice;
+}
+
+void SuitPower::toggle() const {
+  kSuitActions[static_cast<std::size_t>(action)]->set(on() ? kAsWorn : choice, psx::config::Layer::Value);
 }
 
 std::span<const psx::game::TitleIntSetting> ModSettings::titleIntSettings() {
@@ -368,19 +299,6 @@ std::span<const psx::game::TitleIntSetting> ModSettings::titleIntSettings() {
 
 std::span<const psx::game::TitleIntSetting> ModSettings::extras() {
   return std::span<const psx::game::TitleIntSetting>(kTitleIntSettings).first(kExtras);
-}
-
-std::span<const psx::game::TitleIntSetting> ModSettings::suitEffects(std::uint8_t item) {
-  for (const ItemRow &entry : kItemRows) {
-    if (entry.item == item) {
-      return rowNamed(entry.row);
-    }
-  }
-  return {};
-}
-
-std::span<const psx::game::TitleIntSetting> ModSettings::heavierSuitEffects(std::uint8_t item) {
-  return suit_items::heavier(item) ? rowNamed(kHeavierRow) : std::span<const psx::game::TitleIntSetting>();
 }
 
 } // namespace tomba

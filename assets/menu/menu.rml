@@ -1,0 +1,104 @@
+<rml>
+<head>
+	<title>Tomba! 2</title>
+	<link type="text/rcss" href="../framework/rml.rcss"/>
+	<link type="text/rcss" href="menu.rcss"/>
+</head>
+<!-- The overlay menu after the game's own pause panel (psxport runtime/ui/menu_document.h says what a document may
+     author). Pages open from rows; the art is tools/art/menu_frame.py's. Write numeric references, never entity names. -->
+<body>
+	<panel>
+		<h1 id="page_title"></h1>
+		<content>
+			<pane id="root" title="Tomba! 2" class="list">
+				<select-button action="close" help="Back to the game."><key>Resume</key></select-button>
+				<select-button open="picture" help="The window, its shape and how sharp the game is drawn."><key>Picture</key></select-button>
+				<select-button open="world" help="Water, fire, shadows and how far you can see."><key>World</key></select-button>
+				<select-button open="gameplay" help="Bosses, attacks and what your suits can do."><key>Gameplay</key></select-button>
+				<select-button open="controls" help="Co-op and touch controls."><key>Controls</key></select-button>
+				<select-button open="saves" help="Go back to one of the last automatic saves."><key>Saves</key></select-button>
+				<select-button open="more" help="Another game, debug tools, and about this build."><key>More</key></select-button>
+				<select-button action="quit" help="Closes the game. Anything since the last save is lost."><key>Quit</key></select-button>
+			</pane>
+
+			<pane id="picture" title="Picture">
+				<select-button toggle="fullscreen" help="Fill the whole screen."><key>Fullscreen</key><value></value></select-button>
+				<select-button toggle="aspect" help="The shape of the picture. Wider shows more of the world."><key>Aspect ratio</key><value></value></select-button>
+				<select-button toggle="widescreen" help="How the extra width is filled."><key>Widescreen</key><value></value></select-button>
+				<select-button toggle="ires" help="How finely the game is drawn. Higher is sharper and costs more."><key>Resolution</key><value></value></select-button>
+				<select-button toggle="fps60" help="Draws the frames in between, so motion is twice as smooth."><key>60 fps</key><value></value></select-button>
+				<select-button open="shapes" help="How edges, depth and textures are drawn."><key>Shapes and textures</key></select-button>
+				<div id="video_readout" class="readout"></div>
+			</pane>
+
+			<pane id="shapes" title="Shapes and textures">
+				<select-button toggle="smooth_geometry" help="Rounds off the corners of curved shapes."><key>Smooth shapes</key><value></value></select-button>
+				<select-button toggle="steady_vertices" help="Stops edges from wobbling as the camera moves."><key>Steady edges</key><value></value></select-button>
+				<select-button toggle="perspective" help="Stops floor and wall textures from bending."><key>Straight textures</key><value></value></select-button>
+				<select-button toggle="depth" help="Near things always cover far things."><key>True depth</key><value></value></select-button>
+			</pane>
+
+			<pane id="world" title="World">
+				<select-button adjust="title:better_water" help="Water that swells and catches the light."><key>Better water</key><value></value></select-button>
+				<select-button adjust="title:better_fire" help="Smoother flames, with embers."><key>Better fire</key><value></value></select-button>
+				<select-button adjust="title:sea_and_sky" help="Sea to the horizon, under a sky with 3D clouds."><key>Real sea and sky</key><value></value></select-button>
+				<select-button adjust="title:sun_shadows" help="Everything casts a shadow from the sun, under the real sky."><key>Sun shadows</key><value></value></select-button>
+				<select-button adjust="title:solid_objects" help="Gems, fences, ladders and ropes with a real body."><key>3D objects</key><value></value></select-button>
+				<select-button adjust="title:draw_distance" help="How far away the world is still drawn."><key>Draw distance</key><value></value></select-button>
+				<select-button adjust="title:vector_hud" help="Redraws the health display with clean lines."><key>Sharp health display</key><value></value></select-button>
+				<select-button toggle="visual_packs" help="Uses the picture packs you have added."><key>Picture packs</key><value></value></select-button>
+			</pane>
+
+			<pane id="gameplay" title="Gameplay">
+				<select-button open="abilities" help="How he jumps, swims and keeps warm, from any suit he owns."><key>Abilities</key></select-button>
+				<select-button adjust="title:boss_fights" help="Wear an Evil Pig down with hits. It gets a health bar of its own."><key>Boss fights</key><value></value></select-button>
+				<select-button adjust="title:boss_hit_points" help="How many hits an Evil Pig takes in a boss fight."><key>Boss hit points</key><value></value></select-button>
+				<select-button adjust="title:down_attacks" help="In the air, hold down to throw your weapon downwards."><key>Down attacks</key><value></value></select-button>
+				<select-button adjust="title:sea_swim" help="Swim out into the real sea. Brings the sea with it."><key>Open sea swim</key><value></value></select-button>
+				<select-button adjust="title:pit_void_out" help="A fall into a pit counts as a fall into water does."><key>Pits void out</key><value></value></select-button>
+				<select-button adjust="title:quick_sand_pit" help="One trip fills the sand pit."><key>Quick sand pit</key><value></value></select-button>
+				<div id="title_settings"></div>
+			</pane>
+
+			<pane id="abilities" title="Abilities">
+				<select-button adjust="title:jump" help="What the jump button does. One at a time."><key>Jump</key><value></value></select-button>
+				<select-button adjust="title:stomp" help="Down and jump in the air to come down hard."><key>Stomp</key><value></value></select-button>
+				<select-button adjust="title:swim" help="Swim in water that would throw him out."><key>Swim</key><value></value></select-button>
+				<select-button adjust="title:cold" help="Stand the cold without freezing."><key>Cold</key><value></value></select-button>
+				<select-button adjust="title:snow" help="Firm footing on snow, and no freezing at an icy touch."><key>Snow</key><value></value></select-button>
+				<div class="readout">Each suit he finds adds what it can do here. As worn: only while he wears it.</div>
+			</pane>
+
+			<pane id="controls" title="Controls">
+				<select-button adjust="title:charles_coop" help="A second player joins as Charles."><key>Co-op Charles</key><value></value></select-button>
+				<select-button toggle="touch_controls" help="Shows buttons on a touch screen."><key>Touch controls</key><value></value></select-button>
+			</pane>
+
+			<pane id="more" title="More" class="list">
+				<select-button action="return_to_selector" help="Leave this game and choose another."><key>Choose another game</key></select-button>
+				<select-button open="debug" help="Warps and tools for looking around."><key>Debug</key></select-button>
+				<select-button open="about_page" help="Which game and build this is."><key>About</key></select-button>
+			</pane>
+
+			<pane id="saves" title="Saves" class="list">
+				<select-button action="restore_autosave_1" help="Loads the automatic save before the newest one."><key>Last backup</key></select-button>
+				<select-button action="restore_autosave_2" help="Loads the automatic save two before the newest one."><key>Older backup</key></select-button>
+				<select-button action="restore_autosave_3" help="Loads the oldest automatic save that is kept."><key>Oldest backup</key></select-button>
+			</pane>
+
+			<pane id="debug" title="Debug">
+				<div id="debug_status" class="readout"></div>
+				<div id="title_debug"></div>
+			</pane>
+
+			<pane id="about_page" title="About">
+				<div id="about"></div>
+			</pane>
+		</content>
+	</panel>
+	<footer>
+		<p id="row_help"></p>
+		<p class="keys"><glyph button="cross"/> choose <glyph button="circle"/> back</p>
+	</footer>
+</body>
+</rml>

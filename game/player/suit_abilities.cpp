@@ -6,98 +6,75 @@
 #include "items/suit_items.h"
 #include "player/actor_tomba.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
-#include <span>
 
 namespace tomba {
 namespace {
 
 constexpr std::uint32_t kSuitWord = player::ActorTomba::G_ADDR + 0x17Eu;
-
-using suit_items::kBird;
-using suit_items::kFlameRobe;
-using suit_items::kPig;
-using suit_items::kSquirrel;
-using suit_items::kSwimmingPig;
-
+constexpr std::uint32_t kWornItem = player::ActorTomba::G_ADDR + 0x6Fu;
 constexpr std::uint16_t kLightClothes = 0x30u;
 
-struct Grant {
-  std::uint8_t item;
-  SuitEffect effect;
-};
-
-struct Gate {
-  std::uint16_t mask;
-  std::span<const Grant> grants;
-};
-
-constexpr std::array<Grant, 1> kFlutter{{{kBird, SuitEffect::BirdFlutter}}};
-constexpr std::array<Grant, 2> kAirControl{
-    {{kBird, SuitEffect::BirdAirControl}, {kSquirrel, SuitEffect::SquirrelAirControl}}};
-constexpr std::array<Grant, 1> kGlide{{{kSquirrel, SuitEffect::SquirrelGlide}}};
-constexpr std::array<Grant, 2> kCold{
-    {{kSquirrel, SuitEffect::SquirrelColdImmunity}, {kFlameRobe, SuitEffect::FlameRobeColdImmunity}}};
-constexpr std::array<Grant, 2> kPigJump{{{kPig, SuitEffect::PigJump}, {kSwimmingPig, SuitEffect::SwimmingPigJump}}};
-constexpr std::array<Grant, 2> kStomp{{{kPig, SuitEffect::PigStomp}, {kSwimmingPig, SuitEffect::SwimmingPigStomp}}};
-constexpr std::array<Grant, 1> kSwim{{{kSwimmingPig, SuitEffect::SwimmingPigSwim}}};
-constexpr std::array<Grant, 1> kUpdraft{{{kSquirrel, SuitEffect::SquirrelUpdraft}}};
-constexpr std::array<Grant, 1> kFreeze{{{kFlameRobe, SuitEffect::FlameRobeFreezeImmunity}}};
-
 // In SuitAbility order.
-constexpr std::array<Gate, 9> kGates{{
-    {0x20u, kFlutter},
-    {0x60u, kAirControl},
-    {0x40u, kGlide},
-    {0x640u, kCold},
-    {0x180u, kPigJump},
-    {0x180u, kStomp},
-    {0x100u, kSwim},
-    {0x40u, kUpdraft},
-    {0x400u, kFreeze},
-}};
+constexpr std::array<std::uint16_t, 9> kMasks{0x20u, 0x60u, 0x40u, 0x640u, 0x180u, 0x180u, 0x100u, 0x40u, 0x400u};
 
-const Gate &gate(SuitAbility ability) {
-  return kGates[static_cast<std::size_t>(ability)];
-}
-
-bool owned(Core &core, std::uint8_t item) {
-  return core.mem_r8(inventory_layout::kCounts + item) != 0u;
+// The choice in force for `action`: the player's while one of his suits lends it, else the worn suit's.
+long chosen(Core &core, SuitAction action) {
+  const long choice = ModSettings::suitAction(action);
+  return choice != kAsWorn && SuitAbilities::lent(core, action, choice) ? choice : kAsWorn;
 }
 
 } // namespace
 
 bool SuitAbilities::has(Core &core, SuitAbility ability) {
-  const Gate &g = gate(ability);
-  if ((core.mem_r16(kSuitWord) & g.mask) != 0u) {
-    return true;
+  const bool worn = (core.mem_r16(kSuitWord) & mask(ability)) != 0u;
+  const auto always = [&core, worn](SuitAction action) {
+    return worn || chosen(core, action) != kAsWorn;
+  };
+  const long jump = chosen(core, SuitAction::Jump);
+  switch (ability) {
+  case SuitAbility::PigJump:
+    return jump == kAsWorn ? worn : jump == kJumpPig;
+  case SuitAbility::Flutter:
+    return jump == kAsWorn ? worn : jump == kJumpFlutter;
+  case SuitAbility::Glide:
+  case SuitAbility::Updraft:
+    return jump == kAsWorn ? worn : jump == kJumpGlide;
+  case SuitAbility::AirControl: // both winged jumps steer
+    return jump == kAsWorn ? worn : jump != kJumpPig;
+  case SuitAbility::Stomp:
+    return always(SuitAction::Stomp);
+  case SuitAbility::Swim:
+    return always(SuitAction::Swim);
+  case SuitAbility::ColdImmunity:
+    return always(SuitAction::Cold);
+  case SuitAbility::FreezeImmunity: // the Evil Flame Pig Robe's alone
+    return worn || (chosen(core, SuitAction::Cold) != kAsWorn && owned(core, suit_items::kFlameRobe));
   }
-  for (const Grant &grant : g.grants) {
-    if (owned(core, grant.item) && ModSettings::suitEffect(grant.effect)) {
-      return true;
-    }
-  }
-  return false;
+  return worn;
 }
 
-bool SuitAbilities::lightlyDressed(Core &core, SuitEffect effect) {
-  if ((core.mem_r16(kSuitWord) & kLightClothes) == 0u) {
-    return false;
-  }
-  if (!ModSettings::suitEffect(effect)) {
-    return true;
-  }
-  for (std::uint8_t item = kSquirrel; suit_items::heavier(item); ++item) {
-    if (owned(core, item)) {
-      return false;
-    }
-  }
-  return true;
+bool SuitAbilities::lightlyDressed(Core &core) {
+  return (core.mem_r16(kSuitWord) & kLightClothes) != 0u && chosen(core, SuitAction::Snow) == kAsWorn;
+}
+
+bool SuitAbilities::owned(Core &core, std::uint8_t item) {
+  return core.mem_r8(inventory_layout::kCounts + item) != 0u || core.mem_r8(kWornItem) == item;
+}
+
+bool SuitAbilities::lent(Core &core, SuitAction action, long choice) {
+  return std::ranges::any_of(ModSettings::suitPowers(), [&](const SuitPower &power) {
+    return power.action == action && power.choice == choice &&
+           std::ranges::any_of(power.suits, [&core](std::uint8_t item) {
+             return owned(core, item);
+           });
+  });
 }
 
 std::uint16_t SuitAbilities::mask(SuitAbility ability) {
-  return gate(ability).mask;
+  return kMasks.at(static_cast<std::size_t>(ability));
 }
 
 } // namespace tomba

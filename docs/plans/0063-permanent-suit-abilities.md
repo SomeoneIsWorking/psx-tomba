@@ -14,6 +14,26 @@ longer need it worn.
 User, 2026-11-13: owned suits' effects should be toggleable, each effect of a
 multi-effect suit on its own.
 
+User, 2026-12-22: choose per action (how he jumps, whether he swims, stands the cold) rather than per suit; merge
+suits that lend the same thing; jumps that conflict replace each other instead of adding up; leave out what a suit not
+yet found would give.
+
+## Settings now (2026-12-22)
+
+The menu's Abilities page has one row per action. Every row starts at "As worn", which is retail.
+
+| setting `PSXPORT_TOMBA2_` | choices | lent by |
+|---|---|---|
+| `JUMP` | Pig jump, Bird flutter, Squirrel glide: one at a time, in place of the worn suit's | Pig or Swimming Pig; Bird; Squirrel |
+| `STOMP` | Always | Pig, Swimming Pig |
+| `SWIM` | Always | Swimming Pig |
+| `COLD` | Always | Squirrel, Evil Flame Pig Robe (whose own freeze guard needs that robe) |
+| `SNOW` | Always: snow grip and area 4's freezing touch | any suit heavier than the Bird |
+
+A choice counts once a suit that lends it is owned (`SuitAbilities::lent`); until then the menu leaves it out, and
+a row with nothing to choose (`Runtime::offersTitleSettingValue`). The field's Items tab lists what the selected suit lends and turns it on or off. The 15
+`PSXPORT_TOMBA2_SUIT_*` settings named in the older proofs below are gone; saved ones are ignored.
+
 ## Steps
 
 1. **RE the suits.** Find the worn-suit state, each suit's item id in the inventory (`0x800BFAB4`, one count
@@ -21,11 +41,10 @@ multi-effect suit on its own.
    cold damage or the cold block, and any other suit-gated ability. Name which suit protects from cold from
    the item table, not from memory. Record the addresses in the decomp symbol map (`external/tomba2-decomp/config/symbols/`).
 2. **Mod.** Each ability gate asks for its own ability (`SuitAbility`), not the suit bit: the worn suit passes as
-   in retail, an owned one only for the effect its setting turns on. The worn suit, its look and its other
+   in retail, an owned one only for the action whose setting chooses it. The worn suit, its look and its other
    abilities are unchanged. Inventory and save data are never written.
-3. **Settings.** One saved setting per owned-suit effect in the config owner (`ModSettings::suitEffect`,
-   `PSXPORT_TOMBA2_SUIT_*`, a settings-menu row each), default off, off under oracle comparison. All off is the
-   retail path unchanged.
+3. **Settings.** One saved setting per action (`ModSettings::suitAction`, above), default As worn, As worn under
+   oracle comparison: the retail path unchanged.
 
 ## Proof
 
@@ -226,8 +245,8 @@ Still on the suit word, by the scan of every `lh/lhu 0x17E` + `andi` (MAIN and t
 
 ## Pig speak (asked for 2026-12-22, not started)
 
-One more lent power on the suit powers page, for the Pig Suit and the Swimming Pig Suit: owning the suit lets Tomba talk
-with those who only speak to a pig, without wearing it. Default off, like the others.
+One more row on the Abilities page, for the Pig Suit and the Swimming Pig Suit: owning the suit lets Tomba talk
+with those who only speak to a pig, without wearing it. Default As worn, like the others.
 
 - Known site: A07's 0x180 predicates `0x80130CF8`, `0x80130D44`, `0x80130D80`, `0x80130DD8`, which choose the Circus
   Village people's lines (`0x80042354`). Look for others that pick a line or let a talk start by the suit word.

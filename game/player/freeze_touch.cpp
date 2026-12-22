@@ -197,7 +197,7 @@ private:
     }
     faceContact();
     if (result(kKnockBack, tomba_, 0u, 1u, 1u) == 0u || (u8(0x177u) & 2u) != 0u ||
-        !lightlyDressed(SuitEffect::FreezeGuard)) {
+        !lightlyDressed()) {
       return;
     }
     setU8(kMode, 0);

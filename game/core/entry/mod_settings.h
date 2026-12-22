@@ -5,27 +5,31 @@
 #include "title_settings.h"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace tomba {
 
-// One owned-suit effect each; its setting lends that effect while the suit is in the inventory and not worn.
-enum class SuitEffect : std::uint8_t {
-  BirdFlutter,
-  BirdAirControl,
-  SquirrelGlide,
-  SquirrelAirControl,
-  SquirrelColdImmunity,
-  PigJump,
-  PigStomp,
-  SwimmingPigSwim,
-  SwimmingPigJump,
-  SwimmingPigStomp,
-  FlameRobeColdImmunity,
-  SnowGrip,
-  FreezeGuard,
-  SquirrelUpdraft,
-  FlameRobeFreezeImmunity,
+// What a suit can change about how Tomba acts. Each has one setting: 0 leaves it to the worn suit, as retail plays; a
+// higher choice takes it from a suit he owns, whatever he wears.
+enum class SuitAction : std::uint8_t { Jump, Stomp, Swim, Cold, Snow };
+
+inline constexpr long kAsWorn = 0;
+inline constexpr long kJumpPig = 1; // the three jumps exclude each other
+inline constexpr long kJumpFlutter = 2;
+inline constexpr long kJumpGlide = 3;
+inline constexpr long kAlways = 1;
+
+// One choice of an action's setting and the suits that lend it.
+struct SuitPower {
+  SuitAction action;
+  long choice;
+  const char *label; // the Items tab's word for it
+  std::span<const std::uint8_t> suits;
+
+  [[nodiscard]] bool lentBy(std::uint8_t item) const;
+  [[nodiscard]] bool on() const;
+  void toggle() const; // between this choice and the worn suit's
 };
 
 // The settings menu's mod rows. Each read goes through psx::config::enh_int, so a comparison run sees every mod off.
@@ -64,16 +68,15 @@ public:
   static int bossHitPoints();
   // PSXPORT_TOMBA2_DOWN_ATTACKS: down (or down and a side) with the attack swings the blackjack below Tomba.
   static bool downAttacks();
-  // PSXPORT_TOMBA2_SUIT_*: an owned suit lends this effect, worn or not.
-  static bool suitEffect(SuitEffect effect);
+  // PSXPORT_TOMBA2_JUMP, _STOMP, _SWIM, _COLD, _SNOW: the player's choice for a suit's action (plan 0063).
+  static long suitAction(SuitAction action);
+  static std::span<const SuitPower> suitPowers();
+  // The action `setting` chooses for, or none.
+  static std::optional<SuitAction> actionOf(const psx::game::TitleIntSetting &setting);
 
   static std::span<const psx::game::TitleIntSetting> titleIntSettings();
   // The rows of the game's Options -> Extras page (plan 0078): better water, better fire, sea swim, pits, co-op.
   static std::span<const psx::game::TitleIntSetting> extras();
-  // The settings row of the effects an owned item lends, empty for an item that lends none.
-  static std::span<const psx::game::TitleIntSetting> suitEffects(std::uint8_t item);
-  // The row every heavier suit shares (snow grip, freeze guard), empty for an item that is not one.
-  static std::span<const psx::game::TitleIntSetting> heavierSuitEffects(std::uint8_t item);
 };
 
 } // namespace tomba

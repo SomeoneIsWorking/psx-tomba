@@ -13,7 +13,6 @@
 #include <lucent/log.h>
 
 #include <array>
-#include <span>
 #include <string_view>
 
 namespace tomba {
@@ -43,26 +42,21 @@ constexpr std::string_view kChoose = "\x01:on/off \x02:done";
 constexpr std::size_t kMaxParts = 8;
 
 struct Effects {
-  std::array<const psx::game::TitleIntSetting *, kMaxParts> parts{};
+  std::array<const SuitPower *, kMaxParts> parts{};
   std::size_t count = 0;
-
-  void add(std::span<const psx::game::TitleIntSetting> row) {
-    for (const psx::game::TitleIntSetting &part : row) {
-      if (count < parts.size()) {
-        parts[count++] = &part;
-      }
-    }
-  }
 };
 
-// The effects an item lends: its own row, then the row every heavier suit shares.
+// The powers an item lends.
 Effects effectsOf(int item) {
   Effects effects;
   if (item < 0) {
     return effects;
   }
-  effects.add(ModSettings::suitEffects(static_cast<std::uint8_t>(item)));
-  effects.add(ModSettings::heavierSuitEffects(static_cast<std::uint8_t>(item)));
+  for (const SuitPower &power : ModSettings::suitPowers()) {
+    if (power.lentBy(static_cast<std::uint8_t>(item)) && effects.count < effects.parts.size()) {
+      effects.parts[effects.count++] = &power;
+    }
+  }
   return effects;
 }
 
@@ -108,7 +102,7 @@ bool ItemsTab::hint(Core &core, const HintWriter &writer) const {
   };
   writer.text(place(kLends), HintWriter::kColour, kLends);
   for (std::size_t i = 0; i < effects.count; ++i) {
-    const psx::game::TitleIntSetting &part = *effects.parts[i];
+    const SuitPower &part = *effects.parts[i];
     const std::string_view label = part.label;
     const HintWriter::Place placed = place(label);
     writer.text(placed, part.on() ? kOnColour : kOffColour, label);
@@ -141,10 +135,10 @@ void ItemsTab::step(Core &core, std::uint32_t state) {
     return;
   }
   if ((pressed & PadEdges::kCross) != 0u) {
-    const psx::game::TitleIntSetting &part = *effects.parts[part_];
-    part.cycle();
+    const SuitPower &part = *effects.parts[part_];
+    part.toggle();
     core.game->mods.save();
-    lucent::info("suit-effects", "{} {}", part.id, part.text());
+    lucent::info("suit-effects", "{} {}", part.label, part.on() ? "on" : "off");
     playSound(core, kConfirmSound);
     return;
   }

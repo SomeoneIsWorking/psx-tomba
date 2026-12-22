@@ -338,6 +338,7 @@ set(GAME_SRC
 add_library(tomba2_game OBJECT ${GAME_SRC})
 target_link_libraries(tomba2_game PUBLIC psxport tomba1_runtime)
 add_dependencies(tomba2_game gen_gpu_shaders)
+psxport_add_menu_skin(tomba2_game NAME tomba2 DIR ${CMAKE_CURRENT_LIST_DIR}/../assets/menu)
 
 # Entry is the framework main over tomba::Catalog, which holds Tomba! 1 and Tomba! 2.
 psxport_add_product(tomba2_port CATALOG tomba::createCatalog HEADER entry/catalog.h

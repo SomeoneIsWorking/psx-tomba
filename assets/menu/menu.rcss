@@ -1,0 +1,204 @@
+/* The pause panel's look: night-blue glass in a curled silver frame, a feather for the cursor, the chosen row in cyan.
+   Lengths follow the window's height, as the game's own menus do. */
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	width: 100%;
+	height: 100%;
+	font-family: "Itim";
+	font-size: 3.7vh;
+	color: #EEF3FA;
+	background-color: rgba(0, 0, 12, 45%);
+	font-effect: shadow(2px 3px #05082A);
+}
+
+@spritesheet frame {
+	src: frame.png;
+	frame: 0px 0px 384px 384px;
+	frame-inner: 96px 96px 192px 192px;
+}
+
+@spritesheet feather {
+	src: feather.png;
+	feather: 0px 0px 128px 128px;
+}
+
+@spritesheet arrow-left {
+	src: arrow_left.png;
+	arrow-left: 0px 0px 64px 64px;
+}
+
+@spritesheet arrow-right {
+	src: arrow_right.png;
+	arrow-right: 0px 0px 64px 64px;
+}
+
+panel {
+	display: flex;
+	flex-flow: column;
+	position: absolute;
+	top: 6vh;
+	bottom: 19vh;
+	left: 50%;
+	width: 112vh;
+	max-width: 96%;
+	margin-left: -56vh;
+	padding: 5vh 8vh 6vh 8vh;
+	decorator: ninepatch(frame, frame-inner, 12vh);
+}
+
+footer {
+	display: block;
+	position: absolute;
+	bottom: 2vh;
+	left: 50%;
+	width: 112vh;
+	max-width: 96%;
+	height: 16vh;
+	margin-left: -56vh;
+	padding: 4.2vh 8vh 0 8vh;
+	text-align: center;
+	decorator: ninepatch(frame, frame-inner, 7vh);
+}
+
+#page_title {
+	flex: 0 0 auto;
+	font-family: "Boogaloo";
+	font-size: 6.4vh;
+	text-align: center;
+	color: #FFE27A;
+	font-effect: outline(4px #2A1466);
+	margin-bottom: 1.2vh;
+}
+
+content {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+}
+
+pane {
+	display: none;
+	flex: 1 1 0;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+pane:shown {
+	display: block;
+}
+
+select-button {
+	display: flex;
+	align-items: center;
+	height: 5.6vh;
+	padding: 0 1vh 0 7vh;
+	cursor: pointer;
+	tab-index: auto;
+	focus: auto;
+}
+
+select-button:hover,
+select-button:focus {
+	color: #7FE4FF;
+}
+
+select-button:focus {
+	decorator: image(feather contain left center);
+}
+
+key {
+	flex: 1 1 0;
+	white-space: nowrap;
+}
+
+value {
+	flex: 0 0 38vh;
+	text-align: center;
+	white-space: nowrap;
+}
+
+select-button:focus value {
+	decorator: image(arrow-left contain left center), image(arrow-right contain right center);
+}
+
+/* A page of plain choices, centred as the pause panel's are. */
+pane.list select-button {
+	width: 62vh;
+	height: 6.6vh;
+	margin: 0 auto;
+	padding: 0 7vh;
+	font-size: 4.4vh;
+}
+
+pane.list key {
+	text-align: center;
+}
+
+.section-heading {
+	display: block;
+	margin: 0.6vh 0 0.4vh 1vh;
+	font-family: "Boogaloo";
+	font-size: 4vh;
+	color: #FFE27A;
+}
+
+.section-heading.spaced {
+	margin-top: 2vh;
+}
+
+.readout {
+	display: block;
+	padding: 0.6vh 0 0 7vh;
+	font-size: 2.6vh;
+	color: #A9B6E6;
+}
+
+#about p {
+	text-align: center;
+	margin: 1vh 0;
+	word-break: break-word;
+}
+
+#row_help {
+	height: 4.2vh;
+	font-size: 3.3vh;
+	white-space: nowrap;
+}
+
+.keys {
+	font-size: 2.8vh;
+	color: #A9B6E6;
+}
+
+glyph {
+	font-family: PromptFont;
+	font-size: 1.25em;
+	color: #EEF3FA;
+	font-effect: none;
+}
+
+scrollbarvertical {
+	width: 1vh;
+}
+
+scrollbarvertical slidertrack {
+	background-color: rgba(255, 255, 255, 12%);
+	border-radius: 0.5vh;
+}
+
+scrollbarvertical sliderbar {
+	width: 1vh;
+	min-height: 4vh;
+	background-color: #C9D4EC;
+	border-radius: 0.5vh;
+}
+
+scrollbarvertical sliderarrowdec,
+scrollbarvertical sliderarrowinc {
+	height: 0;
+}

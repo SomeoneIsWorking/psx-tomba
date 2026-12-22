@@ -15,10 +15,12 @@
 #include "overrides/native_override_catalog.h"
 #include "overrides/register_overrides.h"
 #include "platform_hle.h"
+#include "player/suit_abilities.h"
 #include "render/guest_ordering_table.h"
 #include "resident_natives.h"
 #include "sched/scheduler.h"
 #include "sched/task_slot_layout.h"
+#include "tomba2_menu_skin.h"
 #include "ui/text_fonts.h"
 
 #include <array>
@@ -26,6 +28,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <lucent/log.h>
+#include <optional>
 #include <string>
 
 namespace tomba {
@@ -244,6 +247,15 @@ void Runtime::reportRun(Core &core) const {
 
 std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
   return ModSettings::titleIntSettings();
+}
+
+bool Runtime::offersTitleSettingValue(Core &core, const psx::game::TitleIntSetting &setting, long value) const {
+  const std::optional<SuitAction> action = ModSettings::actionOf(setting);
+  return !action || value == kAsWorn || SuitAbilities::lent(core, *action, value);
+}
+
+const psx::ui::MenuSkin *Runtime::menuSkin() const {
+  return &tomba2_menu::skin;
 }
 
 std::optional<psx::present::ArtScene> Runtime::panelArt(psx::cd::Disc &disc) const {

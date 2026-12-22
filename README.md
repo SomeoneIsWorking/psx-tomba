@@ -111,3 +111,9 @@ Open defects live in [`docs/issues/`](docs/issues/). New analysis starts from th
 overlays, and independent runtime observation.
 
 Built with AI assistance (Claude and other LLMs).
+
+## Credits
+
+The settings menu's lettering is [Itim](https://github.com/google/fonts/tree/main/ofl/itim) by Cadson Demak and
+[Boogaloo](https://github.com/google/fonts/tree/main/ofl/boogaloo) by John Vargas Beltrán, both under the SIL Open Font
+License 1.1 (`assets/menu/*-OFL.txt`). Its frame, feather and arrows are drawn by `tools/art/menu_frame.py`.

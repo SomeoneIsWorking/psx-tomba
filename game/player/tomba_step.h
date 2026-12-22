@@ -103,12 +103,11 @@ protected:
                   u8(tomba_field::kSubstate));
     return granted;
   }
-  bool lightlyDressed(SuitEffect effect) const {
-    const bool light = SuitAbilities::lightlyDressed(core_, effect);
+  bool lightlyDressed() const {
+    const bool light = SuitAbilities::lightlyDressed(core_);
     lucent::debug("suits",
-                  "{} lightly dressed for effect {}: {} (worn {:04X}, mode {:02X}/{:02X})",
+                  "{} lightly dressed: {} (worn {:04X}, mode {:02X}/{:02X})",
                   owner_,
-                  static_cast<int>(effect),
                   light,
                   u16(0x17Eu),
                   u8(tomba_field::kMode),
