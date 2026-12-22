@@ -35,8 +35,8 @@
   ],
   "start": {
     "program": [
-      "Tomba__Revamped_Collection.exe",
-      "Tomba__Revamped_Collection.app",
+      "Tomba__Revamped_Collection.exe", "Tomba__Classic_Collection.exe",
+      "Tomba__Revamped_Collection.app", "Tomba__Classic_Collection.app",
       "AppRun"
     ],
     "env": {
