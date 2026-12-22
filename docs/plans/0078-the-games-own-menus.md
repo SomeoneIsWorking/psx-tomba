@@ -101,3 +101,13 @@ Reports `20261220-210031` and `20261220-210407` (Fedora): the game's Options sho
 categories with several levels of submenus. Having better fire in the game's menu and other extras in the RmlUi menu
 is confusing: one was looked for in the other. So step 6 grows: every setting has one home, the game's Options,
 grouped by category (picture, look, gameplay, co-op, controls), each category its own page. Goes with psxport plan 0237.
+
+## One list of settings (2026-12-22, planned)
+
+With the port's own menu drawn in the game's style (`assets/menu/`), the user finds settings split between it and the
+Options pages counterintuitive, and likes the new menu's look. So the new menu is the one list:
+
+- Options → Extras stays as a row and opens the port's menu; its own page (page 5) goes, with `ModSettings::extras()` and
+  `TitleIntSetting::gameMenu`'s use here. Backing out of the menu returns to Options.
+- The retail Options pages and the pause menu's "Drop out Charles" stay.
+- The Items tab keeps its line on what the selected suit lends: a shortcut to the same settings.
