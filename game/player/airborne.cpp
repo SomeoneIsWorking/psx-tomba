@@ -38,6 +38,7 @@ constexpr std::uint32_t kApproach = 0x800776F8u;    // (target, value, step) -> 
 constexpr std::uint32_t kRejump = 0x800BF848u;
 constexpr std::uint32_t kGameOverLatch = 0x800BF80Du;
 constexpr std::uint32_t kPadHeld = 0x800E7E68u;
+constexpr std::uint16_t kPadDown = 0x40u;
 constexpr std::uint32_t kPadHeldNow = 0x800ECF54u;
 constexpr std::uint32_t kLaunchSpeeds = 0x800A457Cu;    // u16 by G+0x6D
 constexpr std::uint32_t kBoostedLaunch = 0x800A4582u;   // with G+0x174 & 0x30
@@ -423,7 +424,8 @@ private:
 };
 
 // FUN_80057C08 (a0 Tomba, a1 mode): the moves a jump can turn into, and the landing. With the Pig suits a jump press
-// in the air is the stomp (mode 0x1C, pose 0xE5); circle is the air attack (mode 6, or 5 on the ground).
+// in the air is the stomp (mode 0x1C, pose 0xE5), or with down held when a winged fall wants the button; circle is the
+// air attack (mode 6, or 5 on the ground).
 class AirActions : public TombaStep {
 public:
   explicit AirActions(Core &core) : TombaStep(core, "Airborne::airActions"), mode_(core.r[5]) {}
@@ -433,7 +435,8 @@ public:
       return;
     }
     const bool free = mode_ == 0u && u8(0x16Au) == 0u;
-    if (u8(kLanded) == 0u && has(SuitAbility::Stomp) && free && result(tomba_call::kJumpPressed) != 0u) {
+    if (u8(kLanded) == 0u && has(SuitAbility::Stomp) && free && stompAimed() &&
+        result(tomba_call::kJumpPressed) != 0u) {
       setU16(kGroundSpeed, 0);
       setU8(tomba_field::kMode, kStompMode);
       if (u8(kAirState) == 2u) {
@@ -472,6 +475,11 @@ public:
   }
 
 private:
+  bool stompAimed() const {
+    const bool winged = has(SuitAbility::Glide) || has(SuitAbility::Flutter);
+    return !winged || (core_.mem_r16(kPadHeldNow) & kPadDown) != 0u;
+  }
+
   std::uint32_t mode_;
 };
 

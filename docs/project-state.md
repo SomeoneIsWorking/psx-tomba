@@ -63,7 +63,7 @@ and 2D layout.
 | S032 | Tomba! 2 boss fights you fight (setting, default off) | verified | — | G009 |
 | S034 | Tomba! 2 downward and diagonal-down attacks (setting, default off) | verified | — | G010 |
 | S035 | Tomba! 2's own settings menu, with a page per topic (`assets/menu/`) | partial: the one Options screen, from the title and the pause menu (plan 0078); Vibration has no row yet | — | — |
-| S036 | Tomba! 2 abilities chosen per action from the suits found (plan 0063, default As worn) | partial: the menu and the Items tab are shown; the jump choices in play are issue 0169; a talk under Speak is not seen yet | — | — |
+| S036 | Tomba! 2 abilities chosen per action from the suits found (plan 0063, default As worn) | partial: the menu and the Items tab are shown; the jump and stomp choices are shown in play (0169); a talk under Speak is not seen yet | — | — |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
 
