@@ -40,8 +40,6 @@ Other regions and revisions are refused. Both `.chd` and
    | Linux, 64-bit, Steam Deck included | `.AppImage`: make it executable and open it |
    | macOS 13.3 or later | `-macos-arm64.zip` for Apple silicon, `-macos-x86_64.zip` for Intel: unpack it and open the app; macOS asks you to allow it the first time |
 
-   The files of this release still carry the older name, Classic Collection.
-
 2. The first screen asks for your disc image. Choose it once; the program remembers it.
 
    It needs a graphics card with Vulkan support.
