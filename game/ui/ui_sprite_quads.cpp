@@ -5,7 +5,10 @@
 // Y, 3 both; a mirrored axis pulls its texture coordinates in by one texel (5 pushes V out by one). 4 and anything
 // above 5 leave the staged positions as the previous quad left them.
 #include "core.h"
+#include "entry/session.h"
+#include "render/crop_layers.h"
 #include "render/guest_ordering_table.h"
+#include "ui/text_fonts.h"
 #include "ui/ui_sprite.h"
 
 namespace tomba {
@@ -35,6 +38,7 @@ constexpr std::uint8_t kRawTexture = 0x01;
 
 // A piece: uv0 + CLUT, uv1 + texture page, uv2, uv3, its default size and its offset from the anchor.
 constexpr std::uint32_t kPieceBytes = 16u;
+constexpr std::uint32_t kPiecePage = 0x06u;
 constexpr std::uint32_t kPieceUv2 = 0x08u;
 constexpr std::uint32_t kPieceWidth = 0x0Au;
 constexpr std::uint32_t kPieceHeight = 0x0Bu;
@@ -172,6 +176,13 @@ void UiSprite::quads(Core *c) {
     for (std::uint32_t word = 0; word < kPacketWords; ++word) {
       command[word] = stage.word(kColor + word * 4u);
       core.mem_w32(packet + 4u + word * 4u, command[word]);
+    }
+    if (const auto font = text_fonts::spriteFont(psx::gpu::decodeTexPage(core.mem_r16(piece + kPiecePage)),
+                                                 core.mem_r8(piece),
+                                                 core.mem_r8(piece + 1u),
+                                                 core.mem_r8(piece + kPieceWidth),
+                                                 core.mem_r8(piece + kPieceHeight))) {
+      sessionOf(&core).cropLayers.glyph(packet, *font);
     }
     packets.setCursor(packet + kPacketBytes);
     piece += kPieceBytes;

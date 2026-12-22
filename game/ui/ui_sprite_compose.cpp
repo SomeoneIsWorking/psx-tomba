@@ -108,8 +108,9 @@ void UiSprite::compose(Core *c) {
     const uint32_t packet = packets.reserve(UiSprite::kSpriteBytes);
     tomba::render::OrderingTable::active(*c).link(
         {.packet = packet, .words = SPRITE_TAG_WORDS, .bucket = c->mem_r8(attrs + 1)});
-    if (text_fonts::iconGlyphAt(page, c->mem_r8(piece), c->mem_r8(piece + 1))) {
-      sessionOf(c).cropLayers.glyph(packet, text_fonts::kIcons);
+    if (const auto font = text_fonts::spriteFont(
+            page, c->mem_r8(piece), c->mem_r8(piece + 1), c->mem_r8(cursor - 1), c->mem_r8(cursor))) {
+      sessionOf(c).cropLayers.glyph(packet, *font);
     }
 
     cursor += 16;

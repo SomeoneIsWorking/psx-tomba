@@ -28,6 +28,8 @@
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
 #include "render.h"
+#include "render/crop_layers.h"
+#include "ui/text_fonts.h"
 #include <stdint.h>
 
 namespace tomba {
@@ -138,6 +140,7 @@ void textLabelBody(Core *c) {
           c->mem_w16(pk + 22u, 31u);                                          // tpage half
           c->mem_w16(pk + 14u, c->mem_r8(node + 3u) == 2u ? 31871u : 32255u); // clut
           tomba::render::OrderingTable::active(*c).link({.packet = pk, .words = 9u, .bucket = (uint32_t)otzm1});
+          sessionOf(c).cropLayers.glyph(pk, text_fonts::kText);
         }
       }
     }

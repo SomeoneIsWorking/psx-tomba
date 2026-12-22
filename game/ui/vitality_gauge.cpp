@@ -30,7 +30,6 @@ constexpr std::uint16_t kFullClut = 0xB2DF;
 constexpr std::uint16_t kEmptyClut = 0xB31F;
 // The digit sprites: 16x16 cells, digit n at u 16n.
 constexpr std::uint32_t kDigitSprite = 0x65u;
-constexpr int kDigitCell = 16;
 constexpr std::uint32_t kDigitSize = (16u << 16u) | 16u;
 // The gauge's semi-transparent pieces are drawn under this draw mode: page 6, B/2+F/2.
 constexpr std::uint32_t kPartMode = 0xE1000006u;
@@ -371,8 +370,7 @@ void vectorGauge(Core &core, std::uint32_t root, const Drawn &drawn, int dx) {
     replaceWith(core, root, part, kNothing);
   }
   if (digit != 0u) {
-    const auto u = static_cast<int>(core.mem_r32(digit + 12u) & 0xFFu);
-    sessionOf(&core).cropLayers.glyph(digit | kKseg0, text_fonts::digitFamily(u / kDigitCell));
+    sessionOf(&core).cropLayers.glyph(digit | kKseg0, text_fonts::kGauge);
   }
 }
 

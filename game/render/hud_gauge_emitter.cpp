@@ -10,6 +10,7 @@
 #include "guest_call.h"
 #include "guest_ordering_table.h"
 #include "render/crop_layers.h"
+#include "ui/text_fonts.h"
 #include <cstdint>
 
 namespace tomba {
@@ -43,6 +44,9 @@ constexpr uint32_t kFunBuildDrawArea = 0x80081CF8u; // FUN_80081cf8(pkt, ushort 
                                                     // isn't; called exactly as gen calls it).
 constexpr uint32_t kFunSegmentLayout = 0x8004EB94u; // FUN_8004eb94(descAddr, signed16 span): still-
                                                     // substrate per-segment layout leaf.
+// Its glyph packets: SPRT_8, raw texture.
+constexpr uint32_t kGlyphBytes = 16u;
+constexpr uint8_t kGlyphCode = 0x75;
 constexpr uint32_t kFunLabelOrDigits = 0x8005019Cu; // FUN_8005019c(rectAddr, byte, 0, 3): still-
                                                     // substrate digit/label draw leaf.
 
@@ -134,8 +138,15 @@ void emitDrawAreaAndLink(Core *c, uint32_t raConst, uint32_t rectOff) {
 // three segment-layout call sites (primary/secondary/else).
 void emitSegmentLayout(Core *c, uint32_t raConst, uint32_t descAddr, const HudGaugeItemRecord &rec, int32_t bias) {
   const uint16_t sum = (uint16_t)(rec.spanBase() + rec.spanBias() + bias);
+  const uint32_t first = tomba::render::PacketPool(*c).cursor();
   tomba::guest::dispatchJalToReturn(
       *c, {.target = kFunSegmentLayout, .returnAddress = raConst}, descAddr, (uint32_t)(int32_t)(int16_t)sum);
+  // Its row: one 8x8 SPRT a glyph, then a draw-mode packet.
+  const uint32_t end = tomba::render::PacketPool(*c).cursor();
+  for (uint32_t packet = first; packet + kGlyphBytes <= end && c->mem_r8(packet + 7u) == kGlyphCode;
+       packet += kGlyphBytes) {
+    sessionOf(c).cropLayers.glyph(packet, text_fonts::kSmall);
+  }
 }
 
 } // namespace

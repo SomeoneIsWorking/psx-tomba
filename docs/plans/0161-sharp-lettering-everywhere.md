@@ -1,7 +1,7 @@
 ---
 id: 0161
 title: Sharp lettering for the text that is still bitmap
-status: planned
+status: in-progress
 created: 2026-12-22
 ---
 
@@ -17,3 +17,11 @@ The title menu's rows and the 8x16 and 8x8 fonts have sharp replacements (0067).
 - the wide message font ("You can't enter in your present state!", "Banana acquired!", "You need more sand!").
 
 Each keeps the game's layout, colours and animation; only its letters are redrawn.
+
+Progress (2026-12-22): every item above has its font in `game/ui/text_fonts.h` and its drawer names it
+(`text_fonts::spriteFont` for the sprite pieces, the message and gauge drawers for theirs). The popup's digits, "Full" and
+"!!" are in the art's own marker hand, pen strokes drawn over it (`tools/art/popup_font.py`, psxport `PopupHand.ttf`).
+
+- Shown in the running port (20261220-211822's state): the score numbers, "Full!!", the area name's letters, the wide
+  message font and the gauge's number.
+- To show: Load, Save and "Game Over!", the pause tabs.
