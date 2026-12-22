@@ -6,37 +6,83 @@
   "inputs": [
     {
       "id": "tomba2",
-      "label": "Your Tomba! 2: The Evil Swine Return disc (.chd)",
-      "help": "A .chd image of the original PlayStation disc of Tomba! 2: The Evil Swine Return.",
+      "label": "Your Tomba! 2: The Evil Swine Return disc (.chd, .cue or .bin)",
+      "help": "An image of the original PlayStation disc of Tomba! 2: The Evil Swine Return, USA (SCUS-94454). For a .cue, keep its .bin beside it.",
       "formats": [
         {
           "type": "file",
           "extensions": [
-            "chd"
+            "chd",
+            "cue",
+            "bin"
           ]
         }
       ],
-      "optional": true
+      "check": {
+        "ids": [
+          "SCUS-94454"
+        ]
+      }
     },
     {
       "id": "tomba1",
-      "label": "Your Tomba! disc (.chd)",
-      "help": "A .chd image of the original PlayStation disc of Tomba!.",
+      "label": "Your Tomba! disc (.chd, .cue or .bin)",
+      "help": "An image of the original PlayStation disc of Tomba!, USA (SCUS-94236). For a .cue, keep its .bin beside it.",
       "formats": [
         {
           "type": "file",
           "extensions": [
-            "chd"
+            "chd",
+            "cue",
+            "bin"
           ]
         }
       ],
-      "optional": true
+      "check": {
+        "ids": [
+          "SCUS-94236"
+        ]
+      }
+    }
+  ],
+  "games": [
+    {
+      "id": "tomba1",
+      "name": "Tomba!",
+      "console": "ps1",
+      "args": [
+        "{input:tomba1}"
+      ],
+      "inputs": [
+        "tomba1"
+      ],
+      "saves": [
+        "{data}/tomba1/card.mcr",
+        "{data}/tomba1/*.sav"
+      ]
+    },
+    {
+      "id": "tomba2",
+      "name": "Tomba! 2: The Evil Swine Return",
+      "console": "ps1",
+      "args": [
+        "{input:tomba2}"
+      ],
+      "inputs": [
+        "tomba2"
+      ],
+      "saves": [
+        "{data}/tomba2/card.mcr",
+        "{data}/tomba2/*.sav"
+      ]
     }
   ],
   "start": {
     "program": [
-      "Tomba__Revamped_Collection.exe", "Tomba__Classic_Collection.exe",
-      "Tomba__Revamped_Collection.app", "Tomba__Classic_Collection.app",
+      "Tomba__Revamped_Collection.exe",
+      "Tomba__Classic_Collection.exe",
+      "Tomba__Revamped_Collection.app",
+      "Tomba__Classic_Collection.app",
       "AppRun"
     ],
     "env": {
