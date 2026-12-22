@@ -75,7 +75,7 @@ In v0.2.1, the current release:
 - In Tomba! 2, the better fire can draw its flames over enemies.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
 - Tomba! 2 needs a lot of processor power.
-- The macOS version has not been tried on a real Mac by us.
+- The macOS version has not been tried on a real Mac.
 
 Press B in the game to save a report of what went wrong, or [open an
 issue](https://github.com/SomeoneIsWorking/psx-tomba/issues).
