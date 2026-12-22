@@ -80,6 +80,7 @@
 #include "scene/card_page_pattern.h"
 #include "scene/cutscene_fast_forward.h"
 #include "scene/scene_events.h" // class SceneEvents — scene-event ARM (FUN_80040B48 sole owner)
+#include "world/pipe_junction.h" // class PipeJunction — the mine's crossing pipe, both sides open (0x80047B5C)
 #include "screen_fade.h"        // class ScreenFade — full-screen fade leaf (0x8007E9C8)
 #include "sop_ground.h"         // class SopGround — SOP intro ground blocks (0x80109FE0)
 #include "sop_intro_events.h"   // RegisterSopIntroEventOverrides — SOP intro-cutscene sub-tick/sub-motion/timer cluster
@@ -196,6 +197,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   PlacedPropSm::registerOverrides(natives);    // placed scene-prop behaviour handler (0x80040558)
   ActorTargeting::registerOverrides(natives);  // acquire a target: reach, band, arc (0x8001FAE0)
   BossFight::registerOverrides(natives);       // Evil Pig tick and Tomba contact per arena (plan 0076)
+  PipeJunction::registerOverrides(natives);    // A01's crossing pipe, both sides open (0x80047B5C)
   SandPit::registerOverrides(natives);         // the sorting room's sand pit; one-trip mod (A02 0x80118590)
   HazardFall::registerOverrides(natives);      // death floor substate; pit void-out mod (0x800678E8)
   Airborne::registerOverrides(natives);        // airborne step and ledge drop; suit gates (0x800574E0, 0x80056C00)

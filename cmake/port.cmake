@@ -84,6 +84,7 @@ set(GAME_SRC
   game/audio/sequencer_voice_state.cpp
   game/world/area_slots.cpp
   game/scene/mode_state_arm.cpp
+  game/world/pipe_junction.cpp
   game/world/placement.cpp
   game/world/graphics_bind.cpp
   game/world/render_record_pool.cpp

@@ -66,6 +66,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `HazardFall` | `game/player/hazard_fall.h` | Tomba's death-floor substate FUN_800678E8; under `ModSettings::pitVoidOut` it hands the fall to the water fall FUN_8006762C (`external/tomba2-decomp/docs/notes/hazard-falls.md`) |
 | `SandPit` | `game/object/sand_pit.h` | A02's sand pit behaviour FUN_80118590; under `ModSettings::quickSandPit` a poured load counts as the last of the three (plan 0165) |
 | `Spawn`, `Pool`, `AreaSlots`, `ObjectTable`, `Placement`, `CollisionResolve`, `GraphicsBind`, `AreaEntries` | `game/world/` | Field object population, placement, collision resolve, render binding and the per-area entry records with their map-screen names |
+| `PipeJunction` | `game/world/pipe_junction.h` | `Collision_junctionBranch` 0x80047B5C for A01's pipe over the crossing pipe (sector 4): from its top the far side is a jump down as the near side is (plan 0167) |
 | `SeaSector` | `game/world/sea_sector.h` | Plan 0068: A00's sector table copied with two open-sea runs joined to the beach, under `ModSettings::seaSwim`; each cell is the drawn ground above the sea (floor of the beach's kind) or water, with walls where the ground rises out of the sea and the beach fence mirrored for the ledge side |
 | `GroundMap` | `game/world/ground_map.h` | The area's ground map (`g_GroundMap` 0x800ECF78): each record of every slot it lists, once |
 | `GroundSurface` | `game/world/ground_surface.h` | The highest upward-facing drawn ground at a world x, z, from `GroundMap` |
