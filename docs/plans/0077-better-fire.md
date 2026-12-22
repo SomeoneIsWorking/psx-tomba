@@ -109,6 +109,7 @@ of the fire over consecutive presents (60 fps, `ires=0`, sink 3840x2160) at `war
 | fire | identity | owner | status |
 |---|---|---|---|
 | A01's flames | effect kinds 0x201-0x203, update `0x8012E1B4` | animated quads | steps 1-3 |
+| A01's flying pigs: the carried flame and the breath | objects drawn by `0x8012E868`, updates `0x80133D74` and `0x80133958` (tag 0) | object quads | plan 0163 |
 | A06's blue fire | update `0x8013FBD0` | animated quads | step 6 |
 | Flame Pig's flame on its model part (A0A) | kind 0xB01, update `0x80111264`, list `0x8011BF30` (16 cells, page 0x2B, CLUT 0x37B3, restarted) | sprites | step 7 |
 | Flame bursts (A0A) | kind 0xB09 (`0x80113D4C`), list `0x8011C22C`; the fire wall's followers (mover 0x49, tick `0x80118158`, draw `0x80113B78`), list `0x8011BFB4`; page 0x2C, CLUT 0x3733 and 0x3773 | sprites | step 7 (the burst shown; the fire wall not reached in 1200 frames) |

@@ -1,5 +1,6 @@
 // game/render/fx_sprite_anchored.cpp — FxSpriteAnchored. See fx_sprite_anchored.h.
-// Extents [0x80027CB4, 0x800281EC), [0x800286CC, 0x800288AC) and [0x8002DBE4, 0x8002DD88).
+// Extents [0x80027CB4, 0x800281EC), [0x800286CC, 0x800288AC), [0x8002DBE4, 0x8002DD88) and A01 [0x8012E868,
+// 0x8012E974).
 #include "fx_sprite_anchored.h"
 #include "core/overrides/guest_jal.h"
 #include "core/overrides/native_override_catalog.h"
@@ -35,6 +36,20 @@ constexpr uint32_t kTextureClut = 0x44;   // u32 the writer's a1: CLUT (lo16), t
 constexpr uint32_t kScalePair = 0x48;     // s16 x and y scales of 0x8002801C
 constexpr uint32_t kFrameTable = 0x50;    // u32 0x800286CC frame lists
 
+// Where an animated-quads emitter's node keeps its u16 x and y scales, frame script cursor, next script byte and frame
+// lists: an effect node's, and those of an object A01's 0x8012E868 draws.
+struct QuadFields {
+  uint32_t scales;
+  uint32_t script;
+  uint32_t next;
+  uint32_t table;
+};
+constexpr QuadFields kEffectQuads{.scales = kRecordHead, .script = kScript, .next = kScriptNext, .table = kFrameTable};
+constexpr QuadFields kObjectQuads{.scales = 0x60, .script = 0x64, .next = 0x68, .table = 0x6C};
+constexpr uint32_t kObjectX = 0x2E; // s16 world place of an object
+constexpr uint32_t kObjectY = 0x32;
+constexpr uint32_t kObjectZ = 0x36;
+
 constexpr uint32_t kHoldFrame = 0x80u;
 constexpr int32_t kScaleByteShift = 4;
 constexpr int32_t kScalePairShift = 8;
@@ -47,6 +62,7 @@ constexpr GuestFrameSpill kSpills[2] = {
     {31 /*ra*/, 20},
 };
 constexpr GuestFrameSpill kQuadSpills[1] = {{31 /*ra*/, 16}};
+constexpr GuestFrameSpill kObjectSpills[6] = {{19, 36}, {20, 40}, {17, 28}, {31 /*ra*/, 44}, {18, 32}, {16, 24}};
 
 uint32_t emitterOf(FxSpriteAnchored::Variant variant) {
   return FxSpriteAnchored::kEmitters[static_cast<uint32_t>(variant)];
@@ -59,29 +75,27 @@ struct AnchoredNode {
   uint32_t recordHead() const {
     return mMemory.mem_r32(mBase + kRecordHead);
   }
-  // 0x800286CC: the script cursor, 0 for no sprite.
-  uint32_t script() const {
-    return mMemory.mem_r32(mBase + kScript);
-  }
   struct ScriptStep {
     uint32_t frame;
     uint32_t next;
   };
-  ScriptStep scriptStep() const {
-    const uint32_t cursor = script();
+  // The frame at the script `cursor`, and the byte after it.
+  ScriptStep scriptStep(uint32_t cursor) const {
     const uint32_t step = mMemory.mem_r8(cursor);
     if ((step & kHoldFrame) != 0u) {
       return {step & ~kHoldFrame, 0};
     }
     return {step, cursor + 1u};
   }
-  uint32_t frameRecords(uint32_t frame) const {
-    return mMemory.mem_r32(mMemory.mem_r32(mBase + kFrameTable) + frame * 4u);
-  }
   FxSpritePublish::ProjectAnchorArgs anchor() const {
     return {.worldXY = mMemory.mem_r32(mBase + kWorldAnchorXY),
             .worldZ = mMemory.mem_r32(mBase + kWorldAnchorZ),
             .otBias = mMemory.mem_r16s(mBase + kOtBias)};
+  }
+  FxSpritePublish::ProjectAnchorArgs objectAnchor() const {
+    return {.worldXY = mMemory.mem_r16(mBase + kObjectX) | (uint32_t(mMemory.mem_r16(mBase + kObjectY)) << 16),
+            .worldZ = mMemory.mem_r16(mBase + kObjectZ),
+            .otBias = 0};
   }
 };
 
@@ -116,6 +130,11 @@ void animatedQuads(Core *c) {
   drawForGuest(c, FxSpriteAnchored::Variant::AnimatedQuads, c->r[4], 0);
 }
 
+void objectQuads(Core *c) {
+  GuestFrame<48, 6> frame(c, kObjectSpills);
+  drawForGuest(c, FxSpriteAnchored::Variant::ObjectQuads, c->r[4], 0);
+}
+
 } // namespace
 
 FxSpriteAnchored::Drawn
@@ -124,18 +143,21 @@ FxSpriteAnchored::draw(const psx::present::EmitMemory &memory, Variant variant, 
   const FxSpritePublish publish{memory};
   Core *core = &memory.core();
   uint32_t frame = 0;
-  if (variant == Variant::AnimatedQuads) {
-    if (node.script() == 0) {
+  const bool ofObject = variant == Variant::ObjectQuads;
+  const QuadFields &quads = ofObject ? kObjectQuads : kEffectQuads;
+  if (variant == Variant::AnimatedQuads || ofObject) {
+    const uint32_t cursor = memory.mem_r32(call.list + quads.script);
+    if (cursor == 0) {
       return Drawn::Nothing;
     }
-    const AnchoredNode::ScriptStep step = node.scriptStep();
-    memory.mem_w32(call.list + kScriptNext, step.next);
+    const AnchoredNode::ScriptStep step = node.scriptStep(cursor);
+    memory.mem_w32(call.list + quads.next, step.next);
     frame = step.frame;
   } else if (node.recordHead() == 0) {
     return Drawn::Nothing;
   }
   publish.loadSceneCamera(kDqaBase);
-  if (!publish.projectAnchor(node.anchor())) {
+  if (!publish.projectAnchor(ofObject ? node.objectAnchor() : node.anchor())) {
     return Drawn::Culled;
   }
   const int32_t scale = publish.scaleX();
@@ -166,12 +188,13 @@ FxSpriteAnchored::draw(const psx::present::EmitMemory &memory, Variant variant, 
     publish.setScaleY(scale);
     publish.setDepthCue((int32_t)(memory.mem_r8(call.list + kCueByte) << 4));
     break;
-  case Variant::AnimatedQuads: {
-    const uint32_t records = node.frameRecords(frame);
-    const uint32_t scales = memory.mem_r32(call.list + kRecordHead);
+  case Variant::AnimatedQuads:
+  case Variant::ObjectQuads: {
+    const uint32_t records = memory.mem_r32(memory.mem_r32(call.list + quads.table) + (frame * 4u));
+    const uint32_t scales = memory.mem_r32(call.list + quads.scales);
     render::BetterFire *fire = ModSettings::betterFire() ? &sessionOf(core).betterFire : nullptr;
     const std::optional<render::BetterFire::Flame> flame =
-        fire != nullptr ? fire->flame(memory, call.list, records) : std::nullopt;
+        fire != nullptr ? fire->flame(memory, call.list, records, scales) : std::nullopt;
     const int32_t height = flame ? flame->yScale : (int32_t)(scales >> 16);
     const int32_t width = flame ? flame->xScale : (int32_t)(scales & 0xFFFFu);
     const auto y = (uint32_t)psx::cpu::multiply(core, scale, height);
@@ -202,6 +225,8 @@ void FxSpriteAnchored::registerOverrides(native::NativeOverrideCatalog &natives)
   natives.declare(kEmitters[2], "FxSpriteAnchored::scalePair", &nodeInS0<Variant::ScalePair, 0x80028188u>);
   natives.declare(kEmitters[3], "FxSpriteAnchored::cued", &nodeInS0<Variant::Cued, 0u>);
   natives.declare(kEmitters[4], "FxSpriteAnchored::animatedQuads", &animatedQuads);
+  natives.declareOverlay(
+      "A01", kEmitters[5], "FxSpriteAnchored::objectQuads", &objectQuads, psx::cpu::NativeReturn::Void);
 }
 
 } // namespace tomba

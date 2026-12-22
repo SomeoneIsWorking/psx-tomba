@@ -25,23 +25,31 @@ namespace {
 
 using psx::present::FlameShade;
 
-// tomba2-decomp docs/notes/fire.md: the flames, by their update routine and its overlay, and whether the update
-// re-rolls the height every tick (A01's kinds 0x201-0x203) or moves it smoothly (A06's sine wobble).
+// tomba2-decomp docs/notes/fire.md: the flames, by their update routine and its overlay.
+enum class Burn : std::uint8_t {
+  Rolls,  // the update re-rolls the height every tick (A01's kinds 0x201-0x203)
+  Wobble, // it moves the scales smoothly (A06's sine)
+  Held,   // the flame a flying pig carries, one size
+  Breath, // a puff of a flying pig's breath: five ticks, each larger
+};
 struct FlameKind {
   std::uint32_t update;
   const char *overlay;
-  bool rolls;
+  Burn burn;
 };
-constexpr std::array kFlameKinds{FlameKind{.update = 0x8012E1B4u, .overlay = "A01", .rolls = true},
-                                 FlameKind{.update = 0x8013FBD0u, .overlay = "A06", .rolls = false}};
+constexpr std::array kFlameKinds{FlameKind{.update = 0x8012E1B4u, .overlay = "A01", .burn = Burn::Rolls},
+                                 FlameKind{.update = 0x80133D74u, .overlay = "A01", .burn = Burn::Held},
+                                 FlameKind{.update = 0x80133958u, .overlay = "A01", .burn = Burn::Breath},
+                                 FlameKind{.update = 0x8013FBD0u, .overlay = "A06", .burn = Burn::Wobble}};
 constexpr std::uint32_t kFlameDraw = 0x800286CCu;
 
 // Effect node fields.
-constexpr std::uint32_t kState = 0x04;   // u8: 1 burning, 2 dying (the height shrinks to 0x60), 3 freed
-constexpr std::uint32_t kTag = 0x03;     // u8, its kind's row | 0x80
-constexpr std::uint32_t kSubKind = 0x07; // u8, set by the spawner
-constexpr std::uint32_t kUpdate = 0x1C;  // u32 the node's update routine
-constexpr std::uint32_t kScales = 0x34;  // u16 width scale, u16 height scale (0x100 is the frame as drawn)
+constexpr std::uint32_t kState = 0x04;    // u8: 1 burning, 2 dying (the height shrinks to 0x60), 3 freed
+constexpr std::uint32_t kTag = 0x03;      // u8, its kind's row | 0x80
+constexpr std::uint32_t kSubKind = 0x07;  // u8, set by the spawner
+constexpr std::uint32_t kUpdate = 0x1C;   // u32 the node's update routine
+constexpr std::uint32_t kPuffLeft = 0x06; // u8 of a breath puff, the ticks it has left after this one
+constexpr float kPuffHold = 1.7f;         // a puff's life over the ticks it has left
 constexpr std::uint8_t kBurning = 1;
 
 // Flame_tick's height before its roll of up to 0x2F a tick, by sub-kind.
@@ -49,8 +57,8 @@ std::int32_t rolledBase(std::uint8_t subKind) {
   return subKind == 0u || subKind == 3u ? 0x100 : subKind == 1u ? 0x180 : 0x200;
 }
 
-// A01's flames whose cells fill their quad: the crawling slime's low fire (kind 0x203) and the pillar over the lava
-// (sub-kind 2) burn as plumes, the rest as tongues.
+// The flames whose cells fill their quad burn as plumes: the crawling slime's low fire (kind 0x203), the pillar over
+// the lava (sub-kind 2) and the flying pigs'. The rest burn as tongues.
 constexpr std::uint8_t kSlimeTag = 0x83;
 constexpr std::uint8_t kPillar = 2;
 
@@ -248,8 +256,10 @@ const BetterFire::Notes *BetterFire::earlierNotes(std::uint16_t tick) const {
   return static_cast<std::uint16_t>(tick - *notingTick_) <= kLongestStep ? &noting_ : nullptr;
 }
 
-std::optional<BetterFire::Flame>
-BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, std::uint32_t records) {
+std::optional<BetterFire::Flame> BetterFire::flame(const psx::present::EmitMemory &memory,
+                                                   std::uint32_t node,
+                                                   std::uint32_t records,
+                                                   std::uint32_t scales) {
   const FlameKind *kind = memory.hosted() ? nullptr : flameKind(memory, node, records);
   if (kind == nullptr) {
     return std::nullopt;
@@ -267,16 +277,16 @@ BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, st
     notingTick_ = tick;
   }
   const PlayClock::Moment moment = clock_.now(core);
-  const std::uint32_t scales = memory.mem_r32(node + kScales);
   const std::uint8_t state = memory.mem_r8(node + kState);
   const std::uint8_t subKind = memory.mem_r8(node + kSubKind);
   const std::int32_t base = rolledBase(subKind);
-  const bool plume = kind->rolls && (subKind == kPillar || memory.mem_r8(node + kTag) == kSlimeTag);
+  const bool rolls = kind->burn == Burn::Rolls;
+  const bool plume = rolls ? subKind == kPillar || memory.mem_r8(node + kTag) == kSlimeTag : kind->burn != Burn::Wobble;
   // A re-rolled height is the base's: the fire flickers by its own noise, smoothly.
   const auto height = static_cast<std::int32_t>(scales >> 16);
   Note now{.update = kind->update,
            .xScale = static_cast<std::int32_t>(scales & 0xFFFFu),
-           .yScale = kind->rolls ? std::min(height, base) : height,
+           .yScale = rolls ? std::min(height, base) : height,
            .lit = moment.held ? moment.ticks - kLightTicks : moment.ticks};
   Flame flame{.node = node,
               .records = records,
@@ -299,7 +309,11 @@ BetterFire::flame(const psx::present::EmitMemory &memory, std::uint32_t node, st
   }
   // It burns up from the tick it was first drawn, and a dying A01 flame fades as it shrinks.
   flame.life = static_cast<float>(std::clamp((moment.ticks - now.lit) / kLightTicks, 0.0, 1.0));
-  if (kind->rolls && state != kBurning) {
+  if (kind->burn == Burn::Breath) {
+    // A puff is born burning and only starts to fade in its last tick.
+    flame.life = std::min(static_cast<float>(memory.mem_r8(node + kPuffLeft)) + kPuffHold - t.value_or(1.0f), 1.0f);
+  }
+  if (rolls && state != kBurning) {
     flame.life =
         std::min(flame.life, std::clamp(static_cast<float>(flame.yScale) / static_cast<float>(base), 0.0f, 1.0f));
   }

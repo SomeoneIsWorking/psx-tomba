@@ -332,7 +332,7 @@ Partial: plan 0077 step 8 (2026-12-16) replaced steps 1-3, 6 and 7. `better_fire
 the sprite-flipbook fire (the Flame Pig's flame, flame bursts, fire wall and burning boulder; Tomba burning) as
 psxport's procedural `FlameShade` in place of the guest's packet: noise-eroded flame or burst ball, ramp from the
 cell's CLUT, sparks, additive, time from the ticks the game played (`PlayClock`) so every present differs and the
-pause menu holds it still; A01's crawling slime and lava pillar as plumes as wide as their cells; depth-tested at the fire's front
+pause menu holds it still; A01's crawling slime, lava pillar and flying pigs' carried flame and breath as plumes as wide as their cells; depth-tested at the fire's front
 and never written, moved after later overlapping depth writers up to the first nearer
 wall that writes none. Not covered (plan 0077 census): MAIN's shared burst
 sheet and A00's small flames; Tomba burning and the fire wall were not reached.

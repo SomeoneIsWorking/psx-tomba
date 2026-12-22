@@ -15,13 +15,14 @@ class Core;
 namespace tomba::render {
 
 // The game's fire is flipbooks of flame cells (tomba2-decomp docs/notes/fire.md): A01's and A06's flames are effect
-// nodes whose animated-quads draw stamps one frame a tick, and the rest (the Flame Pig's fire, Tomba burning) are
-// sprite flipbooks the scaled-sprite writer stamps. Under the setting each stamp of a fire cell is drawn as nothing,
-// and a psxport FlameShade over a bound polygon after it in its slot draws fire in its place: noise rising through a
-// teardrop (a ball for a one-shot burst), coloured by the cell's own CLUT, with sparks. Where it stands, how big it is
-// and how long it has burned come from the guest; its motion comes from the ticks the game played, fractional in an
-// in-between, so it moves smoothly at any rate and stands still under the pause menu. With depth on, it is drawn after
-// the walls over it and hidden only where they are nearer (psx::present::DepthOrder::Tested).
+// nodes, and A01's flying pigs' objects, whose animated-quads draw stamps one frame a tick, and the rest (the Flame
+// Pig's fire, Tomba burning) are sprite flipbooks the scaled-sprite writer stamps. Under the setting each stamp of a
+// fire cell is drawn as nothing, and a psxport FlameShade over a bound polygon after it in its slot draws fire in its
+// place: noise rising through a teardrop (a ball for a one-shot burst), coloured by the cell's own CLUT, with sparks.
+// Where it stands, how big it is and how long it has burned come from the guest; its motion comes from the ticks the
+// game played, fractional in an in-between, so it moves smoothly at any rate and stands still under the pause menu.
+// With depth on, it is drawn after the walls over it and hidden only where they are nearer
+// (psx::present::DepthOrder::Tested).
 class BetterFire {
 public:
   struct Flame {
@@ -32,9 +33,10 @@ public:
     psx::present::FlameShade::Shape shape;
     float life; // psx::present::FlameShade::life
   };
-  // The flame `node` draws with `records` this tick, when it is one; a real draw notes it.
+  // The flame `node` draws with `records` at `scales` (u16 width, u16 height) this tick, when it is one; a real draw
+  // notes it.
   [[nodiscard]] std::optional<Flame>
-  flame(const psx::present::EmitMemory &memory, std::uint32_t node, std::uint32_t records);
+  flame(const psx::present::EmitMemory &memory, std::uint32_t node, std::uint32_t records, std::uint32_t scales);
   // After the guest packet at `packet` (in `ot`) stamped `flame.records` around the anchor: drawn as fire instead.
   void dress(const psx::present::EmitMemory &memory, const Flame &flame, std::uint32_t packet, std::uint32_t ot);
   // After ScaledSprites stamped `stamp.records` into packets from `packet` on: when they are a frame of one of the
