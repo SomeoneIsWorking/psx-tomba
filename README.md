@@ -27,8 +27,8 @@ A disc image of each game you want to play; one is enough to start. No game file
 | Tomba! | USA | `SCUS_942.36` |
 | Tomba! 2: The Evil Swine Return | USA | `SCUS_944.54` |
 
-Other regions and revisions are refused. The current release reads `.chd` images only. The next one also reads
-`.bin`/`.cue`.
+Other regions and revisions are refused. Both `.chd` and
+`.bin`/`.cue` images work.
 
 ## Play
 
@@ -38,7 +38,7 @@ Other regions and revisions are refused. The current release reads `.chd` images
    |---|---|
    | Windows 10 or 11, 64-bit | `-windows-x86_64.zip`: unpack it and open the `.exe` |
    | Linux, 64-bit, Steam Deck included | `.AppImage`: make it executable and open it |
-   | macOS 13.3 or later | `-macos-x86_64.zip`: unpack it and open the app; macOS asks you to allow it the first time |
+   | macOS 13.3 or later | `-macos-arm64.zip` for Apple silicon, `-macos-x86_64.zip` for Intel: unpack it and open the app; macOS asks you to allow it the first time |
 
    The files of this release still carry the older name, Classic Collection.
 
@@ -68,10 +68,9 @@ above; F11 switches full screen.
 
 ## Known problems
 
-In v0.2.1, the current release:
+In v0.3.0, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
-- In Tomba!, the D-pad and the keyboard do not walk him; use a controller's left stick. Fixed for the next release.
 - In Tomba! 2, the better fire can draw its flames over enemies.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
 - Tomba! 2 needs a lot of processor power.
