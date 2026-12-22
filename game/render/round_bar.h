@@ -1,4 +1,4 @@
-// game/render/round_bar.h — RoundBars: round bars and chain-link rings for the solid objects (plan 0071), built from
+// game/render/round_bar.h — RoundBars: round bars for the solid objects (plan 0071), built from
 // shaded POLY_FT4s through a guest's quad projection (QuadRtptSubmit) under the object's GTE rotation, linked into the
 // guest's packet pool (flat, the guest's POLY_FT4) or, for geometry the pool has no room for, inserted after their OT
 // slots as host packets (Gouraud POLY_GT4s).
@@ -104,9 +104,6 @@ public:
   // Whether `quads` more fit the host packets.
   [[nodiscard]] bool hostFits(int quads) const;
 
-  // Whether a quad of these corners (the guest's Z order) lies in the draw window and the OT's depth range.
-  [[nodiscard]] bool reaches(const std::array<math::Vec3, 4> &at) const;
-
   // A round bar from `base` along unit `axis` for `length`; `capped` closes its far end when the eye sees it; held as
   // path()'s are, at the bias it is held at.
   void tube(const BarArt &art,
@@ -116,26 +113,21 @@ public:
             double length,
             double radius,
             bool capped = false) const;
-  // A round bar of `radius` swept through `points` in turn (and back to the first when `closed`) as one surface,
-  // each joint's section halfway between its two runs: its sides facing the eye are held for flush().
+  enum class PathEnd : std::uint8_t {
+    Open,
+    Capped, // the last point's section filled when the eye sees it
+  };
+  // A round bar of `radius` swept through `points` in turn as one surface, each joint's section halfway between its
+  // two runs: its sides facing the eye are held for flush().
   void path(const BarArt &art,
             const BarSpan &span,
             std::span<const math::Vec3> points,
             double radius,
-            bool closed = false) const;
+            PathEnd end = PathEnd::Open) const;
+  // One flat quad of `art`, its UVs the corners', evenly lit; held as path()'s sides are.
+  void face(const BarArt &art, const std::array<math::Vec3, 4> &at, double light) const;
   // The held sides drawn back to front, or none and false when the host packets have no room for them all.
   bool flush() const;
-  // A chain link: a ring of round wire `wire` thick at `centre`, `length` long along unit `axis` and `width` wide in
-  // the plane whose unit normal is `normal`, its ends rounded; held as path()'s are.
-  void ring(const BarArt &art,
-            const BarSpan &span,
-            const math::Vec3 &centre,
-            const math::Vec3 &axis,
-            const math::Vec3 &normal,
-            double length,
-            double width,
-            double wire) const;
-
   // Corner `i` of the place's quad, and the quad submitted as the template stands (the place's own in the guest's
   // pool, a host-only POLY_GT4 for host packets).
   void corner(std::uint32_t i, const math::Vec3 &p) const;
@@ -166,6 +158,8 @@ private:
   };
   mutable std::vector<Face> mHeld;
 
+  // The filled section of a bar at `end`, seen from past it along `axis`.
+  void cap(const BarArt &art, const math::Vec3 &end, const math::Vec3 &axis, double radius) const;
   void hold(const BarArt &art,
             const std::array<math::Vec3, 4> &at,
             const std::array<std::array<double, 2>, 4> &st,

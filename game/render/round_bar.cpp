@@ -31,7 +31,6 @@ constexpr QuadRtptSubmit::Layout kHostQuad{
 constexpr std::uint32_t kCornerBytes = 4u * 8u;
 constexpr std::uint32_t kSubmitFrameBytes = 16u; // FUN_8003B320 scratches this much below its sp
 constexpr double kEdgeShade = 0.45;
-constexpr std::size_t kArcPieces = 4; // per rounded end of a ring
 
 } // namespace
 
@@ -103,14 +102,6 @@ RoundBars::~RoundBars() = default;
 bool RoundBars::hostFits(int quads) const {
   return mGuest.core().hostPackets.fits(static_cast<std::size_t>(quads),
                                         static_cast<std::size_t>(quads) * (kHostQuad.templateWords - 1u));
-}
-
-bool RoundBars::reaches(const std::array<Vec3, 4> &at) const {
-  for (std::uint32_t i = 0; i < 4u; ++i) {
-    corner(i, at[i]);
-  }
-  const ListCall call{.list = mTemplate, .ot = mPlace.ot, .count = bias, .sp = mPlace.sp, .a1 = mPlace.cornersAt};
-  return QuadRtptSubmit::project(mMemory, call, mVisible, mHostSite ? kHostQuad : QuadRtptSubmit::kFt4).has_value();
 }
 
 void RoundBars::corner(std::uint32_t i, const Vec3 &p) const {
@@ -259,13 +250,28 @@ void RoundBars::tube(const BarArt &art,
            {RoundSides::light(a0), RoundSides::light(a1), RoundSides::light(a0), RoundSides::light(a1)});
     }
   }
-  const Vec3 end = math::add(base, math::scale(axis, length));
-  if (!capped || math::dot(math::subtract(mEye, end), axis) <= 0.0) {
+  if (capped) {
+    cap(art, math::add(base, math::scale(axis, length)), axis, radius);
+  }
+}
+
+void RoundBars::cap(const BarArt &art, const Vec3 &end, const Vec3 &axis, double radius) const {
+  const Vec3 toEye = math::subtract(mEye, end);
+  const Vec3 toward = math::subtract(toEye, math::scale(axis, math::dot(toEye, axis)));
+  if (math::dot(toEye, axis) <= 0.0) {
     return;
   }
+  const Vec3 front = math::length(toward) < 1e-6 ? math::normalised(math::cross(axis, Vec3{axis[1], axis[2], -axis[0]}))
+                                                 : math::normalised(toward);
+  const Vec3 side = math::cross(front, axis);
+  const auto around = [&](double a) {
+    return math::add(math::scale(front, radius * std::cos(a)), math::scale(side, radius * std::sin(a)));
+  };
+  const auto edge = [&](int j) {
+    return RoundSides::edge(j, sides);
+  };
   // A fan of quads from the centre, two sides each, lit as the cap turns from the eye.
-  const double capLight =
-      RoundSides::light(std::acos(std::clamp(math::dot(axis, math::normalised(math::subtract(mEye, end))), -1.0, 1.0)));
+  const double capLight = RoundSides::light(std::acos(std::clamp(math::dot(axis, math::normalised(toEye)), -1.0, 1.0)));
   const auto st = [](double a) {
     return std::array<double, 2>{RoundSides::across(a), 0.5 + 0.5 * std::cos(a)};
   };
@@ -281,15 +287,14 @@ void RoundBars::tube(const BarArt &art,
 }
 
 void RoundBars::path(
-    const BarArt &art, const BarSpan &span, std::span<const Vec3> points, double radius, bool closed) const {
+    const BarArt &art, const BarSpan &span, std::span<const Vec3> points, double radius, PathEnd end) const {
   const std::size_t n = points.size();
   if (n < 2u) {
     return;
   }
   const auto point = [&](std::ptrdiff_t i) -> const Vec3 & {
     const auto count = static_cast<std::ptrdiff_t>(n);
-    return points[static_cast<std::size_t>(closed ? (i % count + count) % count
-                                                  : std::clamp<std::ptrdiff_t>(i, 0, count - 1))];
+    return points[static_cast<std::size_t>(std::clamp<std::ptrdiff_t>(i, 0, count - 1))];
   };
   // Each section's frame: along the path, and two directions round it carried from the section before.
   std::vector<std::array<Vec3, 2>> round(n);
@@ -362,9 +367,8 @@ void RoundBars::path(
   };
   // Each run whole on the art, or the art again every span.repeat units along the path.
   double along = 0.0;
-  const std::size_t runs = closed ? n : n - 1u;
-  for (std::size_t i = 0; i < runs; ++i) {
-    const std::size_t k = (i + 1u) % n;
+  for (std::size_t i = 0; i + 1u < n; ++i) {
+    const std::size_t k = i + 1u;
     const double reach = math::length(math::subtract(points[k], points[i]));
     if (span.repeat <= 0.0) {
       sides(sectionAt(i, k, 0.0, 0.0), sectionAt(i, k, 1.0, 1.0));
@@ -379,6 +383,13 @@ void RoundBars::path(
       along += step * reach;
     }
   }
+  if (end == PathEnd::Capped) {
+    cap(art, points[n - 1u], math::normalised(math::subtract(points[n - 1u], points[n - 2u])), radius);
+  }
+}
+
+void RoundBars::face(const BarArt &art, const std::array<Vec3, 4> &at, double light) const {
+  hold(art, at, {{{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}, {1.0, 1.0}}}, {light, light, light, light});
 }
 
 bool RoundBars::flush() const {
@@ -395,31 +406,6 @@ bool RoundBars::flush() const {
     quad(face);
   }
   return true;
-}
-
-void RoundBars::ring(const BarArt &art,
-                     const BarSpan &span,
-                     const Vec3 &centre,
-                     const Vec3 &axis,
-                     const Vec3 &normal,
-                     double length,
-                     double width,
-                     double wire) const {
-  const Vec3 across = math::normalised(math::cross(normal, axis));
-  const double bend = width / 2.0 - wire; // the wire's centre line round each end
-  const double straight = std::max(0.0, length / 2.0 - width / 2.0);
-  // The centre line: up one side, round the far end, down the other, round the near end.
-  std::array<Vec3, 2 * (kArcPieces + 1)> line{};
-  std::size_t n = 0;
-  for (const double sign : {1.0, -1.0}) {
-    const Vec3 end = math::add(centre, math::scale(axis, sign * straight));
-    for (std::size_t k = 0; k <= kArcPieces; ++k) {
-      const double a = std::numbers::pi * static_cast<double>(k) / kArcPieces;
-      line.at(n++) = math::add(
-          end, math::add(math::scale(across, sign * bend * std::cos(a)), math::scale(axis, sign * bend * std::sin(a))));
-    }
-  }
-  path(art, span, line, wire, true);
 }
 
 } // namespace tomba::render

@@ -1,6 +1,6 @@
 // game/render/bridge_rope.h — A00's rope-bridge ropes, FUN_80134064: the guest's flat strip, or under
-// ModSettings::solidObjects a round rope from the deck to an iron pulley fixed to the cliff's lip (plan 0071, issues
-// 0142 and 0143).
+// ModSettings::solidObjects a round rope from the deck over the bridge crank's own wheel, fixed to the cliff's lip
+// (plans 0071 and 0080, issues 0142 and 0143).
 #pragma once
 
 #include <cstdint>

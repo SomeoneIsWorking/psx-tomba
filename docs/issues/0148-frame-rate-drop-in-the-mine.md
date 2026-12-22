@@ -1,7 +1,7 @@
 ---
 id: 0148
 title: The frame rate drops hard in the mine
-status: open
+status: resolved
 created: 2026-12-22
 ---
 
@@ -31,7 +31,9 @@ In a flat instruction profile about 22% is psxport's `HostMemory` (each quad's t
 halfword at a time), 18% libm (trigonometry and `pow` per corner), 13% the projection of four corners a quad though
 neighbours share them, and 25% the record and its planner, which follow the triangles and draws.
 
-## Open
+## Fix (2026-12-22)
 
-The fix: a ring's sections built and projected once, its packets built without `HostMemory`, no trigonometry per
-corner, fewer sides for links small on screen, and links that batch. Turning "Solid objects" off avoids the cost.
+`LinkMesh` (`game/render/link_mesh.h`) draws a link: its ring's corners are placed and projected once in host floats, a
+link small on screen gets fewer sides, and its packets are host packets in one OT slot. Same state, sink and frames
+(Ally, two runs equal), p50 Minsn per logic frame: all threads 192.9 against 643.2 before (game-logic 33.6, replay 34.6,
+render thread 81.8, 9.9 k triangles a present). The chains look the same in `20261220-210951` and `20261220-212336`.

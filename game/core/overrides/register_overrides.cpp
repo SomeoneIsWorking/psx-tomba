@@ -63,6 +63,7 @@
 #include "open_sea.h"              // class OpenSea — the seaside sea and sky in the grid emitter's place
 #include "overlay_ground_gt3gt4.h" // class OverlayGroundGt3Gt4 — A00-overlay GROUND/SCENE GT3/GT4 cluster
 #include "overlay_gt3gt4.h"        // class OverlayGt3Gt4 — A00 and A08 model GT3/GT4 packet emitters
+#include "pulley_model.h"          // class PulleyModel — the mine's hanging pulleys as solids (A01 0x80132DC0)
 #include "quad_rtpt_submit.h"      // class QuadRtptSubmit — 0x8003xxxx rope/flame quad rotate+RTPT submit
 #include "rain_streaks.h"          // class RainStreaks — A08 rain streaks (0x80116904)
 #include "render/area_map.h"
@@ -136,6 +137,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   render::OpenSea::markDepth(game.core);
   render::ChainModel::markDepth(game.core);
   render::BridgeRope::markDepth(game.core);
+  render::PulleyModel::markDepth(game.core);
   TileGridLayer::registerOverrides(
       natives); // A00-overlay field scroll-wrap + tile-grid sprite emitter (0x8011534C/0x80115598)
   render::BackdropPlane::registerOverrides(natives);    // A0E boss arena waterfall plane (0x80110CA4)
@@ -147,6 +149,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   render::PackedMesh::registerOverrides(natives);   // packed-mesh writer (0x80027768)
   render::DropShadow::registerOverrides(natives);   // actor drop shadow (0x8002AB5C)
   HudGaugeEmitter::registerOverrides(natives);      // self-contained HUD gauge emitter (0x8004FD30/0x8004FB4C)
+  render::PulleyModel::registerOverrides(natives);  // A01 hanging pulleys, flat or solid (0x80132DC0)
   render::BridgeRope::registerOverrides(natives);   // A00 rope-bridge ropes (0x80134064)
   QuadRtptSubmit::registerOverrides(natives);       // rope/flame quad rotate+RTPT submit (0x8003B054/8003B320)
   tomba::render::LitModelEmitter::registerOverrides(natives);   // A01/A05/A07/A08 point-lit GT3/GT4 emitters

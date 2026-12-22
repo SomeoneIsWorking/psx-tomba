@@ -310,7 +310,9 @@ set(GAME_SRC
   game/render/ladder_model.cpp          # ladder records as rails and rungs (plan 0071)
   game/render/bridge_rope.cpp           # rope-bridge ropes, round and tied (plan 0071)
   game/render/chain_model.cpp           # A01 chains as round links (plan 0071)
-  game/render/round_bar.cpp             # round bars and link rings for the solid objects (plan 0071)
+  game/render/link_mesh.cpp             # the round iron links of a chain (plan 0071, issue 0148)
+  game/render/pulley_model.cpp
+  game/render/round_bar.cpp             # round bars for the solid objects (plan 0071)
   game/render/water_surface.cpp         # water surface records drawn finer, swelling (plan 0075)
   game/render/better_fire.cpp           # flames cross-faded, with embers (plan 0077)
   game/render/player_model.cpp          # Tomba from a visual pack's meshes (psxport plan 0204)

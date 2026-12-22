@@ -19,5 +19,5 @@ its ledge (-1918), so it answered no, and a pulley came and went as the deck swu
 
 Fix (2026-12-22): the hub is fixed to the cliff at the lip of the drawn ground (`BridgeRope::lipAt`), projected under
 the camera alone, and the rope runs from it to the deck's corner. From both reports' states and 0142's: all four pulleys
-stand at the cliff edges at rest and while the deck swings, and no flat stub shows. The wheel is still the plain iron
-one; the game's own pulley model is plan 0080, step 4.
+stand at the cliff edges at rest and while the deck swings, and no flat stub shows. The wheel is the
+game's own since plan 0080, step 4.
