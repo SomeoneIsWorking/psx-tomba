@@ -21,9 +21,13 @@ is quiet, one subsystem per commit.
   the rest 1 to 5), each a hand copy of an address with its meaning in a comment.
 - 198 `natives.declare(...)` / `declareOverlay("Axx", ...)` calls with literal addresses and a hand-typed name.
 - `docs/guest-addresses.md`, the address-to-owner index. Its names were seeded into the symbol map (2026-11-13);
-  138 overlay rows have no recorded image (`external/tomba2-decomp/docs/unplaced-overlay-names.md`).
+  every row is in the map of its image (2026-12-23) except 25 that are labels
+  inside a function or fit two images (`external/tomba2-decomp/docs/unplaced-overlay-names.md`).
 
 ## Generator
+
+The generator is `SomeoneIsWorking/symbol-constants`, pinned by this repository (2026-12-23); psxport gets none of its own. The
+requirements below are what this port needs from it.
 
 One tool in psxport, shared by every title (Spyro's plan is the second consumer, so the parser has one
 implementation): `tools/symbol_constants.py` reads a list of splat `symbol_addrs` files and writes one header per
@@ -43,8 +47,8 @@ configure/build time into `build/`, so the headers are never committed and a map
 
 1. Write the tool and CMake function in psxport; build Tomba! 2 with it emitting headers nothing includes yet.
 2. Natives: replace the 198 `declare`/`declareOverlay` literals with the generated constants, overlay image taken
-   from the header's namespace, and the hand-typed name with the symbol's. Placing the 138 unplaced overlay names
-   (their image) is part of this step, committed to the decomp first.
+   from the header's namespace, and the hand-typed name with the symbol's. The port's own declarations settle the image of the last
+   three functions that fit two.
 3. Constants, one subsystem per commit in this order: `game/core` (frame, sched, entry, assets, hle, overrides),
    `game/cd`, `game/audio`, `game/scene`, `game/world`, `game/player`, `game/camera`, `game/items`, `game/ui`,
    `game/ai`, `game/render`. Each constant either becomes a use of the generated name or, if the map lacks it, the
