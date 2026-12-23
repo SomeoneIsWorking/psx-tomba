@@ -20,6 +20,7 @@ constexpr psx::host::TitleIdentity kBootStub{
     .stackOffset = TOMBA2_BOOT_STACK_OFFSET,
     .discEnvVar = kDiscEnvVar,
     .discExecutablePath = TOMBA2_BOOT_NAME,
+    .discCrc32 = "1FB8C151",
 };
 
 constexpr psx::host::TitleIdentity kMainExecutable{
@@ -36,6 +37,7 @@ constexpr psx::host::TitleIdentity kMainExecutable{
     .stackOffset = TOMBA2_MAIN_STACK_OFFSET,
     .discEnvVar = kDiscEnvVar,
     .discExecutablePath = TOMBA2_MAIN_NAME,
+    .discCrc32 = "1FB8C151",
 };
 
 } // namespace

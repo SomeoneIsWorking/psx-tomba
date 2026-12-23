@@ -22,13 +22,13 @@ both games and asks which one to play.
 
 A disc image of each game you want to play; one is enough to start. No game files come with the download.
 
-| Game | Version | Disc |
-|---|---|---|
-| Tomba! | USA | `SCUS_942.36` |
-| Tomba! 2: The Evil Swine Return | USA | `SCUS_944.54` |
+| Game | Version | Disc | CRC32 |
+|---|---|---|---|
+| Tomba! | USA | `SCUS_942.36` | `B00ECB0D` |
+| Tomba! 2: The Evil Swine Return | USA | `SCUS_944.54` | `1FB8C151` |
 
-Other regions and revisions are refused. Both `.chd` and
-`.bin`/`.cue` images work.
+Other regions and revisions are refused. The image can be a `.chd` or a `.bin`/`.cue`. The CRC32 is that of the disc's
+raw data track, the `.bin` file; a `.chd` file has a different one.
 
 ## Play
 
@@ -72,7 +72,7 @@ In v0.3.0, the current release:
 - In Tomba! 2, the better fire can draw its flames over enemies.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
 - Tomba! 2 needs a lot of processor power.
-- The macOS version starts on an Apple silicon Mac, but has not been played there.
+- On a Mac, only Tomba! 2 has been played, briefly, on an Apple silicon model. Tomba! is untried there.
 
 Press B in the game to save a report of what went wrong, or [open an
 issue](https://github.com/SomeoneIsWorking/psx-tomba/issues).

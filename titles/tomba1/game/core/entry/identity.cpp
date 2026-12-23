@@ -18,6 +18,7 @@ constexpr psx::host::TitleIdentity kIdentity{
     .stackOffset = TOMBA1_STACK_SIZE,
     .discEnvVar = "PSXPORT_TOMBA1_DISC",
     .discExecutablePath = TOMBA1_EXECUTABLE_NAME,
+    .discCrc32 = "B00ECB0D",
 };
 
 } // namespace
