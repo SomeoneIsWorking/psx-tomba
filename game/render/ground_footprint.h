@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <vector>
 
@@ -44,8 +45,15 @@ public:
   // ground to the frame. A wide canvas widens the frustum's half-width at every depth by (160 + margin) / 160, so the
   // far corners move apart from their midpoint by that ratio. The draw distance then moves them away from the apex by
   // its increase, as `Cull::farLimit` does the object culls' far limits. Both round outward. `table` is the gather's
-  // cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell test is known.
-  void open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right);
+  // cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell test is known. `reachShare` is
+  // the part of the draw distance's increase to take, 0 to 1: less than all of it where the guest's list would
+  // overflow.
+  void open(Core *c, std::uint32_t table, bool a00, double reachShare, Cell apex, Cell &left, Cell &right);
+
+  // Runs `gather(reachShare)`, which opens the triangle and appends its cells to `table`, with the most of the draw
+  // distance's increase whose cells the list holds. A gather lists its rows by z and stops at the full list, so with
+  // more cells the rows it leaves out can be the ones round the camera (issue 0173).
+  static void gatherFitting(Core *c, std::uint32_t table, const std::function<void(double)> &gather);
 
   // A cell A00's gather drew: its map slot, and whether the view group's visibility bits name it. A cell they leave out
   // is one the retail camera never sees from here, whose models then lack the faces turned this way.

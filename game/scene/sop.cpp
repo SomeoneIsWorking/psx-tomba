@@ -458,12 +458,14 @@ void Sop::scenePrepass(uint32_t table) {
   // delay-slot write).
   c->mem_w8(table + 6u, 0);
 
-  render::GroundFootprint::Cell left{.x = X1d, .z = Z1d};
-  render::GroundFootprint::Cell right{.x = X2d, .z = Z2d};
-  eng(c).groundFootprint.open(c, table, false, {.x = X0d, .z = Z0d}, left, right);
   // Rasterize the frustum triangle into the scene grid — appends cell ids to
   // table+0x10 / +6.
-  sceneGridGather({.table = table, .x0 = X0d, .y0 = Z0d, .x1 = left.x, .y1 = left.z, .x2 = right.x, .y2 = right.z});
+  render::GroundFootprint::gatherFitting(c, table, [&](double reachShare) {
+    render::GroundFootprint::Cell left{.x = X1d, .z = Z1d};
+    render::GroundFootprint::Cell right{.x = X2d, .z = Z2d};
+    eng(c).groundFootprint.open(c, table, false, reachShare, {.x = X0d, .z = Z0d}, left, right);
+    sceneGridGather({.table = table, .x0 = X0d, .y0 = Z0d, .x1 = left.x, .y1 = left.z, .x2 = right.x, .y2 = right.z});
+  });
 }
 
 // SOP per-frame FIELD UPDATE — native ownership of FUN_801092b4 (decomp

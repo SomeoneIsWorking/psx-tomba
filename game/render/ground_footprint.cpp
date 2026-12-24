@@ -78,6 +78,7 @@ frameWedge(Core *c, GroundFootprint::Cell apex, GroundFootprint::Cell left, Grou
 
 // The most cell slots a gather's list holds (its count byte at +6, the slots at +0x10).
 constexpr std::uint8_t kListSlots = 0xFEu;
+constexpr std::uint32_t kListCount = 6u;
 
 // A00's gather (FUN_8013F4DC) after the triangle opened: the triangle's rows top to bottom, each from its left to its
 // right edge in 16.16 steps clamped to the grid, list every drawn cell's map slot (up to 0xFE) at table +0x10, the
@@ -158,17 +159,33 @@ void a00Gather(Core *c,
   eng(c).groundFootprint.list(c, table, std::move(listed));
 }
 
+// How finely a full list's added reach is fitted: 1/32 of it.
+constexpr int kReachFitSteps = 5;
+
 template <std::size_t I> void gather(Core *c) {
-  GroundFootprint::Cell left = readCell(c, c->r[6]);
-  GroundFootprint::Cell right = readCell(c, c->r[7]);
-  const GroundFootprint::Cell apex = readCell(c, c->r[5]);
-  eng(c).groundFootprint.open(c, c->r[4], I == 0, apex, left, right);
-  writeCell(c, c->r[6], left);
-  writeCell(c, c->r[7], right);
+  const std::array<std::uint32_t, 4> arguments{c->r[4], c->r[5], c->r[6], c->r[7]};
+  const auto [table, apexAt, leftAt, rightAt] = arguments;
+  const GroundFootprint::Cell apex = readCell(c, apexAt);
+  const GroundFootprint::Cell left = readCell(c, leftAt);
+  const GroundFootprint::Cell right = readCell(c, rightAt);
+  const auto run = [&](double reachShare) {
+    GroundFootprint::Cell farLeft = left;
+    GroundFootprint::Cell farRight = right;
+    eng(c).groundFootprint.open(c, table, I == 0, reachShare, apex, farLeft, farRight);
+    writeCell(c, leftAt, farLeft);
+    writeCell(c, rightAt, farRight);
+    if constexpr (I == 0) {
+      a00Gather(c, table, apex, farLeft, farRight);
+    } else {
+      std::ranges::copy(arguments, &c->r[4]);
+      psx::cpu::callOriginalToReturn(
+          *c, kGathers[I].address, psx::cpu::ExecutionBudget::currentTurn(*c), "GroundFootprint::gather");
+    }
+  };
   if constexpr (I == 0) {
-    a00Gather(c, c->r[4], apex, left, right);
+    run(1.0); // GroundFootprint::list holds every cell
   } else {
-    psx::cpu::callOriginalToReturn(*c, kGathers[I].address, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+    GroundFootprint::gatherFitting(c, table, run);
   }
 }
 
@@ -193,7 +210,8 @@ void declareGathers(native::NativeOverrideCatalog &natives, std::index_sequence<
 
 } // namespace
 
-void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right) {
+void GroundFootprint::open(
+    Core *c, std::uint32_t table, bool a00, double reachShare, Cell apex, Cell &left, Cell &right) {
   const auto stretch = [](Cell &cell, double fromX, double fromZ, double ratio) {
     cell = {.x = away(cell.x, fromX + ((cell.x - fromX) * ratio)),
             .z = away(cell.z, fromZ + ((cell.z - fromZ) * ratio))};
@@ -211,7 +229,7 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
   const psx::game::DrawDistance reach = ModSettings::drawDistance();
   everyCell_ = reach.increased();
   if (reach.increased()) {
-    const double ratio = static_cast<double>(100 + reach.percent()) / 100.0;
+    const double ratio = 1.0 + (reachShare * static_cast<double>(reach.percent()) / 100.0);
     stretch(left, apex.x, apex.z, ratio);
     stretch(right, apex.x, apex.z, ratio);
   }
@@ -223,19 +241,38 @@ void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Ce
   reach_ = {.apex = point(apex), .left = point(left), .right = point(right)};
 }
 
+void GroundFootprint::gatherFitting(Core *c, std::uint32_t table, const std::function<void(double)> &gather) {
+  const std::uint8_t listed = c->mem_r8(table + kListCount); // the prepass clears it; a gather appends
+  const auto fit = [&](double reachShare) {
+    c->mem_w8(table + kListCount, listed);
+    gather(reachShare);
+    return c->mem_r8(table + kListCount) < kListSlots;
+  };
+  if (fit(1.0) || !ModSettings::drawDistance().increased()) {
+    return;
+  }
+  double fits = 0.0;
+  double full = 1.0;
+  for (int step = 0; step < kReachFitSteps; ++step) {
+    const double reachShare = (fits + full) / 2.0;
+    (fit(reachShare) ? fits : full) = reachShare;
+  }
+  fit(fits);
+}
+
 void GroundFootprint::list(Core *c, std::uint32_t table, std::vector<Listed> slots) {
   const auto count = static_cast<std::uint8_t>(std::min<std::size_t>(slots.size(), kListSlots));
   for (std::uint32_t n = 0; n < count; ++n) {
     c->mem_w16(table + 0x10u + (n * 2u), slots[n].slot);
   }
-  c->mem_w8(table + 6u, count);
+  c->mem_w8(table + kListCount, count);
   a00List_ = table;
   a00Slots_ = std::move(slots);
 }
 
 std::span<const GroundFootprint::Listed> GroundFootprint::listed(Core *c, std::uint32_t list) const {
-  const bool held =
-      a00Gathered_ && list == a00List_ && c->mem_r8(list + 6u) == std::min<std::size_t>(a00Slots_.size(), kListSlots);
+  const bool held = a00Gathered_ && list == a00List_ &&
+                    c->mem_r8(list + kListCount) == std::min<std::size_t>(a00Slots_.size(), kListSlots);
   return held ? std::span<const Listed>(a00Slots_) : std::span<const Listed>();
 }
 

@@ -20,6 +20,8 @@ that room it asks to leave (6). It does not yet place Tomba or the room's draw a
 `flag set <index> <value>` writes a scene flag; a negative index reaches the area events' progress bytes below the
 table as scripts do (A05's Charles room: `warp 5/0`, `flag set -152 255`, `flag set -151 0`, `room 7`). A01 entry 4,
 in the trolley room, needs `flag set 71 3` before `warp 1/4`, as the trolley ride leaves it, or Tomba stays held.
+`warp 3/0` starts the mine cart ride; `press x` holds the brake, which passes every bend, but the gaps in the track at
+0'57" and 1'27" need the brake off about 7 and 4 seconds before them.
 `boss <n>` (0 Flame to 5 Last) sets the arena's intro-seen bit and warps to area 10 + n, entry 0, so the
 Evil Pig fight is running when the area has loaded.
 
