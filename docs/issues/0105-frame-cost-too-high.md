@@ -479,3 +479,33 @@ In each scene the present after the window and four presents past it are byte-id
 build. Evidence: `scratch/copies/` (`identity.txt`, `summary.py`, `run.py`). What is left is one buffer per record
 for `before` and the in-between seed, and the town, fire and falls snapshot refreshes of texture pages a record
 writes and then samples (psxport 0230). Not measured on the Ally.
+
+## The sky op's clouds (2026-12-24, Ally and Fedora, unpaced, fps60)
+
+Measured with a copy of the player's settings (ires 0, better water and fire, visual pack, 1080p sink) on the Ally, on
+mains at the `balanced` profile, alone in its queue: main ran 29 to 30 logic frames a second at the pump, 29 to 30 at
+the busy state and 33 to 37 at the open water, against the 30 the game needs. The GPU was the limit there (98% busy;
+the two busiest threads at 45% and 28% of a core), 14 to 15 ms a present, of which 13.8 to 15.0 the record draw. With
+Sea and Sky off the pump ran at 67. Main's CPU cost in Minsn a logic frame (Fedora, 3840x2160 sink): pump 115.8, busy
+135.2, water 64.4, up from 100.9, 99.95 and 41.3 on 2026-12-09.
+
+Cause: the sky op shades the whole screen per pixel, and every pixel, ground and sea included, tested each of the 48
+cloud puffs with its own sines and cosines. Fix (psxport `SkyPuffReach`): the plan marks the 8-pixel screen columns and
+rows each puff's bounding sphere can show in, and a pixel visits only the puffs both its column and its row name. Main
+→ after, two alternating rounds:
+- logic frames a second: pump 29.0 / 30.2 → 50.5 / 46.8, busy 28.6 / 30.0 → 45.3 / 41.4, water 37.1 / 33.2 →
+  55.7 / 58.9;
+- record draw with `gputime`, one run: pump 14.5 → 9.7 ms a present, busy 15.0 → 9.5, water 13.8 → 7.2.
+
+The CPU cost is unchanged (within 0.1 Minsn). Presents 300/301 and guest RAM are byte-identical to main at the pump,
+busy, water, Coal-Mining Town and boss states over two runs, once more with the player's settings, and in twelve
+pictures while Tomba walks from the pump, busy and water states, two runs. All pictures were compared on Fedora.
+
+What is left on the Ally: with the sky and sea off the record draw is 5.3 ms at the pump and 2.4 at the water, so they
+still cost about 2 and 5 ms, part of it sky under the ground drawn over it. At the pump and busy states no GPU or
+thread is full any more, so the CPU side counts again. The largest CPU layer there is the render thread's plan (about
+a third of all threads).
+
+Dead end: one planned op for a whole layer of the open sea's triangles saved 2.7 Minsn of the pump's 115.8, not the 9
+to 10 estimated. The sea is depth-tested (`OpenSea::markDepth`), so the planner still has to take each triangle apart;
+the 600 lines were not landed.
