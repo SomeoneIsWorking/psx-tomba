@@ -44,15 +44,26 @@ raw data track, the `.bin` file; a `.chd` file has a different one.
 
    It needs a graphics card with Vulkan support.
 
-Play with a controller or the keyboard. Esc opens the port's own menu, with the picture settings and the options
-above; F11 switches full screen.
+Play with keyboard and mouse, a controller or a touch screen. Esc opens the port's own menu, with the picture settings, the
+options above and, under Controls, every key and button, which you can change. F11 switches full screen.
 
-| PlayStation button | Key |
-|---|---|
-| D-pad | Arrow keys or W A S D |
-| Cross, Circle, Square, Triangle | K, L, J, I |
-| L1, R1, L2, R2 | Q, E, 1, 3 |
-| Start, Select | Enter, Right Shift or Tab |
+| Action | Keyboard and mouse | Controller (Xbox names) |
+|---|---|---|
+| Move | W A S D or arrow keys | Left stick, d-pad |
+| Jump, throw | Space or K | A |
+| Use weapon | Left mouse button or L (Tomba!: F too) | B or right trigger |
+| Talk, read | E (Tomba! 2: F too, Tomba!: J too) | Tomba! 2: B, Tomba!: X |
+| Dash | Left Shift or right mouse button (Tomba! 2: J too) | X or left trigger |
+| Change weapon (Tomba! 2) | Mouse wheel, or Q and R | LB, RB |
+| Look up or down (Tomba!) | Hold Left Ctrl or Q, with up or down | Hold LB or RB, with up or down |
+| Items | Tab or I | Y |
+| Map, events, status (Tomba!) | M | View |
+| Suit choices, on the Items page (Tomba! 2) | C | View |
+| Pause | P | Menu |
+| Choose, go back in menus | Enter or Space, Backspace | A, B |
+
+In Tomba! 2, holding Dash during a scene speeds it up. The buttons on a touch screen appear with the first touch, and can be moved and
+resized under Controls. Tomba! 2's old "Jump button" setting is gone: give Jump the button you want instead.
 
 ## Screenshots
 

@@ -129,4 +129,4 @@ opens the port's menu, so there is one Options screen. Steps:
 
 Shown 2026-12-22 from the pause menu and the title: volumes, voices and speakers reach the option block and its saved
 bytes and are kept in the settings file; the title waits behind the menu; with Jump button on Circle, Circle jumps.
-Left: Vibration, with pad rumble.
+Left: Vibration, with pad rumble. The Jump button row went with plan 0178 (2026-12-24): each action has its own button.

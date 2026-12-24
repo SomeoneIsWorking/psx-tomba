@@ -1,7 +1,10 @@
-// pad_mode.h — which controller Tomba! 1 is told it reads: a digital pad while the player steers with the d-pad.
+// pad_mode.h — the pad as Tomba! 1 is told it reads it: a digital one while the player steers with the d-pad, and a
+// press of its own for Talk while Dash is held.
 #pragma once
 
 #include "pad_delivery.h"
+
+#include <cstdint>
 
 class Core;
 
@@ -16,8 +19,17 @@ public:
   // `packet` as the game should read it now.
   psx::input::PadPacket packetFor(Core &core, const psx::input::PadPacket &packet);
 
+  // Around the game's own read of the buttons (updatePadInput). Talk and Dash are both Square: a Talk pressed
+  // (kTalkMark) while Square is down lets go of it for one read, so the game sees a new press; the mark itself never
+  // reaches the game. The pad's buffer is the one place both the host's packet and the guest's own library fill.
+  void beforeRead(Core &core);
+  void afterRead(Core &core);
+
 private:
   bool digital_ = false;
+  bool talkHeld_ = false;
+  bool squareHeld_ = false;
+  std::uint8_t sampled_ = 0xFFu;
 };
 
 } // namespace tomba1

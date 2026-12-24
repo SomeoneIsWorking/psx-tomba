@@ -137,7 +137,7 @@ void FrameDriver::stepFrame(Core &core, uint32_t frame) {
 
   autoDrive_.beforeFrame(core, frame);
   // The first pass commits the last record. A pass shows the buffer the pass before drew, so the last two draw.
-  const int passes = CutsceneFastForward::passes(core);
+  const int passes = sessionOf(&core).cutsceneFastForward.passes(core);
   for (int pass = 0; pass < passes; ++pass) {
     runPass(core, frame, {.commits = pass == 0, .draws = pass + 2 >= passes, .audible = pass == 0});
   }

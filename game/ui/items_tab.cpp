@@ -6,14 +6,18 @@
 #include "entry/session.h"
 #include "game.h"
 #include "guest_call.h"
+#include "input/controls.h"
 #include "input/pad_edges.h"
 #include "native_dispatch.h"
 #include "ui/subscreen_hint.h"
 
 #include <lucent/log.h>
 
+#include <algorithm>
 #include <array>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace tomba {
 namespace {
@@ -35,7 +39,7 @@ constexpr std::uint32_t kOffColour = 0x13u;
 constexpr std::uint32_t kMarkColour = 0x11u;
 constexpr std::string_view kLends = "Lends:";
 constexpr std::string_view kMark = ">";
-constexpr std::string_view kOpen = "SELECT:change";
+constexpr std::string_view kOpen = ":change"; // after the name of the key or button that opens the choices
 // Bytes 0x01 and 0x02 draw the cross and circle buttons.
 constexpr std::string_view kChoose = "\x01:on/off \x02:done";
 
@@ -58,6 +62,54 @@ Effects effectsOf(int item) {
     }
   }
   return effects;
+}
+
+// The key or controller button that opens the choices, as the device in use names it.
+std::string openPrompt(Core &core) {
+  const psx::input::HostInput &input = core.game->hostInput;
+  const psx::input::KeyBinding *action = core.game->hostInput.keys().action(kSuitChoicesAction);
+  if (action == nullptr) {
+    return {};
+  }
+  const bool keyboard = input.glyphs().family() == psx::input::PadFamily::Keyboard;
+  std::string name = keyboard ? psx::input::KeyMap::describe(*action) : input.glyphs().padName(action->pad.front());
+  name.resize(std::min(name.find(','), name.size()));
+  return name.empty() ? name : name + std::string(kOpen);
+}
+
+// FUN_80036BAC, the Items list's sort: each held item's place by name among the held ones of its kind (one that can be
+// used, or not). The guest compares every pair, past a frame's cycles with some fifty items.
+constexpr std::uint32_t kSort = 0x80036BACu;
+constexpr std::uint32_t kItemTable = 0x800A2BE8u; // {u8 kind; +4 name}, 12 bytes each
+constexpr std::uint32_t kItemBytes = 12u;
+constexpr std::uint32_t kHeld = 0x800BFAB4u;   // u8 by item
+constexpr std::uint32_t kPlaces = 0x800BFBB4u; // u8 by item
+constexpr std::uint32_t kItems = 0x100u;
+
+void sortByName(Core *core) {
+  struct Held {
+    std::uint32_t item;
+    bool used;
+    std::string name;
+  };
+  std::vector<Held> held;
+  for (std::uint32_t item = 0; item < kItems; ++item) {
+    if (core->mem_r8(kHeld + item) == 0u) {
+      continue;
+    }
+    const std::uint32_t entry = kItemTable + (item * kItemBytes);
+    Held &added = held.emplace_back(Held{.item = item, .used = core->mem_r8(entry) != 0u, .name = {}});
+    for (std::uint32_t at = core->mem_r32(entry + 4u); at != 0u && core->mem_r8(at) != 0u; ++at) {
+      const char letter = static_cast<char>(core->mem_r8(at));
+      added.name.push_back(letter == '\n' ? ' ' : letter);
+    }
+  }
+  for (const Held &one : held) {
+    const auto before = std::ranges::count_if(held, [&one](const Held &other) {
+      return other.used == one.used && other.name < one.name;
+    });
+    core->mem_w8(kPlaces + one.item, static_cast<std::uint8_t>(before));
+  }
 }
 
 void playSound(Core &core, std::uint32_t id) {
@@ -110,7 +162,7 @@ bool ItemsTab::hint(Core &core, const HintWriter &writer) const {
       writer.text({.x = placed.x - HintWriter::kGlyph, .y = placed.y}, kMarkColour, kMark);
     }
   }
-  const std::string_view prompt = editing_ ? kChoose : kOpen;
+  const std::string prompt = editing_ ? std::string(kChoose) : openPrompt(core);
   writer.text(place(prompt), HintWriter::kColour, prompt);
   return true;
 }
@@ -169,6 +221,7 @@ void ItemsTab::ovStep(Core *c) {
 
 void ItemsTab::registerOverrides(native::NativeOverrideCatalog &natives) {
   natives.declare(kTabStep, "ItemsTab::step", ovStep);
+  natives.declare(kSort, "ItemsTab::sortByName", sortByName);
 }
 
 } // namespace tomba

@@ -41,7 +41,7 @@ private:
 } // namespace
 
 bool FarGround::wanted() {
-  return ModSettings::drawDistance().percent() > ModSettings::kDrawDistanceDefaultPercent;
+  return ModSettings::drawDistance().percent() > ModSettings::kFarPercent;
 }
 
 FarGround::Depths FarGround::depthsOf(Core &core, const Cell &cell, bool far) {

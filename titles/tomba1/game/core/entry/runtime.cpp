@@ -2,8 +2,10 @@
 
 #include "area_model_blocks.h"
 #include "backdrop_ring.h"
+#include "button_page.h"
 #include "cd_native_startup.h"
 #include "context.h"
+#include "controls.h"
 #include "core.h"
 #include "crt0_boot.h"
 #include "event_title.h"
@@ -110,6 +112,14 @@ psx::input::PadPacket Runtime::padAnswer(Core &core, const psx::input::PadPacket
   return context(core).padMode.packetFor(core, packet);
 }
 
+psx::input::KeyLayout Runtime::keyLayout() const {
+  return tomba1::keyLayout();
+}
+
+psx::input::TouchLayout Runtime::touchLayout() const {
+  return tomba1::touchLayout();
+}
+
 void Runtime::stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &landing) {
   if (landing.destination != kCodeModuleBase) {
     return;
@@ -119,6 +129,7 @@ void Runtime::stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &lan
                    BackdropRing::install(installerFor(core), content->identity) &&
                    OverheadRoom::install(installerFor(core), content->identity) &&
                    SavePages::installOverlay(installerFor(core), content->identity) &&
+                   ButtonPage::installOverlay(installerFor(core), content->identity) &&
                    TitleContinue::installOverlay(installerFor(core), content->identity))) {
     lucent::error("tomba1-runtime", "overlay override registration refused for SHA-256 {}", content->hex);
     std::abort();

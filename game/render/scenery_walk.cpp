@@ -38,7 +38,7 @@ struct Pair {
   std::uint32_t gt3;
   std::uint32_t gt4;
   std::uint32_t countMask = 0xFFu;
-  // The view depth the pair draws ground to with the draw distance above its default (FarGround).
+  // The view depth the pair draws ground to with the draw distance past Far (FarGround).
   std::int32_t reach = FarGround::kWholeReach;
 };
 

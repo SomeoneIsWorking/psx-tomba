@@ -224,12 +224,18 @@ Gap: Both titles are catalogued. The selector is psxport's static picker: Tomba!
 
 ### Draw distance (issues 0082, 0084)
 
-`PSXPORT_TOMBA2_DRAW_DISTANCE` (Settings row "Draw Distance", percent increase, default 100, `ModSettings::drawDistance`
+Why these three (measured 2026-12-24 by the ground cells listed, `PSXPORT_DEBUG=groundlist`, at 0 to 1000 % more, from four places in the town and
+the first entry of fifteen other areas): Far is what the port has always started with, and in the town it lists up to three times the
+ground (98 cells become 335 from one place), which shows wherever nothing nearer hides it, as from the cliff top (0089). The town has the longest view, and it ends at three times the original's distance (292 cells at
+twice, 333 at three times and at every larger one); the other areas end at twice or earlier, but for a cell or two. Farthest is four times, a
+step past that for the views not tried; where the area has ended it costs nothing.
+
+`PSXPORT_TOMBA2_VIEW_DISTANCE` (menu row "Draw distance": 0 Vanilla, the original's; 1 Far, twice it, the default; 2 Farthest, four times it; `ModSettings::drawDistance`
 over psxport's `psx::game::DrawDistance`): `Cull::farLimit` grows the far limits of the object cull FUN_8007712C and
 the cone cull FUN_8002B278, so an object in view stays drawn and running that much farther out; the near limit and
 the cone are the guest's. An object only the longer reach or the wider cone keeps joins its render queue when the draw
 takes it (`Cull::appendWidened`), so the areas' object collision pass, which pairs the same queues, sees exactly what
-retail queues (0093; tomba2-decomp `docs/notes/object-collision-pairs.md`). In A00 the lengthened gather triangle draws every ground cell past retail's reach, whatever view group the camera is in, so the town shows from the cliff top, and an object past retail's reach is drawn only over a drawn cell (`GroundFootprint`, 0089); the cells past the guest's 0xFE-slot list are kept host-side for the entity loop, so all are drawn (0126). Every area and the opening's SOP list and draw their cells the same way, with no limit on their number (`SceneryWalk`, plan 0175). At the default distance a cell past the ordering table's depth is left out before its cost; above the default it is drawn, farthest first, behind everything nearer (`FarGround`), but not on the mine cart ride (A03). The view group's bits decide only cells that the 4:3 frame's wedge touches, so the wide margins show the ground the 4:3 frame never framed (0098). An open model part that is a convex solid is drawn closed, so the bird's pole in the 16:9 margin stands solid (`OpenParts`, plan 0072, 0098). It brings back the windmill rotor (0082) and a chest past the waterfall (0084).
+retail queues (0093; tomba2-decomp `docs/notes/object-collision-pairs.md`). In A00 the lengthened gather triangle draws every ground cell past retail's reach, whatever view group the camera is in, so the town shows from the cliff top, and an object past retail's reach is drawn only over a drawn cell (`GroundFootprint`, 0089); the cells past the guest's 0xFE-slot list are kept host-side for the entity loop, so all are drawn (0126). Every area and the opening's SOP list and draw their cells the same way, with no limit on their number (`SceneryWalk`, plan 0175). Up to Far a cell past the ordering table's depth is left out before its cost; at Farthest it is drawn, farthest first, behind everything nearer (`FarGround`), but not on the mine cart ride (A03). The view group's bits decide only cells that the 4:3 frame's wedge touches, so the wide margins show the ground the 4:3 frame never framed (0098). An open model part that is a convex solid is drawn closed, so the bird's pole in the 16:9 margin stands solid (`OpenParts`, plan 0072, 0098). It brings back the windmill rotor (0082) and a chest past the waterfall (0084).
 Sector gates: many A00 behaviours hide an object whenever Tomba stands outside a fixed range of collision sectors
 (tomba2-decomp `docs/notes/sector-visibility-gates.md`). `AssemblyViewGate` (FUN_80130AC4) runs the gate's own part
 culls there instead, which shows the bucket-and-beam assemblies on the cliffs past the rope bridge (0084). At the 0084 report's
@@ -238,7 +244,7 @@ state game logic is 28.6 Minsn per logic frame and present 62.4 (19.1 and 49.8 w
 
 ### Cutscene speed-up (plan 0066)
 
-Holding Square (the pad's X) while a cutscene has the letterbox open runs four passes of the main loop per frame,
+Holding Dash (Square, let go since the scene began) while a cutscene has the letterbox open runs four passes of the main loop per frame,
 and its dialog pages complete and turn as taps would (`CutsceneFastForward`); only one pass a frame ticks the music
 and the SPU, so sound keeps real time (2026-12-03, `scratch/i0066/`). At the 0066
 report's state the village cutscene ends in about 80 frames held, about 240 with taps, with no torn frames at
@@ -404,3 +410,8 @@ down-forward one with the blackjack, the ground swing hitting level, and off equ
 differential and over two runs. A down attack from a jump strikes the Laughing Crying Forest's stake from above
 through A06's weapon pass, which refuses every aimed weapon there by the game's own mask (the stakes take only the
 hammer, whose strike already comes down), as it refuses a level swing; plan 0079 State.
+
+### S035 — Controls of the games' own on keyboard and mouse, controller and touch (both games)
+
+Partial: plan 0178, psxport plan 0282. Named actions with their keys, controller buttons and touch buttons (`docs/controls.md`,
+`titles/tomba1/docs/controls.md`), every one of them changeable in the menu. Seen on the Ally 2026-12-24; what was not seen is in the plan.

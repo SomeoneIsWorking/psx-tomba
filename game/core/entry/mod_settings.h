@@ -40,19 +40,20 @@ struct SuitPower {
   void toggle() const; // between this choice and the worn suit's
 };
 
-// The game's own options, which its Options pages held: message speed 0..2, voices off, mono, music and effects volume
-// 0..9, and the pad layout (0 Cross jumps, 1 Circle jumps). GameOptions (ui/game_options.h) gives them to the game.
-enum class GameOption : std::uint8_t { MessageSpeed, VoicesOff, Mono, MusicVolume, EffectsVolume, PadLayout };
-inline constexpr std::size_t kGameOptions = 6;
+// The game's own options, which its Options pages held: message speed 0..2, voices off, mono, and music and effects
+// volume 0..9. GameOptions (ui/game_options.h) gives them to the game.
+enum class GameOption : std::uint8_t { MessageSpeed, VoicesOff, Mono, MusicVolume, EffectsVolume };
+inline constexpr std::size_t kGameOptions = 5;
 
 // The settings menu's mod rows. Each read goes through psx::config::enh_int, so a comparison run sees every mod off.
 class ModSettings {
 public:
-  static constexpr long kDrawDistanceDefaultPercent = 100;
+  // Draw distance "Far", the default: twice the game's own.
+  static constexpr long kFarPercent = 100;
   static constexpr long kBossHitPointsDefault = 6;
   static constexpr long kBossHitPointsMax = 8; // the vitality gauge's eight segments
 
-  // PSXPORT_TOMBA2_DRAW_DISTANCE: how much farther than retail an object in view is kept.
+  // PSXPORT_TOMBA2_VIEW_DISTANCE: how much farther than retail an object in view is kept.
   static psx::game::DrawDistance drawDistance();
   // PSXPORT_TOMBA2_PIT_VOID_OUT: a fall onto a death floor voids out as a water fall does.
   static bool pitVoidOut();
@@ -84,7 +85,7 @@ public:
   // PSXPORT_TOMBA2_JUMP, _STOMP, _SWIM, _COLD, _SNOW, _SPEAK: the player's choice for a suit's action (plan 0063).
   static long suitAction(SuitAction action);
   static std::span<const SuitPower> suitPowers();
-  // PSXPORT_TOMBA2_MESSAGE_SPEED, _VOICES_OFF, _MONO, _MUSIC_VOLUME, _EFFECTS_VOLUME, _PAD_LAYOUT.
+  // PSXPORT_TOMBA2_MESSAGE_SPEED, _VOICES_OFF, _MONO, _MUSIC_VOLUME, _EFFECTS_VOLUME.
   static std::uint8_t gameOption(GameOption option);
   // The action `setting` chooses for, or none.
   static std::optional<SuitAction> actionOf(const psx::game::TitleIntSetting &setting);

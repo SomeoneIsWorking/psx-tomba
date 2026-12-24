@@ -32,8 +32,12 @@ constexpr std::array<Option, kGameOptions> kOptions{{
     {GameOption::Mono, 0x800FB163u, 0x800BFE4Fu, "mono", true},
     {GameOption::MusicVolume, 0x800FB164u, 0x800BF88Au, "music volume", true},
     {GameOption::EffectsVolume, 0x800FB165u, 0x800BF88Bu, "effects volume", true},
-    {GameOption::PadLayout, 0x800FB166u, 0x800BFE4Cu, "pad layout", false},
 }};
+
+// The button layout, 0 of retail's two: the player's own keys and buttons (input/controls.h) press the actions, and a
+// second layout under them would make every name in the menu wrong. A save made with the other one is put back here.
+constexpr std::uint32_t kLayoutLive = 0x800FB166u;
+constexpr std::uint32_t kLayoutSaved = 0x800BFE4Cu;
 
 } // namespace
 
@@ -48,10 +52,13 @@ void GameOptions::sync(Core &core) {
     core.mem_w8(option.live, wanted);
     core.mem_w8(option.saved, wanted);
     sound = sound || option.sound;
-    if (option.id == GameOption::PadLayout) {
-      eng(&core).seedDirectionMasks(wanted != 0u);
-    }
     lucent::info("game-options", "{}: {} -> {}", option.name, held, wanted);
+  }
+  if (core.mem_r8(kLayoutLive) != 0u) {
+    core.mem_w8(kLayoutLive, 0u);
+    core.mem_w8(kLayoutSaved, 0u);
+    eng(&core).seedDirectionMasks(false);
+    lucent::info("game-options", "the button layout is the first again");
   }
   if (sound) {
     psx::cpu::callGuestNow(core, __func__, kApplySound);

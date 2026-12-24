@@ -52,7 +52,7 @@
 				<select-button adjust="title:sea_and_sky" help="Sea to the horizon, under a sky with 3D clouds."><key>Real sea and sky</key><value></value></select-button>
 				<select-button adjust="title:sun_shadows" help="Everything casts a shadow from the sun, under the real sky."><key>Sun shadows</key><value></value></select-button>
 				<select-button adjust="title:solid_objects" help="Gems, fences, ladders and ropes with a real body."><key>3D objects</key><value></value></select-button>
-				<select-button adjust="title:draw_distance" help="How far away the world is still drawn."><key>Draw distance</key><value></value></select-button>
+				<select-button adjust="title:draw_distance" help="Vanilla: as the original. Far: twice as far. Farthest: four times."><key>Draw distance</key><value></value></select-button>
 				<select-button adjust="title:vector_hud" help="Redraws the health display with clean lines."><key>Sharp health display</key><value></value></select-button>
 				<select-button toggle="visual_packs" help="Uses the picture packs you have added."><key>Picture packs</key><value></value></select-button>
 			</pane>
@@ -80,7 +80,6 @@
 			</pane>
 
 			<pane id="controls" title="Controls">
-				<select-button adjust="title:pad_layout" help="Which button jumps. The other one attacks."><key>Jump button</key><value></value></select-button>
 				<select-button adjust="title:charles_coop" help="A second player joins as Charles."><key>Co-op Charles</key><value></value></select-button>
 				<select-button toggle="touch_controls" help="Shows buttons on a touch screen."><key>Touch controls</key><value></value></select-button>
 				<div id="key_bindings"></div>

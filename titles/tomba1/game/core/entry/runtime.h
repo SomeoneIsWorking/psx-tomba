@@ -28,6 +28,8 @@ public:
   bool analogPad() const override {
     return true;
   }
+  psx::input::KeyLayout keyLayout() const override;
+  psx::input::TouchLayout touchLayout() const override;
   void stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &landing) override;
   const psx::present::GuestWidescreenProjection *guestWidescreenProjection() const override;
   std::optional<psx::present::ArtScene> panelArt(psx::cd::Disc &disc) const override;

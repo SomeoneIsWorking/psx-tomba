@@ -27,6 +27,8 @@ add_library(
   "${TOMBA1_ROOT}/game/core/debug/dev_warp.cpp"
   "${TOMBA1_ROOT}/game/core/debug/debug_menu.cpp"
   "${TOMBA1_ROOT}/game/core/frame/screen_skip.cpp"
+  "${TOMBA1_ROOT}/game/core/input/button_page.cpp"
+  "${TOMBA1_ROOT}/game/core/input/controls.cpp"
   "${TOMBA1_ROOT}/game/core/input/pad_mode.cpp"
   "${TOMBA1_ROOT}/game/core/save/area_autosave.cpp"
   "${TOMBA1_ROOT}/game/core/save/save_file.cpp"

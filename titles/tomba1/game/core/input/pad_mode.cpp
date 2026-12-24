@@ -1,5 +1,6 @@
 #include "pad_mode.h"
 
+#include "controls.h"
 #include "core.h"
 
 #include <cstdint>
@@ -23,13 +24,38 @@ constexpr std::uint8_t kRestEnd = 0xB0;
 constexpr std::uint32_t kHeld = 0x8009C9D8u;
 constexpr std::uint32_t kDecodedBefore = 0x800A5474u;
 
+// The second button byte of the pad's buffer, which the host fills and, through the controller port, the guest's own
+// library too.
+constexpr std::uint32_t kBufferHigh = 0x8009EB58u + 3u;
+
 bool atRest(std::uint8_t axis) {
   return axis >= kRestFirst && axis < kRestEnd;
 }
 
 } // namespace
 
-psx::input::PadPacket PadMode::packetFor(Core &core, const psx::input::PadPacket &packet) {
+void PadMode::beforeRead(Core &core) {
+  constexpr std::uint8_t kMark = kTalkMark >> 8U;
+  constexpr std::uint8_t kSquare = psx::input::kButtonSquare >> 8U;
+  const std::uint8_t sampled = core.mem_r8(kBufferHigh); // active low
+  std::uint8_t high = sampled;
+  const bool talk = (high & kMark) == 0;
+  if (talk && !talkHeld_ && squareHeld_) {
+    high |= kSquare;
+  }
+  talkHeld_ = talk;
+  squareHeld_ = (high & kSquare) == 0;
+  high |= kMark;
+  core.mem_w8(kBufferHigh, high);
+  sampled_ = sampled;
+}
+
+void PadMode::afterRead(Core &core) {
+  core.mem_w8(kBufferHigh, sampled_);
+}
+
+psx::input::PadPacket PadMode::packetFor(Core &core, const psx::input::PadPacket &sampled) {
+  const psx::input::PadPacket &packet = sampled;
   if (packet.size != kAnalogBytes) {
     return packet;
   }

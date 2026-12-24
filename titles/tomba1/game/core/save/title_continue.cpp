@@ -5,6 +5,7 @@
 #include "guest_abi.h"
 #include "guest_call.h"
 #include "guest_task_slots.h"
+#include "overlay_images.h"
 #include "r3000.h"
 #include "resumable_guest_call.h"
 #include "save_file.h"
@@ -44,7 +45,6 @@ constexpr std::uint16_t kLoadSave = 2;   // gameMainTask's gameLoadSaveState
 constexpr std::uint16_t kLoadStarts = 3; // its field start, after the card page
 
 // OPTSUB00.
-constexpr std::uint64_t kTitleOverlay = 0x969AC141427E7C8Dull; // 7 sectors at 0x800E7388, SHA-256 969ac141427e7c8d...
 constexpr std::uint32_t kCarousel = 0x800E8E78u;
 constexpr std::uint32_t kGlyphs = 0x800E95E4u;        // s16 glyph ids, 0 a space, -3 the end
 constexpr std::uint32_t kGlyphPalettes = 0x800E9CFCu; // -> one palette byte per drawn glyph
@@ -96,7 +96,9 @@ bool TitleContinue::installOverlay(const InstallOverride &install, std::uint64_t
 }
 
 void TitleContinue::padInput(Core *core) {
+  context(*core).padMode.beforeRead(*core);
   psx::cpu::callOriginalResumingToReturn(*core, "TitleContinue::padInput", kUpdatePadInput, core->r[kRa]);
+  context(*core).padMode.afterRead(*core);
   context(*core).titleContinue.menuInput(*core);
 }
 

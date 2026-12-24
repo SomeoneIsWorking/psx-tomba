@@ -1,4 +1,4 @@
-// game/render/far_ground.h — the ground an area lists past the ordering table's depth, above the default draw distance.
+// game/render/far_ground.h — the ground an area lists past the ordering table's depth, past the Far draw distance.
 #pragma once
 
 #include "guest_ordering_table.h"
@@ -13,7 +13,7 @@ class Core;
 namespace tomba::render {
 
 // The table sorts depths under 4096 (SZ 16384); every record emitter drops what lies deeper. A cell wholly deeper is
-// left out before its records are projected. With the draw distance above its default the deeper records are drawn
+// left out before its records are projected. With the draw distance past Far the deeper records are drawn
 // too, by the same emitters: each record goes into a list of the host's, and the list, sorted by depth, is drawn in the
 // farthest sorted bucket before what the guest linked there, the deepest first.
 class FarGround {

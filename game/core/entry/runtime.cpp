@@ -12,6 +12,7 @@
 #include "frame/frame_driver.h"
 #include "game.h"
 #include "guest_call.h"
+#include "input/controls.h"
 #include "overrides/native_override_catalog.h"
 #include "overrides/register_overrides.h"
 #include "platform_hle.h"
@@ -140,6 +141,14 @@ void Runtime::deliverPad(Core &core, const psx::input::PadDelivery &delivery) {
 
 std::uint32_t Runtime::padPorts() const {
   return ModSettings::charlesCoop() ? psx::input::kPadPorts : 1u;
+}
+
+psx::input::KeyLayout Runtime::keyLayout() const {
+  return tomba::keyLayout();
+}
+
+psx::input::TouchLayout Runtime::touchLayout() const {
+  return tomba::touchLayout();
 }
 
 std::optional<psx::gpu::PacketPoolExtent> Runtime::packetPool(Core &core) const {

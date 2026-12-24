@@ -36,6 +36,7 @@
 #include "render/sky_clouds.h"
 #include "render/subdivided_ground.h"
 #include "render/water_surface.h"
+#include "scene/cutscene_fast_forward.h"
 #include "ui/items_tab.h"
 
 #include <memory>
@@ -63,6 +64,7 @@ public:
   Mtx mtx;
   Inventory inventory;
   ItemsTab itemsTab;
+  CutsceneFastForward cutsceneFastForward;
   NativeMusic native_music; // mixed over the SPU by `audio`
   MusicList music_list;     // the Sound Test catalogue and the area BGM driver
   std::unique_ptr<Render> render;

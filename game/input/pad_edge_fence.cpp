@@ -100,7 +100,7 @@ void Engine::padEdgeFence() {
   uint16_t cur = c->mem_r16(CUR_PREV_BASE);
   uint16_t pressed = (uint16_t)(cur & (uint16_t)~prev);
   uint16_t released = (uint16_t)(prev & (uint16_t)~cur);
-  c->mem_w16(PRESSED_OUT, pressed);
+  c->mem_w16(PRESSED_OUT, PadEdges::withListPaging(*c, pressed));
   c->mem_w16(RELEASED_OUT, released);
 
   c->r[31] = 0x80078978u; // jal-site ra

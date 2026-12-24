@@ -20,7 +20,7 @@ units; the rotor sits about 6900 from the camera, so retail culls it there (4:3 
 framing).
 
 ## Fix
-The Draw Distance setting scales the cull's far limits (default 100 %, doubling them). At the report's state the
+The Draw Distance setting scales the cull's far limits (by default doubling them; since 2026-12-24 Vanilla, Far or Farthest). At the report's state the
 axle and sails draw from the first recomputed frame on; at 0 % they are gone again (`scratch/repro/c0082d/cmp.png`).
 Walking left from the report's state (as the user suggested, 2026-12-01) leads down to the Windmill Shed, where the
 same lattice sails turn in front of the camera and draw whole all the way in.

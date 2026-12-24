@@ -13,8 +13,8 @@
 namespace tomba {
 namespace {
 
-psx::config::Var<long>
-    cvDrawDistance("PSXPORT_TOMBA2_DRAW_DISTANCE", ModSettings::kDrawDistanceDefaultPercent, psx::config::kSaved);
+// Which of kDrawDistances; its first name, _DRAW_DISTANCE, held a percentage.
+psx::config::Var<long> cvDrawDistance("PSXPORT_TOMBA2_VIEW_DISTANCE", 1, psx::config::kSaved);
 psx::config::Var<long> cvPitVoidOut("PSXPORT_TOMBA2_PIT_VOID_OUT", 0, psx::config::kSaved);
 psx::config::Var<long> cvQuickSandPit("PSXPORT_TOMBA2_QUICK_SAND_PIT", 0, psx::config::kSaved);
 psx::config::Var<long> cvSeaAndSky("PSXPORT_TOMBA2_SEA_AND_SKY", 0, psx::config::kSaved);
@@ -41,12 +41,11 @@ psx::config::Var<long> cvVoicesOff("PSXPORT_TOMBA2_VOICES_OFF", 0, psx::config::
 psx::config::Var<long> cvMono("PSXPORT_TOMBA2_MONO", 0, psx::config::kSaved);
 psx::config::Var<long> cvMusicVolume("PSXPORT_TOMBA2_MUSIC_VOLUME", 7, psx::config::kSaved);
 psx::config::Var<long> cvEffectsVolume("PSXPORT_TOMBA2_EFFECTS_VOLUME", 9, psx::config::kSaved);
-psx::config::Var<long> cvPadLayout("PSXPORT_TOMBA2_PAD_LAYOUT", 0, psx::config::kSaved);
 const psx::config::Registration kRegistration{
-    cvDrawDistance, cvPitVoidOut, cvSeaAndSky,   cvVectorHud,     cvSunShadows,    cvSolidObjects, cvSeaSwim,
-    cvBetterWater,  cvBetterFire, cvCharlesCoop, cvBossFights,    cvBossHitPoints, cvDownAttacks,  cvQuickSandPit,
-    cvJump,         cvStomp,      cvSwim,        cvCold,          cvSnow,          cvSpeak,        cvMessageSpeed,
-    cvVoicesOff,    cvMono,       cvMusicVolume, cvEffectsVolume, cvPadLayout};
+    cvDrawDistance, cvPitVoidOut, cvSeaAndSky,   cvVectorHud,    cvSunShadows,    cvSolidObjects, cvSeaSwim,
+    cvBetterWater,  cvBetterFire, cvCharlesCoop, cvBossFights,   cvBossHitPoints, cvDownAttacks,  cvQuickSandPit,
+    cvJump,         cvStomp,      cvSwim,        cvCold,         cvSnow,          cvSpeak,        cvMessageSpeed,
+    cvVoicesOff,    cvMono,       cvMusicVolume, cvEffectsVolume};
 
 // In SuitAction order.
 const std::array<psx::config::Var<long> *, 6> kSuitActions{&cvJump, &cvStomp, &cvSwim, &cvCold, &cvSnow, &cvSpeak};
@@ -78,13 +77,17 @@ const std::array<const char *, 5> kJumps{"As worn", "Pig jump", "Bird flutter", 
 const std::array<const char *, 3> kWornAlways{"As worn", "Always", "None"};
 const std::array<const char *, 3> kLanguages{"As worn", "Pig", "None"};
 const std::array<const char *, 2> kOffOn{"Off", "On"};
+// The original distance, twice it, and four times it, past where the longest view ends (docs/project-state.md, Draw
+// distance).
+const std::array<const char *, 3> kDrawDistances{"Vanilla", "Far", "Farthest"};
+constexpr std::array<long, 3> kDrawDistancePercent{0, ModSettings::kFarPercent, 300};
+constexpr psx::config::SteppedRange kDrawDistancePlaces{.min = 0, .max = 2, .step = 1};
 const std::array<const char *, 2> kOnOff{"On", "Off"}; // retail's order for Voices
 const std::array<const char *, 3> kSpeeds{"Slow", "Normal", "Fast"};
 const std::array<const char *, 2> kSpeakers{"Stereo", "Mono"};
-const std::array<const char *, 2> kPadLayouts{"Cross", "Circle"};
 constexpr long kVolumeMax = 9;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
-// The last six are the game's own options, in GameOption's order.
+// The last five are the game's own options, in GameOption's order.
 constexpr std::size_t kFirstGameOption = 20;
 const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kTitleIntSettings{{
     {.id = "better_water",
@@ -135,10 +138,11 @@ const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kT
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn},
     {.id = "draw_distance",
-     .label = "Draw Distance",
-     .unit = "%",
+     .label = "Draw distance",
+     .unit = "",
      .var = &cvDrawDistance,
-     .range = psx::game::kDrawDistanceRange},
+     .range = kDrawDistancePlaces,
+     .labels = kDrawDistances},
     {.id = "sea_and_sky",
      .label = "Real sea and sky",
      .unit = "",
@@ -233,18 +237,13 @@ const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kT
      .unit = "",
      .var = &cvEffectsVolume,
      .range = {.min = 0, .max = kVolumeMax, .step = 1}},
-    {.id = "pad_layout",
-     .label = "Jump button",
-     .unit = "",
-     .var = &cvPadLayout,
-     .range = {.min = 0, .max = 1, .step = 1},
-     .labels = kPadLayouts},
 }};
 
 } // namespace
 
 psx::game::DrawDistance ModSettings::drawDistance() {
-  return psx::game::DrawDistance(psx::config::enh_int(cvDrawDistance));
+  return psx::game::DrawDistance(kDrawDistancePercent.at(
+      static_cast<std::size_t>(kDrawDistancePlaces.clamp(psx::config::enh_int(cvDrawDistance)))));
 }
 
 bool ModSettings::pitVoidOut() {

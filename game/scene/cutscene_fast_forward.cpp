@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/session.h"
 #include "input/pad_edges.h"
 #include "native_dispatch.h"
 #include "render/letterbox_bars.h"
@@ -13,12 +14,14 @@ constexpr std::uint32_t kBoxState = 5u;
 constexpr std::uint8_t kTyping = 1u;
 constexpr std::uint8_t kPageShown = 2u;
 
-// A typing or finished page takes the confirm press a tap would give: the line completes, then the page turns.
+// A typing or finished page takes the confirm press a tap would give: the line completes, then the page turns. The game
+// takes only Circle here and Cross on every menu page; Cross turns the page too, so Space and Enter go on everywhere.
 void dialogBoxStep(Core *core) {
   const std::uint32_t box = core->r[4];
   const std::uint16_t pressed = core->mem_r16(PadEdges::kPressed);
   const std::uint8_t state = core->mem_r8(box + kBoxState);
-  const bool turn = CutsceneFastForward::held(*core) && (state == kTyping || state == kPageShown);
+  const bool wanted = sessionOf(core).cutsceneFastForward.held() || (pressed & PadEdges::kCross) != 0u;
+  const bool turn = wanted && (state == kTyping || state == kPageShown);
   if (turn) {
     core->mem_w16(PadEdges::kPressed, pressed | core->mem_r16(PadEdges::kConfirmMask));
   }
@@ -31,12 +34,12 @@ void dialogBoxStep(Core *core) {
 
 } // namespace
 
-bool CutsceneFastForward::held(Core &core) {
-  return core.mem_r8(render::LetterboxBars::kCue) == 1u && (core.mem_r16(PadEdges::kCurrent) & PadEdges::kSquare) != 0;
-}
-
 int CutsceneFastForward::passes(Core &core) {
-  return held(core) ? kPasses : 1;
+  const bool scene = core.mem_r8(render::LetterboxBars::kCue) == 1u;
+  const bool square = (core.mem_r16(PadEdges::kCurrent) & PadEdges::kSquare) != 0;
+  released_ = scene && (released_ || !square);
+  held_ = released_ && square;
+  return held_ ? kPasses : 1;
 }
 
 void CutsceneFastForward::registerOverrides(native::NativeOverrideCatalog &natives) {
