@@ -46,9 +46,9 @@ namespace tomba {
 
 // Both leaves' OT bucket, or kNoBucket outside the exclusive (4, 0x7FF); a dropped record's
 // packet-pool writes are orphaned, as in the guest.
-static int32_t overlay_gt_otz_index(int32_t z) {
+static int32_t overlay_gt_otz_index(const tomba::render::FarGround &farGround, int32_t z) {
   using tomba::render::OrderingTable;
-  const int32_t idx = OrderingTable::compressDepth(z);
+  const int32_t idx = farGround.bucketOf(z);
   return OrderingTable::inDepthRangeExclusive(idx) ? idx : OrderingTable::kNoBucket;
 }
 
@@ -166,8 +166,10 @@ void OverlayGt3Gt4::submitBlock(Core *c) {
 // The GT3 leaf's gates after its RTPT, over the guest's GTE or a host triangle: FLAG, the frustum, the back face, the
 // depth its flag byte picks and the bucket.
 template <typename Triangle>
-OverlayGt3Gt4::Emitted
-OverlayGt3Gt4::gt3Gates(const Triangle &triangle, uint32_t flagbyte, const psx::present::ScreenCull &visible) {
+OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Gates(const Triangle &triangle,
+                                               uint32_t flagbyte,
+                                               const psx::present::ScreenCull &visible,
+                                               const tomba::render::FarGround &farGround) {
   if (triangle.failed()) {
     return {}; // GTE FLAG error -> drop this record
   }
@@ -212,7 +214,7 @@ OverlayGt3Gt4::gt3Gates(const Triangle &triangle, uint32_t flagbyte, const psx::
     // flag bit 1 picks the nearest SZ (additive blend), else the farthest.
     z = tomba::render::OrderingTable::extremeDepth((flagbyte & 2u) == 0, triangle.depths());
   }
-  const int32_t idx = overlay_gt_otz_index(z);
+  const int32_t idx = overlay_gt_otz_index(farGround, z);
   if (idx < 0) {
     return {};
   }
@@ -269,7 +271,7 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt3Record(const psx::present::EmitMemory &
 
   uint32_t rgb1_src = memory.mem_r32(rec + 4);
   const uint32_t flagbyte = rgb1_src >> 24;
-  const Emitted gated = gt3Gates(GuestTriangle{c}, flagbyte, visible);
+  const Emitted gated = gt3Gates(GuestTriangle{c}, flagbyte, visible, sessionOf(c).farGround);
   if (!gated.bucket) {
     return gated;
   }
@@ -299,7 +301,7 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
                                 const Leaf &leaf,
                                 const psx::present::ScreenCull &visible) {
   const auto host = [&](const tomba::render::HostRecord &record) {
-    const Emitted gated = gt3Gates(record, record.flags(), visible);
+    const Emitted gated = gt3Gates(record, record.flags(), visible, sessionOf(&memory.core()).farGround);
     if (!gated.bucket) {
       return;
     }
@@ -334,7 +336,7 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
         drawWater(memory, {.record = rec, .quad = false, .packet = pool, .ot = call.ot});
       }
       pool += tomba::render::kModelGt3.packetBytes;
-    } else if (emitted.facedAway) {
+    } else if (emitted.facedAway && !sessionOf(&memory.core()).farGround.drawing()) {
       openParts.holdDropped();
     }
   }
@@ -426,7 +428,7 @@ OverlayGt3Gt4::Emitted OverlayGt3Gt4::gt4Record(const psx::present::EmitMemory &
     }
   }
 
-  int32_t idx = overlay_gt_otz_index(z);
+  int32_t idx = overlay_gt_otz_index(sessionOf(c).farGround, z);
   if (idx < 0) {
     return {};
   }
@@ -487,7 +489,7 @@ uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
         drawWater(memory, {.record = rec, .quad = true, .packet = pool, .ot = call.ot});
       }
       pool += tomba::render::kModelGt4.packetBytes;
-    } else if (emitted.facedAway) {
+    } else if (emitted.facedAway && !sessionOf(&memory.core()).farGround.drawing()) {
       dropped = true;
     }
   }

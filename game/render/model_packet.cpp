@@ -2,6 +2,7 @@
 #include "model_packet.h"
 
 #include "core/overrides/guest_jal.h"
+#include "entry/session.h"
 #include "horizontal_visibility_cull.h"
 
 #include <algorithm>
@@ -257,7 +258,8 @@ void ModelPacket::clampNear(const NearClamp &clamp) const {
 
 std::int32_t ModelPacket::bucket(std::int32_t bandBias) const {
   const std::int32_t index =
-      OrderingTable::bucketOf(static_cast<std::int32_t>(mMemory.mem_r32(mStage.bucket)), bandBias);
+      sessionOf(&mMemory.core())
+          .farGround.bucketOf(static_cast<std::int32_t>(mMemory.mem_r32(mStage.bucket)), bandBias);
   mMemory.mem_w32(mStage.bucket, static_cast<std::uint32_t>(index));
   return index;
 }
@@ -273,7 +275,11 @@ void ModelPacket::storeLastUv() const {
 }
 
 void ModelPacket::shade(const ShadeArgs &args) const {
-  const auto [corner, intensity] = args;
+  // Retail's cues end where the table does; past it a cue would overshoot the far colour.
+  constexpr std::int32_t kWhole = 0x1000;
+  const int corner = args.corner;
+  const std::int32_t intensity =
+      sessionOf(&mMemory.core()).farGround.drawing() ? std::min(args.intensity, kWhole) : args.intensity;
   const std::uint32_t colour = mPacket + kColour[corner];
   mMemory.core().gte().writeData(psx::gte::kIr0, static_cast<std::uint32_t>(intensity));
   mMemory.core().gte().writeData(psx::gte::kRgbc, mMemory.mem_r32(colour));

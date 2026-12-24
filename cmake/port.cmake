@@ -237,6 +237,7 @@ set(GAME_SRC
   game/render/wide_window.cpp
   game/render/open_parts.cpp
   game/render/ground_footprint.cpp
+  game/render/far_ground.cpp
   game/render/scenery_walk.cpp
   game/core/engine/engine.cpp
   game/core/engine/engine_task_machine.cpp

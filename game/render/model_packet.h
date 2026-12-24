@@ -161,7 +161,7 @@ public:
   // The near clamp on the bucket stage; nothing for kNoNearClamp.
   void clampNear(const NearClamp &clamp) const;
   [[nodiscard]] static std::int32_t nearClamped(std::int32_t depth, const NearClamp &clamp);
-  // Compresses the bucket stage into an OT bucket; kNoBucket outside [4, 0x7FF].
+  // Compresses the bucket stage into an OT bucket; kNoBucket outside [4, 0x7FF] (FarGround::bucketOf).
   std::int32_t bucket(std::int32_t bandBias = 0) const;
   // The packet's last UV word(s): GT3 its u16 at record 0x22, GT4 both halves of record 0x10.
   void storeLastUv() const;

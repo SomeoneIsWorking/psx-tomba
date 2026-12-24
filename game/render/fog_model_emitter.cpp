@@ -3,6 +3,7 @@
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/session.h"
 #include "gte_registers.h"
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
@@ -77,7 +78,7 @@ bool finish(const psx::present::EmitMemory &memory,
       memory.mem_w32(packet.packet() + ModelPacket::kColour[index], colours[index]);
     }
   }
-  const std::int32_t bucket = OrderingTable::compressDepth(depthOf(gte, flags, shape));
+  const std::int32_t bucket = sessionOf(&memory.core()).farGround.bucketOf(depthOf(gte, flags, shape));
   if (!OrderingTable::inDepthRangeExclusive(bucket)) {
     return false;
   }

@@ -3,6 +3,7 @@
 
 #include "core.h"
 #include "entry/mod_settings.h"
+#include "entry/session.h"
 #include "frame/image_residency.h"
 #include "gp0_primitive_decode.h"
 #include "guest_ordering_table.h"
@@ -1071,7 +1072,7 @@ bool WaterSurface::isSurface(const psx::present::EmitMemory &memory, std::uint32
 }
 
 bool WaterSurface::drawsUnderSceneCamera(const psx::present::EmitMemory &memory) {
-  if (memory.hosted() || !ModSettings::betterWater()) {
+  if (memory.hosted() || !ModSettings::betterWater() || sessionOf(&memory.core()).farGround.drawing()) {
     return false;
   }
   Core &core = memory.core();

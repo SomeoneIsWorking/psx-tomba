@@ -70,9 +70,8 @@ namespace tomba {
 
 constexpr auto kGround = tomba::render::WaterSurface::Source::Ground;
 
-static int32_t ground_otz_index(int32_t z) {
-  using tomba::render::OrderingTable;
-  return OrderingTable::bucketOf(z);
+static int32_t ground_otz_index(Core *c, int32_t z) {
+  return sessionOf(c).farGround.bucketOf(z);
 }
 
 namespace {
@@ -104,9 +103,13 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
   const tomba::render::PacketPool packets(memory);
   const tomba::render::OrderingTable table(memory, call.ot);
   const psx::present::ScreenCull visible = tomba::horizontal_cull::forDrawWindow(&memory.core());
-  tomba::render::ShoreWater *const shore = ModSettings::seaAndSky() ? &sessionOf(&memory.core()).shoreWater : nullptr;
-  const bool water = !memory.hosted() && ModSettings::betterWater();
-  const bool solid = !memory.hosted() && ModSettings::solidObjects();
+  // What a record brings beside its packet is for the ground the table sorts.
+  const bool extras = !memory.hosted() && !sessionOf(&memory.core()).farGround.drawing();
+  tomba::render::ShoreWater *const shore = ModSettings::seaAndSky() && !sessionOf(&memory.core()).farGround.drawing()
+                                               ? &sessionOf(&memory.core()).shoreWater
+                                               : nullptr;
+  const bool water = extras && ModSettings::betterWater();
+  const bool solid = extras && ModSettings::solidObjects();
   uint32_t pool = packets.cursor();
 
   for (; count != 0; count--, rec += kGt3Bytes) {
@@ -123,7 +126,7 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
         pool = tomba::render::SandHeap::draw(
             memory, {.record = rec, .quad = false, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
       }
-    } else if (emitted.sliver) {
+    } else if (emitted.sliver && extras) {
       drawSliver(memory, call, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, false);
     }
     if (shore != nullptr && (emitted.bucket || emitted.sliver)) {
@@ -152,9 +155,13 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
   const tomba::render::PacketPool packets(memory);
   const tomba::render::OrderingTable table(memory, call.ot);
   const psx::present::ScreenCull visible = tomba::horizontal_cull::forDrawWindow(&memory.core());
-  tomba::render::ShoreWater *const shore = ModSettings::seaAndSky() ? &sessionOf(&memory.core()).shoreWater : nullptr;
-  const bool fences = !memory.hosted() && ModSettings::solidObjects();
-  const bool water = !memory.hosted() && ModSettings::betterWater();
+  // What a record brings beside its packet is for the ground the table sorts.
+  const bool extras = !memory.hosted() && !sessionOf(&memory.core()).farGround.drawing();
+  tomba::render::ShoreWater *const shore = ModSettings::seaAndSky() && !sessionOf(&memory.core()).farGround.drawing()
+                                               ? &sessionOf(&memory.core()).shoreWater
+                                               : nullptr;
+  const bool fences = extras && ModSettings::solidObjects();
+  const bool water = extras && ModSettings::betterWater();
   uint32_t pool = packets.cursor();
 
   for (; count != 0; count--, rec += kGt4Bytes) {
@@ -181,7 +188,7 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
                 .ladderModel.draw(
                     memory, {.record = rec, .packet = packet, .end = pool, .ot = call.ot, .bucket = *emitted.bucket});
       }
-    } else if (emitted.sliver) {
+    } else if (emitted.sliver && extras) {
       drawSliver(memory, call, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, true);
     }
     if (shore != nullptr && (emitted.bucket || emitted.sliver)) {
@@ -246,7 +253,7 @@ OverlayGroundGt3Gt4::gt3Record(const psx::present::EmitMemory &memory, const Rec
     gte.execute(0x4B58002Du); // AVSZ3
     z = static_cast<int32_t>(gte.readData(7));
   }
-  const int32_t idx = ground_otz_index(z);
+  const int32_t idx = ground_otz_index(c, z);
   if (idx < 0) {
     return {};
   }
@@ -326,7 +333,7 @@ OverlayGroundGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const Rec
     gte.execute(0x4B68002Eu); // AVSZ4
     z = static_cast<int32_t>(gte.readData(7));
   }
-  const int32_t idx = ground_otz_index(z);
+  const int32_t idx = ground_otz_index(c, z);
   if (idx < 0) {
     return {};
   }

@@ -4,6 +4,7 @@
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
 #include "entry/session.h"
+#include "far_ground.h"
 #include "frame/frame_cut.h"
 #include "ground_footprint.h"
 #include "gte_registers.h"
@@ -21,6 +22,7 @@
 #include <span>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace tomba::render {
 namespace {
@@ -36,14 +38,11 @@ struct Pair {
   std::uint32_t gt3;
   std::uint32_t gt4;
   std::uint32_t countMask = 0xFFu;
+  // The view depth the pair draws ground to with the draw distance above its default (FarGround).
+  std::int32_t reach = FarGround::kWholeReach;
 };
 
-struct Cell {
-  std::uint32_t counts;
-  std::uint32_t records;
-  std::uint32_t ot;
-  bool framed;
-};
+using Cell = FarGround::Cell;
 
 struct Walk {
   std::string_view image;
@@ -126,7 +125,8 @@ Pair beginA03(Core *c) {
   c->mem_w32(0x8011C0E4u, 0u);
   c->mem_w32(0x8011C0E0u, 0u);
   farColour(c, 0u, 0u, 0u);
-  return {.gt3 = 0x80110094u, .gt4 = 0x80110290u};
+  // The GT4s fade to black by SZ 11600 and the GT3s never fade: past the table there would be bright pieces on black.
+  return {.gt3 = 0x80110094u, .gt4 = 0x80110290u, .reach = FarGround::kTableReach};
 }
 
 constexpr std::uint32_t kA04Thawed = 0x10u;
@@ -134,7 +134,7 @@ constexpr std::uint32_t kA04Thawed = 0x10u;
 Pair beginA04(Core *c) {
   hideFrom(c, c->mem_r8(0x800BF917u));
   if ((c->mem_r16(kAreaEvents) & kA04Thawed) != 0u) {
-    return {.gt3 = 0x801175FCu, .gt4 = 0x801178A0u};
+    return {.gt3 = 0x801175FCu, .gt4 = 0x801178A0u, .reach = FarGround::kTableReach}; // the guest's own bodies
   }
   farColour(c, 0x800u, 0x800u, 0x800u);
   return {.gt3 = 0x8013F418u, .gt4 = 0x8013F6E4u};
@@ -165,13 +165,16 @@ bool a05Fogged(Core *c) {
   return c->mem_r8(kLampLit) == 0u && (c->mem_r16(kAreaEvents) & 0x20u) == 0u && c->mem_r8(kTombaSector) < 0xCu;
 }
 
+// The guest's own bodies, which drop what the table does.
+constexpr Pair kA05Plain{.gt3 = 0x8013484Cu, .gt4 = 0x80134B74u, .reach = FarGround::kTableReach};
+
 Pair beginA05(Core *c) {
   if (c->mem_r8(kLampLit) != 0u) {
     farColour(c, 0u, 0u, 0u);
     return {.gt3 = 0x8013544Cu, .gt4 = 0x8013590Cu, .countMask = 0xFFFFu};
   }
   farColour(c, 0x800u, 0x800u, 0x800u);
-  return a05Fogged(c) ? Pair{.gt3 = 0x8013AC90u, .gt4 = 0x8013AF0Cu} : Pair{.gt3 = 0x8013484Cu, .gt4 = 0x80134B74u};
+  return a05Fogged(c) ? Pair{.gt3 = 0x8013AC90u, .gt4 = 0x8013AF0Cu} : kA05Plain;
 }
 
 void endA05(Core *c) {
@@ -325,24 +328,23 @@ constexpr std::array kWalks{
     Walk{.image = "A0L", .entry = 0x8010B0B8u, .pair = {0x8010AA4Cu, 0x8010AD40u}},
 };
 
-void drawRecords(Core *c, const Pair &pair, const Cell &cell) {
-  psx::cpu::callGuestNow(
-      *c, "SceneryWalk", pair.gt3, cell.records, cell.ot, cell.counts & 0xFFFFu & pair.countMask, 0u);
-  psx::cpu::callGuestNow(*c, "SceneryWalk", pair.gt4, c->r[2], cell.ot, (cell.counts >> 16) & pair.countMask, 0u);
+void drawRecords(Core *c, const Pair &pair, const Cell &cell, std::uint32_t ot) {
+  psx::cpu::callGuestNow(*c, "SceneryWalk", pair.gt3, cell.records, ot, cell.gt3, 0u);
+  psx::cpu::callGuestNow(*c, "SceneryWalk", pair.gt4, c->r[2], ot, cell.gt4, 0u);
 }
 
 // A00's own pair, called in place: its vertices are this walker's draws, and a cell outside the retail frame shows both
 // sides of its faces.
-void drawVillageRecords(Core *c, const Cell &cell) {
+void drawVillageRecords(Core *c, const Cell &cell, std::uint32_t ot) {
   using Village = OverlayGroundGt3Gt4;
   const auto facing = cell.framed ? Village::Facing::Words : Village::Facing::Both;
   c->r[4] = cell.records;
-  c->r[5] = cell.ot;
-  c->r[6] = cell.counts & 0xFFu;
+  c->r[5] = ot;
+  c->r[6] = cell.gt3;
   Village::leaf(c, false, Village::kA00.gt3, facing);
   c->r[4] = c->r[2];
-  c->r[5] = cell.ot;
-  c->r[6] = (cell.counts >> 16) & 0xFFu;
+  c->r[5] = ot;
+  c->r[6] = cell.gt4;
   Village::leaf(c, true, Village::kA00.gt4, facing);
 }
 
@@ -363,15 +365,34 @@ template <std::size_t I> void draw(Core *c) {
   const std::uint32_t map = c->mem_r32(list + GroundFootprint::kListMap);
   const std::span<const GroundFootprint::Listed> held = eng(c).groundFootprint.listed(c, list);
   const auto cells = held.empty() ? count : static_cast<std::uint32_t>(held.size());
+  const auto emit = [c, &pair](const Cell &cell, std::uint32_t table) {
+    if constexpr (walk.entry == OverlayGroundGt3Gt4::kEntityLoop) {
+      drawVillageRecords(c, cell, table);
+    } else {
+      drawRecords(c, pair, cell, table);
+    }
+  };
+  const bool far = FarGround::wanted() && pair.reach > FarGround::kTableReach;
+  FarGround &farGround = sessionOf(c).farGround;
+  std::vector<Cell> past;
   for (std::uint32_t n = 0; n < cells; ++n) {
     const std::uint32_t slot = held.empty() ? c->mem_r16(list + GroundFootprint::kListSlots + (n * 2u)) : held[n].slot;
     const std::uint32_t at = map + (slot * 4u);
-    const Cell cell{.counts = c->mem_r32(at), .records = at + 4u, .ot = ot, .framed = held.empty() || held[n].framed};
-    if constexpr (walk.entry == OverlayGroundGt3Gt4::kEntityLoop) {
-      drawVillageRecords(c, cell);
-    } else {
-      drawRecords(c, pair, cell);
+    const std::uint32_t counts = c->mem_r32(at);
+    const Cell cell{.records = at + 4u,
+                    .gt3 = counts & 0xFFFFu & pair.countMask,
+                    .gt4 = (counts >> 16) & pair.countMask,
+                    .framed = held.empty() || held[n].framed};
+    const FarGround::Depths depths = FarGround::depthsOf(*c, cell, far);
+    if (depths.sorted) {
+      emit(cell, ot);
     }
+    if (depths.past) {
+      past.push_back(cell);
+    }
+  }
+  if (!past.empty()) {
+    farGround.draw(*c, ot, past, emit);
   }
   if constexpr (walk.end != nullptr) {
     walk.end(c);
