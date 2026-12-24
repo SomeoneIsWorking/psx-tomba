@@ -24,7 +24,7 @@ Progress (2026-12-22): every item above has its font in `game/ui/text_fonts.h` a
 
 - Shown in the running port (20261220-211822's state): the score numbers, "Full!!", the area name's letters, the wide
   message font and the gauge's number.
-- Shown 2026-12-24 (Ally, hidden, ires 0, 3840x2160 sink, 21:9 setting): Load on the pause menu's Load data page, Save on
+- Shown 2026-12-24 (Ally, hidden, ires 0, 3840x2160 sink, aspect 3, match the sink): Load on the pause menu's Load data page, Save on
   the save page, "Game Over!" after `gameover`, and Items, Event, Status and Help, each both chosen and not. All draw
   sharp in the game's colours and places; nothing needed a fix. The save page was opened by writing the game's page
   number (`sm[0x6B]` = 8), the others by their buttons.
