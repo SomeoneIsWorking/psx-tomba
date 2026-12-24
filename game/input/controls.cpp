@@ -43,7 +43,7 @@ constexpr std::array kLayout{
 constexpr std::array kTouch{
     TouchButton{"t2_jump", "jump", kButtonCross, TouchCorner::BottomRight, 1.1F, 1.2F, 1.5F},
     TouchButton{"t2_weapon", "sword", kButtonCircle, TouchCorner::BottomRight, 2.65F, 1.0F, 1.25F},
-    TouchButton{"t2_dash", "turbo", kButtonSquare, TouchCorner::BottomRight, 1.0F, 2.8F, 1.15F, false, true},
+    TouchButton{"t2_dash", "dash", kButtonSquare, TouchCorner::BottomRight, 1.0F, 2.8F, 1.15F, false, true},
     TouchButton{kNextWeapon, "swap", kButtonR1, TouchCorner::BottomRight, 2.3F, 2.3F, 0.9F},
     TouchButton{"t2_pause", "pause", kButtonStart, TouchCorner::TopRight, 0.4F, 0.4F, 0.8F},
     TouchButton{"t2_items", "bag", kButtonTriangle, TouchCorner::TopRight, 1.6F, 0.4F, 0.8F},
