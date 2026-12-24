@@ -8,6 +8,7 @@
 #include "horizontal_visibility_cull.h"
 #include "host_record.h"
 #include "projected_vertex.h"
+#include "subdivided_ground.h"
 #include "water_surface.h"
 
 #include <algorithm>
@@ -307,6 +308,15 @@ std::uint32_t UnlitModelEmitter::emit(const psx::present::EmitMemory &memory,
   }
   if (quad && variant.gt4StoresOt) {
     memory.mem_w32(call.sp + kOtArgument, call.ot);
+  }
+  if (variant.clipsErrored) {
+    return emitModelList(memory, call, shape, variant.stage, [&](const ModelPacket &packet) {
+      if (emitRecord(memory, packet, steps)) {
+        return packet.packet() + shape.packetBytes;
+      }
+      const bool errored = static_cast<std::int32_t>(memory.core().gte().readControl(psx::gte::kFlag)) < 0;
+      return errored ? SubdividedGround::linkErroredTriangle(memory, packet, call.ot) : packet.packet();
+    });
   }
   return emitModelList(memory, call, shape, variant.stage, [&](const ModelPacket &packet) {
     return emitRecord(memory, packet, steps);

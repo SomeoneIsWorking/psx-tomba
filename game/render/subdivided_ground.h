@@ -26,6 +26,8 @@ class ScreenCull;
 
 namespace tomba::render {
 
+class ModelPacket;
+
 // The records drawn as the guest drew them because their clipped packets would not fit the packet pool, over the run.
 class GroundClipTally {
 public:
@@ -48,6 +50,12 @@ public:
   // The body over any memory; returns the address past the list.
   static std::uint32_t
   emit(const psx::present::EmitMemory &memory, const ListCall &call, const psx::present::ScreenCull &visible);
+
+  // A03's GT3 list 0x80110094 draws nothing of a triangle whose projection has a GTE error, so a wall beside the
+  // camera ends in a dark wedge. Where the picture shows columns past the guest's 320, links the part in view of
+  // `model`, whose projection just failed; returns the next free packet address.
+  static std::uint32_t
+  linkErroredTriangle(const psx::present::EmitMemory &memory, const ModelPacket &model, std::uint32_t ot);
 
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 };

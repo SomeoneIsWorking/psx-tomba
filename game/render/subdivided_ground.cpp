@@ -626,6 +626,75 @@ SubdividedGround::emit(const psx::present::EmitMemory &memory, const ListCall &c
   return end;
 }
 
+std::uint32_t SubdividedGround::linkErroredTriangle(const psx::present::EmitMemory &memory,
+                                                    const ModelPacket &model,
+                                                    std::uint32_t ot) {
+  constexpr std::uint32_t kTwoSided = 1u;
+  const std::uint32_t record = model.record();
+  const OrderingTable table(memory, ot);
+  ClipBudget budget;
+  const Quad quad{.memory = memory,
+                  .record = record,
+                  .ot = table,
+                  .exact = false,
+                  .budget = budget,
+                  .window = wide_window::drawWindow(&memory.core())};
+  if (!quad.widened()) {
+    return model.packet();
+  }
+  const std::array<std::uint32_t, 3> colours{
+      memory.mem_r32(record), memory.mem_r32(record + 4u), memory.mem_r32(record + 4u) << 4};
+  std::array<ModelPoint, 3> corners{};
+  for (std::size_t corner = 0; corner < corners.size(); ++corner) {
+    const std::array<std::int16_t, 3> at = model.modelPoint(static_cast<int>(corner));
+    const std::uint32_t uv = record + kModelGt3.corners[corner].uv;
+    const std::uint32_t colour = colours[corner] & (corner == 0u ? ~0u : kColourMask);
+    corners[corner] = {at[0],
+                       at[1],
+                       at[2],
+                       memory.mem_r8(uv),
+                       memory.mem_r8(uv + 1u),
+                       static_cast<std::uint8_t>(colour),
+                       static_cast<std::uint8_t>(colour >> 8),
+                       static_cast<std::uint8_t>(colour >> 16)};
+  }
+  const ViewClip::Columns columns{.left = static_cast<double>(quad.window.left),
+                                  .right = static_cast<double>(quad.window.right)};
+  psx::cpu::Gte &gte = memory.core().gte();
+  const ViewClip::Projection projection = ViewClip::Projection::read(gte);
+  const ClipPolygon seen = ViewClip::visible(projection, ViewClip::place(gte, corners), columns);
+  if (seen.size() < 3u) {
+    return model.packet();
+  }
+  // The guest's back-face test and average depth, of the part in view.
+  double area = 0.0;
+  double depth = 0.0;
+  for (std::size_t i = 0; i < seen.size(); ++i) {
+    const ViewClip::Screen a = ViewClip::screen(projection, seen[i]);
+    const ViewClip::Screen b = ViewClip::screen(projection, seen[(i + 1u) % seen.size()]);
+    area += a.x * b.y - b.x * a.y;
+    depth += seen[i].viewZ;
+  }
+  if (area <= 0.0 && (model.flags() & kTwoSided) == 0u) {
+    return model.packet();
+  }
+  // Nearer than kA03BandBias the list's compression has no bucket: such a part takes its nearest one.
+  const auto average = static_cast<std::int32_t>(depth / static_cast<double>(seen.size()) / 4.0);
+  const std::int32_t bucket = OrderingTable::bucketOf(std::max(average, kA03BandBias), kA03BandBias);
+  if (bucket == OrderingTable::kNoBucket) {
+    return model.packet();
+  }
+  const std::uint32_t end = quad.linkClipped(model.packet(),
+                                             {corners[0], corners[1], corners[2], corners[2]},
+                                             columns,
+                                             bucket,
+                                             Tint::Plain,
+                                             Edges::Placed)
+                                .value_or(model.packet());
+  sessionOf(&memory.core()).groundClip.add(budget.refused);
+  return end;
+}
+
 void GroundClipTally::report() const {
   lucent::info("ground",
                "run-end: {} A03 ground record(s) in {} call(s) drawn as the guest drew them, their clipped packets "

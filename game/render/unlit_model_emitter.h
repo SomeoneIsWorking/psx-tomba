@@ -121,6 +121,8 @@ public:
     ScreenWave wave;
     std::uint32_t twoSidedFlag; // a GT3 with this flag bit skips the back-face test; 0 for none
     bool gt4StoresOt;           // the GT4 spills a1 to the caller's argument area at sp + 4
+    // A GT3 whose projection has a GTE error is drawn by its part in view (SubdividedGround::linkErroredTriangle).
+    bool clipsErrored;
   };
   static constexpr Variant kResident{kResidentStage,
                                      kColourCodeMask,
@@ -135,6 +137,7 @@ public:
                                      kNoXHide,
                                      kNoWave,
                                      0u,
+                                     false,
                                      false};
   static constexpr Variant kSop{kOverlayStage,
                                 kColourMask,
@@ -149,6 +152,7 @@ public:
                                 kNoXHide,
                                 kNoWave,
                                 0u,
+                                false,
                                 false};
   static constexpr Variant kA01Cue{kOverlayStage,
                                    kColourCodeMask,
@@ -163,6 +167,7 @@ public:
                                    kNoXHide,
                                    kNoWave,
                                    0u,
+                                   false,
                                    false};
   static constexpr Variant kFlagged{kOverlayStage,
                                     kColourMask,
@@ -177,6 +182,7 @@ public:
                                     kNoXHide,
                                     kNoWave,
                                     0u,
+                                    false,
                                     false};
   // SOP's body with the bucket depth pulled to the near depth from `reach` in front of it (A0G, A0I),
   // further (A0H), or after a lift of 0x50 (A0J).
@@ -193,6 +199,7 @@ public:
                                     kNoXHide,
                                     kNoWave,
                                     0u,
+                                    false,
                                     false};
   static constexpr Variant kSopNearWide{kOverlayStage,
                                         kColourMask,
@@ -207,6 +214,7 @@ public:
                                         kNoXHide,
                                         kNoWave,
                                         0u,
+                                        false,
                                         false};
   static constexpr Variant kSopNearLifted{kOverlayStage,
                                           kColourMask,
@@ -221,6 +229,7 @@ public:
                                           kNoXHide,
                                           kNoWave,
                                           0u,
+                                          false,
                                           false};
   // SOP's body with the lit emitters' depth code, hiding flag bit 2 records while 0x1F80009C is set.
   static constexpr Variant kA06{kOverlayStage,
@@ -236,6 +245,7 @@ public:
                                 kNoXHide,
                                 kNoWave,
                                 0u,
+                                false,
                                 false};
   // A06's third pair: A01's with flagged depth from the low 2 bits, the resident stage, the resident GT4
   // corner order and a U scroll.
@@ -252,6 +262,7 @@ public:
                                       kNoXHide,
                                       kNoWave,
                                       0u,
+                                      false,
                                       false};
 
   // SOP's body hiding by model x while 0x1F80009C is set: A0E's boss arena, drawn by the walker 0x80114320.
@@ -268,6 +279,7 @@ public:
                                      {true, 0x24EA, 0x2508},
                                      kNoWave,
                                      0u,
+                                     false,
                                      false};
 
   // A02's pair: the resident projection, 0 average, 1 farthest, 2 and 3 nearest, three scroll words.
@@ -285,6 +297,7 @@ public:
       kNoXHide,
       kNoWave,
       0u,
+      false,
       false};
 
   // A0A's pair: SOP's projection, 1 farthest, 2 nearest from the SZ registers, two U/V byte scrolls that add up.
@@ -302,6 +315,7 @@ public:
       kNoXHide,
       kNoWave,
       0u,
+      false,
       false};
   // A0F's pair: A0A's body whose scrolls exclude each other and sort the scrolled record far back.
   static constexpr Variant kA0f{
@@ -318,6 +332,7 @@ public:
       kNoXHide,
       kNoWave,
       0u,
+      false,
       false};
 
   // A0D's pair: A0A's body with a screen wave on flag bit 4 in place of its scrolls.
@@ -338,6 +353,7 @@ public:
                                  {0x801130C0u, 0x801130E4u, 0x80113108u},
                                  {0x80113514u, 0x80113538u, 0x8011355Cu, 0x80113580u}},
                                 0u,
+                                false,
                                 false};
   // A03's GT3 0x80110094, under the drawer 0x801109D4: SOP's projection, always averaged, compressed with
   // kA03BandBias, two-sided on flag bit 0.
@@ -354,7 +370,8 @@ public:
                                 kNoXHide,
                                 kNoWave,
                                 1u,
-                                false};
+                                false,
+                                true};
 
   // A0K 0x801163E0/0x80116708, the drawer 0x80116B14's pair: the flagged copy with each colour cued by the bucket * 2.
   static constexpr Variant kA0kCue{kOverlayStage,
@@ -370,6 +387,7 @@ public:
                                    kNoXHide,
                                    kNoWave,
                                    0u,
+                                   false,
                                    false};
   // A0K 0x80114F1C/0x8011562C, the drawer 0x80115F1C's pair: A0G's near clamp on the farthest SZ of every record,
   // each colour cued by its vertex's distance from the focus point.
@@ -386,7 +404,8 @@ public:
                                         kNoXHide,
                                         kNoWave,
                                         0u,
-                                        true};
+                                        true,
+                                        false};
 
   // The guest call: the registers in, the end of the list in v0, and the call saved under the open object.
   static void gt3(Core &core, const psx::present::ScreenCull &visible, const Variant &variant);
