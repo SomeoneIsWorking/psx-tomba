@@ -1,7 +1,7 @@
 ---
 id: 0139
 title: Better fire draws its flame sprites over enemies
-status: open
+status: resolved
 created: 2026-12-16
 ---
 
@@ -30,3 +30,30 @@ Still open: the report's own place or enemy is needed (a bug report with its sta
 
 2026-12-22: issue 0155 fixed one way this can happen: a fire was moved past nearer models that write no depth whenever a
 depth writer (an item, a chain) was drawn later over it. Whether that was this report's case is not known.
+
+## Resolved 2026-12-24
+
+Reproduced. psxport's `orderEntries` (`record_entry_order.cpp`) moves a fire after the last later depth writer over its
+bounds: here a chain or a pulley. It stopped at a nearer opaque polygon only when that polygon was nearer than the depth
+the fire is *tested* at, and `BetterFire::draw` puts that depth in front of the fire (200 view units plus its half
+width, about 430 for the pillar and the door fire). Enemies, Tomba, crates and signs inside that gap were passed, and a chain or pulley
+inside it lost its own depth test, so the fire covered them all. The search now ends at any later opaque primitive wholly
+nearer than the place the fire stands at, whether it writes depth or not; one at no known depth counts as nearer.
+
+Rows: before, after, better fire off.
+
+- The pillar over the lava with fire blobs held in front of it by writing their places (state `20261220-210743`; 16 real
+  presents and 16 in-betweens): before, the fire swallows the parts of the blob it was moved past; after, blob and
+  pulley cover the fire as in the original. A blob held behind the pillar still has the fire over it.
+  `scratch/i0139/fire_over_enemy.png`. The pulley alone was wrong there without any staging.
+- `warp 1/1`, walking right into the pit: a tongue of the pit's fire was drawn over the block nearer than it.
+  `scratch/i0139/door.png`.
+- Every entry of A01, A06's 3 and 4 and the Flame Pig fight, 180 samples of 6-12 presents, before against after: 177
+  identical, the other three are `warp 1/1` (two, the block again) and `warp 1/14`, where the flame a flying pig carries
+  covered the bomb and the wing in front of it and no longer does. `scratch/i0139/warps.png`, `other_places.png`,
+  `flame_pig.png`.
+
+Cost at the pillar (400 logic frames, two runs each): all threads 120.4 to 119.9 M instructions a logic frame, as
+entries before the first fire are no longer collected; GPU shaded pixels unchanged, draws +0.04 %.
+
+Not reached: the Flame Pig's fire wall and Tomba burning.

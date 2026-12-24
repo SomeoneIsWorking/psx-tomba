@@ -291,3 +291,5 @@ both runs from `scratch/boss/arena10/arena10.state` stalled at the state load.
   third of the way up, half its width at two thirds, rounded under the foot), its top torn into tongues. Every other
   flame keeps the tapering tongue.
 - Issue 0155: a fire is no longer moved past a nearer opaque polygon that writes no depth.
+- Issue 0139 (2026-12-24): nor past any opaque primitive wholly nearer than the place it stands at (not the nearer depth
+  it is tested at), depth writer or not.
