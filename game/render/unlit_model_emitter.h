@@ -10,7 +10,7 @@
 //   - A01's depth cue of each corner by SZ / 4 once the bucket is known.
 // Copies:
 //   - resident 0x8007FDB0/0x8008007C (FUN_800803DC);
-//   - SOP 0x801099B4/0x80109C80 (SopGround::draw), unchanged in A0B and A0C;
+//   - SOP 0x801099B4/0x80109C80 (SceneryWalk), unchanged in A0B and A0C;
 //   - A01 0x80132690/0x801329C4, the drawer 0x80132DC0's branch with neither 0x800B8873 nor 0x800B8816;
 //   - the flagged copy in A0A-A0F and A0H-A0J (0 average, 1 farthest, anything else nearest), whose GT4
 //     jumps past its link after sorting a farthest/nearest record, so only averaged quads are drawn;

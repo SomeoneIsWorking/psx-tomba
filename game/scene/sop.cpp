@@ -32,7 +32,7 @@
 #include "scene/narration_scroller.h"
 #include "sop.h"
 
-#include <algorithm> // std::swap / std::min / std::max used by sceneGridGather
+#include <algorithm>
 #include <stdio.h>
 
 // dispatch a still-guest leaf with up to 3 args set (helpers for the
@@ -241,163 +241,20 @@ void Sop::transitionAreaLoad() {
                 (unsigned)c->mem_r8(0x800bf870u));
 }
 
-// sceneGridGather — native port of guest FUN_8010A3AC (Ghidra decomp
-// scratch/decomp/ sop_a0e0_a3ac.c). Scanline TRIANGLE-RASTER over a 2D grid:
-// given the 3 (X, Y) corners of a frustum-triangle in grid-cell coords, walk
-// every cell the triangle covers and append its u16 entry from the grid backing
-// store into SCENE_STATE's u16 list (table+0x10, count byte @+6).
-//
-// Grid layout (per table pointer @+0xC): a 2-u16 header (X-limit, Y-limit)
-// followed by cell entries at +4. Cells are stored COLUMN-MAJOR — cell(x, y) =
-// grid_base[x*height + y] — so the inner loop steps horizontally in X by adding
-// `height` to the current pointer each iteration. Value 0xFFFF (u16 -1) marks
-// an empty cell (skipped).
-//
-// Faithful to the guest instruction path: same Y-sort of 3 vertices (3 conditional swaps),
-// same 16.16 fixed- point edge stepping, same cross-product LEFT/RIGHT edge
-// choice, same X-clamp against the grid's X-limit, same Y-guard (skip rows
-// outside [0, Y-limit)), same 254-entry cap on the output list. Signed integer
-// division matches the MIPS `div` semantics for the ranges the guest instruction path actually
-// feeds it (the trap paths at div-by-zero / -0x80000000/-1 are unreachable with
-// the values scenePrepass produces).
-void Sop::sceneGridGather(const SceneGridGatherArgs &args) {
-  auto [table, x0, y0, x1, y1, x2, y2] = args;
-  Core *c = core;
-
-  // Y-sort three vertices (v0, v1, v2) by Y ascending, tracking their X
-  // companions.
-  int32_t v0x = x0, v0y = y0;
-  int32_t v1x = x1, v1y = y1;
-  int32_t v2x = x2, v2y = y2;
-  if (v1y < v0y) {
-    std::swap(v0x, v1x);
-    std::swap(v0y, v1y);
-  }
-  if (v2y < v0y) {
-    std::swap(v0x, v2x);
-    std::swap(v0y, v2y);
-  }
-  if (v2y < v1y) {
-    std::swap(v1x, v2x);
-    std::swap(v1y, v2y);
-  }
-
-  const int32_t dy01 = v1y - v0y; // short edge Y-span (top half height)
-  const int32_t dy02 = v2y - v0y; // long  edge Y-span (full triangle height)
-  if (dy02 == 0) {
-    return; // all three Ys equal: the guest's early exit
-  }
-
-  // Edge accumulators (16.16 fixed): edgeA = "long" v0→v2 edge; edgeB = "short"
-  // v0→v1 then v1→v2.
-  int32_t edgeA, edgeB, stepA;
-  if (dy01 == 0) {
-    // Flat-top: no top half; both edges start on the same horizontal line at
-    // min(v0x,v1x)..max.
-    edgeA = std::max(v0x, v1x) << 16;
-    edgeB = std::min(v0x, v1x) << 16;
-    stepA = 0;
-  } else {
-    edgeA = v0x << 16; // both edges begin at v0.X
-    edgeB = edgeA;
-    stepA = ((v1x - v0x) << 16) / dy01; // slope of v0→v1
-  }
-  edgeA += 0x10000; // guest instruction path: `iVar5 = iVar5 + 0x10000;` (post-init +1 in 16.16)
-
-  int32_t stepC; // slope of v1→v2 (used in the bottom half)
-  const int32_t dy12 = v2y - v1y;
-  if (dy12 == 0) {
-    stepC = 0;
-  } else {
-    stepC = ((v2x - v1x) << 16) / dy12;
-  }
-
-  const int32_t stepB = ((v2x - v0x) << 16) / dy02; // slope of v0→v2
-
-  // Cross product picks which edge is LEFT vs RIGHT: `−dy02*(v1x−v0x) +
-  // (v2x−v0x)*dy01`.
-  const int32_t cross = -dy02 * (v1x - v0x) + (v2x - v0x) * dy01;
-  const bool crossNegOrZero = (cross < 1); // guest instruction path: `< 1`, i.e. <=0
-
-  const int32_t xLimit = (int32_t)(int16_t)c->mem_r16(table + 8u);  // grid X-limit (clamp)
-  const int32_t yLimit = (int32_t)(int16_t)c->mem_r16(table + 10u); // grid Y-limit (row guard)
-  const uint32_t grid = c->mem_r32(table + 0xCu) + 4u;              // cell array (skip 2-u16 header)
-
-  // Both edges are 16.16 x positions.
-  struct RowEdges {
-    int32_t right;
-    int32_t left;
-  };
-  auto gatherRow = [&](int32_t row, RowEdges edges) {
-    if (row < 0 || row >= yLimit) {
-      return;
-    }
-    int32_t rightX = edges.right >> 16;
-    int32_t leftX = edges.left >> 16;
-    if (xLimit <= rightX) {
-      rightX = xLimit - 1;
-    }
-    if (leftX < 0) {
-      leftX = 0;
-    }
-    // Column-major: cell(x, y) at grid + 2*(x*height + y).
-    uint32_t cellPtr = grid + 2u * ((uint32_t)leftX * (uint32_t)yLimit + (uint32_t)row);
-    for (int32_t x = leftX; x <= rightX; x++) {
-      const uint16_t cell = c->mem_r16(cellPtr);
-      if (cell != 0xFFFFu) {
-        const uint8_t cnt = c->mem_r8(table + 6u);
-        if (cnt < 0xFEu) {
-          c->mem_w8(table + 6u, (uint8_t)(cnt + 1));
-          c->mem_w16(table + 0x10u + (uint32_t)cnt * 2u, cell);
-        }
-      }
-      cellPtr += 2u * (uint32_t)yLimit; // step one column right (column-major)
-    }
-  };
-
-  // Top half of the triangle: y ∈ [v0y, v1y). Bottom half: y ∈ [v1y, v2y].
-  int32_t y = v0y;
-  if (crossNegOrZero) {
-    // stepA on the LEFT edge (edgeB), stepB on the RIGHT edge (edgeA).
-    for (; y < v1y; y++) {
-      gatherRow(y, {.right = edgeA, .left = edgeB});
-      edgeA += stepA;
-      edgeB += stepB;
-    }
-    for (; y <= v2y; y++) {
-      gatherRow(y, {.right = edgeA, .left = edgeB});
-      edgeB += stepB;
-      edgeA += stepC;
-    }
-  } else {
-    // Mirrored assignment (stepA/stepC on the right, stepB on the left).
-    for (; y < v1y; y++) {
-      gatherRow(y, {.right = edgeA, .left = edgeB});
-      edgeB += stepA;
-      edgeA += stepB;
-    }
-    for (; y <= v2y; y++) {
-      gatherRow(y, {.right = edgeA, .left = edgeB});
-      edgeB += stepC;
-      edgeA += stepB;
-    }
-  }
-}
-
 // SOP scene cam-frustum prepass — native ownership of FUN_8010A0E0 (Ghidra
 // decomp scratch/decomp/sop_a0e0_a3ac.c). Called every field frame from
 // fieldUpdate BEFORE the list-2 walk. Computes 3 view-space rays (forward,
 // forward-halfFOV, forward+halfFOV) at fixed view distance 0x5780, pitch-tilts
 // them into the ground plane, scales to grid cells (÷0x280), then hands the
-// triangle to sceneGridGather (native port of FUN_8010A3AC, above) which
-// scanline- rasters it into SCENE_STATE.count / SCENE_STATE.list at
+// triangle to GroundFootprint::gatherSop (FUN_8010A3AC), which
+// scanline-rasters it into SCENE_STATE.count / SCENE_STATE.list at
 // table+6/+0x10.
 //
 // Two engine globals are set every call: 0x800A3F90=0x5780 (view distance),
 // 0x800A3F94=0x1C7 (half-FOV in 12-bit angle units, ≈40°). The header at
 // (table+8, table+0xA) is copied from
 // *(u16[2]*)(table+0xC) — the grid width/height limits used by
-// sceneGridGather's clamps.
+// the gather's clamps.
 void Sop::scenePrepass(uint32_t table) {
   Core *c = core;
   // Header + engine globals (identical bytes, same order as the guest instruction path).
@@ -458,14 +315,8 @@ void Sop::scenePrepass(uint32_t table) {
   // delay-slot write).
   c->mem_w8(table + 6u, 0);
 
-  // Rasterize the frustum triangle into the scene grid — appends cell ids to
-  // table+0x10 / +6.
-  render::GroundFootprint::gatherFitting(c, table, [&](double reachShare) {
-    render::GroundFootprint::Cell left{.x = X1d, .z = Z1d};
-    render::GroundFootprint::Cell right{.x = X2d, .z = Z2d};
-    eng(c).groundFootprint.open(c, table, false, reachShare, {.x = X0d, .z = Z0d}, left, right);
-    sceneGridGather({.table = table, .x0 = X0d, .y0 = Z0d, .x1 = left.x, .y1 = left.z, .x2 = right.x, .y2 = right.z});
-  });
+  // The frustum triangle's cells into the scene list (FUN_8010A3AC).
+  eng(c).groundFootprint.gatherSop(c, table, {.x = X0d, .z = Z0d}, {.x = X1d, .z = Z1d}, {.x = X2d, .z = Z2d});
 }
 
 // SOP per-frame FIELD UPDATE — native ownership of FUN_801092b4 (decomp

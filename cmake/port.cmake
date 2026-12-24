@@ -237,6 +237,7 @@ set(GAME_SRC
   game/render/wide_window.cpp
   game/render/open_parts.cpp
   game/render/ground_footprint.cpp
+  game/render/scenery_walk.cpp
   game/core/engine/engine.cpp
   game/core/engine/engine_task_machine.cpp
   game/core/engine/engine_state_dispatch.cpp
@@ -277,7 +278,6 @@ set(GAME_SRC
   game/render/palette_cycles.cpp
   game/render/wave_phases.cpp
   game/render/sway_model_emitter.cpp
-  game/render/sop_ground.cpp
   game/render/rain_streaks.cpp
   game/render/camera_lattice.cpp
   game/render/dust_field.cpp

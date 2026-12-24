@@ -26,9 +26,9 @@ fixed only A00, whose list and loop are native.
 
 ## Fix
 
-`GroundFootprint::gatherFitting`: when a gather fills its list, the added draw distance is taken back to the most, in
-steps of 1/32, whose cells all fit. Every area but A00 and SOP's prepass go through it, so what the 4:3 game draws is
-never pushed out. A list with room is gathered once, as before.
+The port owns every area's list and it has no limit (plan 0175), so the ride keeps its whole draw distance. The first
+fix, `GroundFootprint::gatherFitting`, took the added draw distance back until the cells fitted the guest's list; plan
+0175 replaced it the same day. The evidence below is that first fix's; the plan holds its own.
 
 At their entry points the other areas list far fewer cells (A07 172, A02 112, the rest under 70).
 

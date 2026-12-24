@@ -1,14 +1,7 @@
 // game/render/overlay_ground_gt3gt4.cpp — native mirror of the A00-overlay GROUND/SCENE
-// GT3/GT4 packet-emitter pair (FUN_8013FB88/8013FE58) + their entity-loop caller (FUN_801401B8).
+// GT3/GT4 packet-emitter pair (FUN_8013FB88/8013FE58).
 //
-// WIRED + SBS-gated — see overlay_ground_gt3gt4.h banner. Two things fixed in this session
-// against authenticated executable/overlay evidence overlay guest 0x801401B8 (ground truth):
-//   (1) BUG: entityLoop's ground-record lookup did an extra pointer dereference
-//       (`rec = mem_r32(table+idx*4); counts = mem_r32(rec+0); recBase = rec+4`). Ground truth
-//       has NO second dereference — `table+idx*4` IS the counts word's own address, and
-//       `table+idx*4+4` IS recBase (the table holds inline per-slot data: header word then the
-//       GT3-then-GT4 record array, not a pointer to a separate struct). Fixed below.
-//   (2) entityLoop's 40-byte guest frame only spills and restores registers no leaf changes; it is not stored.
+// The walker that calls them is SceneryWalk (scenery_walk.h).
 //
 // RE: read directly off the recorded binary evidence's register-accurate translation (the project
 // convention for GTE-heavy leaves — authenticated executable/overlay evidence overlay guest 0x8013FB88/801401B8,
@@ -385,60 +378,6 @@ void OverlayGroundGt3Gt4::drawSliver(const psx::present::EmitMemory &memory,
                                kEntityLoop);
 }
 
-#define CAMERA_GTE_CTRL 0x1F8000F8u
-
-// FUN_801401B8 — the ground-entity render list walker. list=a0: +6 (u8) entry count, +12 (u32)
-// pointer table base, +16.. (u16 index array, one per entry). Loads the SHARED camera GTE
-// control-register block once (CR0..7 from scratchpad 0x1F8000F8, the SAME "camera" block
-// docs/engine_re.md's render-command-flush note names as feeding the mode dispatcher), then for
-// each list entry: table[idx] -> a per-object record whose +0 word packs {lo byte: GT3 count,
-// (word>>16)&0xff: GT4 count} and whose +4 points at the actual GT3-record-then-GT4-record
-// array gt3()/gt4() walk, under the active OT.
-void OverlayGroundGt3Gt4::entityLoop(Core *c) {
-  uint32_t list = c->r[4];
-
-  // The guest's 40-byte frame only spills and restores r16-r20 and ra, which no leaf changes.
-  uint8_t count = c->mem_r8(list + 6);
-
-  uint32_t otBase = tomba::render::OrderingTable::active(*c).base();
-  uint32_t table = c->mem_r32(list + 12);
-
-  // An empty list returns before the camera load and leaves CR0-7 as the caller had them.
-  if (count != 0) {
-    for (int i = 0; i < 8; i++) {
-      c->gte().writeControl((uint32_t)i, c->mem_r32(CAMERA_GTE_CTRL + (uint32_t)i * 4));
-    }
-  }
-
-  // A00's gather keeps every cell, past the list's room too (GroundFootprint::list); other lists are the guest's.
-  const std::span<const tomba::render::GroundFootprint::Listed> held = eng(c).groundFootprint.listed(c, list);
-  const std::size_t listed = held.empty() ? count : held.size();
-  for (std::size_t n = 0; n < listed; ++n) {
-    const uint16_t idx = held.empty() ? c->mem_r16(list + 16u + static_cast<uint32_t>(n) * 2u) : held[n].slot;
-    const Facing facing = held.empty() || held[n].framed ? Facing::Words : Facing::Both;
-    // FIX (2026-07-08): a prior draft added a spurious extra pointer dereference here
-    // (`rec = mem_r32(table+idx*4); counts = mem_r32(rec+0); recBase = rec+4`). Ground truth
-    // (overlay guest 0x801401B8) has only ONE dereference: `table+idx*4` IS the counts word's own
-    // address (r16 = mem_r32(table+idx*4) used directly as the packed count word, never
-    // re-dereferenced), and `table+idx*4+4` IS recBase — the table holds INLINE per-slot data
-    // (header word then the GT3-then-GT4 record array), not a pointer to a separate struct.
-    uint32_t tableSlot = table + (uint32_t)idx * 4;
-    uint32_t counts = c->mem_r32(tableSlot);
-    uint32_t recBase = tableSlot + 4;
-
-    c->r[4] = recBase;
-    c->r[5] = otBase;
-    c->r[6] = counts & 0xFFu;
-    leaf(c, false, kA00.gt3, facing);
-    recBase = c->r[2];
-
-    c->r[4] = recBase;
-    c->r[5] = otBase;
-    c->r[6] = (counts >> 16) & 0xFFu;
-    leaf(c, true, kA00.gt4, facing);
-  }
-}
-
 void OverlayGroundGt3Gt4::leaf(Core *c, bool quad, const ListDepth &depth, Facing facing) {
   const tomba::render::ListCall call = tomba::render::ListCall::fromRegisters(*c);
   // A cell's records share corners: the village projects each about 3.6 times.
@@ -479,8 +418,6 @@ void OverlayGroundGt3Gt4::registerOverrides(native::NativeOverrideCatalog &nativ
     natives.declareOverlay(copy.image, copy.gt3, "OverlayGroundGt3Gt4::gt3", copy.gt3Body);
     natives.declareOverlay(copy.image, copy.gt4, "OverlayGroundGt3Gt4::gt4", copy.gt4Body);
   }
-  // Each listed table slot is the drawn object; gt3/gt4 name its records.
-  natives.declareOverlay("A00", kEntityLoop, "&OverlayGroundGt3Gt4::entityLoop", &OverlayGroundGt3Gt4::entityLoop);
 }
 
 OverlayGroundGt3Gt4::Record
@@ -513,7 +450,7 @@ OverlayGroundGt3Gt4::record(const psx::present::EmitMemory &memory, uint32_t rec
 }
 
 void OverlayGroundGt3Gt4::markDepth(Core &core) {
-  // The leaves run inside entityLoop, so its entry is their vertices' site; depth is SZ.
+  // The leaves run inside A00's walker, so its entry is their vertices' site; depth is SZ.
   core.depthTest.mark(kEntityLoop, psx::present::DepthOrder::Polygon, kBucketDepth);
 }
 

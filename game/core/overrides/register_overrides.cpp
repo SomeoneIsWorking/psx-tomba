@@ -76,15 +76,14 @@
 #include "render/line_strip.h"
 #include "render/packed_mesh.h"
 #include "render/scaled_sprites.h"
+#include "render/scenery_walk.h"
 #include "render/subdivided_ground.h"
 #include "scene/card_check.h"
 #include "scene/card_page_pattern.h"
 #include "scene/card_pages.h"
 #include "scene/cutscene_fast_forward.h"
 #include "scene/scene_events.h" // class SceneEvents — scene-event ARM (FUN_80040B48 sole owner)
-#include "world/pipe_junction.h" // class PipeJunction — the mine's crossing pipe, both sides open (0x80047B5C)
 #include "screen_fade.h"        // class ScreenFade — full-screen fade leaf (0x8007E9C8)
-#include "sop_ground.h"         // class SopGround — SOP intro ground blocks (0x80109FE0)
 #include "sop_intro_events.h"   // RegisterSopIntroEventOverrides — SOP intro-cutscene sub-tick/sub-motion/timer cluster
 #include "substate_edge_native.h" // class SubstateEdgeLeaves — authored child-oscillator loop (0x801316CC)
 #include "sway_model_emitter.h"   // class SwayModelEmitter — A01 sway, scroll and cue emitters
@@ -93,6 +92,7 @@
 #include "ui/ui_sprite.h"        // class UiSprite — 2D sprite emitters (0x8007E1B8/0x8007E6DC)
 #include "unlit_model_emitter.h" // class UnlitModelEmitter — resident and SOP/A0B/A0C GT3/GT4 emitters
 #include "widescreen_margin_quad.h" // class WidescreenMarginQuad — A00-overlay widescreen-margin OT.GT4 emitter (0x8013CDD4)
+#include "world/pipe_junction.h" // class PipeJunction — the mine's crossing pipe, both sides open (0x80047B5C)
 
 // Free-function beh_* wide-RE clusters (verified+wired).
 namespace tomba {
@@ -135,8 +135,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   eng(c).spawn.registerTypedChildOverrides(natives);         // A00-overlay typed-child spawners
   eng(c).releaseTriggerMotion.registerOverrides(natives);    // release-trigger sub-motion cluster
   OverlayGt3Gt4::registerOverrides(natives);                 // A00 and A08 plain GT3/GT4 packet emitters
-  OverlayGroundGt3Gt4::registerOverrides(
-      natives); // A00-overlay GROUND/SCENE GT3/GT4 + entity loop (0x8013FB88/8013FE58/801401B8)
+  OverlayGroundGt3Gt4::registerOverrides(natives);           // A00-overlay GROUND/SCENE GT3/GT4 (0x8013FB88/8013FE58)
   OverlayGroundGt3Gt4::markDepth(game.core);
   Render::markBillboardDepth(game.core);
   render::OpenSea::markDepth(game.core);
@@ -149,6 +148,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   render::GradientBackdrop::registerOverrides(natives); // A0E boss arena sky bands (0x80114178)
   render::BackdropSprites::registerOverrides(natives);  // A0E boss arena background sprites (0x80111E14)
   render::GroundFootprint::registerOverrides(natives);  // every area's ground grid gather, opened to the draw window
+  render::SceneryWalk::registerOverrides(natives);      // every area's ground cells, and SOP's (0x801401B8, 0x80109FE0)
   WidescreenMarginQuad::registerOverrides(natives); // A00-overlay widescreen-margin OT.GT4 quad emitter (0x8013CDD4)
   ObjModelView::registerOverrides(natives);         // shared effect-mesh model-view compose into GTE CR0-7 (0x800318A0)
   render::PackedMesh::registerOverrides(natives);   // packed-mesh writer (0x80027768)
@@ -160,7 +160,6 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   tomba::render::LitModelEmitter::registerOverrides(natives);   // A01/A05/A07/A08 point-lit GT3/GT4 emitters
   tomba::render::UnlitModelEmitter::registerOverrides(natives); // resident and SOP/A0B/A0C GT3/GT4 emitters
   tomba::render::SwayModelEmitter::registerOverrides(natives);  // A01 sway, scroll and cue GT3/GT4 emitters
-  SopGround::registerOverrides(natives);                        // SOP intro ground blocks (0x80109FE0)
   NarrationScroller::registerOverrides(natives);                // SOP narration crawl (0x8010C79C)
   RainStreaks::registerOverrides(natives);                      // A08 rain streaks (0x80116904)
   tomba::render::DustField::registerOverrides(natives);         // A0B dust field (0x801110BC), A04 snow

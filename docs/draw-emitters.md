@@ -24,8 +24,8 @@ The native GT3/GT4 model emitters and where guest code reaches them. In-betweens
 | 0x80129BAC / 0x8012A06C | A08 | `LitModelEmitter` gt3 / gt4 | scenery walker 0x8012A7CC |
 | 0x80140FBC / 0x801411D8 | A08 | `OverlayGt3Gt4` gt3 / gt4 (A00's body plus a UV scroll) | scenery walker 0x8012A7CC |
 | 0x801465EC / 0x801467BC | A00 | `OverlayGt3Gt4` gt3 / gt4 | 0x80146478 via 0x8003F698 |
-| 0x8013FB88 / 0x8013FE58 | A00 | `OverlayGroundGt3Gt4` gt3 / gt4 | `entityLoop` |
-| 0x801099B4 / 0x80109C80 | SOP | `UnlitModelEmitter` gt3 / gt4 | `SopGround::draw` |
+| 0x8013FB88 / 0x8013FE58 | A00 | `OverlayGroundGt3Gt4` gt3 / gt4 | `SceneryWalk` |
+| 0x801099B4 / 0x80109C80 | SOP | `UnlitModelEmitter` gt3 / gt4 | `SceneryWalk` |
 | 0x80112A24 / 0x80112CF0 | A0B | `UnlitModelEmitter` gt3 / gt4 (SOP's body) | not traced |
 | 0x80113788 / 0x80113A54 | A0C | `UnlitModelEmitter` gt3 / gt4 (SOP's body) | not traced |
 | 0x801103F4 / 0x80110698 and the same body in A0B-A0F, A0H-A0J | A0A-A0J | `UnlitModelEmitter` gt3 / gt4 (`kFlagged`) | not traced |
@@ -39,7 +39,7 @@ The native GT3/GT4 model emitters and where guest code reaches them. In-betweens
 | 0x80114F1C / 0x8011562C | A0K | `UnlitModelEmitter` gt3 / gt4 (`kA0kDistance`: A0G's near clamp on every record's farthest SZ, each colour cued by its vertex's distance from 0x1F800160) | drawer 0x80115F1C |
 | 0x8010BC40 / 0x8010BF28 (A0G), 0x8010B3DC / 0x8010B6C4 (A0I), 0x8010AF58 / 0x8010B240 (A0H), 0x8010A3AC / 0x8010A69C (A0J) | A0G-A0J | `UnlitModelEmitter` gt3 / gt4 (`kSopNear`, `kSopNearWide`, `kSopNearLifted`) | not traced |
 
-The scenery walkers (A01, A02, A05-A08, A0L) are guest code.
+The scenery walkers of every area and SOP are `SceneryWalk` (`game/render/scenery_walk.h`, plan 0175).
 
 Still guest code: A04 0x801175FC/0x801178A0 (its GT3 has no screen cull, only flag hides; the drawer 0x801185F0 calls
 the pair only while bit 4 of the area event mask 0x800BFE56 is set, else A04's fogged pair: over area 4 entries 0-3 of a

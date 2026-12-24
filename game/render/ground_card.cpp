@@ -14,7 +14,7 @@ namespace {
 
 using math::Vec3;
 
-constexpr std::uint32_t kCamera = 0x1F8000F8u; // the ground draw's GTE control block (entityLoop)
+constexpr std::uint32_t kCamera = 0x1F8000F8u; // the ground draw's GTE control block (SceneryWalk)
 constexpr std::uint32_t kRtpt = 0x4A280030u;
 constexpr std::uint32_t kRtps = 0x4A180001u;
 constexpr std::uint32_t kQuadWords = 12u;

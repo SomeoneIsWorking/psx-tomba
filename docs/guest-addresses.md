@@ -546,9 +546,9 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x8010957C | LIVE | `AreaFadeSequencer::step` | game/scene/area_fade_sequencer.cpp | 0x8007E9C8 0x8010CC68 0x8010D030 | A0L per-node fade sequencer run by `Engine::fieldRun` while sm[0x4e]==0xb. |
 | 0x801099B4 | LIVE | `UnlitModelEmitter::gt3` (SOP) | game/render/unlit_model_emitter.cpp |  | SOP unlit GT3; A0B and A0C copy its body. |
 | 0x80109C80 | LIVE | `UnlitModelEmitter::gt4` (SOP) | game/render/unlit_model_emitter.cpp |  | SOP unlit GT4. |
-| 0x80109FE0 | LIVE | `SopGround::draw` | game/render/sop_ground.cpp | 0x801099B4 0x80109C80 | SOP ground blocks; producer, object = block |
+| 0x80109FE0 | LIVE | `SceneryWalk::draw` (SOP) | game/render/scenery_walk.cpp |  | SOP ground cells, the areas' loop |
 | 0x8010A0E0 | LIVE | `Sop::scenePrepass` | game/scene/sop.cpp |  | SOP scene cam-frustum prepass — native ownership of FUN_8010A0E0 (Ghid… |
-| 0x8010A3AC | LIVE | `Sop::sceneGridGather` | game/scene/sop.cpp |  | sceneGridGather — native port of guest FUN_8010A3AC (Ghidra decomp |
+| 0x8010A3AC | LIVE | `GroundFootprint::gatherSop` | game/render/ground_footprint.cpp |  | SOP's cell gather, called by `Sop::scenePrepass` |
 | 0x8010A3AC | LIVE | `UnlitModelEmitter::gt3` (A0J) | game/render/unlit_model_emitter.cpp |  | SOP GT3 with a near clamp (kSopNearLifted). |
 | 0x8010A69C | LIVE | `UnlitModelEmitter::gt4` (A0J) | game/render/unlit_model_emitter.cpp |  | SOP GT4 with a near clamp (kSopNearLifted). |
 | 0x8010AA4C | LIVE | `OverlayGroundGt3Gt4::gt3` (A0L) | game/render/overlay_ground_gt3gt4.cpp |  | Ground GT3 copy (kA0L). |
@@ -766,11 +766,11 @@ calls it. A row whose handler is file-local names the file that declares the ove
 | 0x80133F38 | LIVE | `QuadRtptSubmit::chainLink` (A01) | game/render/quad_rtpt_submit.cpp |  | A01's chain link GT4 (FUN_80128B08): FUN_8003B320's submit with a GT4 template and a flat-quad drop, 1 when dropped |
 | 0x8013F418 | LIVE | `FogModelEmitter` gt3 (A04) | game/render/fog_model_emitter.cpp |  | Fogged GT3 by AVSZ3. |
 | 0x8013F6E4 | LIVE | `FogModelEmitter` gt4 (A04) | game/render/fog_model_emitter.cpp |  | Fogged GT4 by AVSZ4. |
-| 0x8013F4DC | LIVE | `GroundFootprint::gather` (A00; the same gather in every area, ground_footprint.cpp `kGathers`) | game/render/ground_footprint.cpp | its original body | the scene prepass's view triangle, its far corners opened to the draw window's width and lengthened by the draw distance, then the original grid gather; A00 keeps it for `GroundFootprint::drawn` (cell bits FUN_8013FAE0) |
+| 0x8013F4DC | LIVE | `GroundFootprint::gather` (A00; the same gather in every area, ground_footprint.cpp `areas`) | game/render/ground_footprint.cpp |  | the scene prepass's view triangle, its far corners opened to the draw window's width and lengthened by the draw distance, then every cell in it listed; A00 keeps it for `GroundFootprint::drawn` (cell bits FUN_8013FAE0) |
 | 0x8013FAE0 | LIVE | `GroundFootprint::cellDrawn` (A00 only) | game/render/ground_footprint.cpp |  | a cell inside the gather's triangle: its view-group bits within retail's reach, drawn past it |
 | 0x8013FB88 | LIVE | `OverlayGroundGt3Gt4::gt3` | game/render/overlay_ground_gt3gt4.cpp |  | ground/scene POLY_GT3 emit. Record = 36 bytes, SAME field layout as th… |
 | 0x8013FE58 | LIVE | `OverlayGroundGt3Gt4::gt4` | game/render/overlay_ground_gt3gt4.cpp |  | ground/scene POLY_GT4 emit. Record = 44 bytes: {+0 rgb0(rgb1=rgb0<<4)\|… |
-| 0x801401B8 | LIVE | `OverlayGroundGt3Gt4::entityLoop` | game/render/overlay_ground_gt3gt4.cpp |  | the ground-entity render list walker. list=a0: +6 (u8) entry count, +1… |
+| 0x801401B8 | LIVE | `SceneryWalk::draw` (A00; its copy in every area, scenery_walk.cpp `kWalks`) | game/render/scenery_walk.cpp | A04 0x801175FC 0x801178A0 0x80118448 0x80117F68 0x801181E8, A05 0x8013484C 0x80134B74 0x801351DC | the ground cells' loop: list=a0, +6 (u8) count, +0xC the ground map, +0x10 the u16 slots; draws every cell the gather listed |
 | 0x8014047C | LIVE | `ActorZonedAttacker::gateCheck` | game/ai/actor_zoned_attacker.cpp |  | ActorZonedAttacker::gateCheck(c) — FUN_8014047c(node) -> bool v0. A ti… |
 | 0x80140544 | LIVE | `ActorZonedAttacker::typeInit` | game/ai/actor_zoned_attacker.cpp |  | ActorZonedAttacker::typeInit(c) — FUN_80140544(node). One-shot per-typ… |
 | 0x801409C0 | LIVE | `ActorZonedAttacker::pickAttackByRange` | game/ai/actor_zoned_attacker.cpp |  | ActorZonedAttacker::pickAttackByRange(c) — FUN_801409c0(node[, unused … |

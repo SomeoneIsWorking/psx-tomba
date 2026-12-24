@@ -14,7 +14,7 @@
 //
 // guest 0x8003D0BC(a0=list, guest ABI): the function's OWN body never reads or writes r4 — whatever
 // the caller passed in r4 (guest 0x8003F9A8 passes SCENE_ENT_TABLE @0x800F2418, matching
-// OverlayGroundGt3Gt4::entityLoop's own "list=a0" ABI) flows through UNCHANGED into every dispatch
+// SceneryWalk's own "list=a0" ABI) flows through UNCHANGED into every dispatch
 // target's own r4 read. So the native port must NOT set c->r[4] itself — it is plain MIPS register
 // lifetime, not an explicit pass-through the port needs to reproduce.
 //   - prologue: sp -= 24; ALWAYS spill caller's r31 @sp+16 (even on the immediate early-out).
@@ -31,7 +31,7 @@
 //     case values plus the early-out path).
 //   - every real case sets r31 to its own RE'd return-address constant, then typed runtime address dispatch()s straight
 //     to a per-area-type overlay leaf (case AREA_TYPE==0 -> 0x801401B8, the ALREADY-OWNED
-//     OverlayGroundGt3Gt4::entityLoop; the other 19 -> still-substrate leaves), then falls into the
+//     SceneryWalk (scenery_walk.h), which owns the other 19 too), then falls into the
 //     shared epilogue.
 //   - epilogue (L_8003D22C): restore r31 from sp+16, sp += 24, return.
 #include "core.h"
@@ -82,7 +82,7 @@ void Render::overlayTypeDispatch() {
   case 0x8003D0F4u:
     c->r[31] = 0x8003D0FCu;
     psx::cpu::callGuestNow(*c, __func__, 0x801401B8u);
-    break; // entityLoop (owned)
+    break;
   case 0x8003D104u:
     c->r[31] = 0x8003D10Cu;
     psx::cpu::callGuestNow(*c, __func__, 0x80132358u);

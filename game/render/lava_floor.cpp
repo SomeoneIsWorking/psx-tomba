@@ -8,6 +8,7 @@
 #include "guest_abi.h"
 #include "guest_ordering_table.h"
 #include "horizontal_visibility_cull.h"
+#include "texture_window.h"
 
 #include <array>
 #include <cstdint>
@@ -46,8 +47,6 @@ constexpr std::uint32_t kClut = 0x30730000u;
 constexpr std::uint32_t kTpage = 0x000C0000u;
 constexpr std::uint32_t kTileExtent = 0x3Fu;
 constexpr std::uint32_t kWindowSize = 0x40u;
-constexpr std::uint32_t kWindowWords = 2u;
-constexpr std::uint32_t kWindowBytes = 0xCu;
 constexpr std::uint32_t kCellWords = 0xCu;
 constexpr std::uint32_t kQuadBytes = 0x34u;
 constexpr std::uint32_t kShaded = 0x00808080u;
@@ -57,21 +56,6 @@ constexpr std::uint32_t kGt4 = 0x3C000000u;
 constexpr std::array<std::uint32_t, 4> kColour{0x4u, 0x10u, 0x1Cu, 0x28u};
 constexpr std::array<std::uint32_t, 4> kScreen{0x8u, 0x14u, 0x20u, 0x2Cu};
 constexpr std::array<std::uint32_t, 4> kUv{0xCu, 0x18u, 0x24u, 0x30u};
-
-// libgpu's DR_TWIN word for a window RECT, as the inlined SetTexWindow builds it.
-std::uint32_t textureWindow(std::uint32_t x, std::uint32_t y, std::int32_t w, std::int32_t h) {
-  const auto negW = static_cast<std::uint32_t>(-w);
-  const auto negH = static_cast<std::uint32_t>(-h);
-  return 0xE2000000u | (((y & 0xFFu) >> 3) << 15) | (((x & 0xFFu) >> 3) << 10) | ((negH << 2) & 0x3E0u) |
-         ((negW & 0xFFu) >> 3);
-}
-
-void linkWindow(Core *c, const OrderingTable &ot, std::uint32_t packet, std::uint32_t window) {
-  c->mem_w8(packet + 3u, kWindowWords);
-  c->mem_w32(packet + 8u, 0u);
-  c->mem_w32(packet + 4u, window);
-  ot.link({.packet = packet, .words = kWindowWords, .bucket = OrderingTable::kFarthestBucket});
-}
 
 void writeWindowLocal(Core *c, std::uint32_t sp, std::array<std::uint16_t, 4> rect) {
   for (std::uint32_t i = 0; i < rect.size(); ++i) {
@@ -120,8 +104,8 @@ void LavaFloor::draw(Core *c) {
   const auto column = static_cast<std::uint32_t>(c->mem_r16s(kColumn));
   writeWindowLocal(c, sp, {0u, 0u, 0u, 0u});
 
-  std::uint32_t packet = pool.reserve(kWindowBytes);
-  linkWindow(c, ot, packet, textureWindow(0u, 0u, 0, 0));
+  std::uint32_t packet = pool.reserve(kTextureWindowBytes);
+  linkTextureWindow(memory, ot, packet, textureWindow(0u, 0u, 0, 0), OrderingTable::kFarthestBucket);
   const std::array<std::uint32_t, 4> uvs{(row << 8) | column | kClut,
                                          (row << 8) | (column + kTileExtent) | kTpage,
                                          ((row + kTileExtent) << 8) | column,
@@ -129,7 +113,7 @@ void LavaFloor::draw(Core *c) {
   for (std::uint32_t i = 0; i < 3u; ++i) {
     c->mem_w32(sp + kUvLocal + i * 4u, uvs[i]);
   }
-  packet += kWindowBytes;
+  packet += kTextureWindowBytes;
   pool.setCursor(packet);
 
   swayVertices(c);
@@ -176,9 +160,10 @@ void LavaFloor::draw(Core *c) {
   const std::uint16_t windowY = c->mem_r16(kColumn + 2u);
   writeWindowLocal(c, sp, {windowX, windowY, kWindowSize, kWindowSize});
   pool.setCursor(packet);
-  pool.reserve(packet, kWindowBytes);
-  linkWindow(c, ot, packet, textureWindow(windowX, windowY, kWindowSize, kWindowSize));
-  pool.setCursor(packet + kWindowBytes);
+  pool.reserve(packet, kTextureWindowBytes);
+  linkTextureWindow(
+      memory, ot, packet, textureWindow(windowX, windowY, kWindowSize, kWindowSize), OrderingTable::kFarthestBucket);
+  pool.setCursor(packet + kTextureWindowBytes);
 }
 
 void LavaFloor::registerOverrides(native::NativeOverrideCatalog &natives) {

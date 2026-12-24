@@ -8,15 +8,14 @@
 #include "entry/session.h"
 #include "frame/frame_cut.h"
 #include "gte_registers.h"
-#include "native_dispatch.h"
 #include "wide_window.h"
-#include "world/ground_map.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <lucent/log.h>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -24,20 +23,6 @@
 namespace tomba::render {
 
 namespace {
-
-struct Gather {
-  std::string_view image;
-  std::uint32_t address;
-};
-
-// The gather each area's prepass calls (tomba2-decomp: the RUN table's entries, A09 has none).
-constexpr std::array<Gather, 21> kGathers{{
-    {"A00", 0x8013F4DCu}, {"A01", 0x8012F188u}, {"A02", 0x80124138u}, {"A03", 0x8010EC34u}, {"A04", 0x801170A8u},
-    {"A05", 0x80136788u}, {"A06", 0x8013DA8Cu}, {"A07", 0x8012E610u}, {"A08", 0x8012AEC0u}, {"A0A", 0x80110CF8u},
-    {"A0B", 0x80113A28u}, {"A0C", 0x8011478Cu}, {"A0D", 0x80114020u}, {"A0E", 0x80114D30u}, {"A0F", 0x80115FF4u},
-    {"A0G", 0x8010CCDCu}, {"A0H", 0x8010BFBCu}, {"A0I", 0x8010C440u}, {"A0J", 0x8010B420u}, {"A0K", 0x80116E68u},
-    {"A0L", 0x8010B61Cu},
-}};
 
 constexpr std::int32_t kCellSize = 0x280;
 
@@ -49,9 +34,8 @@ GroundFootprint::Cell readCell(Core *c, std::uint32_t at) {
   return {.x = static_cast<std::int32_t>(c->mem_r32(at)), .z = static_cast<std::int32_t>(c->mem_r32(at + 4u))};
 }
 
-void writeCell(Core *c, std::uint32_t at, GroundFootprint::Cell cell) {
-  c->mem_w32(at, static_cast<std::uint32_t>(cell.x));
-  c->mem_w32(at + 4u, static_cast<std::uint32_t>(cell.z));
+GroundFootprint::Cell readNarrowCell(Core *c, std::uint32_t at) {
+  return {.x = c->mem_r16s(at), .z = c->mem_r16s(at + 2u)};
 }
 
 GroundFootprint::Point point(GroundFootprint::Cell cell) {
@@ -76,29 +60,118 @@ frameWedge(Core *c, GroundFootprint::Cell apex, GroundFootprint::Cell left, Grou
           .right = {.x = eye.x + midX - (halfX * ratio), .z = eye.z + midZ - (halfZ * ratio)}};
 }
 
-// The most cell slots a gather's list holds (its count byte at +6, the slots at +0x10).
-constexpr std::uint8_t kListSlots = 0xFEu;
-constexpr std::uint32_t kListCount = 6u;
+// A00's grid visibility bytes (FUN_8013FAE0): view groups in bits 4-7, one row of 0x34 cells per z, tested
+// against the current view group's bit.
+constexpr std::uint32_t kA00CellBits = 0x8014C804u;
+constexpr std::uint32_t kA00ViewGroup = 0x8014C800u;
+constexpr std::uint32_t kA00CellTest = 0x8013FAE0u;
+constexpr std::int32_t kVisibilityColumns = 0x34;
 
-// A00's gather (FUN_8013F4DC) after the triangle opened: the triangle's rows top to bottom, each from its left to its
-// right edge in 16.16 steps clamped to the grid, list every drawn cell's map slot (up to 0xFE) at table +0x10, the
-// count at +6. The guest stops at the full list, which its 4:3 triangle never reaches; the opened one passes it, so
-// every cell goes to GroundFootprint::list (0126).
-void a00Gather(Core *c,
-               std::uint32_t table,
-               GroundFootprint::Cell apex,
-               GroundFootprint::Cell second,
-               GroundFootprint::Cell third) {
+std::uint8_t visibilityByte(Core *c, std::uint32_t bitsPointer, GroundFootprint::Cell cell) {
+  return c->mem_r8(c->mem_r32(bitsPointer) + static_cast<std::uint32_t>((cell.z * kVisibilityColumns) + cell.x));
+}
+
+// a0 column, a1 row; v0 nonzero for a drawn cell.
+void a00CellTest(Core *c) {
+  const GroundFootprint::Cell cell{.x = static_cast<std::int32_t>(c->r[4]), .z = static_cast<std::int32_t>(c->r[5])};
+  c->r[2] = eng(c).groundFootprint.cellDrawn(c, cell) ? 1u : 0u;
+}
+
+// A01 FUN_8012F864: the group's bit as stored; no group draws every cell.
+bool a01Drawn(Core *c, GroundFootprint::Cell cell) {
+  const std::uint8_t group = c->mem_r8(0x80139000u);
+  return group == 0u || (visibilityByte(c, 0x80138FFCu, cell) & group) != 0u;
+}
+
+// A06 FUN_8013E090: A00's test inside the bits' 0x34 by 0x34 cells, none past them.
+bool a06Drawn(Core *c, GroundFootprint::Cell cell) {
+  if (cell.x >= kVisibilityColumns || cell.z >= kVisibilityColumns) {
+    return false;
+  }
+  return (visibilityByte(c, 0x8014CE6Cu, cell) & static_cast<std::uint32_t>(c->mem_r16(0x8014CE68u) << 4u)) != 0u;
+}
+
+// The columns a row lists, both included.
+struct Columns {
+  std::int32_t first;
+  std::int32_t last;
+};
+constexpr std::uint32_t kStage = FrameCut::kAreaByte + 1u;
+
+// A01's stage 0x15 lists nothing west of column 0x1B.
+Columns a01Columns(Core *c, Columns row, std::int32_t /*columns*/) {
+  return {.first = c->mem_r8(kStage) == 0x15u ? std::max(row.first, 0x1B) : row.first, .last = row.last};
+}
+
+// A0L lists the half of its map its stage plays in, the middle column in both (FUN_8010B4EC).
+Columns a0lColumns(Core *c, Columns row, std::int32_t columns) {
+  const std::int32_t middle = columns / 2;
+  return c->mem_r8(kStage) == 1u ? Columns{.first = std::max(row.first, middle), .last = row.last}
+                                 : Columns{.first = row.first, .last = std::min(row.last, middle)};
+}
+
+} // namespace
+
+// What an area's gather does its own way.
+struct GroundFootprint::Area {
+  std::string_view image;
+  std::uint32_t gather;
+  // Whether it lists a cell; none for every cell the map has.
+  bool (*drawn)(Core *c, Cell cell) = nullptr;
+  // The part of a row it lists; none for the whole row.
+  Columns (*columns)(Core *c, Columns row, std::int32_t columns) = nullptr;
+  bool narrowCorners = false; // s16 x, z: the boss arenas' prepasses; the others store s32
+};
+
+namespace {
+
+template <typename Area> constexpr auto areas() {
+  const auto a00Drawn = [](Core *c, GroundFootprint::Cell cell) {
+    return eng(c).groundFootprint.cellDrawn(c, cell);
+  };
+  // tomba2-decomp: the RUN table's entries; A09 has none.
+  return std::array{
+      Area{.image = "A00", .gather = 0x8013F4DCu, .drawn = a00Drawn},
+      Area{.image = "A01", .gather = 0x8012F188u, .drawn = a01Drawn, .columns = a01Columns},
+      Area{.image = "A02", .gather = 0x80124138u},
+      Area{.image = "A03", .gather = 0x8010EC34u},
+      Area{.image = "A04", .gather = 0x801170A8u},
+      Area{.image = "A05", .gather = 0x80136788u},
+      Area{.image = "A06", .gather = 0x8013DA8Cu, .drawn = a06Drawn},
+      Area{.image = "A07", .gather = 0x8012E610u},
+      Area{.image = "A08", .gather = 0x8012AEC0u},
+      Area{.image = "A0A", .gather = 0x80110CF8u, .narrowCorners = true},
+      Area{.image = "A0B", .gather = 0x80113A28u},
+      Area{.image = "A0C", .gather = 0x8011478Cu},
+      Area{.image = "A0D", .gather = 0x80114020u},
+      Area{.image = "A0E", .gather = 0x80114D30u},
+      Area{.image = "A0F", .gather = 0x80115FF4u},
+      Area{.image = "A0G", .gather = 0x8010CCDCu, .narrowCorners = true},
+      Area{.image = "A0H", .gather = 0x8010BFBCu, .narrowCorners = true},
+      Area{.image = "A0I", .gather = 0x8010C440u, .narrowCorners = true},
+      Area{.image = "A0J", .gather = 0x8010B420u, .narrowCorners = true},
+      Area{.image = "A0K", .gather = 0x80116E68u},
+      Area{.image = "A0L", .gather = 0x8010B61Cu, .columns = a0lColumns},
+  };
+}
+
+} // namespace
+
+// The guest's gathers are one body: the triangle's rows top to bottom, each from its left to its right edge in 16.16
+// steps clamped to the grid, append every drawn cell's map slot.
+void GroundFootprint::list(Core *c, const Area &area, std::uint32_t table, Cell apex, Cell second, Cell third) {
+  slots_.clear();
+  list_ = table;
   if (second.z == apex.z && second.z == third.z) {
     return;
   }
   // Sorted by row: top, middle, bottom (the guest's swaps, ties keeping the earlier corner on top).
-  GroundFootprint::Cell top = apex;
-  GroundFootprint::Cell mid = second;
+  Cell top = apex;
+  Cell mid = second;
   if (second.z < apex.z) {
     std::swap(top, mid);
   }
-  GroundFootprint::Cell bottom = third;
+  Cell bottom = third;
   if (third.z < top.z) {
     std::swap(top, bottom);
   }
@@ -126,23 +199,24 @@ void a00Gather(Core *c,
   const std::int32_t longStep = fixed(bottom.x - top.x) / span;
   // The middle corner on the long edge's left: the short edges bound each row's right end.
   const bool shortRight = (-span * (mid.x - top.x)) + ((bottom.x - top.x) * upper) < 1;
-  std::vector<GroundFootprint::Listed> listed;
+  const std::int32_t rows = c->mem_r16s(table + 10u);
+  const std::int32_t columns = c->mem_r16s(table + 8u);
+  const std::uint32_t slots = c->mem_r32(table + kListMap) + 4u;
   const auto row = [&](std::int32_t z) {
-    const std::int32_t rows = c->mem_r16s(table + 10u);
     if (z < 0 || z >= rows) {
       return;
     }
-    const std::int32_t columns = c->mem_r16s(table + 8u);
-    const std::int32_t last = std::min(right >> 16, columns - 1);
-    const std::int32_t first = std::max(left >> 16, 0);
-    const std::uint32_t slots = c->mem_r32(GroundMap::kPointer) + 4u;
-    for (std::int32_t x = first; x <= last; ++x) {
+    Columns part{.first = std::max(left >> 16, 0), .last = std::min(right >> 16, columns - 1)};
+    if (area.columns != nullptr) {
+      part = area.columns(c, part, columns);
+    }
+    for (std::int32_t x = part.first; x <= part.last; ++x) {
       const std::int16_t slot = c->mem_r16s(slots + (static_cast<std::uint32_t>((x * rows) + z) * 2u));
-      const GroundFootprint::Cell cell{.x = x, .z = z};
-      if (slot == -1 || !eng(c).groundFootprint.cellDrawn(c, cell)) {
+      const Cell cell{.x = x, .z = z};
+      if (slot == -1 || (area.drawn != nullptr && !area.drawn(c, cell))) {
         continue;
       }
-      listed.push_back({.slot = static_cast<std::uint16_t>(slot), .framed = GroundFootprint::framed(c, cell)});
+      slots_.push_back({.slot = static_cast<std::uint16_t>(slot), .framed = !a00Gathered_ || framed(c, cell)});
     }
   };
   std::int32_t z = top.z;
@@ -156,62 +230,39 @@ void a00Gather(Core *c,
     (shortRight ? right : left) += lowerStep;
     (shortRight ? left : right) += longStep;
   }
-  eng(c).groundFootprint.list(c, table, std::move(listed));
-}
-
-// How finely a full list's added reach is fitted: 1/32 of it.
-constexpr int kReachFitSteps = 5;
-
-template <std::size_t I> void gather(Core *c) {
-  const std::array<std::uint32_t, 4> arguments{c->r[4], c->r[5], c->r[6], c->r[7]};
-  const auto [table, apexAt, leftAt, rightAt] = arguments;
-  const GroundFootprint::Cell apex = readCell(c, apexAt);
-  const GroundFootprint::Cell left = readCell(c, leftAt);
-  const GroundFootprint::Cell right = readCell(c, rightAt);
-  const auto run = [&](double reachShare) {
-    GroundFootprint::Cell farLeft = left;
-    GroundFootprint::Cell farRight = right;
-    eng(c).groundFootprint.open(c, table, I == 0, reachShare, apex, farLeft, farRight);
-    writeCell(c, leftAt, farLeft);
-    writeCell(c, rightAt, farRight);
-    if constexpr (I == 0) {
-      a00Gather(c, table, apex, farLeft, farRight);
-    } else {
-      std::ranges::copy(arguments, &c->r[4]);
-      psx::cpu::callOriginalToReturn(
-          *c, kGathers[I].address, psx::cpu::ExecutionBudget::currentTurn(*c), "GroundFootprint::gather");
-    }
-  };
-  if constexpr (I == 0) {
-    run(1.0); // GroundFootprint::list holds every cell
-  } else {
-    GroundFootprint::gatherFitting(c, table, run);
+  const auto count = static_cast<std::uint8_t>(std::min<std::size_t>(slots_.size(), kListCapacity));
+  for (std::uint32_t n = 0; n < count; ++n) {
+    c->mem_w16(table + kListSlots + (n * 2u), slots_[n].slot);
   }
+  c->mem_w8(table + kListCount, count);
+  lucent::debug("groundlist", "{} lists {} cells of a {}x{} map", area.image, slots_.size(), columns, rows);
 }
 
-// A00's grid visibility bytes (FUN_8013FAE0): view groups in bits 4-7, one row of 0x34 cells per z, tested
-// against the current view group's bit.
-constexpr std::uint32_t kA00CellBits = 0x8014C804u;
-constexpr std::uint32_t kA00RowCells = 0x34u;
-constexpr std::uint32_t kA00ViewGroup = 0x8014C800u;
-static_assert(std::string_view("A00") == kGathers[0].image);
-constexpr std::uint32_t kA00CellTest = 0x8013FAE0u;
+void GroundFootprint::gatherSop(Core *c, std::uint32_t table, Cell apex, Cell left, Cell right) {
+  constexpr Area kSop{.image = "SOP", .gather = 0x8010A3ACu};
+  open(c, table, false, apex, left, right);
+  list(c, kSop, table, apex, left, right);
+}
 
-// a0 column, a1 row; v0 nonzero for a drawn cell.
-void a00CellTest(Core *c) {
-  const GroundFootprint::Cell cell{.x = static_cast<std::int32_t>(c->r[4]), .z = static_cast<std::int32_t>(c->r[5])};
-  c->r[2] = eng(c).groundFootprint.cellDrawn(c, cell) ? 1u : 0u;
+template <std::size_t I> void GroundFootprint::gather(Core *c) {
+  static constexpr Area kArea = areas<Area>().at(I);
+  constexpr auto corner = kArea.narrowCorners ? readNarrowCell : readCell;
+  const std::uint32_t table = c->r[4];
+  const Cell apex = corner(c, c->r[5]);
+  Cell left = corner(c, c->r[6]);
+  Cell right = corner(c, c->r[7]);
+  GroundFootprint &footprint = eng(c).groundFootprint;
+  footprint.open(c, table, I == 0, apex, left, right);
+  footprint.list(c, kArea, table, apex, left, right);
 }
 
 template <std::size_t... I>
-void declareGathers(native::NativeOverrideCatalog &natives, std::index_sequence<I...> /*unused*/) {
-  (natives.declareOverlay(kGathers[I].image, kGathers[I].address, "GroundFootprint::gather", &gather<I>), ...);
+void GroundFootprint::declareGathers(native::NativeOverrideCatalog &natives, std::index_sequence<I...> /*areas*/) {
+  (natives.declareOverlay(areas<Area>().at(I).image, areas<Area>().at(I).gather, "GroundFootprint::gather", &gather<I>),
+   ...);
 }
 
-} // namespace
-
-void GroundFootprint::open(
-    Core *c, std::uint32_t table, bool a00, double reachShare, Cell apex, Cell &left, Cell &right) {
+void GroundFootprint::open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right) {
   const auto stretch = [](Cell &cell, double fromX, double fromZ, double ratio) {
     cell = {.x = away(cell.x, fromX + ((cell.x - fromX) * ratio)),
             .z = away(cell.z, fromZ + ((cell.z - fromZ) * ratio))};
@@ -229,51 +280,23 @@ void GroundFootprint::open(
   const psx::game::DrawDistance reach = ModSettings::drawDistance();
   everyCell_ = reach.increased();
   if (reach.increased()) {
-    const double ratio = 1.0 + (reachShare * static_cast<double>(reach.percent()) / 100.0);
+    const double ratio = 1.0 + (static_cast<double>(reach.percent()) / 100.0);
     stretch(left, apex.x, apex.z, ratio);
     stretch(right, apex.x, apex.z, ratio);
   }
   a00Gathered_ = a00;
-  a00List_ = 0;
-  a00Slots_.clear();
   columns_ = c->mem_r16s(table + 8u);
   rows_ = c->mem_r16s(table + 10u);
   reach_ = {.apex = point(apex), .left = point(left), .right = point(right)};
 }
 
-void GroundFootprint::gatherFitting(Core *c, std::uint32_t table, const std::function<void(double)> &gather) {
-  const std::uint8_t listed = c->mem_r8(table + kListCount); // the prepass clears it; a gather appends
-  const auto fit = [&](double reachShare) {
-    c->mem_w8(table + kListCount, listed);
-    gather(reachShare);
-    return c->mem_r8(table + kListCount) < kListSlots;
-  };
-  if (fit(1.0) || !ModSettings::drawDistance().increased()) {
-    return;
-  }
-  double fits = 0.0;
-  double full = 1.0;
-  for (int step = 0; step < kReachFitSteps; ++step) {
-    const double reachShare = (fits + full) / 2.0;
-    (fit(reachShare) ? fits : full) = reachShare;
-  }
-  fit(fits);
-}
-
-void GroundFootprint::list(Core *c, std::uint32_t table, std::vector<Listed> slots) {
-  const auto count = static_cast<std::uint8_t>(std::min<std::size_t>(slots.size(), kListSlots));
-  for (std::uint32_t n = 0; n < count; ++n) {
-    c->mem_w16(table + 0x10u + (n * 2u), slots[n].slot);
-  }
-  c->mem_w8(table + kListCount, count);
-  a00List_ = table;
-  a00Slots_ = std::move(slots);
-}
-
 std::span<const GroundFootprint::Listed> GroundFootprint::listed(Core *c, std::uint32_t list) const {
-  const bool held = a00Gathered_ && list == a00List_ &&
-                    c->mem_r8(list + kListCount) == std::min<std::size_t>(a00Slots_.size(), kListSlots);
-  return held ? std::span<const Listed>(a00Slots_) : std::span<const Listed>();
+  const std::size_t count = c->mem_r8(list + kListCount);
+  bool held = list == list_ && count == std::min<std::size_t>(slots_.size(), kListCapacity);
+  for (std::uint32_t n = 0; held && n < count; ++n) {
+    held = c->mem_r16(list + kListSlots + (n * 2u)) == slots_[n].slot;
+  }
+  return held ? std::span<const Listed>(slots_) : std::span<const Listed>();
 }
 
 bool GroundFootprint::drawn(Core *c, std::int32_t worldX, std::int32_t worldZ) const {
@@ -304,8 +327,7 @@ bool GroundFootprint::cellDrawn(Core *c, Cell cell) const {
 }
 
 bool GroundFootprint::framed(Core *c, Cell cell) {
-  const std::uint8_t bits = c->mem_r8(c->mem_r32(kA00CellBits) + (static_cast<std::uint32_t>(cell.z) * kA00RowCells) +
-                                      static_cast<std::uint32_t>(cell.x));
+  const std::uint8_t bits = visibilityByte(c, kA00CellBits, cell);
   return (bits & static_cast<std::uint32_t>(c->mem_r8(kA00ViewGroup) << 4u)) != 0u;
 }
 
@@ -355,8 +377,8 @@ bool GroundFootprint::Triangle::touches(Cell cell) const {
 }
 
 void GroundFootprint::registerOverrides(native::NativeOverrideCatalog &natives) {
-  declareGathers(natives, std::make_index_sequence<kGathers.size()>{});
-  natives.declareOverlay(kGathers[0].image, kA00CellTest, "GroundFootprint::cellDrawn", &a00CellTest);
+  declareGathers(natives, std::make_index_sequence<areas<Area>().size()>{});
+  natives.declareOverlay(areas<Area>().front().image, kA00CellTest, "GroundFootprint::cellDrawn", &a00CellTest);
 }
 
 } // namespace tomba::render

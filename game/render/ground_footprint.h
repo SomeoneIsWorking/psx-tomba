@@ -1,10 +1,12 @@
 // game/render/ground_footprint.h — the ground grid cells each area draws: the view triangle its scene prepass hands to
-// its grid gather, lengthened by the draw distance and opened to the draw window's width.
+// its grid gather, lengthened by the draw distance and opened to the draw window's width, and every cell in it. The
+// port's list has no room limit; the guest's holds 0xFE (issues 0126, 0173, plan 0175).
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <span>
+#include <utility>
 #include <vector>
 
 class Core;
@@ -45,28 +47,27 @@ public:
   // ground to the frame. A wide canvas widens the frustum's half-width at every depth by (160 + margin) / 160, so the
   // far corners move apart from their midpoint by that ratio. The draw distance then moves them away from the apex by
   // its increase, as `Cull::farLimit` does the object culls' far limits. Both round outward. `table` is the gather's
-  // cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell test is known. `reachShare` is
-  // the part of the draw distance's increase to take, 0 to 1: less than all of it where the guest's list would
-  // overflow.
-  void open(Core *c, std::uint32_t table, bool a00, double reachShare, Cell apex, Cell &left, Cell &right);
+  // cell list (columns at +8, rows at +10); `a00` says it is A00's gather, whose cell test is known.
+  void open(Core *c, std::uint32_t table, bool a00, Cell apex, Cell &left, Cell &right);
 
-  // Runs `gather(reachShare)`, which opens the triangle and appends its cells to `table`, with the most of the draw
-  // distance's increase whose cells the list holds. A gather lists its rows by z and stops at the full list, so with
-  // more cells the rows it leaves out can be the ones round the camera (issue 0173).
-  static void gatherFitting(Core *c, std::uint32_t table, const std::function<void(double)> &gather);
+  // The scene's cell list: its count byte, its ground map, and its slots, of which the guest has room for kListCapacity
+  // (the word after them is another variable).
+  static constexpr std::uint32_t kListCount = 6u;
+  static constexpr std::uint32_t kListMap = 0xCu;
+  static constexpr std::uint32_t kListSlots = 0x10u;
+  static constexpr std::uint8_t kListCapacity = 0xFEu;
 
-  // A cell A00's gather drew: its map slot, and whether the view group's visibility bits name it. A cell they leave out
-  // is one the retail camera never sees from here, whose models then lack the faces turned this way.
+  // A cell the gather listed: its map slot, and whether A00's view group's visibility bits name it. A cell they leave
+  // out is one the retail camera never sees from here, whose models then lack the faces turned this way.
   struct Listed {
     std::uint16_t slot = 0;
     bool framed = true;
   };
 
-  // A00's gather lists its cells' map slots, in its order, into `table`: as many as the guest's list holds (0xFE, up to
-  // the word after it at +0x20C), all of them kept here for the entity loop, the list's only reader.
-  void list(Core *c, std::uint32_t table, std::vector<Listed> slots);
-  // Every slot A00's last gather listed into `list`, past the guest list's room too; empty when the list holds no such
-  // gather (another area's, or a loaded state's before its first gather).
+  // SOP's gather (FUN_8010A3AC) of the triangle its native prepass cast, opened here.
+  void gatherSop(Core *c, std::uint32_t table, Cell apex, Cell left, Cell right);
+  // Every slot the last gather listed into `list`, however many; empty when the list is not that gather's (a loaded
+  // state's before its first).
   [[nodiscard]] std::span<const Listed> listed(Core *c, std::uint32_t list) const;
 
   // Whether A00's last gather drew the ground cell under a world x, z; true where no A00 gather is known.
@@ -81,11 +82,19 @@ public:
   // Whether A00's visibility bits (FUN_8013FAE0) name the current view group for a cell of the grid.
   [[nodiscard]] static bool framed(Core *c, Cell cell);
 
-  // Every area's grid gather (A00 FUN_8013F4DC and its copies; a0 table, a1 apex, a2/a3 far corners) opens its
-  // triangle, then runs.
+  // Every area's grid gather (A00 FUN_8013F4DC and its copies; a0 table, a1 apex, a2/a3 far corners): the triangle
+  // opened, then every cell in it listed.
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 
 private:
+  struct Area;
+  template <std::size_t I> static void gather(Core *c);
+  template <std::size_t... I>
+  static void declareGathers(native::NativeOverrideCatalog &natives, std::index_sequence<I...> areas);
+  // Lists the cells of a triangle in `area`'s order and by its cell test: all of them here, and into `table` as many as
+  // the guest's list holds.
+  void list(Core *c, const Area &area, std::uint32_t table, Cell apex, Cell second, Cell third);
+
   // The last gather's opened triangle, and the 4:3 frame's wedge within the prepass's own.
   Triangle reach_;
   Triangle frame_;
@@ -93,8 +102,8 @@ private:
   bool everyCell_ = false;
   std::int32_t columns_ = 0;
   std::int32_t rows_ = 0;
-  std::uint32_t a00List_ = 0;
-  std::vector<Listed> a00Slots_;
+  std::uint32_t list_ = 0;
+  std::vector<Listed> slots_;
 };
 
 } // namespace tomba::render

@@ -16,3 +16,6 @@ The cells are not missing: projecting the listed cells offline puts ground in th
 polygon, it is the ground's near limit: pieces whose farthest corner is nearer than about 900 units (`0x384`) are
 dropped, and near ones fade to black. Look in `game/render/subdivided_ground.cpp`: `pathOf`, `projectSubdivided`,
 `splitOnScreen`.
+
+Still there after plan 0175, which lists every cell: at 0'01"73 to 0'02"33, at 16:9 and 21:9
+(`scratch/ground-0175/wedge.jpg`).
