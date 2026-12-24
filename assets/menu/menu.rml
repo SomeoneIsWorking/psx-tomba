@@ -16,7 +16,7 @@
 				<select-button open="sound" help="Music, effects and voices."><key>Sound</key></select-button>
 				<select-button open="world" help="Water, fire, shadows and how far you can see."><key>World</key></select-button>
 				<select-button open="gameplay" help="Bosses, attacks and what your suits can do."><key>Gameplay</key></select-button>
-				<select-button open="controls" help="The jump button, co-op and touch controls."><key>Controls</key></select-button>
+				<select-button open="controls" help="Keys, controller buttons, co-op and touch controls."><key>Controls</key></select-button>
 				<select-button open="saves" help="Go back to one of the last automatic saves."><key>Saves</key></select-button>
 				<select-button open="more" help="Another game, debug tools, and about this build."><key>More</key></select-button>
 				<select-button action="quit" help="Closes the game. Anything since the last save is lost."><key>Quit</key></select-button>
@@ -83,6 +83,7 @@
 				<select-button adjust="title:pad_layout" help="Which button jumps. The other one attacks."><key>Jump button</key><value></value></select-button>
 				<select-button adjust="title:charles_coop" help="A second player joins as Charles."><key>Co-op Charles</key><value></value></select-button>
 				<select-button toggle="touch_controls" help="Shows buttons on a touch screen."><key>Touch controls</key><value></value></select-button>
+				<div id="key_bindings"></div>
 			</pane>
 
 			<pane id="more" title="More" class="list">
