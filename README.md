@@ -66,10 +66,9 @@ above; F11 switches full screen.
 
 ## Known problems
 
-In v0.3.1, the current release:
+In v0.3.2, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
-- In Tomba! 2, the better fire can draw its flames over enemies.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
 - Tomba! 2 needs a lot of processor power.
 - Tomba! runs at 60 fps, which does not divide evenly into a 144 or 165 Hz screen. If movement looks uneven, turn on
