@@ -70,6 +70,7 @@ In v0.3.3, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
+- In Tomba! 2's mine cart ride, a dark wedge can show for a moment at the edge of the picture.
 - Tomba! 2 needs a lot of processor power.
 - Tomba! runs at 60 fps, which does not divide evenly into a 144 or 165 Hz screen. If movement looks uneven, turn on
   G-Sync or FreeSync, or set the screen to 120 Hz.
