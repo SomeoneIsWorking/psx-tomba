@@ -15,7 +15,7 @@ Frame loop: owned. `tomba1::FrameDriver` runs the guest task pass and delivers t
 | `Context` | `titles/tomba1/game/core/state/context.h` | Per-Game title state: the task slots |
 | `PadMode` | `titles/tomba1/game/core/input/pad_mode.h` | The pad kind delivered: a digital pad while the d-pad is used and the left stick rests, analog once the stick moves, since the analog decoder `0x800288C4` drops the d-pad |
 | `runNativeBootPrefix` | `titles/tomba1/game/core/boot/native_boot.h` | The finite boot prefix up to retail main's outer loop |
-| `initializeSynchronousCd`, CD overrides | `titles/tomba1/game/core/boot/cd_native_startup.h` | CD startup and the CdControl/CdControlF/CdSync/CdReady overrides over `StockLibcd` |
+| `initializeSynchronousCd`, CD overrides | `titles/tomba1/game/core/boot/cd_native_startup.h` | CD startup and the CdControl/CdControlF/CdSync/CdReady overrides over `StockLibcd`, and where libcd keeps its last command and drive status (psxport issue 0272) |
 | `bindTitleLibraryOwners` | `titles/tomba1/game/core/boot/sync_native.h` | The stock library bindings, the DMACallback entry (prior pointer and DICR write) and the GPU timeout leaves |
 | `tomba1::FrameDriver` | `titles/tomba1/game/core/frame/frame_driver.h` | One field: the scheduled tasks and the disc loader's remaining steps, the measured VBlank delivery, one presentation fence |
 | `ScreenSkip` | `titles/tomba1/game/core/frame/screen_skip.h` | Before the task pass, each input-less screen through its own terminal: Start or Cross ends the SCEA card (`0x800191E0` state 0xB), the logo movie (stream 0x15, stop request `0x1F8001D3`) and the logo hold (`0x80019844` state 0); Start ends the life-lost respawn hold (machine 0 `0x8001B0A4` state 6) at its countdown `+0x5E` |

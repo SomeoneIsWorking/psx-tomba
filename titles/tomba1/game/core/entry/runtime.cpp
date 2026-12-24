@@ -38,6 +38,12 @@ namespace {
 constexpr psx::game::Crt0Image kCrt0{.entry = 0x8006B58Cu};
 constexpr psx::game::HostIdentity kHostIdentity{.userDataName = "tomba1"};
 
+// Passed because the title binds its own functions over CdControl, so psxport has no command entry to read them from.
+constexpr psx::cd::StockCommandWorkArea kCdWorkArea{.lastPositionAddress = kCdLastPosition,
+                                                    .lastModeAddress = kCdLastMode,
+                                                    .lastCommandAddress = kCdLastCommand,
+                                                    .statusAddress = kCdDriveStatus};
+
 // Where the load-list walker 0x80021D70 places a type-0xF0 entry: the code module resident code
 // calls into (jal 0x800E7D5C from 0x80019A7C and 0x80019A94).
 constexpr std::uint32_t kCodeModuleBase = 0x800E7388u;
@@ -58,7 +64,7 @@ InstallOverride installerFor(Core &core) {
 
 Runtime::Runtime()
     : vsync_({.entry = kVSyncEntry, .queryCounter = kVSyncQueryCounter}),
-      libcd_({.read = kCdRead, .readSync = kCdReadSync}, {}, kCdReadyCallbackPointer),
+      libcd_({.read = kCdRead, .readSync = kCdReadSync}, kCdWorkArea, kCdReadyCallbackPointer),
       libgte_({.setGeomOffset = kSetGeomOffset, .setGeomScreen = kSetGeomScreen}),
       pad_({.slot0Buffer = 0x8009EB58u, .slot1Buffer = 0x8009EB7Au}) {}
 
