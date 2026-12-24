@@ -66,7 +66,7 @@ above; F11 switches full screen.
 
 ## Known problems
 
-In v0.3.2, the current release:
+In v0.3.3, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
