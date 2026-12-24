@@ -13,8 +13,11 @@ both games and asks which one to play.
   Tomba! already runs at 60.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **No waiting for the disc.** The game's own loading waits are cut short.
-- **Autosave and Continue in Tomba! 2.** The game saves as you change areas, in a slot of its own, and the title menu
-  starts with Continue.
+- **Autosave and Continue.** The game saves as you change areas, in a slot of its own, and the title menu starts with
+  Continue. Both games.
+- **Quick save and quick load** at any moment of play, apart from the game's own saves. Both games.
+- **Controls made for each game**, on keyboard and mouse, controller and touch screen, and every key can be changed.
+- **You see farther in Tomba! 2.** Draw distance is twice the original's; the menu also has the original's and four times it.
 - **Options for Tomba! 2, off until you turn them on:** better water and fire, boss fights where you hit the boss,
   downward attacks, and falling into a pit without a game over.
 
@@ -44,8 +47,9 @@ raw data track, the `.bin` file; a `.chd` file has a different one.
 
    It needs a graphics card with Vulkan support.
 
-Play with keyboard and mouse, a controller or a touch screen. Esc opens the port's own menu, with the picture settings, the
-options above and, under Controls, every key and button, which you can change. F11 switches full screen.
+Play with keyboard and mouse, a controller or a touch screen. Esc, or Options in the game, opens the port's own
+menu, with the picture settings, the options above and, under Controls, every key and button, which you can change. F11
+switches full screen.
 
 | Action | Keyboard and mouse | Controller (Xbox names) |
 |---|---|---|
@@ -60,10 +64,19 @@ options above and, under Controls, every key and button, which you can change. F
 | Map, events, status (Tomba!) | M | View |
 | Suit choices, on the Items page (Tomba! 2) | C | View |
 | Pause | P | Menu |
+| Speed up the whole game | Hold the key left of 1 | Not set |
+| Quick save, quick load | F5, F9 | Not set |
 | Choose, go back in menus | Enter or Space, Backspace | A, B |
 
-In Tomba! 2, holding Dash during a scene speeds it up. The buttons on a touch screen appear with the first touch, and can be moved and
-resized under Controls. Tomba! 2's old "Jump button" setting is gone: give Jump the button you want instead.
+In Tomba! 2, holding Dash during a scene speeds it up. Tomba! 2's old "Jump button" setting is gone: give Jump the button
+you want instead.
+
+On a touch screen the buttons appear with the first touch: a stick on the left; Jump, the weapon and Dash on the right, with
+Talk beside them in Tomba! and the next weapon in Tomba! 2 once you carry two. Dash stays on until you tap it again. You can
+move and resize them under Controls.
+
+A quick save keeps the very moment you are in. It loads in play and on the title screen, and the menu's Saves page also goes
+back to the one before it.
 
 ## Screenshots
 
@@ -77,11 +90,11 @@ resized under Controls. Tomba! 2's old "Jump button" setting is gone: give Jump 
 
 ## Known problems
 
-In v0.3.4, the current release:
+In v0.4.0, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
-- In Tomba! 2's mine cart ride, a dark wedge can show for a moment at the edge of the picture.
+- The touch controls have been tried only on a PC, not on a real touch screen.
 - Tomba! 2 needs a lot of processor power.
 - Tomba! runs at 60 fps, which does not divide evenly into a 144 or 165 Hz screen. If movement looks uneven, turn on
   G-Sync or FreeSync, or set the screen to 120 Hz.
@@ -103,7 +116,10 @@ says how to build it, how it works and where everything is.
 
 The settings menu's lettering is [Itim](https://github.com/google/fonts/tree/main/ofl/itim) by Cadson Demak and
 [Boogaloo](https://github.com/google/fonts/tree/main/ofl/boogaloo) by John Vargas Beltrán, both under the SIL Open Font
-License 1.1 (`assets/menu/*-OFL.txt`).
+License 1.1 (`assets/menu/*-OFL.txt`). Tomba!'s menu is lettered in
+[Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) by Patrick Wagesreiter and
+[Caveat Brush](https://github.com/google/fonts/tree/main/ofl/caveatbrush), copyright Google Inc., both under the same licence
+(`titles/tomba1/assets/menu/*-OFL.txt`).
 
 ## Legal
 
