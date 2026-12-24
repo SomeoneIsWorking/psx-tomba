@@ -24,14 +24,16 @@ constexpr int kCentreColumn = 160;
 struct Element {
   std::uint32_t address = 0;
   const char *name = nullptr;
+  // The gauges at the top left keep that corner beside the touch controls, which leave it free.
+  psx::present::HudRow row = psx::present::HudRow::Other;
 };
 
 constexpr std::array kElements{
     Element{.address = 0x8004E590u, .name = "HudAnchor::lives"},
     Element{.address = 0x8004E714u, .name = "HudAnchor::points"},
-    Element{.address = 0x8004E900u, .name = "HudAnchor::vitality"},
+    Element{.address = 0x8004E900u, .name = "HudAnchor::vitality", .row = psx::present::HudRow::Top},
     Element{.address = 0x8004EB10u, .name = "HudAnchor::item"},
-    Element{.address = 0x8004ED80u, .name = "HudAnchor::weapon"},
+    Element{.address = 0x8004ED80u, .name = "HudAnchor::weapon", .row = psx::present::HudRow::Top},
 };
 
 template <std::size_t Index> void drawAnchored(Core *core) {
@@ -42,7 +44,8 @@ template <std::size_t Index> void drawAnchored(Core *core) {
   psx::present::anchorHudElement(c,
                                  c.mem_r32(kOrderingTable) + kWalkStart,
                                  {.first = first, .end = c.mem_r32(PacketPool::kCursor)},
-                                 kCentreColumn);
+                                 kCentreColumn,
+                                 element.row);
 }
 
 template <std::size_t... Index> bool installAll(const InstallOverride &install, std::index_sequence<Index...>) {

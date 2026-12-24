@@ -78,6 +78,27 @@ psx::cpu::ExecutionResult dispatchGuestTaskUntilExit(Core &core, std::uint32_t a
 // exit's PC and the saved context, never the recorded entry).
 class GuestTaskSlots {
 public:
+  struct TaskSlot {
+    R3000 context{};
+    std::uint32_t entry = 0;
+    std::uint32_t resumeAddress = 0;
+    // How many display fields this slot has been resumed across WITHOUT reaching its cooperative
+    // yield. Reset by every yield and by every fresh start, so it measures one unbroken guest call,
+    // not the slot's lifetime. See `kMaxBudgetResumesPerCall` for what bounds it.
+    std::uint32_t budgetResumes = 0;
+    bool contextReady = false;
+  };
+
+  using Slots = std::array<TaskSlot, kTaskSlotCount>;
+
+  // The host half of the task table, for a machine state between frames.
+  const Slots &slots() const {
+    return tasks_;
+  }
+  void adopt(const Slots &slots) {
+    tasks_ = slots;
+  }
+
   // The guest's own task create, behind `kTaskStartEntry`: arm slot `slot` to run from `entry` on the
   // next field. Public because the native leaf is a guard around it — "a guest task start reached
   // outside the native frame owner" is the only thing `startOverride` adds, and a test that owns a
@@ -104,17 +125,6 @@ public:
   static void exitOverride(Core *core);
 
 private:
-  struct TaskSlot {
-    R3000 context{};
-    std::uint32_t entry = 0;
-    std::uint32_t resumeAddress = 0;
-    // How many display fields this slot has been resumed across WITHOUT reaching its cooperative
-    // yield. Reset by every yield and by every fresh start, so it measures one unbroken guest call,
-    // not the slot's lifetime. See `kMaxBudgetResumesPerCall` for what bounds it.
-    std::uint32_t budgetResumes = 0;
-    bool contextReady = false;
-  };
-
   struct RunTaskSlotArgs {
     std::size_t slot;
     std::uint16_t state;
@@ -142,7 +152,7 @@ private:
   // are the whole of the policy, and inlining them buries them in the dispatch sequence.
   bool resumeAcrossField(Core &core, const RunTaskSlotArgs &args, const psx::cpu::ExecutionResult &result);
 
-  std::array<TaskSlot, kTaskSlotCount> tasks_{};
+  Slots tasks_{};
   bool restartRequested_ = false;
   std::size_t activeSlot_ = tasks_.size();
 

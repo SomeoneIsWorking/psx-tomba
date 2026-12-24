@@ -27,6 +27,8 @@ public:
   // Query -------------------------------------------------------------------------------
   int count(int item) const; // 0..99
   int has(int item) const;   // count > 0
+  // How many weapons he carries: the ring the L1 and R1 buttons turn (WeaponStrip_step, FUN_800251F0).
+  int weaponsCarried() const;
 
   struct ItemGrantArgs {
     uint32_t type;

@@ -6,6 +6,7 @@
 #include "execution_control.h"
 #include "execution_exit.h"
 #include "game.h"
+#include "game_options.h"
 #include "guest_call.h"
 #include "logic_frame.h"
 #include "packet_pool.h"
@@ -74,6 +75,7 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
     core.mem_w32(0x8009C8A8u, static_cast<std::uint32_t>(parity * 0x780 + 0x800A1890));
   }
 
+  GameOptions::follow(core);
   context(core).warp.applyArmed(core, frame);
   context(core).lifeLoss.applyArmed(core, frame);
   context(core).cameraLimit.applyArmed(core);

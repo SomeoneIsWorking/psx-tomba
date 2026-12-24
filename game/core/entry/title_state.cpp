@@ -1,5 +1,6 @@
 #include "core/entry/title_state.h"
 
+#include "ai/boss_fight.h"
 #include "blob_codec.h"
 #include "cd/engine_cd.h"
 #include "core/frame/draw_replay.h"
@@ -55,10 +56,11 @@ bool TitleState::save(psx::platform::BlobWriter &out, std::string &error) const 
     out.boolean(slot.gameNative);
     writeContext(out, slot.context);
   }
+  bossFight_.save(out);
   return true;
 }
 
-bool TitleState::load(psx::platform::BlobReader &in, std::string &error) {
+bool TitleState::loadVersion(psx::platform::BlobReader &in, std::uint32_t fileVersion, std::string &error) {
   const std::optional<BootCards::Progress> cards = BootCards::read(in, error);
   if (!cards.has_value()) {
     error = "tomba2.cd: " + error;
@@ -76,8 +78,13 @@ bool TitleState::load(psx::platform::BlobReader &in, std::string &error) {
     slot.gameNative = in.boolean();
     slot.context = readContext(in);
   }
+  if (fileVersion >= 5u) {
+    bossFight_.load(in);
+  } else {
+    bossFight_.forget();
+  }
   if (!in.ok()) {
-    error = "tomba2.cd: the deferred music or task slots are truncated";
+    error = "tomba2.cd: the deferred music, task slots or boss fight are truncated";
     return false;
   }
   cd_.deferredMusic() = music;

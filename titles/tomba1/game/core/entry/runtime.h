@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 
 namespace tomba1 {
 
@@ -30,6 +31,8 @@ public:
   }
   psx::input::KeyLayout keyLayout() const override;
   psx::input::TouchLayout touchLayout() const override;
+  std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
+  const psx::ui::MenuSkin *menuSkin() const override;
   void stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &landing) override;
   const psx::present::GuestWidescreenProjection *guestWidescreenProjection() const override;
   std::optional<psx::present::ArtScene> panelArt(psx::cd::Disc &disc) const override;
@@ -39,6 +42,13 @@ public:
   bool autosaves() const override {
     return true;
   }
+  // Quick saves in the field and its pages; one loads from the title too.
+  bool quickSaves() const override {
+    return true;
+  }
+  bool quickSaveReady(Core &core) const override;
+  bool quickLoadReady(Core &core) const override;
+  psx::state::NativeStatePort *nativeState(Core &core) const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }

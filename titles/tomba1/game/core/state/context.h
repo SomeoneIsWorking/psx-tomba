@@ -11,6 +11,7 @@
 #include "pad_mode.h"
 #include "screen_skip.h"
 #include "title_continue.h"
+#include "title_state.h"
 
 class Core;
 
@@ -30,6 +31,7 @@ public:
   TitleContinue titleContinue;
   AreaAutosave areaAutosave;
   AreaModelEnds areaModelEnds;
+  TitleState titleState{tasks, areaAutosave, titleContinue};
 };
 
 Context &context(Core &core);

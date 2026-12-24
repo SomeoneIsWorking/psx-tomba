@@ -22,14 +22,16 @@ add_library(
   "${TOMBA1_ROOT}/game/assets/title_art.cpp"
   "${TOMBA1_ROOT}/game/core/boot/cd_native_startup.cpp"
   "${TOMBA1_ROOT}/game/core/state/context.cpp"
+  "${TOMBA1_ROOT}/game/core/state/title_state.cpp"
   "${TOMBA1_ROOT}/game/core/debug/dev_life_loss.cpp"
   "${TOMBA1_ROOT}/game/core/debug/dev_camera_limit.cpp"
   "${TOMBA1_ROOT}/game/core/debug/dev_warp.cpp"
   "${TOMBA1_ROOT}/game/core/debug/debug_menu.cpp"
   "${TOMBA1_ROOT}/game/core/frame/screen_skip.cpp"
-  "${TOMBA1_ROOT}/game/core/input/button_page.cpp"
   "${TOMBA1_ROOT}/game/core/input/controls.cpp"
   "${TOMBA1_ROOT}/game/core/input/pad_mode.cpp"
+  "${TOMBA1_ROOT}/game/core/menu/game_options.cpp"
+  "${TOMBA1_ROOT}/game/core/menu/options_menu.cpp"
   "${TOMBA1_ROOT}/game/core/save/area_autosave.cpp"
   "${TOMBA1_ROOT}/game/core/save/save_file.cpp"
   "${TOMBA1_ROOT}/game/core/save/save_pages.cpp"
@@ -40,6 +42,7 @@ add_library(
   "${TOMBA1_ROOT}/game/core/boot/native_boot.cpp"
   "${TOMBA1_ROOT}/game/core/frame/stream_field_turn.cpp"
   "${TOMBA1_ROOT}/game/core/boot/sync_native.cpp"
+  "${TOMBA1_ROOT}/game/core/entry/overlay_natives.cpp"
   "${TOMBA1_ROOT}/game/core/entry/runtime.cpp"
   "${TOMBA1_ROOT}/game/core/entry/identity.cpp"
   "${TOMBA1_ROOT}/game/render/backdrop_ring.cpp"
@@ -58,6 +61,7 @@ add_library(
   "${TOMBA1_ROOT}/game/render/painted_room.cpp"
   "${TOMBA1_ROOT}/game/render/sprite_frame.cpp"
   "${TOMBA1_ROOT}/game/render/sprite_parts.cpp")
+psxport_add_menu_skin(tomba1_runtime NAME tomba1 DIR "${TOMBA1_ROOT}/assets/menu")
 set_target_properties(tomba1_runtime PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 # The catalog includes only tomba1/game/core/entry/ (tomba1::Runtime, the identity) through titles/;
 # every other concept directory is private to the library and to Tomba! 1's own tests.
@@ -66,6 +70,7 @@ set(TOMBA1_PRIVATE_INCLUDE_DIRS
     "${TOMBA1_ROOT}/game/core/debug"
     "${TOMBA1_ROOT}/game/core/frame"
     "${TOMBA1_ROOT}/game/core/input"
+    "${TOMBA1_ROOT}/game/core/menu"
     "${TOMBA1_ROOT}/game/core/save"
     "${TOMBA1_ROOT}/game/core/boot"
     "${TOMBA1_ROOT}/game/core/task"

@@ -83,7 +83,7 @@ public:
   EngineCd cd;
   sched::Scheduler scheduler; // after `cd`, which it holds slot 2 for
   BootCards bootCards;        // the publisher cards before the first game frame
-  TitleState titleState{cd, scheduler, drawReplay, bootCards};
+  TitleState titleState{cd, scheduler, drawReplay, bootCards, bossFight};
   Audio audio;
   native::NativeOverrideCatalog nativeOverrides;
 };

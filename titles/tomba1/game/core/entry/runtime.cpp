@@ -1,8 +1,6 @@
 #include "runtime.h"
 
 #include "area_model_blocks.h"
-#include "backdrop_ring.h"
-#include "button_page.h"
 #include "cd_native_startup.h"
 #include "context.h"
 #include "controls.h"
@@ -11,23 +9,22 @@
 #include "event_title.h"
 #include "frame_driver.h"
 #include "game.h"
-#include "guest_code_module.h"
+#include "game_options.h"
 #include "guest_task_slots.h"
 #include "hud_anchor.h"
 #include "loading_card.h"
 #include "mesh_chunk.h"
 #include "mesh_draw.h"
 #include "native_boot.h"
-#include "native_dispatch.h"
 #include "object_cull.h"
-#include "overhead_room.h"
-#include "overlay_sprite_groups.h"
+#include "options_menu.h"
+#include "overlay_natives.h"
 #include "platform_hle.h"
-#include "save_pages.h"
 #include "sprite_parts.h"
 #include "sync_native.h"
 #include "title_continue.h"
 #include "tomba1/game/assets/title_art.h"
+#include "tomba1_menu_skin.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -45,22 +42,6 @@ constexpr psx::cd::StockCommandWorkArea kCdWorkArea{.lastPositionAddress = kCdLa
                                                     .lastModeAddress = kCdLastMode,
                                                     .lastCommandAddress = kCdLastCommand,
                                                     .statusAddress = kCdDriveStatus};
-
-// Where the load-list walker 0x80021D70 places a type-0xF0 entry: the code module resident code
-// calls into (jal 0x800E7D5C from 0x80019A7C and 0x80019A94).
-constexpr std::uint32_t kCodeModuleBase = 0x800E7388u;
-
-// Binds a native function at an address under the image that owns it now.
-InstallOverride installerFor(Core &core) {
-  return [&core](std::uint32_t address, std::string_view name, psx::cpu::NativeFunction function) {
-    const auto identity = core.imageCatalog().resolve(address);
-    if (!identity) {
-      lucent::error("tomba1-runtime", "cannot bind '{}' at ambiguous guest address 0x{:08X}", name, address);
-      return false;
-    }
-    return core.nativeDispatcher().install({{*identity, address}, name, function});
-  };
-}
 
 } // namespace
 
@@ -93,7 +74,7 @@ void Runtime::registerOverrides(Game &game) {
       install(kDmaCallbackEntry, "dmaCallbackOverride", dmaCallbackOverride) && installMeshDraw(install) &&
       installSpriteParts(install) && installHudAnchor(install) && installLoadingCard(install) &&
       installObjectCull(install) && installEventTitle(install) && installAreaModelBlocks(install) &&
-      TitleContinue::installResident(install);
+      TitleContinue::installResident(install) && OptionsMenu::installResident(install);
   if (!installed) {
     lucent::error("tomba1-runtime", "native override registration refused");
     std::abort();
@@ -120,20 +101,28 @@ psx::input::TouchLayout Runtime::touchLayout() const {
   return tomba1::touchLayout();
 }
 
+std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
+  return GameOptions::settings();
+}
+
+const psx::ui::MenuSkin *Runtime::menuSkin() const {
+  return &tomba1_menu::skin;
+}
+
 void Runtime::stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &landing) {
-  if (landing.destination != kCodeModuleBase) {
-    return;
-  }
-  const auto content = psx::code_module::publishStockReadLanding(core, landing);
-  if (content && !(installOverlaySpriteGroups(installerFor(core), content->identity) &&
-                   BackdropRing::install(installerFor(core), content->identity) &&
-                   OverheadRoom::install(installerFor(core), content->identity) &&
-                   SavePages::installOverlay(installerFor(core), content->identity) &&
-                   ButtonPage::installOverlay(installerFor(core), content->identity) &&
-                   TitleContinue::installOverlay(installerFor(core), content->identity))) {
-    lucent::error("tomba1-runtime", "overlay override registration refused for SHA-256 {}", content->hex);
-    std::abort();
-  }
+  OverlayNatives::landed(core, landing);
+}
+
+psx::state::NativeStatePort *Runtime::nativeState(Core &core) const {
+  return &context(core).titleState;
+}
+
+bool Runtime::quickSaveReady(Core &core) const {
+  return TitleState::inField(core);
+}
+
+bool Runtime::quickLoadReady(Core &core) const {
+  return quickSaveReady(core) || OptionsMenu::onTitle(core);
 }
 
 std::unique_ptr<psx::game::FrameDriver> Runtime::createFrameDriver(Game &game) {

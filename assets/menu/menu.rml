@@ -17,7 +17,7 @@
 				<select-button open="world" help="Water, fire, shadows and how far you can see."><key>World</key></select-button>
 				<select-button open="gameplay" help="Bosses, attacks and what your suits can do."><key>Gameplay</key></select-button>
 				<select-button open="controls" help="Keys, controller buttons, co-op and touch controls."><key>Controls</key></select-button>
-				<select-button open="saves" help="Go back to one of the last automatic saves."><key>Saves</key></select-button>
+				<select-button open="saves" help="Quick saves, and backups of the automatic saves."><key>Saves</key></select-button>
 				<select-button open="more" help="Another game, debug tools, and about this build."><key>More</key></select-button>
 				<select-button action="quit" help="Closes the game. Anything since the last save is lost."><key>Quit</key></select-button>
 			</pane>
@@ -81,6 +81,8 @@
 
 			<pane id="controls" title="Controls">
 				<select-button adjust="title:charles_coop" help="A second player joins as Charles."><key>Co-op Charles</key><value></value></select-button>
+				<select-button adjust="title:speed_up" help="How fast the game runs while the Speed Up key is down."><key>Speed up</key><value></value></select-button>
+				<select-button adjust="title:speed_up_switch" help="Hold the key, or press it to turn the speed on and off."><key>Speed up key</key><value></value></select-button>
 				<select-button toggle="touch_controls" help="Shows buttons on a touch screen."><key>Touch controls</key><value></value></select-button>
 				<div id="key_bindings"></div>
 			</pane>
@@ -92,6 +94,10 @@
 			</pane>
 
 			<pane id="saves" title="Saves" class="list">
+				<select-button action="quick_save" help="Keeps this very moment. Your saves in the game stay as they are."><key>Quick save</key></select-button>
+				<select-button action="quick_load" help="Goes back to the last quick save."><key>Quick load</key></select-button>
+				<select-button action="quick_load_older" help="Goes back to the quick save before the last."><key>Older quick save</key></select-button>
+				<select-button action="quick_load_undo" help="Goes back to the moment before the last quick load."><key>Undo quick load</key></select-button>
 				<select-button action="restore_autosave_1" help="Loads the automatic save before the newest one."><key>Last backup</key></select-button>
 				<select-button action="restore_autosave_2" help="Loads the automatic save two before the newest one."><key>Older backup</key></select-button>
 				<select-button action="restore_autosave_3" help="Loads the oldest automatic save that is kept."><key>Oldest backup</key></select-button>

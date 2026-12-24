@@ -5,6 +5,7 @@
 #include "cd/engine_cd.h"
 #include "core.h"
 #include "crt0_boot.h"
+#include "debug/dev_warp.h"
 #include "engine/engine.h"
 #include "entry/main_handoff.h"
 #include "entry/mod_settings.h"
@@ -245,6 +246,19 @@ void Runtime::bootInit(Core &core) {
 
 psx::game::TitleAudio *Runtime::audio(Core &core) const {
   return &sessionOf(&core).audio;
+}
+
+std::uint32_t Runtime::touchButtonsShown(Core &core) const {
+  return tomba::touchButtonsShown(inv(&core));
+}
+
+bool Runtime::quickSaveReady(Core &core) const {
+  return sessionOf(&core).scheduler.slotOnFiber() < 0 && DevWarp::phase(core) == DevWarp::Phase::Running;
+}
+
+bool Runtime::quickLoadReady(Core &core) const {
+  const Session &session = sessionOf(&core);
+  return session.bootCards.finished() && session.scheduler.slotOnFiber() < 0;
 }
 
 psx::state::NativeStatePort *Runtime::nativeState(Core &core) const {

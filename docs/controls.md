@@ -46,7 +46,9 @@ that the key that goes on is the same everywhere.
 | Suit Choices (Items) | C, Right Shift | the Items page names the key |
 | Confirm | Enter | Space does too |
 | Back | Backspace | E and the left button do too |
-| Pause | P | Esc opens the port's menu |
+| Pause | P | Esc opens the port's menu, and the game waits behind it |
+| Speed up the whole game | the key left of 1 | Tab, its place in other games, is Items here |
+| Quick save, quick load | F5, F9 | as in PC games |
 
 K, L, J and I are where versions before had the four face buttons, so a player used to them, or one who plays with the arrow keys and no
 mouse, still has every action.
@@ -60,14 +62,17 @@ list, which was theirs there, is the SORT cell under it.)
 
 ## Touch screen
 
-A stick stands where the left thumb lands. Under the right thumb: Jump, large, the weapon beside it, Dash above, Talk between them (the same as
-the weapon, for a player who looks for it), and the next weapon farther out. Pause, Items and the port's menu are small, in the top
-right corner, away from the health gauge.
+A stick stands where the left thumb lands. Under the right thumb there are three buttons: Jump, large, the weapon beside it and Dash above.
+A fourth, the next weapon, shows once he carries two.
+The weapon also talks, reads and opens doors, since both are Circle in the original. Pause and Items are small, in the top right corner. They
+stand beside the 4:3 picture on a phone, and no control stands in the top left corner, where the health display is.
+A gauge anywhere else stays at its 4:3 place while they show, so nothing covers it.
 
 - **Dash** stays on after a tap and goes off with the next, because one thumb cannot hold it and jump. A longer press lets go with the finger.
 - A scene speeds up only when Dash was off at some point in it, so a dash left on does not rush the story.
 - Every button can be moved, taken off and resized.
-- The suit choices have no button: the port's menu holds them too (Gameplay, Abilities).
+- The suit choices have no button: the port's menu holds them too (Gameplay, Abilities). A button for Talk alone can be added
+  under Move Touch Buttons.
 
 ## The old "Jump button" setting
 

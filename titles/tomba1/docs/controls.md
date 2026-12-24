@@ -43,7 +43,9 @@ Menus choose with Cross and go back with Circle.
 | Items | Tab, I | |
 | Map, Events, Status | M | the map is what a player looks for in it |
 | Confirm, Back | Enter, Backspace | Space and the weapon's keys do the same |
-| Pause | P | Esc opens the port's menu |
+| Pause | P | Esc opens the port's menu, and the game waits behind it |
+| Speed up the whole game | the key left of 1 | Tab, its place in other games, is Items here |
+| Quick save, quick load | F5, F9 | as in PC games |
 
 K, L, J and I are where versions before had the four face buttons. The keys are Tomba! 2's wherever the action is the same.
 
@@ -54,15 +56,17 @@ trigger also uses the weapon and the left one also dashes**, so the thumb can st
 
 ## Touch screen
 
-A stick stands where the left thumb lands. Under the right thumb: Jump, large, the weapon beside it, Dash above, Talk between them, and Look farther
-out, held while the stick goes up or down. Pause, items, the map and the port's menu are small, in the top
-right corner; the port's covers the word AP there, and like every button it can be moved.
+A stick stands where the left thumb lands. Under the right thumb there are four buttons: Jump, large, the weapon beside it, Dash above and
+Talk between them. In the top right corner Pause and the list of pages are small. The list holds Item, Event, Status and Map, so Items has no
+button of its own. Look is rare and only shows more of the picture. Both can be added under Move Touch Buttons. The buttons at the top stand beside the 4:3 picture on
+a phone. Health and weapon keep the top left corner, where no control stands; the other gauges stay at their 4:3 place while the buttons
+show, so nothing covers them.
 
 - **Dash** stays on after a tap and goes off with the next, because one thumb cannot hold it and jump.
-- **Talk and Dash together**: both are Square, so a Talk pressed while Dash is on would be no new press. `PadMode` lets go of Square for
+- **Talk and Dash have a button each**, though both are Square: a dash stays on, a talk or a swimming stroke is a tap that ends. So a Talk pressed while Dash is on would be no new press, and `PadMode` lets go of Square for
   one frame then, on the keyboard too.
 
 ## The game's own button page
 
-Options, Buttons turned through six layouts. The row now opens the port's menu (`ButtonPage`), and the game always runs its first
-layout: under another one, "Jump" in the port's menu would do something else.
+The original's Options had a page that turned through six button layouts. Options now opens the port's menu, whose Controls page sets each
+action by itself, and the game always runs its first layout: under another one, "Jump" in the port's menu would do something else.

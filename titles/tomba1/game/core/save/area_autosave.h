@@ -15,6 +15,14 @@ public:
   // Once per frame, after the scheduled tasks ran.
   void afterTasks(Core &core);
 
+  // Whether an arrival is due, for a machine state.
+  bool transiting() const {
+    return transiting_;
+  }
+  void resume(bool transiting) {
+    transiting_ = transiting;
+  }
+
 private:
   static void write(Core &core);
 

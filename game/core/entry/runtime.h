@@ -37,6 +37,7 @@ public:
   std::uint32_t padPorts() const override;
   psx::input::KeyLayout keyLayout() const override;
   psx::input::TouchLayout touchLayout() const override;
+  std::uint32_t touchButtonsShown(Core &core) const override;
   // The pad decoder FUN_800524B4 takes ID 0x73 (type 7) and reads the left stick at buffer +6 and +7.
   bool analogPad() const override {
     return true;
@@ -46,6 +47,12 @@ public:
   bool autosaves() const override {
     return true;
   }
+  // Quick saves in the field and its pages; one loads from the title too.
+  bool quickSaves() const override {
+    return true;
+  }
+  bool quickSaveReady(Core &core) const override;
+  bool quickLoadReady(Core &core) const override;
   bool sealedFrameIsCut(Core &core) const override;
   psx::present::ReplayFrame *replayFrame(Core &core) override;
   int displayHeight() const override;

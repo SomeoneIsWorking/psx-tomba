@@ -1,7 +1,6 @@
 # 0014: a bug report's machine state cannot be loaded
 
-Status: open (2026-12-10). Owner: `tomba1::Runtime` (`titles/tomba1/game/core/entry/runtime.h`), which offers no
-`nativeState`.
+Status: resolved (2026-12-24, plan 0180). Owner: `TitleState` (`titles/tomba1/game/core/state/title_state.h`).
 
 ## Observed
 `PSXPORT_LOAD_STATE=<report>/state.bin` with report `20261210-090352` (the Save page) logs
@@ -16,3 +15,7 @@ is in the state, so after a load the slots are the fresh session's. Tomba! 2 sav
 ## Needed
 A Tomba! 1 state section for the task slots (and `DiscLoader`, `ScreenSkip`, `DevWarp` progress), with the overlay
 natives rebound to the restored image in `restored`. States written before it stay unloadable.
+
+## Fix
+`TitleState` carries the task slots, and `OverlayNatives` binds the area overlay's natives to the restored image. States written before it
+stay unloadable.

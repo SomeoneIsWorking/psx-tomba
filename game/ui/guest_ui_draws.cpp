@@ -31,28 +31,31 @@ template <std::uint32_t Entry> void original(Core *c) {
 using Finish = void (*)(Core &, std::uint32_t, psx::present::HudElementPackets, int);
 
 // What `draw` emits, anchored, then `done` given its packets and the columns they moved.
-template <class Draw> void anchorElement(Core &c, Draw draw, Finish done) {
+template <class Draw>
+void anchorElement(Core &c, Draw draw, Finish done, psx::present::HudRow row = psx::present::HudRow::Other) {
   const std::uint32_t first = render::PacketPool(c).cursor();
   draw();
-  const int dx = GuestUiDraws::anchorDrawn(c, first);
+  const int dx = GuestUiDraws::anchorDrawn(c, first, row);
   if (done != nullptr) {
     done(c, FrameDriver::otHead(c), {.first = first, .end = render::PacketPool(c).cursor()}, dx);
   }
 }
 
-template <std::uint32_t Entry, Finish Done = nullptr> void anchored(Core *c) {
+template <std::uint32_t Entry, Finish Done = nullptr, psx::present::HudRow Row = psx::present::HudRow::Other>
+void anchored(Core *c) {
   anchorElement(
       *c,
       [c] {
         original<Entry>(c);
       },
-      Done);
+      Done,
+      Row);
 }
 
 // The player's gauge, then a boss fight's hit points in the same art at the right.
 void vitalityGauge(Core *c) {
   const std::uint32_t block = c->r[psx::cpu::kA0];
-  anchored<kVitalityGauge, VitalityGauge::finish>(c);
+  anchored<kVitalityGauge, VitalityGauge::finish, psx::present::HudRow::Top>(c);
   if (const auto gauge = sessionOf(c).bossFight.gauge(*c)) {
     anchorElement(
         *c,
@@ -65,9 +68,9 @@ void vitalityGauge(Core *c) {
 
 } // namespace
 
-int GuestUiDraws::anchorDrawn(Core &c, std::uint32_t first) {
+int GuestUiDraws::anchorDrawn(Core &c, std::uint32_t first, psx::present::HudRow row) {
   const psx::present::HudElementPackets element{.first = first, .end = render::PacketPool(c).cursor()};
-  return psx::present::anchorHudElement(c, FrameDriver::otHead(c), element, kCentreColumn);
+  return psx::present::anchorHudElement(c, FrameDriver::otHead(c), element, kCentreColumn, row);
 }
 
 void GuestUiDraws::install(native::NativeOverrideCatalog &natives) {

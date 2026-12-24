@@ -5,6 +5,7 @@
 #include "guest_abi.h"
 #include "guest_call.h"
 #include "guest_task_slots.h"
+#include "options_menu.h"
 #include "overlay_images.h"
 #include "r3000.h"
 #include "resumable_guest_call.h"
@@ -100,6 +101,7 @@ void TitleContinue::padInput(Core *core) {
   psx::cpu::callOriginalResumingToReturn(*core, "TitleContinue::padInput", kUpdatePadInput, core->r[kRa]);
   context(*core).padMode.afterRead(*core);
   context(*core).titleContinue.menuInput(*core);
+  OptionsMenu::titleInput(*core);
 }
 
 void TitleContinue::menuInput(Core &core) {

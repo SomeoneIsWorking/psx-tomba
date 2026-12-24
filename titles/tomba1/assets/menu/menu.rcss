@@ -1,0 +1,216 @@
+/* After the game's own menus: the pause menu's pale box in a cream and a brown line, black handwriting and a yellow bar
+   on the chosen row, and the item screen's wooden plank for the title. Lengths follow the window's height. */
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	width: 100%;
+	height: 100%;
+	font-family: "Patrick Hand";
+	font-size: 3.5vh;
+	color: #161018;
+	background-color: rgba(20, 20, 32, 45%);
+}
+
+@spritesheet box {
+	src: box.png;
+	box: 0px 0px 192px 192px;
+	box-inner: 24px 24px 144px 144px;
+}
+
+@spritesheet plank {
+	src: plank.png;
+	plank: 0px 0px 1200px 150px;
+}
+
+@spritesheet arrow-left {
+	src: arrow_left.png;
+	arrow-left: 0px 0px 64px 64px;
+}
+
+@spritesheet arrow-right {
+	src: arrow_right.png;
+	arrow-right: 0px 0px 64px 64px;
+}
+
+panel {
+	display: flex;
+	flex-flow: column;
+	position: absolute;
+	top: 5vh;
+	bottom: 18vh;
+	left: 50%;
+	width: 112vh;
+	max-width: 96%;
+	margin-left: -56vh;
+	padding: 2.4vh 3vh 3vh 3vh;
+	decorator: ninepatch(box, box-inner, 2.2vh);
+}
+
+footer {
+	display: block;
+	position: absolute;
+	bottom: 3vh;
+	left: 50%;
+	width: 112vh;
+	max-width: 96%;
+	height: 13vh;
+	margin-left: -56vh;
+	padding: 2.2vh 3vh 0 3vh;
+	text-align: center;
+	decorator: ninepatch(box, box-inner, 2.2vh);
+}
+
+#page_title {
+	flex: 0 0 auto;
+	height: 10.5vh;
+	margin: 0 0 2vh 0;
+	font-family: "Caveat Brush";
+	font-size: 6.6vh;
+	line-height: 10vh;
+	text-align: center;
+	color: #140A04;
+	decorator: image(plank fill);
+}
+
+#update_notice {
+	flex: 0 0 auto;
+	text-align: center;
+	font-size: 2.8vh;
+	color: #8C1408;
+	margin-bottom: 1vh;
+}
+
+content {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 0 2vh;
+	overflow: hidden;
+}
+
+pane {
+	display: none;
+	flex: 1 1 0;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+pane:shown {
+	display: block;
+}
+
+select-button {
+	display: flex;
+	align-items: center;
+	height: 5.4vh;
+	padding: 0 2vh;
+	cursor: pointer;
+	tab-index: auto;
+	focus: auto;
+}
+
+select-button:hover {
+	background-color: rgba(255, 250, 200, 55%);
+}
+
+select-button:focus {
+	background-color: rgba(240, 224, 60, 88%);
+}
+
+key {
+	flex: 1 1 0;
+	white-space: nowrap;
+}
+
+value {
+	flex: 0 0 42vh;
+	text-align: center;
+	white-space: nowrap;
+	color: #7A1206;
+}
+
+select-button:focus value {
+	decorator: image(arrow-left contain left center), image(arrow-right contain right center);
+}
+
+/* A page of plain choices, centred as the pause menu's are. */
+pane.list select-button {
+	width: 58vh;
+	height: 7vh;
+	margin: 0 auto;
+	font-size: 5vh;
+}
+
+pane.list key {
+	text-align: center;
+}
+
+.section-heading {
+	display: block;
+	margin: 0.6vh 0 0.4vh 1vh;
+	font-family: "Caveat Brush";
+	font-size: 4vh;
+	color: #7A1206;
+}
+
+.section-heading.spaced {
+	margin-top: 2vh;
+}
+
+.readout {
+	display: block;
+	padding: 0.8vh 2vh 0 2vh;
+	font-size: 2.6vh;
+	color: #4A4256;
+}
+
+#about p {
+	text-align: center;
+	margin: 1vh 0;
+	word-break: break-word;
+}
+
+#update_details {
+	white-space: pre-line;
+}
+
+#row_help {
+	height: 4.4vh;
+	font-size: 3.2vh;
+	white-space: nowrap;
+}
+
+.keys {
+	font-size: 2.7vh;
+	color: #4A4256;
+}
+
+glyph {
+	margin: 0 0.15em 0 0.7em;
+	font-family: PromptFont;
+	font-weight: normal;
+	font-size: 1.25em;
+	color: #161018;
+}
+
+scrollbarvertical {
+	width: 1vh;
+}
+
+scrollbarvertical slidertrack {
+	background-color: rgba(60, 40, 10, 20%);
+}
+
+scrollbarvertical sliderbar {
+	width: 1vh;
+	min-height: 4vh;
+	background-color: #966208;
+}
+
+scrollbarvertical sliderarrowdec,
+scrollbarvertical sliderarrowinc {
+	height: 0;
+}

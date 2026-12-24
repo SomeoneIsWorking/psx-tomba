@@ -11,11 +11,14 @@ Frame loop: owned. `tomba1::FrameDriver` runs the guest task pass and delivers t
 | owner | path | owns |
 |---|---|---|
 | `tomba1::identity` | `titles/tomba1/game/core/entry/identity.h` | Size, SHA-256, PS-X EXE header and disc facts from `titles/tomba1/executable.json`; the host extracts the executable to `scratch/bin/tomba1/` |
-| `tomba1::Runtime` | `titles/tomba1/game/core/entry/runtime.h` | The `GameRuntime`: stock VSync, libcd, libgte and pad buffers, the native overrides, session, frame driver, Record path, widescreen policy, the code-module landing at `0x800E7388`, the user-data folder `tomba1` (card and bug reports); the displayed height, 224 lines; the only headers `tomba1_runtime` exports |
+| `tomba1::Runtime` | `titles/tomba1/game/core/entry/runtime.h` | The `GameRuntime`: stock VSync, libcd, libgte and pad buffers, the native overrides, session, frame driver, Record path, widescreen policy, the user-data folder `tomba1` (card and bug reports); the displayed height, 224 lines; the only headers `tomba1_runtime` exports |
 | `Context` | `titles/tomba1/game/core/state/context.h` | Per-Game title state: the task slots |
 | `PadMode` | `titles/tomba1/game/core/input/pad_mode.h` | The pad kind answered (`Runtime::padAnswer`), in the host's packet and on the controller port: a digital pad while the d-pad is used and the left stick rests, analog once the stick moves, since the analog decoder `0x800288C4` drops the d-pad |
 | `keyLayout`, `touchLayout` | `titles/tomba1/game/core/input/controls.h` | The actions with their keys, controller buttons and touch buttons (`titles/tomba1/docs/controls.md`, plan 0178); `PadMode` also gives Talk a press of its own while Dash is held |
-| `ButtonPage` | `titles/tomba1/game/core/input/button_page.h` | OPTSUB00's button layout page opens the port's menu; the layout stays the first |
+| `OptionsMenu` | `titles/tomba1/game/core/menu/options_menu.h` | Opens the port's menu (`titles/tomba1/assets/menu/`, its pictures drawn by `tools/art/tomba1_menu.py`) from OPTIONS on the title and from an Options row in the pause menu (`0x8001D6C0`, drawn by `0x8004F5A4`); the title's idle timer waits meanwhile (plan 0173) |
+| `TitleState` | `titles/tomba1/game/core/state/title_state.h` | The save-state section: the task slots; a quick save is taken in the field only (`inField`) |
+| `OverlayNatives` | `titles/tomba1/game/core/entry/overlay_natives.h` | The natives of the code module at `0x800E7388`, bound at its read and again after a loaded state |
+| `GameOptions` | `titles/tomba1/game/core/menu/game_options.h` | Message speed and speakers as settings of the port's menu, written to the guest's bytes at each frame start |
 | `runNativeBootPrefix` | `titles/tomba1/game/core/boot/native_boot.h` | The finite boot prefix up to retail main's outer loop |
 | `initializeSynchronousCd`, CD overrides | `titles/tomba1/game/core/boot/cd_native_startup.h` | CD startup and the CdControl/CdControlF/CdSync/CdReady overrides over `StockLibcd`, and where libcd keeps its last command and drive status (psxport issue 0272) |
 | `bindTitleLibraryOwners` | `titles/tomba1/game/core/boot/sync_native.h` | The stock library bindings, the DMACallback entry (prior pointer and DICR write) and the GPU timeout leaves |

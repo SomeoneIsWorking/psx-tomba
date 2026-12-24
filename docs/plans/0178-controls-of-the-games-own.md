@@ -1,7 +1,7 @@
 ---
 id: 0178
 title: Both games have controls of their own on keyboard and mouse, controller and touch
-status: in-progress
+status: done
 created: 2026-12-24
 ---
 
@@ -29,4 +29,7 @@ Tomba! 2's and Tomba! 1's part of psxport plan 0282, which holds the user's deci
 - Tomba! 1: the Controls page; jump, weapon, Items, the page list by M, pause; Talk while Dash is held is a new press to the game; touch: jump, and
   Dash, which stays on.
 
-Not seen: Space turning a page of talk and the scene speed-up after Dash was let go (Tomba! 2), swimming strokes (Tomba! 1), a real phone.
+Later that day, with fewer touch buttons, at 2400x1080 with the picture as wide as the screen: no button lies over a gauge of either game. Next Weapon shows
+once he carries two (Tomba! 2). Space turns the pages of the opening's talk (Tomba! 2).
+
+Not seen: the scene speed-up after Dash was let go (Tomba! 2), swimming strokes (Tomba! 1), a real phone.

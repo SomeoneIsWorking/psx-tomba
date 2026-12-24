@@ -69,6 +69,17 @@ int Inventory::count(int item) const {
   }
   return core->mem_r8(INV_COUNT + (uint32_t)item);
 }
+int Inventory::weaponsCarried() const {
+  constexpr std::uint32_t kWeaponRing = 0x8009D284u; // {s16 item, s16} in the order the buttons turn it
+  constexpr std::uint32_t kEntryBytes = 4u;
+  constexpr std::uint32_t kWeapons = 10u;
+  int carried = 0;
+  for (std::uint32_t i = 0; i < kWeapons; ++i) {
+    carried += has(core->mem_r16s(kWeaponRing + (i * kEntryBytes)));
+  }
+  return carried;
+}
+
 int Inventory::has(int item) const {
   return count(item) > 0;
 }

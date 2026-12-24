@@ -3,8 +3,11 @@
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "frame/frame_driver.h"
 #include "guest_abi.h"
 #include "guest_ordering_table.h"
+#include "guest_widescreen_projection.h"
+#include "hud_anchor_packets.h"
 #include "libgpu_draw_mode.h"
 #include "list_job.h"
 #include "render/crop_layers.h"
@@ -19,6 +22,8 @@ constexpr std::uint32_t kClock = 0x1F80017Cu;   // u16
 constexpr std::int32_t kWorldPerPixel = 182;
 constexpr std::int32_t kMarkerLeft = 0xEC;
 constexpr std::uint16_t kBlinkBit = 2;
+// The touch screen's weapon button reaches over the map's last columns.
+constexpr int kTouchClearance = 16;
 
 constexpr std::uint32_t kBucket = 4u;
 constexpr std::uint32_t kSpriteBytes = 0x14u;
@@ -93,6 +98,11 @@ constexpr std::uint32_t kFrameBytes = 0x30u;
 constexpr GuestFrameSpill kSpills[5] = {{19, 0x24}, {31 /*ra*/, 0x28}, {18, 0x20}, {17, 0x1C}, {16, 0x18}};
 constexpr std::uint32_t kWindowArg = 0x10u;
 
+// The touch controls show beside a widened picture: they keep the gauges out of the right margin.
+bool besideTouchControls(Core &core) {
+  return psx::present::frameWindows(core).drawn.right > 0 && psx::present::hudMargins(core).right == 0;
+}
+
 template <std::uint32_t Variant> void emitForGuest(Core *core) {
   const Layout &layout = kLayouts[Variant];
   const ListCall call{
@@ -101,6 +111,10 @@ template <std::uint32_t Variant> void emitForGuest(Core *core) {
   const std::uint32_t first = PacketPool(*core).cursor();
   AreaMap::emit(*core, call, Variant);
   GuestUiDraws::anchorDrawn(*core, first);
+  if (besideTouchControls(*core)) {
+    psx::present::moveHudElement(
+        *core, FrameDriver::otHead(*core), {.first = first, .end = PacketPool(*core).cursor()}, -kTouchClearance);
+  }
   // The down axis's scaling is the body's last mult; it leaves hi/lo guest-visible.
   psx::cpu::multiply(core, core->mem_r16s(layout.down) - layout.downOrigin, static_cast<std::int32_t>(0xB40B40B5u));
 }

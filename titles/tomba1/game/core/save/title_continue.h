@@ -25,6 +25,11 @@ public:
 
   // Once per frame, before the scheduled tasks run.
   void beforeTasks(Core &core);
+  // A loaded state replaced the game: the next title menu looks at the card anew.
+  void forget() {
+    scanned_ = false;
+    armed_ = false;
+  }
 
 private:
   static void padInput(Core *core);

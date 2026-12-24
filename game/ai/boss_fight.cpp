@@ -1,6 +1,7 @@
 // game/ai/boss_fight.cpp — BossFight. See boss_fight.h.
 #include "ai/boss_fight.h"
 
+#include "blob_codec.h"
 #include "core.h"
 #include "entry/mod_settings.h"
 #include "entry/session.h"
@@ -230,6 +231,28 @@ std::optional<BossFight::Gauge> BossFight::gauge(Core &core) const {
 // into one equal part per throw, rounded down. A hit that crosses several marks owes a stun for each.
 int BossFight::stunMark(int throwsLeft) const {
   return (ModSettings::bossHitPoints() * std::max(throwsLeft - 1, 0)) / std::max<int>(throws_, 1);
+}
+
+void BossFight::save(psx::platform::BlobWriter &out) const {
+  out.u32(pig_);
+  out.u8(area_);
+  out.u32(static_cast<std::uint32_t>(static_cast<std::int32_t>(throwsLeft_)));
+  out.u32(static_cast<std::uint32_t>(throws_));
+  out.u32(static_cast<std::uint32_t>(hitPoints_));
+  out.boolean(stunned_);
+  out.boolean(idleStarting_);
+  out.boolean(idled_);
+}
+
+void BossFight::load(psx::platform::BlobReader &in) {
+  pig_ = in.u32();
+  area_ = in.u8();
+  throwsLeft_ = static_cast<std::int16_t>(in.u32());
+  throws_ = static_cast<int>(in.u32());
+  hitPoints_ = static_cast<int>(in.u32());
+  stunned_ = in.boolean();
+  idleStarting_ = in.boolean();
+  idled_ = in.boolean();
 }
 
 void BossFight::beforeTick(Core &core, std::uint32_t pig) {

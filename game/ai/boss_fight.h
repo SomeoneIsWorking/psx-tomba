@@ -7,6 +7,11 @@
 
 class Core;
 
+namespace psx::platform {
+class BlobReader;
+class BlobWriter;
+} // namespace psx::platform
+
 namespace tomba::native {
 class NativeOverrideCatalog;
 } // namespace tomba::native
@@ -48,6 +53,14 @@ public:
   }
 
   static void registerOverrides(native::NativeOverrideCatalog &natives);
+
+  // For a machine state: hit points and stuns are not in the pig's own bytes.
+  void save(psx::platform::BlobWriter &out) const;
+  void load(psx::platform::BlobReader &in);
+  // A state without them: the fight counts again from full.
+  void forget() {
+    pig_ = 0;
+  }
 
 private:
   int stunMark(int throwsLeft) const;
