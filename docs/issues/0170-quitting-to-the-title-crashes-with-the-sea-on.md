@@ -20,3 +20,7 @@ tables in RAM the title has reused. `SeaSector::sync` saw the seaside without it
 
 ## Shown 2026-12-22
 The same quit, which ended the old build at frame 195, goes on into the opening movie, whose picture shows.
+
+The crash report 20261215-211641 (Ally, build 3aaa1a81, `GroundSurface` from `SeaSector::extend`, a read at 0x80800000)
+is this defect: its log ends at the title, just after an attract demo, with the area back at 0. The cause it shares with
+0171, tables read by the current area's number instead of the loaded one, is fixed there.

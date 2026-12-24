@@ -27,9 +27,16 @@ constexpr std::uint32_t kFreeBase = 0x8014E944u;
 constexpr std::uint32_t kFreeEnd = 0x80157000u;
 // The area's own table pointer, kept in the free RAM's last word while the extension stands, so a state carries it.
 constexpr std::uint32_t kOwnTableAt = kFreeEnd - 4u;
-// Collision_areaInit (0x80048D3C) points the scratchpad's table slot at kAreaTable; the area's setup has run when they agree.
+// Collision_areaInit (0x80048D3C) points the scratchpad's table slot at kAreaTable; the area's setup has run when they
+// agree.
 constexpr std::uint32_t kLoadedTable = 0x1F8001C8u;
 constexpr std::uint32_t kAreaInit = 0x80048D3Cu;
+// The area whose code and tables stand in RAM: the area load (0x800452C0) writes it, and the game's reset (0x8007982C)
+// and the GAME stage's start (0x80108720) set 0xFF. A transition names the next area in kCurrentArea before that load.
+constexpr std::uint32_t kLoadedArea = 0x1F8001FFu;
+// The GAME stage's state once its start has run. A card load on the title (CRD 0x8018B1A4) copies the title's area
+// into kLoadedArea with nothing loaded, and only that start clears it.
+constexpr std::uint16_t kStageRunning = 2;
 // Tomba's node (the master G block) and its sector byte.
 constexpr std::uint32_t kTombaNode = 0x800E7E80u;
 constexpr std::uint32_t kSectorOf = 0x2Au;
@@ -264,6 +271,13 @@ void writeRun(Core &core, std::uint32_t rec, const Run &run, const CellLines &pl
   }
 }
 
+bool seasideStands(Core &core) {
+  const std::uint32_t stage = sched::taskSlotBase(0);
+  return core.mem_r32(stage + sched::kTaskEntry) == sched::kStageGameEntry &&
+         core.mem_r16(stage + sched::kStateMachine) == kStageRunning && AreaEntries::current(core) == kSeasideArea &&
+         core.mem_r8(kLoadedArea) == kSeasideArea;
+}
+
 } // namespace
 
 void SeaSector::extend(Core &core) {
@@ -344,15 +358,12 @@ void SeaSector::extend(Core &core) {
 }
 
 void SeaSector::sync(Core &core) {
-  // The title resets the area to this one's number and leaves the last area's table pointers over reused RAM.
-  if (core.mem_r32(sched::taskSlotBase(0) + sched::kTaskEntry) != sched::kStageGameEntry ||
-      AreaEntries::current(core) != kSeasideArea) {
+  if (!seasideStands(core)) {
     return;
   }
   const std::uint32_t table = core.mem_r32(kAreaTable);
-  // Before the first area load both slots are still zero; between a load and its setup the table is not yet the one
-  // the collision reads.
-  if (table == 0 || core.mem_r32(kLoadedTable) != table) {
+  // Between the load and the area's setup the table is not yet the one the collision reads.
+  if (core.mem_r32(kLoadedTable) != table) {
     return;
   }
   const bool extended = table == kFreeBase;
