@@ -103,9 +103,11 @@ std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game)
 }
 
 void Runtime::deliverPad(Core &core, const psx::input::PadDelivery &delivery) {
-  psx::input::PadDelivery read = delivery;
-  read.packet = context(core).padMode.packetFor(core, delivery.packet);
-  pad_.deliver(core, read);
+  pad_.deliver(core, delivery);
+}
+
+psx::input::PadPacket Runtime::padAnswer(Core &core, const psx::input::PadPacket &packet) {
+  return context(core).padMode.packetFor(core, packet);
 }
 
 void Runtime::stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &landing) {
