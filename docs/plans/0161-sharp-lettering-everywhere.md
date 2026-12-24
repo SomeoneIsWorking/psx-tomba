@@ -1,7 +1,7 @@
 ---
 id: 0161
 title: Sharp lettering for the text that is still bitmap
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -24,4 +24,7 @@ Progress (2026-12-22): every item above has its font in `game/ui/text_fonts.h` a
 
 - Shown in the running port (20261220-211822's state): the score numbers, "Full!!", the area name's letters, the wide
   message font and the gauge's number.
-- To show: Load, Save and "Game Over!", the pause tabs.
+- Shown 2026-12-24 (Ally, hidden, ires 0, 3840x2160 sink, 21:9 setting): Load on the pause menu's Load data page, Save on
+  the save page, "Game Over!" after `gameover`, and Items, Event, Status and Help, each both chosen and not. All draw
+  sharp in the game's colours and places; nothing needed a fix. The save page was opened by writing the game's page
+  number (`sm[0x6B]` = 8), the others by their buttons.
