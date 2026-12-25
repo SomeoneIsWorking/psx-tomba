@@ -66,6 +66,18 @@ std::uint32_t PacketPool::reserve(std::uint32_t bytes) const {
   return reserve(cursor(), bytes);
 }
 
+void PacketPool::makeRoom(Core &core) {
+  const PacketPool pool(core);
+  const std::uint32_t cursor = pool.cursor() | 0x80000000u;
+  if (cursor < kBase + kHandOver) {
+    return;
+  }
+  const OrderingTable table = OrderingTable::active(core);
+  core.hostPackets.takeOver(
+      core, table.slot(static_cast<std::uint32_t>(OrderingTable::kFarthestBucket)), kBase, cursor);
+  pool.setCursor(kBase & 0xFFFFFFu);
+}
+
 std::uint32_t PacketPool::allocate(std::uint32_t bytes) const {
   const std::uint32_t packet = reserve(bytes);
   setCursor(packet + bytes);

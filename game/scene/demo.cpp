@@ -655,6 +655,12 @@ static void demo_frame_s7(Core *c) {
     c->mem_w8(sm + 0x6e, ne < 3 ? ne : 0); // sm[0x6e]++ wrap<3 -> {0,1,2}
   } else if (phase == 1) {
     // PHASE1 0x80106d4c — run one frame of the attract item, then count down sm[0x5a].
+    // A door Tomba reaches asks GAME's field machine for the room swap (FUN_80026AD0: sm[0x4c] = 3), which the attract
+    // never runs, so the next picture would draw the swapped room's records: the item ends there (issue 0189).
+    if (c->mem_r16(sm + 0x4c) != 0) {
+      c->mem_w16(sm + 0x4a, 2);
+      return;
+    }
     if (c->mem_r16(0x1f80017cu) & 0x10) {
       psx::cpu::callGuestNow(*c, __func__, 0x80079374u); // optional draw (gated)
     }

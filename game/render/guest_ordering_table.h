@@ -106,6 +106,10 @@ public:
 
   std::uint32_t cursor() const;
   void setCursor(std::uint32_t address) const;
+  // Between two draws: once the pass holds kHandOver bytes, its packets go to the host's store at their place in the
+  // published OT (HostPackets::takeOver) and the pool starts over. A long view at 16:9 fills both pools (issue 0188).
+  static void makeRoom(Core &core);
+  static constexpr std::uint32_t kHandOver = 0x18000u;
   // `packet`; aborts first when `bytes` written from it would pass kEnd.
   std::uint32_t reserve(std::uint32_t packet, std::uint32_t bytes) const;
   // The packet at the cursor, reserved for `bytes`.

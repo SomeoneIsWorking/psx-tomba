@@ -129,6 +129,7 @@ void Render::cmdListDispatch() {
                          // on the immediate-return path below, exactly like gen.
   const uint32_t node = c->r[4];
   const uint32_t flag = c->r[5];
+  tomba::render::PacketPool::makeRoom(*c);
   // A replaced part's packets go into the OT when the node's draw ends, however it ends.
   struct PlayerModelDraw {
     Core &core;

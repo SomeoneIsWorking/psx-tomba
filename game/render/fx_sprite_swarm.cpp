@@ -120,6 +120,9 @@ void FxSpriteSwarm::particles(const psx::present::EmitMemory &memory, const rend
   const uint32_t node = call.list;
   const uint32_t particles = particleCount(memory, node);
   for (uint32_t index = 0; index < particles; index++) {
+    if (!memory.hosted()) {
+      render::PacketPool::makeRoom(memory.core());
+    }
     const uint32_t particle = node + kParticleArray + index * kParticleStride;
     if (!publish.projectAnchor({.worldXY = memory.mem_r32(particle + kPartPosXY),
                                 .worldZ = memory.mem_r32(particle + kPartPosZ),

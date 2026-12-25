@@ -106,6 +106,7 @@ void FarGround::draw(Core &core,
   packets_.clear();
   words_.clear();
   places_.clear();
+  PacketPool::makeRoom(core);
   const PacketPool pool(core);
   const std::uint32_t start = pool.cursor();
   // The emitters link each record; the links go to a table of their own at the end of the pool, which
