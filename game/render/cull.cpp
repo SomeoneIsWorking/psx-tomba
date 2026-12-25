@@ -180,6 +180,9 @@ void Cull::performBaseCull() {
     for (std::vector<uint32_t> &queue : mInReach) {
       queue.clear();
     }
+    for (std::vector<uint32_t> &queue : mRefused) {
+      queue.clear();
+    }
     mOutsideView.clear();
     mWidenedTaken = false;
     mInReachTaken = false;
@@ -207,12 +210,18 @@ void Cull::performBaseCull() {
   } else if (R.widened && !mInReachTaken) {
     mInReach.at(R.queue - 1).push_back(obj);
   } else {
-    push(obj, R.queue - 1);
+    pushOrKeep(obj, R.queue - 1);
+  }
+}
+
+void Cull::pushOrKeep(uint32_t obj, int queue) {
+  if (!push(obj, queue)) {
+    mRefused.at(queue).push_back(obj);
   }
 }
 
 // The guest's queue push: a stack growing downward, refused at the cap.
-void Cull::push(uint32_t obj, int queue) {
+bool Cull::push(uint32_t obj, int queue) {
   Core *c = core;
   const int32_t cnt = c->mem_r16s(CULL_QCNT[queue]);
   const bool accepted = cnt < CULL_QCAP[queue];
@@ -223,6 +232,7 @@ void Cull::push(uint32_t obj, int queue) {
     c->mem_w16(CULL_QCNT[queue], (uint16_t)(cnt + 1));
   }
   noteQueuePush(obj, queue + 1, accepted);
+  return accepted;
 }
 
 // Push-time submission census (cullpush); the queues are drained before present. Host memory only.
@@ -247,20 +257,26 @@ void Cull::appendInReach() {
   mInReachTaken = true;
   for (int queue = 0; queue < 3; queue++) {
     for (const uint32_t obj : mInReach.at(queue)) {
-      push(obj, queue);
+      pushOrKeep(obj, queue);
     }
   }
 }
 
 void Cull::appendWidened(int queue) {
   mWidenedTaken = true;
+  mPastQueue.at(queue) = mRefused.at(queue);
+  const auto append = [this, queue](uint32_t obj) {
+    if (!push(obj, queue)) {
+      mPastQueue.at(queue).push_back(obj);
+    }
+  };
   if (!mInReachTaken) {
     for (const uint32_t obj : mInReach.at(queue)) {
-      push(obj, queue);
+      append(obj);
     }
   }
   for (const uint32_t obj : mWidened.at(queue)) {
-    push(obj, queue);
+    append(obj);
   }
 }
 

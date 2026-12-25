@@ -15,3 +15,6 @@ seen from past 6657 (type 5's far limit) and nearer than the draw distance's. Jo
 answer: 0093 showed a far collider (A00's kind-6 ramp, which tests only z) lifting movers retail never pairs with it.
 The pair has to be decided some other way: hold the object's simulation at retail's reach while it is still drawn,
 or pair far objects only with each other. Not started.
+
+Looked at again 2026-12-26: an object's pose is built only by its own simulation, so it cannot be drawn while held at retail's reach. Both ways are
+a design of their own.

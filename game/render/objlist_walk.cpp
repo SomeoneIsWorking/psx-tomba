@@ -50,7 +50,9 @@
 #include "guest_call.h"
 #include "render.h"
 #include "rope_bridge_draw.h"
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 // original guest instructions fallbacks for the oracle-gated thunk — SBS core B (the pure oracle) must keep running the
 // real guest body; see render_walk_dispatch.cpp's identical banner for the full rationale.
 
@@ -91,6 +93,22 @@ constexpr uint32_t W4_LIST_HEAD_VAR = 0x800F2738u; // *this = head-of-chain obje
                                                    // storage FUN_8003BF00 treats as an array base —
                                                    // here dereferenced ONCE for the chain head)
 constexpr uint32_t W4_TABLE = 0x80015000u;         // 33-entry (idx<33) target-address table
+
+// The objects a queue had no room for, drawn after its own.
+class PastQueue {
+public:
+  explicit PastQueue(const std::vector<uint32_t> &objects) : objects_(objects) {}
+  bool more() const {
+    return next_ < objects_.size();
+  }
+  uint32_t next() {
+    return objects_[next_++];
+  }
+
+private:
+  const std::vector<uint32_t> &objects_;
+  size_t next_ = 0;
+};
 } // namespace
 
 // ===================================================================================================
@@ -116,6 +134,7 @@ void Render::objListWalk1() {
     c->mem_w16(W1_CNT_B, oldCnt);
     c->mem_w32(W1_PTR_B, oldPtr);
   }
+  PastQueue past(eng(c).cull.pastQueue(0));
   // Live loop state lives in c->r[] itself (register-faithfulness — see CLAUDE.md "MIRROR THE GUEST
   // STACK"): r17=remaining count, r18=list cursor pointer, r16=current object ptr, r19=table base
   // (loop-invariant, set once). gen keeps all four LIVE in the real callee-saved registers across every
@@ -126,15 +145,19 @@ void Render::objListWalk1() {
   // here. (Found via bisected SBS-full; baseline forced-gen = 0-diff.)
   c->r[17] = (uint32_t)(int16_t)c->mem_r16(W1_CNT_B);
   c->r[18] = c->mem_r32(W1_PTR_B);
-  if (c->r[17] == 0u) {
+  if (c->r[17] == 0u && !past.more()) {
     goto epilogue;
   }
   c->r[19] = W1_TABLE;
 
-  while (c->r[17] != 0u) {
-    c->r[16] = c->mem_r32(c->r[18]);
-    c->r[18] += 4;
-    c->r[17]--;
+  while (c->r[17] != 0u || past.more()) {
+    if (c->r[17] != 0u) {
+      c->r[16] = c->mem_r32(c->r[18]);
+      c->r[18] += 4;
+      c->r[17]--;
+    } else {
+      c->r[16] = past.next();
+    }
     const uint32_t cmd = c->r[16];
     if (c->mem_r8(cmd + 1) == 0) {
       continue;
@@ -265,18 +288,23 @@ void Render::objListWalk2() {
     c->mem_w16(W2_CNT_B, oldCnt);
     c->mem_w32(W2_PTR_B, oldPtr);
   }
+  PastQueue past(eng(c).cull.pastQueue(1));
   c->r[17] = (uint32_t)(int16_t)c->mem_r16(W2_CNT_B);
   c->r[18] = c->mem_r32(W2_PTR_B);
-  if (c->r[17] == 0u) {
+  if (c->r[17] == 0u && !past.more()) {
     goto epilogue;
   }
   c->r[19] = 0x800C0000u; // s3: the area-overlay arms read the mode byte as `lbu v1,-0x790(s3)` (0x800BF870)
   c->r[20] = W2_TABLE;
 
-  while (c->r[17] != 0u) {
-    c->r[16] = c->mem_r32(c->r[18]);
-    c->r[18] += 4;
-    c->r[17]--;
+  while (c->r[17] != 0u || past.more()) {
+    if (c->r[17] != 0u) {
+      c->r[16] = c->mem_r32(c->r[18]);
+      c->r[18] += 4;
+      c->r[17]--;
+    } else {
+      c->r[16] = past.next();
+    }
     const uint32_t cmd = c->r[16];
     if (c->mem_r8(cmd + 1) == 0u) {
       continue;
@@ -420,20 +448,26 @@ void Render::objListWalk3() {
     c->mem_w16(W3_CNT_B, oldCnt);
     c->mem_w32(W3_PTR_B, oldPtr);
   }
+  PastQueue past(eng(c).cull.pastQueue(2));
   // Live loop state in c->r[] (register-faithfulness, same rationale as objListWalk1): gen keeps
   // r16=remaining count, r17=list cursor pointer, r18=table base (loop-invariant) LIVE across every
   // nested dispatch (authenticated executable/overlay evidence/5063/5065) — downstream substrate leaves spill them.
   c->r[16] = (uint32_t)(int16_t)c->mem_r16(W3_CNT_B);
   c->r[17] = c->mem_r32(W3_PTR_B);
-  if (c->r[16] == 0u) {
+  if (c->r[16] == 0u && !past.more()) {
     goto epilogue;
   }
   c->r[18] = W3_TABLE;
 
-  while (c->r[16] != 0u) {
-    const uint32_t cmd = c->mem_r32(c->r[17]);
-    c->r[17] += 4;
-    c->r[16]--;
+  while (c->r[16] != 0u || past.more()) {
+    uint32_t cmd = 0;
+    if (c->r[16] != 0u) {
+      cmd = c->mem_r32(c->r[17]);
+      c->r[17] += 4;
+      c->r[16]--;
+    } else {
+      cmd = past.next();
+    }
     if (c->mem_r8(cmd + 1) == 0) {
       continue;
     }

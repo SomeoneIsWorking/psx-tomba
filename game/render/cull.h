@@ -115,8 +115,14 @@ public:
   // Pushes this frame's objects only the draw distance keeps (and the wider cone's, when no collision pass took
   // them) onto queue `queue` (0 A, 1 B, 2 C); a walker calls it as it takes the queue, a replayed draw included.
   void appendWidened(int queue);
+  // What the last appendWidened of `queue` left out because the guest's queue (24, 40 and 28 slots) was full: a
+  // walker draws them after the queue's own.
+  [[nodiscard]] const std::vector<uint32_t> &pastQueue(int queue) const {
+    return mPastQueue.at(queue);
+  }
   // The objects this tick's culls left out for standing beside, behind or close to the camera, within their far limit:
-  // they may still cast a shadow into the picture (ShadowCasters). A later cull of the tick may have kept one after all.
+  // they may still cast a shadow into the picture (ShadowCasters). A later cull of the tick may have kept one after
+  // all.
   [[nodiscard]] const std::vector<uint32_t> &outsideView() const {
     return mOutsideView;
   }
@@ -200,11 +206,14 @@ private:
   void submitLogRoll(); // frame boundary: flush the census, reset the log
   void submitLogFlush(const SubmitLog &log) const;
   SubmitLog mSubmit;
-  void push(uint32_t obj, int queue);
+  bool push(uint32_t obj, int queue); // false when the queue is full
+  void pushOrKeep(uint32_t obj, int queue);
   // The enhancement-only objects of the frame's culls, by queue: past retail's reach, and within it (the wider cone
   // only). Cleared by the first cull after a draw took them.
   std::array<std::vector<uint32_t>, 3> mWidened;
   std::array<std::vector<uint32_t>, 3> mInReach;
+  std::array<std::vector<uint32_t>, 3> mRefused; // kept by the tick's culls for a full queue; cleared with them
+  std::array<std::vector<uint32_t>, 3> mPastQueue;
   std::vector<uint32_t> mOutsideView; // cleared with them
   bool mWidenedTaken = false;
   bool mInReachTaken = false;
