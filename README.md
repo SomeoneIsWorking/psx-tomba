@@ -3,6 +3,9 @@
 Play *Tomba!* and *Tomba! 2: The Evil Swine Return* on your PC, from your own PlayStation discs. One program holds
 both games and asks which one to play.
 
+[![Watch the trailer](docs/media/trailer.jpg)](https://youtu.be/x-gCv1AwQ_s)
+*[Watch the trailer](https://youtu.be/x-gCv1AwQ_s) (38 seconds), or its [upright version](https://youtube.com/shorts/3urJzx71yWg) for phones.*
+
 ![Widescreen comparison: the original 4:3 picture beside the 16:9 picture](docs/media/widescreen-comparison.png)
 *Tomba! 2 at the original 4:3 and at 16:9: the wider view shows the catapult and the tower the original leaves out.*
 

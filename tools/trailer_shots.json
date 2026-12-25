@@ -1,0 +1,176 @@
+{
+ "music": "scratch/film/music.wav",
+ "music_from": 0,
+ "bpm": 132,
+ "music_db": -3,
+ "sfx_db": -13,
+ "shots": [
+  {
+   "name": "t2_wide",
+   "src": "scratch/film/takes/t2_wide_43.mov",
+   "frame": 10,
+   "beats": 8,
+   "caption": "Widescreen",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "wipe": {
+    "src": "scratch/film/takes/t2_wide_169.mov",
+    "from": 60,
+    "to": 120
+   },
+   "paspect": 1.7778
+  },
+  {
+   "name": "t1_wide",
+   "src": "scratch/film/takes/t1_wide_43.mov",
+   "frame": 60,
+   "beats": 6,
+   "caption": "Widescreen",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "wipe": {
+    "src": "scratch/film/takes/t1_wide_169.mov",
+    "from": 45,
+    "to": 100
+   },
+   "paspect": 1.7778
+  },
+  {
+   "name": "fps",
+   "src": "scratch/film/takes/t2_green.mov",
+   "frame": 30,
+   "beats": 7,
+   "caption": "60 fps in Tomba! 2",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "panels": [
+    {
+     "src": "scratch/film/takes/t2_green_30fps.mov",
+     "label": "Original: 30 fps"
+    },
+    {
+     "src": "scratch/film/takes/t2_green.mov",
+     "label": "60 fps"
+    }
+   ],
+   "aspect": 1.05,
+   "cy": 0.55
+  },
+  {
+   "name": "sharp",
+   "src": "scratch/film/takes/t2_boss.mov",
+   "frame": 80,
+   "beats": 6,
+   "caption": "Sharper 3D",
+   "zoom": 1.9,
+   "pzoom": 1.0,
+   "panels": [
+    {
+     "src": "scratch/film/takes/t2_boss_native.mov",
+     "label": "Original resolution"
+    },
+    {
+     "src": "scratch/film/takes/t2_boss.mov",
+     "label": "Up to 8 times"
+    }
+   ],
+   "aspect": 1.05,
+   "cy": 0.55,
+   "scaling": "neighbor"
+  },
+  {
+   "name": "sea",
+   "src": "scratch/film/takes/t2_green.mov",
+   "frame": 10,
+   "beats": 8,
+   "caption": "New sea, sky and shadows",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "wipe": {
+    "src": "scratch/film/takes/t2_green_sea.mov",
+    "from": 40,
+    "to": 110
+   },
+   "paspect": 1.7778
+  },
+  {
+   "name": "fire",
+   "src": "scratch/film/takes/t2_fire_off.mov",
+   "frame": 40,
+   "beats": 6,
+   "caption": "Better fire",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "wipe": {
+    "src": "scratch/film/takes/t2_fire_on.mov",
+    "from": 40,
+    "to": 95
+   }
+  },
+  {
+   "name": "abilities",
+   "src": "scratch/film/takes/t2_abilities.mov",
+   "frame": 330,
+   "beats": 6,
+   "caption": "Choose your abilities",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "above": true,
+   "paspect": 1.2
+  },
+  {
+   "name": "options",
+   "src": "scratch/film/takes/t1_options.mov",
+   "frame": 460,
+   "beats": 4,
+   "caption": "Change every key",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "above": true,
+   "paspect": 1.2
+  },
+  {
+   "name": "touch",
+   "src": "scratch/film/takes/t2_touch.mov",
+   "frame": 40,
+   "beats": 6,
+   "caption": "Touch controls",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "above": true,
+   "paspect": 1.7778
+  },
+  {
+   "name": "quick",
+   "src": "scratch/film/takes/t1_quick.mov",
+   "frame": 65,
+   "beats": 9,
+   "caption": "Quick save, quick load",
+   "zoom": 1.0,
+   "pzoom": 1.0,
+   "above": true,
+   "paspect": 1.7778
+  },
+  {
+   "name": "speed",
+   "src": "scratch/film/takes/t2_speed.mov",
+   "frame": 60,
+   "beats": 6,
+   "caption": "Triple speed when you want it",
+   "zoom": 1.0,
+   "pzoom": 1.0
+  }
+ ],
+ "caption": {
+  "font": "assets/menu/Boogaloo.ttf",
+  "text": "#ffd23c",
+  "band": "#14305e",
+  "accent": "#ff7ab8"
+ },
+ "card": {
+  "landscape": "scratch/film/card/card-landscape.mov",
+  "portrait": "scratch/film/card/card-portrait.mov",
+  "frame": 0,
+  "beats": 12
+ }
+}

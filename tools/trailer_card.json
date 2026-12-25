@@ -1,0 +1,20 @@
+{
+ "scenes": [
+  "scratch/film/takes/t1_end.mov",
+  "scratch/film/takes/t2_end.mov"
+ ],
+ "slow": 2,
+ "seconds": 5.8,
+ "font": "assets/menu/Boogaloo.ttf",
+ "title": [
+  "Tomba!",
+  "Revamped Collection"
+ ],
+ "colour": "#ffd23c",
+ "edge": "#7a1450",
+ "lines": [
+  "Free for Windows, Linux and macOS",
+  "github.com/SomeoneIsWorking/psx-tomba",
+  "Needs your own PlayStation discs"
+ ]
+}
