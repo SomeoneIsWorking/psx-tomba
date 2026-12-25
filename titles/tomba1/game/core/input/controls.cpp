@@ -42,10 +42,10 @@ constexpr std::array kTouch{
     TouchButton{"t1_dash", "dash", kButtonSquare, TouchCorner::BottomRight, 1.0F, 2.8F, 1.15F, false, true},
     TouchButton{"t1_talk", "use", kTalk, TouchCorner::BottomRight, 2.3F, 2.3F},
     TouchButton{"t1_pause", "pause", kButtonStart, TouchCorner::TopRight, 0.4F, 0.4F, 0.8F},
-    // Select's list: Item, Event, Status, Map.
-    TouchButton{"t1_pages", "bag", kButtonSelect, TouchCorner::TopRight, 1.6F, 0.4F, 0.8F},
+    // Select's list: Item, Event, Status, Map. Below the pause, since the AP number ends beside it.
+    TouchButton{"t1_pages", "bag", kButtonSelect, TouchCorner::TopRight, 0.4F, 1.6F, 0.8F},
     TouchButton{"t1_look", "view", kButtonL1, TouchCorner::BottomRight, 3.95F, 0.7F, 0.9F, false, false, true},
-    TouchButton{"t1_items", "bag", kButtonTriangle, TouchCorner::TopRight, 2.8F, 0.4F, 0.8F, false, false, true},
+    TouchButton{"t1_items", "bag", kButtonTriangle, TouchCorner::TopRight, 1.6F, 1.6F, 0.8F, false, false, true},
 };
 
 } // namespace
