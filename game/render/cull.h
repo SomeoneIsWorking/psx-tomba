@@ -115,6 +115,11 @@ public:
   // Pushes this frame's objects only the draw distance keeps (and the wider cone's, when no collision pass took
   // them) onto queue `queue` (0 A, 1 B, 2 C); a walker calls it as it takes the queue, a replayed draw included.
   void appendWidened(int queue);
+  // The objects this tick's culls left out for standing beside, behind or close to the camera, within their far limit:
+  // they may still cast a shadow into the picture (ShadowCasters). A later cull of the tick may have kept one after all.
+  [[nodiscard]] const std::vector<uint32_t> &outsideView() const {
+    return mOutsideView;
+  }
 
   // cullWrapperFlag1 (FUN_80077870): CULL WRAPPER variant of cullWrapper — same taxi shape (obj in
   // c->r[4], camera-relative delta computed from obj+0x2E/0x32/0x36 vs cam@0x1F8000D2/D6/DA), but
@@ -176,6 +181,7 @@ private:
     int queue;
     bool widened;   // kept only by the wider cone or the draw distance
     bool pastReach; // kept at or past retail's far limit
+    bool outside;   // left out for the view, within the far limit
   };
   Decision decide();
 
@@ -199,6 +205,7 @@ private:
   // only). Cleared by the first cull after a draw took them.
   std::array<std::vector<uint32_t>, 3> mWidened;
   std::array<std::vector<uint32_t>, 3> mInReach;
+  std::vector<uint32_t> mOutsideView; // cleared with them
   bool mWidenedTaken = false;
   bool mInReachTaken = false;
 };

@@ -4,6 +4,7 @@
 #include "camera/camera_state.h"
 #include "core.h"
 #include "entry/mod_settings.h"
+#include "entry/session.h"
 #include "render/seaside_sun.h"
 #include "world/area_entries.h"
 
@@ -68,6 +69,7 @@ std::optional<psx::present::ShadowScene> SunShadows::scene(Core &core) {
     scene.light.camera.translation.at(r) = static_cast<float>(translation);
   }
   scene.placed.push_back({.mesh = casters_.world(core), .rotation = {1, 0, 0, 0, 1, 0, 0, 0, 1}, .translation = {}});
+  casters_.addOutsideView(core, eng(&core).cull.outsideView(), scene.placed);
   return scene;
 }
 

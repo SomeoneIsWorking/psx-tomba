@@ -139,6 +139,7 @@ void Render::cmdListDispatch() {
   if (c->mem_r8(node + 8) == 0 || c->mem_r8(node + 9) == 0) {
     return;
   }
+  sessionOf(c).drawReplay.sunShadows().casters().drawnByRecords(*c, node);
   // Exact control flow of the guest instruction path: count (node+8) is re-checked at the TOP of every
   // iteration (bails mid-list if the active count ever shrinks); capacity (node+9) gates only the
   // BACK-edge (post-increment), so it is never consulted before running i==0's body. Re-read both

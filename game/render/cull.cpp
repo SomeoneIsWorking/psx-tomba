@@ -79,7 +79,7 @@ Cull::Decision Cull::decide() {
   uint32_t sum = (uint32_t)(dx * dx) + (uint32_t)(dy * dy) + (uint32_t)(dz * dz); // addu-wrap, matches MIPS
   uint32_t dist = eng_isqrt16(sum) & 0xffffu;
   int32_t fx = c->mem_r16s(0x1F8000E8u), fy = c->mem_r16s(0x1F8000EAu), fz = c->mem_r16s(0x1F8000ECu);
-  Decision R = {0, 0, 0, false, false};
+  Decision R = {0, 0, 0, false, false, false};
   uint32_t state;
   if (c->mem_r8(0x800BF870u) == 4) {
     R.wrote_state2 = 1;
@@ -135,11 +135,13 @@ Cull::Decision Cull::decide() {
     }
     if ((int)dist < nr || (int)dist >= farLimit(fr)) {
       R.kept = 0;
+      R.outside = (int)dist < nr;
     } else {
       int32_t depth = (int32_t)((uint32_t)(fx * dx) + (uint32_t)(fy * dy) + (uint32_t)(fz * dz)); // addu-wrap
       int32_t den = (int32_t)((dist * 4096u) >> 10); // = dist*4 (>0 since dist>=near>=512)
       int32_t q = depth / den;                       // signed trunc-toward-zero, matches MIPS div
       R.kept = (q >= wideConeThreshold(thr)) ? 1 : 0;
+      R.outside = R.kept == 0;
       // Past retail's reach an object is drawn only over ground the draw distance draws too.
       if (R.kept != 0 && (int)dist >= fr &&
           !eng(c).groundFootprint.drawn(c, c->mem_r16s(kCameraX) + dx, c->mem_r16s(kCameraZ) + dz)) {
@@ -178,6 +180,7 @@ void Cull::performBaseCull() {
     for (std::vector<uint32_t> &queue : mInReach) {
       queue.clear();
     }
+    mOutsideView.clear();
     mWidenedTaken = false;
     mInReachTaken = false;
   }
@@ -187,6 +190,9 @@ void Cull::performBaseCull() {
     c->mem_w32(0x1F800084u, 2);
   }
   if (!R.kept) {
+    if (R.outside) {
+      mOutsideView.push_back(obj);
+    }
     c->r[2] = 0;
     return;
   }
