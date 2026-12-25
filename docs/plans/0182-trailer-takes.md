@@ -22,4 +22,4 @@ Left out:
 - The downward attack: the boss fight reads better.
 - Better water is filmed (`t2_water_off`, `t2_water_on`) but hardly differs at the torrent; the sea, sky and sun shadows of `t2_green_sea` do.
 
-`t1_options` shows issue 0022 of Tomba! (Controls opens at its bottom) for about a second; a cut leaves it out.
+`t1_touch` shows issue 0023 of Tomba! (the bag button over the AP number). `t1_options` shows issue 0022 of Tomba! (Controls opens at its bottom) for about a second; a cut leaves it out.
