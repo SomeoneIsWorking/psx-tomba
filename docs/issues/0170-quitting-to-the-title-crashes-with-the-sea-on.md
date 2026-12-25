@@ -1,7 +1,7 @@
 ---
 id: 0170
 title: Quitting to the title crashes with sea swimming on
-status: fixed
+status: resolved
 created: 2026-12-22
 ---
 

@@ -1,7 +1,7 @@
 ---
 id: 0131
 title: Crash in play on the Ally
-status: closed
+status: resolved
 created: 2026-12-08
 closed: 2026-12-09
 ---

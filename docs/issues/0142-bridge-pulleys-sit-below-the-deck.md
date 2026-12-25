@@ -1,7 +1,7 @@
 ---
 id: 0142
 title: A00 bridge pulleys sit below the deck and the rope flickers
-status: fixed
+status: resolved
 created: 2026-12-16
 ---
 

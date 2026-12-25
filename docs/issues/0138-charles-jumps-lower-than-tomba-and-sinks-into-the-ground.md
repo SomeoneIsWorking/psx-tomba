@@ -1,7 +1,7 @@
 ---
 id: 0138
 title: Charles jumps lower than Tomba and sinks into the ground
-status: fixed
+status: resolved
 created: 2026-12-16
 ---
 

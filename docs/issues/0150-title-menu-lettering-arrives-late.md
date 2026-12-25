@@ -1,7 +1,7 @@
 ---
 id: 0150
 title: Title menu rows show the pixel lettering before the sharp one
-status: fixed
+status: resolved
 created: 2026-12-22
 ---
 

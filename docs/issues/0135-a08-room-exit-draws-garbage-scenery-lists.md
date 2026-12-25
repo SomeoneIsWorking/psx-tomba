@@ -1,7 +1,7 @@
 ---
 id: 0135
 title: Leaving A08 room 7 or 9 for an open-field entry draws garbage scenery lists and stops the product
-status: closed
+status: resolved
 created: 2026-12-10
 closed: 2026-12-10
 ---

@@ -1,7 +1,7 @@
 ---
 id: 0130
 title: A warp out of A00 while Tomba carries the pig basket faults in his init
-status: closed
+status: resolved
 created: 2026-12-08
 closed: 2026-12-08
 ---

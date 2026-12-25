@@ -1,7 +1,7 @@
 ---
 id: 0141
 title: Charles cannot turn back from the screen edge
-status: fixed
+status: resolved
 created: 2026-12-16
 ---
 

@@ -1,7 +1,7 @@
 ---
 id: 0171
 title: Entering the beach or loading a save there can end the game with sea swimming on
-status: fixed
+status: resolved
 created: 2026-12-24
 ---
 

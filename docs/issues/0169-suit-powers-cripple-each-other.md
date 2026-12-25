@@ -1,7 +1,7 @@
 ---
 id: 0169
 title: Owning every suit with every power on leaves Tomba worse off than with none
-status: fixed
+status: resolved
 symptom: with all suits owned and all their lent powers enabled, jumping and gliding are crippled
 state_items: []
 tags: [suits, player, mods]

@@ -1,7 +1,7 @@
 ---
 id: 0140
 title: Charles does not come back into view
-status: fixed
+status: resolved
 created: 2026-12-16
 ---
 
