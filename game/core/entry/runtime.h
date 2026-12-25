@@ -55,7 +55,7 @@ public:
   bool quickLoadReady(Core &core) const override;
   bool sealedFrameIsCut(Core &core) const override;
   psx::present::ReplayFrame *replayFrame(Core &core) override;
-  int displayHeight() const override;
+  psx::present::VisibleLines visibleLines() const override;
   const psx::present::GuestWidescreenProjection *guestWidescreenProjection() const override;
   const psx::present::CropUiLayers *cropUiLayers(Core &core) const override;
   // The text fonts (ui/text_fonts.h), named by the text drawers' glyph packets.

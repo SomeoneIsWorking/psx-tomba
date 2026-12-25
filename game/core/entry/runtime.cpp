@@ -46,7 +46,7 @@ constexpr std::uint32_t kCdDataSync = 0x8008B4B8u;
 constexpr std::uint32_t kCdInitHandshake = 0x8008B2D8u; // waits on a controller-reset IRQ
 constexpr std::uint32_t kDecDctInSync = 0x8009CAECu;
 constexpr std::uint32_t kDecDctOutSync = 0x8009CB80u;
-constexpr int kDisplayLines = 224; // the letterbox bars sit flush to row 223; GP1(07) is never written
+constexpr int kDisplayLines = 224; // the letterbox bars sit flush to row 223; GP1(07) asks for as many from the first area on
 
 constexpr psx::game::Crt0Image kCrt0{.entry = 0x800896E0u};
 
@@ -168,8 +168,8 @@ psx::present::ReplayFrame *Runtime::replayFrame(Core &core) {
   return &sessionOf(&core).drawReplay.frame();
 }
 
-int Runtime::displayHeight() const {
-  return kDisplayLines;
+psx::present::VisibleLines Runtime::visibleLines() const {
+  return {.count = kDisplayLines};
 }
 
 psx::present::PresentationAspect AspectPolicy::presentationAspect(const Core &core) const {

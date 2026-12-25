@@ -55,7 +55,7 @@ Tomba! 1 (`titles/tomba1/game/`, shortened to `t1/` below).
 | hop | title | joins | owner |
 |---|---|---|---|
 | 1 | T2 | psxport F-RENDER.2 | `game/core/entry/runtime.cpp:tomba::Runtime::packetPool` — the guest pool at a fixed base and stride |
-| 2 | T2 | psxport F-RENDER.3 | `game/core/entry/runtime.cpp:tomba::Runtime::displayHeight` — 224 lines |
+| 2 | T2 | psxport F-RENDER.3 | `game/core/entry/runtime.cpp:tomba::Runtime::visibleLines` — 224 lines |
 | 3 | T2 | title | `game/resident_natives.cpp:Engine::drawOTag` — the guest OT to the GPU device |
 
 ## F-WIDE

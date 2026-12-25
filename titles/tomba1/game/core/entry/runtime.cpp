@@ -141,9 +141,9 @@ const psx::game::HostIdentity *Runtime::hostIdentity() const {
   return &kHostIdentity;
 }
 
-// Every screen, movies included, scans 224 lines from GP1(07) inside the 240-line window; the picture fills the frame.
-int Runtime::displayHeight() const {
-  return MeshChunk::kGuestRows;
+// Every screen, movies included, scans 224 lines from GP1(07), 8 below the television's first.
+psx::present::VisibleLines Runtime::visibleLines() const {
+  return {.top = 8, .count = MeshChunk::kGuestRows};
 }
 
 } // namespace tomba1

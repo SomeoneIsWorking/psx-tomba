@@ -1,6 +1,6 @@
 # 0015: every screen had black bands above and below, and the card pages showed pink margins at 16:9
 
-Status: resolved (2026-12-10). Owners: `tomba1::Runtime::displayHeight` (`titles/tomba1/game/core/entry/runtime.h`),
+Status: resolved (2026-12-10). Owners: `tomba1::Runtime::visibleLines` (`titles/tomba1/game/core/entry/runtime.h`),
 `cardPageShown` (`titles/tomba1/game/render/card_pages.h`) through `PaintedRoomProjection`, psxport 0229.
 
 ## Reported
@@ -33,7 +33,7 @@ the report's pad from boot to the field Save page (`scratch/t1fix/replay.sh`).
   area, so its residency is the page's.
 
 ## Fix
-`Runtime::displayHeight` returns 224. `cardPageShown` tests DSPSUB2's residency and `PaintedRoomProjection` gives the
+`Runtime::visibleLines` gives lines 8 to 231. `cardPageShown` tests DSPSUB2's residency and `PaintedRoomProjection` gives the
 presenter no picture beyond the buffer then, so the page pillarboxes black.
 
 ## Shown
