@@ -1,6 +1,7 @@
 // game/render/shore_water.cpp — ShoreWater. See shore_water.h.
 #include "shore_water.h"
 
+#include "clipped_water.h"
 #include "guest_ordering_table.h"
 #include "overlay_ground_gt3gt4.h"
 
@@ -10,8 +11,6 @@
 namespace tomba::render {
 namespace {
 
-constexpr std::uint16_t kSurfaceClut = 0x3AFF;
-constexpr std::uint16_t kSurfacePage = 0x002F;
 constexpr double kFullStrength = 128.0;
 
 double strengthOf(std::uint32_t rgb) {
@@ -54,8 +53,7 @@ void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t reco
     found->second.generation = generation_;
     return;
   }
-  if (memory.mem_r16(record + OverlayGroundGt3Gt4::kClutAt) != kSurfaceClut ||
-      memory.mem_r16(record + OverlayGroundGt3Gt4::kPageAt) != kSurfacePage) {
+  if (!ClippedWater::isShoreSurface(memory, record)) {
     return;
   }
   const OverlayGroundGt3Gt4::Record read = OverlayGroundGt3Gt4::record(memory, record, quad);

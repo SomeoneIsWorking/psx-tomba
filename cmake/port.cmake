@@ -286,6 +286,7 @@ set(GAME_SRC
   game/render/lava_floor.cpp
   game/render/subdivided_ground.cpp
   game/render/view_clip.cpp
+  game/render/clipped_water.cpp        # water polygons cut in view space (OpenSea, dropped shore records)
   game/render/fog_model_emitter.cpp
   game/render/letterbox_bars.cpp
   game/audio/native_audio.c

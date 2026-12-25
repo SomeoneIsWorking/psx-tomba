@@ -6,13 +6,13 @@
 #include "tile_grid_layer.h"
 
 #include "camera_lattice.h"
+#include "clipped_water.h"
 #include "core.h"
 #include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "game.h"
 #include "gp0_primitive_decode.h"
 #include "gte_control.h"
-#include "gte_registers.h"
 #include "guest_ordering_table.h"
 #include "host_entry_words.h"
 #include "sky_shade_words.h"
@@ -382,23 +382,13 @@ private:
       polygon.push({x, layer.y, z, uv[n][0], uv[n][1], shade, shade, shade, 0.0, 0.0, 0.0});
     }
     ViewClip::placeExact(pose_, polygon.points());
-    const std::optional<std::uint32_t> bucket = slot == Slot::ByDepth ? groundBucket(polygon) : std::nullopt;
+    const std::optional<std::uint32_t> bucket =
+        slot == Slot::ByDepth ? ClippedWater::groundBucket(core_, polygon) : std::nullopt;
     const ClipPolygon shown = ViewClip::visible(projection_, polygon, columns_);
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
-      psx::gpu::PacketBuffer<9> packet;
-      for (std::size_t v = 0; v < tri.size(); ++v) {
-        const ClipPoint &p = *tri[v];
-        const std::uint32_t colour = rgb(p.r, p.g, p.b) | (v == 0 ? code << 24u : 0u);
-        const auto texel = [](double t) {
-          return static_cast<std::uint32_t>(std::clamp(std::lround(t), 0L, 255L));
-        };
-        const std::uint32_t uvWord = texel(p.u) | (texel(p.v) << 8u);
-        const std::uint32_t attribute = v == 0 ? layer.clut : v == 1 ? layer.texPage : 0u;
-        packet.store(v * 3, colour);
-        packet.storeVertex(v * 3 + 1, vertex(p));
-        packet.store(v * 3 + 2, uvWord | (attribute << 16u));
-      }
+      const auto packet =
+          ClippedWater::triangle(projection_, tri, {.clut = layer.clut, .texPage = layer.texPage}, code);
       if (surface) {
         water_->shadeHosted(memory_,
                             {.ot = table_.base(),
@@ -413,28 +403,6 @@ private:
         insert(packet);
       }
     }
-  }
-
-  // The ground bucket a ground leaf sorts a quad with these corners' view depths to (AVSZ4, then the bucket
-  // compression), so the tile's triangles draw together; nearer than the nearest, the nearest; none past the farthest,
-  // where the backdrop already lies.
-  [[nodiscard]] std::optional<std::uint32_t> groundBucket(const ClipPolygon &quad) const {
-    psx::cpu::Gte &gte = core_.gte();
-    const std::span<const ClipPoint> corners = quad.points();
-    for (std::size_t v = 0; v < corners.size(); ++v) {
-      gte.writeData(psx::gte::kSz0 + static_cast<std::uint32_t>(v),
-                    static_cast<std::uint32_t>(std::clamp(std::lround(corners[v].viewZ), 0L, 0xFFFFL)));
-    }
-    gte.execute(psx::gte::kAvsz4);
-    const auto depth = static_cast<std::int32_t>(gte.readData(psx::gte::kOtz));
-    const std::int32_t bucket = OrderingTable::bucketOf(depth);
-    if (bucket != OrderingTable::kNoBucket) {
-      return static_cast<std::uint32_t>(bucket);
-    }
-    if (OrderingTable::compressDepth(depth) < OrderingTable::kNearestBucket) {
-      return static_cast<std::uint32_t>(OrderingTable::kNearestBucket);
-    }
-    return std::nullopt;
   }
 
   // The flat sea's colour added over the seabed as its modulation falls, so the two meet at kDetailEnd.
@@ -455,12 +423,6 @@ private:
     emitFlat(ViewClip::visible(projection_, polygon, columns_), 0x32u);
   }
 
-  [[nodiscard]] psx::gte::ProjectedVertex vertex(const ClipPoint &p) const {
-    const ViewClip::Screen s = ViewClip::screen(projection_, p);
-    return psx::gte::ProjectedVertex::nearest(
-        {static_cast<float>(s.x), static_cast<float>(s.y), static_cast<float>(p.viewZ), 0.0f, 0u});
-  }
-
   void emitFlat(const ClipPolygon &shown, std::uint32_t code = 0x30u) {
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
@@ -468,7 +430,7 @@ private:
       for (std::size_t v = 0; v < tri.size(); ++v) {
         const ClipPoint &p = *tri[v];
         packet.store(v * 2, rgb(p.r, p.g, p.b) | (v == 0 ? code << 24u : 0u));
-        packet.storeVertex(v * 2 + 1, vertex(p));
+        packet.storeVertex(v * 2 + 1, ClippedWater::vertex(projection_, p));
       }
       insert(packet);
     }

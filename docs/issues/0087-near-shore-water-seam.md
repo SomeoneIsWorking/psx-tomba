@@ -23,8 +23,13 @@ console's whole pixels), so the record's own water reaches the eye.
 
 ## Status
 
-Open: OpenSea's caustics now sort over the records' seabed (0127), which covers this gap; not re-checked at
-sector 52, and the dropped near surface record is still not drawn near-clipped.
+Mostly fixed, 2026-12-25. OpenSea's caustics (0127) did not cover the gap: its lattice corners fall on drawn neighbours, so it laid next to nothing
+there. A shore surface record the ground emitter drops though it faces the eye is now cut in view space and drawn by `ClippedWater::drawDropped`,
+with better water's shade when that is on. Seen swimming from the village past x 0 to z 0xC0, better water on and off: the wide dark patch is gone.
+
+Left, once in that swim, near x 0, z 1500 to 1650: a dark cell at the bottom of the screen for a moment, as before the fix; and a dotted hairline in one
+picture. Likely cause of the cell, not checked: the outer records fade to nothing and OpenSea's tile there sorts behind the larger seabed
+record, which then covers it. Sorting the tile nearer could lay water over Tomba, so it needs the seabed record's own bucket.
 
 ## Transcripts (2026-12-05)
 

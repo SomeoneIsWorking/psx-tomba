@@ -509,3 +509,7 @@ a third of all threads).
 Dead end: one planned op for a whole layer of the open sea's triangles saved 2.7 Minsn of the pump's 115.8, not the 9
 to 10 estimated. The sea is depth-tested (`OpenSea::markDepth`), so the planner still has to take each triangle apart;
 the 600 lines were not landed.
+
+2026-12-25: the records were read again and nothing was measured or changed. Several passes have already cut `addTriangle` and the overlap tests, the
+last of them by 0.3 Minsn of 42. A larger gain needs a design change in psxport (plan 0219): fewer triangles planned, or an in-between reusing its
+frame's plan.

@@ -38,5 +38,8 @@ With the Grapple equipped from the Items tab and the attack pressed while walkin
 cable to the aqueduct below (aspect 3, looks on), nothing broke either. It did not latch onto a block in that run, so
 the swing up to a roof was not seen.
 
+2026-12-25: the Grapple's latch and swing up, seen twice at the hollow tree of the waterfall's entry (`spot 0 1 28 15616 -3800 11392`, up and Circle, up
+held; again from a jump at x 15808): rope, swing, climb and the top drew cleanly, looks off. Blocks elsewhere were not swung from. The black shape the user reported on roof 1 is 0145, and its state loads clean today.
+
 Not covered: Windows and its graphics backends, and any other roof. The next step needs the player's version, graphics
 card, settings and a picture from the place.

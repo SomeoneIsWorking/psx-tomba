@@ -3,8 +3,8 @@
 // The shore water is ground records on the sea plane: the caustic surface (tpage 0x002F, CLUT 0x3AFF, world Y -128)
 // at full strength (vertex colour 0x80) inside, fading to 0 at its outer corners into the backdrop behind it
 // (tomba2-decomp `docs/notes/a00-sea-and-water.md`). The ground emitter notes each record it draws; one drawn in this
-// ordering table's frame or the one before counts, so a record its gates drop (too near the eye) leaves the sea to
-// OpenSea.
+// ordering table's frame or the one before counts, a record too near the eye included once ClippedWater drew its part
+// in view.
 #pragma once
 
 #include "emit_memory.h"

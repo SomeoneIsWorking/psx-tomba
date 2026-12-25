@@ -35,6 +35,7 @@
 // only once it passes every gate; a rejected record leaves the pool as it found it.
 #include "overlay_ground_gt3gt4.h"
 
+#include "clipped_water.h"
 #include "fence_slab.h"
 #include "ladder_model.h"
 #include "sand_heap.h"
@@ -129,7 +130,10 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
     } else if (emitted.sliver && extras) {
       drawSliver(memory, call, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, false);
     }
-    if (shore != nullptr && (emitted.bucket || emitted.sliver)) {
+    const bool cut = !emitted.bucket && !emitted.sliver && extras && shore != nullptr &&
+                     tomba::render::ClippedWater::isShoreSurface(memory, rec) &&
+                     tomba::render::ClippedWater::drawDropped(memory, call, rec, false);
+    if (shore != nullptr && (emitted.bucket || emitted.sliver || cut)) {
       shore->note(memory, rec, false);
     }
   }
@@ -191,7 +195,10 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
     } else if (emitted.sliver && extras) {
       drawSliver(memory, call, {.rec = rec, .pool = pool, .depth = depth, .visible = visible}, true);
     }
-    if (shore != nullptr && (emitted.bucket || emitted.sliver)) {
+    const bool cut = !emitted.bucket && !emitted.sliver && extras && shore != nullptr &&
+                     tomba::render::ClippedWater::isShoreSurface(memory, rec) &&
+                     tomba::render::ClippedWater::drawDropped(memory, call, rec, true);
+    if (shore != nullptr && (emitted.bucket || emitted.sliver || cut)) {
       shore->note(memory, rec, true);
     }
   }
