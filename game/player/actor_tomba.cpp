@@ -462,9 +462,11 @@ void ActorTomba::idleColdGate() {
   const uint32_t G = G_ADDR;
   constexpr GuestFrameSpill kSpills[] = {{31, 16}};
   GuestFrame<24, 1> frame(c, kSpills);
-  const bool warm = c->mem_r8(0x800BF816u) != 0 || c->mem_r8(G + 0x17Cu) == 0 // cold ground flag, set by A04
-                    || SuitAbilities::has(*c, SuitAbility::ColdImmunity);
-  if (warm) {
+  constexpr std::uint8_t kTouchFreeze = 4u; // substates 4 to 6: the ice monster's touch, thrown up and landing frozen
+  const bool coldGround = c->mem_r8(0x800BF816u) == 0 && c->mem_r8(G + 0x17Cu) != 0; // the flag is A04's
+  // The normal idle has no such substates and would hold him in them, so a freeze runs to its landing in any clothes.
+  const bool freezing = coldGround && c->mem_r8(G + 6u) >= kTouchFreeze;
+  if (!coldGround || (!freezing && SuitAbilities::has(*c, SuitAbility::ColdImmunity))) {
     tomba::guest::dispatchJalToReturn(
         *c, {.target = 0x8005A970u, .returnAddress = 0x8005A950u}); // normal handler (direct same-shard in gen)
   } else {

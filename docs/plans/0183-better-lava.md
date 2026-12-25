@@ -26,6 +26,21 @@ says molten rock, and it does not light what stands over it. A0A's arena has lav
 - The lava pillars and fire (0077) rise from it: their foot must match its colours.
 - The arena A0A takes the same material on its own floor cells; which cells are lava there is still to be read.
 
+## Findings, 2026-12-25 (nothing built yet)
+
+Put off on 2026-12-25: broken play comes first.
+
+- `SurfaceShade` as better water uses it fits badly: it needs a texel, and its `SurfaceScene` is one a record. A `LavaShade`
+  entry in psxport beside `FlameShade`, with a shader variant of its own, is self-contained: per triangle the 3x3 map from the
+  screen to the pattern's plane (exact, no camera in the op's 28 words), the time and the colours. It needs a new gpu state
+  layout number, as `FlameShade` had.
+- The guest re-rolls and steps the sway on every draw, under the pause menu and in a replay too, so an in-between shows the
+  next tick's points whole. The option should place its own points: the guest's angle less what it turned while a page held the
+  game (`kPageGate`), and in a replay the last draw's angle plus the share of the step. Guest memory keeps the guest's values.
+- `PlayClock` gives the time that stands still under the pause menu. The corner-shade mask fades the rim to black: keep it.
+- Cells near the eye need `ViewClip::visible`; draw them as host packets after the closing texture window, in the farthest
+  bucket, so what is drawn over the lava stays over it.
+
 ## Done when
 
 Seen in A01 from the pipes and in A0A, at 4:3 and 16:9, moving and in the pause menu, with the option on and off, and its cost measured.
