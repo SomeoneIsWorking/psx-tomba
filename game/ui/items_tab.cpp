@@ -64,11 +64,12 @@ Effects effectsOf(int item) {
   return effects;
 }
 
-// The key or controller button that opens the choices, as the device in use names it.
+// The key or controller button that opens the choices, as the device in use names it; none by touch, which has no
+// button for them.
 std::string openPrompt(Core &core) {
   const psx::input::HostInput &input = core.game->hostInput;
   const psx::input::KeyBinding *action = core.game->hostInput.keys().action(kSuitChoicesAction);
-  if (action == nullptr) {
+  if (action == nullptr || input.glyphs().family() == psx::input::PadFamily::Touch) {
     return {};
   }
   const bool keyboard = input.glyphs().family() == psx::input::PadFamily::Keyboard;
