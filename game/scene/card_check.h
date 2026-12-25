@@ -23,6 +23,10 @@ public:
   // file calls cannot be put back, and the browser step cleared +0x3E (busy) before calling it.
   static void runOp(Core *core);
 
+  // MAIN 0x8007BF20(mode, in game): the pages' load machine as GAME's own pages call it. A replay only draws
+  // (replayCardPage).
+  static void loadMachine(Core *core);
+
   static void registerOverrides(native::NativeOverrideCatalog &natives);
 };
 

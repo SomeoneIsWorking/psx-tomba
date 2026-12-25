@@ -206,6 +206,9 @@ void pauseFrame(Core &core, int left, int grow) {
 
 void GameMenus::pauseDraw(Core *c) {
   Core &core = *c;
+  if (optionsOpen(core)) {
+    return; // the port's menu is see-through, and its rows would stand over these
+  }
   GuestFrame<kFrameBytes, 1> frame(c, kSpills);
   const PauseRows shown = shownPauseRows(core);
   const std::uint8_t selected = entry(core, shown.count);

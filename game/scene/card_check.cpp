@@ -14,6 +14,7 @@ namespace {
 
 constexpr std::uint32_t kCheckPage = 0x8018DC2Cu;
 constexpr std::uint32_t kCheckPort = 0x8018A1E8u;
+constexpr std::uint32_t kLoadMachine = 0x8007BF20u;
 constexpr std::uint32_t kRunOp = 0x8018F660u;
 // The browser record (0x800BF498) a0 points at.
 constexpr std::uint32_t kState = 0x00u;
@@ -87,7 +88,16 @@ void CardCheck::runOp(Core *core) {
   psx::cpu::callOriginalToReturn(c, kRunOp, psx::cpu::ExecutionBudget::currentTurn(c), "CardCheck::runOp");
 }
 
+void CardCheck::loadMachine(Core *core) {
+  Core &c = *core;
+  if (!replayCardPage(c, c.r[psx::cpu::kA0])) {
+    psx::cpu::callOriginalToReturn(
+        c, kLoadMachine, psx::cpu::ExecutionBudget::currentTurn(c), "CardCheck::loadMachine");
+  }
+}
+
 void CardCheck::registerOverrides(native::NativeOverrideCatalog &natives) {
+  natives.declare(kLoadMachine, "CardCheck::loadMachine", loadMachine);
   natives.declareOverlay("CRD", kCheckPage, "CardCheck::step", step);
   natives.declareOverlay("CRD", kCheckPort, "CardCheck::checkPort", checkPort);
   natives.declareOverlay("CRD", kRunOp, "CardCheck::runOp", runOp);

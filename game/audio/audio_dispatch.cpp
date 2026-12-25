@@ -21,6 +21,7 @@
 #include "core/engine/engine.h"
 #include "core/overrides/native_override_catalog.h"
 #include "entry/session.h"
+#include "guest_abi.h"
 #include "guest_call.h"
 
 // Byte-exact ready-frame ports below install by guest address into the ONE override registry so
@@ -86,7 +87,10 @@ void AudioDispatch::voiceFetchBits(const VoiceFetchBitsArgs &args) {
 // equivalent yet).
 void AudioDispatch::settleField() {
   Core *c = core;
-  c->mem_w8(0x1F80027Eu, 0); // audio-cue scratchpad flag
+  if (sessionOf(c).drawReplay.frame().replaying()) {
+    return; // the sound is the frame's; a replayed page step only draws
+  }
+  c->mem_w8(0x1F80027Eu, 0);                         // audio-cue scratchpad flag
   psx::cpu::callGuestNow(*c, __func__, 0x8001CF2Cu); // engine tick / VBlank settle (substrate)
   psx::cpu::callGuestNow(*c, __func__, 0x80074B44u); // tail voices reset (substrate)
   psx::cpu::callGuestNow(*c, __func__, 0x80074E48u); // SsSeqClose + full voice reset (substrate)
@@ -162,7 +166,7 @@ L_80075044:;
   c->r[31] = 0x80075050u;
   c->r[5] = c->r[0] + (uint32_t)1;
   psx::cpu::callGuestNow(*c, __func__, 0x800750D8u); // dispatch3Way(stateIdx, 1)
-  c->r[31] = c->mem_r32((c->r[29] + (uint32_t)20));                           // lw ra,0x14(sp)
+  c->r[31] = c->mem_r32((c->r[29] + (uint32_t)20));  // lw ra,0x14(sp)
   c->r[2] = (uint32_t)8064u << 16;
   c->mem_w8((c->r[2] + (uint32_t)571), (uint8_t)c->r[16]); // 0x1F80023B = stateIdx (state-index byte)
   c->r[16] = c->mem_r32((c->r[29] + (uint32_t)16));        // lw s0,0x10(sp)
@@ -191,7 +195,7 @@ void AudioDispatch::publishStateFade(uint8_t idx) {
   c->r[31] = 0x80075094u;
   c->mem_w8((c->r[3] + (uint32_t)-7637), (uint8_t)c->r[2]);
   psx::cpu::callGuestNow(*c, __func__, 0x80075CECu); // 0x800BE22B = 1; audioFadeTarget(0)
-  c->r[31] = c->mem_r32((c->r[29] + (uint32_t)16));                           // lw ra,0x10(sp)
+  c->r[31] = c->mem_r32((c->r[29] + (uint32_t)16));  // lw ra,0x10(sp)
   c->r[29] = c->r[29] + (uint32_t)24;
   return; // addiu sp,0x18 — ascend the guest frame
 }
@@ -204,7 +208,14 @@ static void eov_audioPublishStateFade(Core *c) {
   eng(c).audioDispatch.publishStateFade((uint8_t)c->r[4]);
 }
 
+static void eov_audioSettleField(Core *c) {
+  const psx::cpu::PreservedReturnAddress returnAddress(*c);
+  const psx::cpu::GuestFrameScope frame(*c, c->r[psx::cpu::kSp] - 0x18u);
+  eng(c).audioDispatch.settleField();
+}
+
 void AudioDispatch::registerOverrides(native::NativeOverrideCatalog &natives) {
+  natives.declare(0x80074BC4u, "AudioDispatch::settleField", eov_audioSettleField);
   natives.declare(0x80075024u, "AudioDispatch::selectStateRemap", eov_audioSelectStateRemap);
   natives.declare(0x80075070u, "AudioDispatch::publishStateFade", eov_audioPublishStateFade);
 }

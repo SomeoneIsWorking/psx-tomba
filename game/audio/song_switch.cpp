@@ -89,6 +89,9 @@ constexpr GuestFrameSpill kPlaySpills[] = {{31, 0x1C}, {18, 0x18}, {17, 0x14}, {
 constexpr GuestFrameSpill kStopSpills[] = {{31, 0x10}};
 
 void ovPlay(Core *c) {
+  if (sessionOf(c).drawReplay.frame().replaying()) {
+    return; // the song is the frame's; a replayed page step only draws
+  }
   eng(c).songSwitch.play(c->r[4]);
 }
 

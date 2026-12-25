@@ -1,5 +1,6 @@
 #include "card_load_machine.h"
 
+#include "card_browser.h"
 #include "card_pages.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
@@ -54,9 +55,23 @@ void restoreAreaSlot(Core &core) {
                          c->mem_r32(kFileSizes + (kCrdFile * 8u)));
 }
 
+bool replayCardPage(Core &core, std::uint32_t pageMode) {
+  if (!sessionOf(&core).drawReplay.frame().replaying()) {
+    return false;
+  }
+  const std::uint8_t state = core.mem_r8(kMachineState);
+  if (state == 1u || state == 4u) {
+    psx::cpu::callGuestNow(core, __func__, card::kCardMenuStep, pageMode);
+  }
+  return true;
+}
+
 void stepCardLoadMachine(Core &core, const StepCardLoadMachineArgs &args) {
   auto [mode, inGame] = args;
   const std::uint32_t pageMode = inGame == 0u ? mode | CardPages::kFromTitle : mode;
+  if (replayCardPage(core, pageMode)) {
+    return;
+  }
   Core *c = &core;
   const std::uint8_t state = c->mem_r8(kMachineState);
   switch (state) {
