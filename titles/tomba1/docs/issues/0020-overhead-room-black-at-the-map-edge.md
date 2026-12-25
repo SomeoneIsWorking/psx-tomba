@@ -20,3 +20,5 @@ picture's edges, giving a short side's columns to the other. The right edge is w
 ## Shown
 Area 2/0 with the camera held at each limit, 1920 wide: the left limit is filled to both edges; the right limit to
 column 1915, the one black map column the 4:3 view shows there too. Area 5's rooms were not run.
+
+Lost again from 4e196832 to 2026-12-26: 0024.

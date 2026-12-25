@@ -12,6 +12,23 @@ bool DevWarp::fieldRunning(Core &core) {
          core.mem_r16(record + kStateOffset) == kFieldRunning;
 }
 
+bool DevWarp::hasContent(std::uint32_t area, std::uint32_t section) {
+  switch (area) {
+  case 11u:
+    return section == 1u || section == 2u;
+  case 15u:
+    return false;
+  case 16u:
+    return section >= 3u;
+  case 17u:
+    return section >= 1u && section <= 5u;
+  case 18u:
+    return section >= 1u;
+  default:
+    return area < 20u;
+  }
+}
+
 int DevWarp::areaCount(Core &core) {
   return static_cast<int>(core.mem_r16(kLastArea)) + 1;
 }
@@ -20,6 +37,9 @@ std::string DevWarp::arm(Core &core, std::uint32_t area, std::uint32_t section, 
   const std::uint32_t sections = core.mem_r16(kSectionCounts + area * 2u);
   if (section >= sections) {
     return lucent::format("refused: area {} has {} sections, not {}", area, sections, section);
+  }
+  if (!hasContent(area, section)) {
+    return lucent::format("refused: area {} section {} is empty on the disc", area, section);
   }
   area_ = area;
   section_ = section;

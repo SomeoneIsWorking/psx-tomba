@@ -8,7 +8,6 @@
 
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <lucent/log.h>
 
 namespace tomba1 {
@@ -54,11 +53,11 @@ void drawCard(Core *core) {
   const std::uint32_t drawMode = tiles + kGuestColumns * kRows * kTileBytes;
   if (c.mem_r32(kCardCursor) != drawMode + kDrawModeBytes) {
     lucent::error("tomba1-loading-card",
-                  "the card wrote 0x{:08X}..0x{:08X}, not its logo, {} tiles and a draw mode",
+                  "the card wrote 0x{:08X}..0x{:08X}, not its logo, {} tiles and a draw mode; the margins stay bare",
                   first,
                   c.mem_r32(kCardCursor),
                   kGuestColumns * kRows);
-    std::abort();
+    return;
   }
   // The guest's tiles at (0, 0) and (1, 0) hold the board's two frames.
   std::array<std::array<std::uint32_t, kSpriteWords>, 2> frames{};

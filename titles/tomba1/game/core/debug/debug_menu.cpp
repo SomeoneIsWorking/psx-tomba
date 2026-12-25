@@ -27,7 +27,10 @@ DebugMenu::DebugMenu() {
                   core.mem_r16(DevWarp::kSectionCounts + static_cast<std::uint32_t>(area) * 2u);
               for (std::uint32_t section = 0; section < sections; ++section) {
                 place.places.push_back({
-                    .name = lucent::format("section {}", section),
+                    .name = lucent::format("section {}{}",
+                                           section,
+                                           DevWarp::hasContent(static_cast<std::uint32_t>(area), section) ? ""
+                                                                                                          : " (empty)"),
                     .arrive =
                         [area, section](Core &target) {
                           return context(target).warp.arm(target, static_cast<std::uint32_t>(area), section, 0u);
@@ -51,8 +54,8 @@ DebugMenu::DebugMenu() {
       .params = {psx::game::DebugParam::named("side", psx::game::DebugNames::of(DevCameraLimit::kSideNames))},
       .run =
           [](const psx::game::DebugCall &call) {
-            call.reply = context(call.core).cameraLimit.arm(
-                call.core, static_cast<DevCameraLimit::Side>(call.values.u32(0)));
+            call.reply =
+                context(call.core).cameraLimit.arm(call.core, static_cast<DevCameraLimit::Side>(call.values.u32(0)));
           },
       .inMenu = false,
   });

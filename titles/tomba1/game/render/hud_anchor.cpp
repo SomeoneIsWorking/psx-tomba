@@ -15,9 +15,6 @@ namespace {
 
 using psx::cpu::kRa;
 
-// The flip 0x80016940 clears the table backwards (ClearOTagR, 0x328 entries) and draws it from its last entry.
-constexpr std::uint32_t kOrderingTable = 0x1F8001E0u;
-constexpr std::uint32_t kWalkStart = 0xC9Cu;
 // The picture's centre column.
 constexpr int kCentreColumn = 160;
 
@@ -45,9 +42,10 @@ constexpr std::array kElements{
 template <std::size_t Index> void drawAnchored(Core *core) {
   constexpr Element element = kElements[Index];
   Core &c = *core;
+  PacketPool::makeRoom(c, PacketPool::kReadBackRoom);
   const std::uint32_t first = c.mem_r32(PacketPool::kCursor);
   psx::cpu::callOriginalResumingToReturn(c, element.name, element.address, c.r[kRa]);
-  const std::uint32_t walk = c.mem_r32(kOrderingTable) + kWalkStart;
+  const std::uint32_t walk = c.mem_r32(PacketPool::kOrderingTable) + PacketPool::kWalkStart;
   const psx::present::HudElementPackets packets{.first = first, .end = c.mem_r32(PacketPool::kCursor)};
   // The touch controls keep the gauges out of the margins the picture has.
   const int margin = psx::present::frameWindows(c).drawn.left;

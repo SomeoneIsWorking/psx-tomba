@@ -10,7 +10,6 @@
 #include "sprite_frame.h"
 
 #include <array>
-#include <cstdlib>
 #include <lucent/log.h>
 
 namespace tomba1 {
@@ -120,11 +119,11 @@ Frame currentFrame(Core &core, std::uint32_t entity, const FrameWalk &walk) {
   const Frame frame{.first = firstPart(core, entity, entry), .count = static_cast<std::int16_t>(core.mem_r16(entry))};
   if (frame.count <= 0) {
     lucent::error("tomba1-sprite-parts",
-                  "entity 0x{:08X} frame entry 0x{:08X} has {} parts; the guest loop would never end",
+                  "entity 0x{:08X} frame entry 0x{:08X} has {} parts; it is not drawn",
                   entity,
                   entry,
                   frame.count);
-    std::abort();
+    return {};
   }
   return frame;
 }

@@ -19,7 +19,8 @@ namespace {
 // calls into (jal 0x800E7D5C from 0x80019A7C and 0x80019A94).
 constexpr std::uint32_t kCodeModuleBase = 0x800E7388u;
 
-void bind(const InstallOverride &install, std::uint64_t content) {
+// Not named bind: with a std::function argument, an unqualified bind(...) is std::bind.
+void installNatives(const InstallOverride &install, std::uint64_t content) {
   if (!installOverlaySpriteGroups(install, content) || !BackdropRing::install(install, content) ||
       !OverheadRoom::install(install, content) || !SavePages::installOverlay(install, content) ||
       !TitleContinue::installOverlay(install, content)) {
@@ -46,7 +47,7 @@ void OverlayNatives::landed(Core &core, const psx::cd::StockReadLanding &landing
     return;
   }
   if (const auto content = psx::code_module::publishStockReadLanding(core, landing)) {
-    bind(installerFor(core), content->identity);
+    installNatives(installerFor(core), content->identity);
   }
 }
 
@@ -58,7 +59,7 @@ void OverlayNatives::adoptRestored(Core &core) {
   if (const auto image = core.imageCatalog().describe(*identity)) {
     // A state of the module that is loaded now keeps its image, natives included.
     const InstallOverride install = installerFor(core);
-    bind(
+    installNatives(
         [&](std::uint32_t address, std::string_view name, psx::cpu::NativeFunction function) {
           core.nativeDispatcher().remove({*identity, address});
           return install(address, name, function);

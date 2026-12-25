@@ -8,7 +8,6 @@
 #include "r3000.h"
 
 #include <array>
-#include <cstdlib>
 #include <lucent/log.h>
 
 namespace tomba1 {
@@ -50,12 +49,12 @@ SpriteFrame::drawParts(Core &c, std::uint32_t entity, const Placement &at, const
   const auto count = static_cast<std::int16_t>(c.mem_r16(entry));
   if (count <= 0) {
     lucent::error("tomba1-sprite-frame",
-                  "entity 0x{:08X} frame {} at 0x{:08X} has {} parts; the guest loop would never end",
+                  "entity 0x{:08X} frame {} at 0x{:08X} has {} parts; it is not drawn",
                   entity,
                   index,
                   entry,
                   count);
-    std::abort();
+    return {};
   }
   std::uint32_t part = table + sext16(c.mem_r16(entry + 2u));
   Drawn drawn{.tpage = c.mem_r16(part + 6u)};

@@ -22,9 +22,6 @@ namespace {
 using psx::cpu::kA0;
 using psx::cpu::kRa;
 
-// The flip 0x80016940 draws the table from its last entry.
-constexpr std::uint32_t kOrderingTable = 0x1F8001E0u;
-constexpr std::uint32_t kWalkStart = 0xC9Cu;
 constexpr std::int32_t kPictureColumns = 320;
 
 // The map: its width in 32-pixel tiles, its 8-bit pixels in rows of whole tiles, its TIM (whose image block names the
@@ -71,7 +68,7 @@ constexpr std::array kOverlays{
 };
 
 std::uint32_t root(Core &c) {
-  return c.mem_r32(kOrderingTable) + kWalkStart;
+  return c.mem_r32(PacketPool::kOrderingTable) + PacketPool::kWalkStart;
 }
 
 std::int32_t windowOrigin(Core &c, std::uint32_t entity) {
@@ -122,6 +119,7 @@ std::vector<std::uint32_t> loadStrip(Core &c, const StripTexture &strip, std::in
 template <std::size_t Index> void drawMap(Core *core) {
   Core &c = *core;
   const std::uint32_t entity = c.r[kA0];
+  PacketPool::makeRoom(c, PacketPool::kReadBackRoom);
   const std::uint32_t packets = c.mem_r32(PacketPool::kCursor);
   psx::cpu::callOriginalResumingToReturn(c, "OverheadRoom::drawMap", kOverlays[Index].map, c.r[kRa]);
   if (c.mem_r32(PacketPool::kCursor) != packets + kMapBytes) {
@@ -170,6 +168,7 @@ void drawSpriteAt(Core &c, std::uint32_t entry) {
     return;
   }
   const std::int32_t shift = x - kPictureColumns / 2;
+  PacketPool::makeRoom(c, PacketPool::kReadBackRoom);
   const std::uint32_t first = c.mem_r32(PacketPool::kCursor);
   const std::uint32_t offset = c.gte().readControl(psx::gte::kOfx);
   c.gte().writeControl(psx::gte::kOfx, offset - (static_cast<std::uint32_t>(shift) << 16u));

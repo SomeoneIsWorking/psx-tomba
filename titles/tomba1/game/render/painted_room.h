@@ -9,7 +9,7 @@ namespace tomba1 {
 class PaintedRoomProjection final : public psx::present::GuestWidescreenProjection {
 public:
   // None while a card page shows; while a painted room's picture is drawn, the picture's columns beyond the 320-column
-  // buffer, which in an overhead room bound the view as well; otherwise unbounded.
+  // buffer, which bound the view as well; otherwise unbounded.
   psx::present::PictureBeyondBuffer pictureBeyondBuffer(Core &core) const override;
 };
 

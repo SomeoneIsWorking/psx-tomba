@@ -37,36 +37,29 @@ constexpr std::uint8_t kListPicture = 2u;
 constexpr std::uint32_t kPictureLists = 0x8007EBECu;
 constexpr std::uint32_t kListRowBytes = 0x12u;
 constexpr std::uint16_t kListEnd = 0x7FFFu;
+// The room model's blocks drawn this frame; a painted room has none.
+constexpr std::uint32_t kModelBlocks = 0x800B00FBu;
 
-struct PictureSource {
+struct MapSource {
   std::uint64_t overlay = 0;
-  std::uint8_t kind = 0;
   std::uint32_t drawer = 0;
 };
 
-constexpr std::array kSources{
-    PictureSource{.overlay = kAreaTwoOverlay, .kind = kTablePicture, .drawer = kDefaultDrawer},
-    PictureSource{.overlay = kAreaFiveOverlay, .kind = kTablePicture, .drawer = kSelectedDrawer},
-    PictureSource{.overlay = kAreaTwoRoomsOverlay, .kind = kListPicture},
-    PictureSource{.overlay = kAreaFiveRoomsOverlay, .kind = kListPicture},
+constexpr std::array kMapSources{
+    MapSource{.overlay = kAreaTwoOverlay, .drawer = kDefaultDrawer},
+    MapSource{.overlay = kAreaFiveOverlay, .drawer = kSelectedDrawer},
 };
 
-std::optional<PictureSource> activeSource(Core &core) {
+bool overheadOverlay(Core &core) {
   const auto image = core.imageCatalog().resolve(kOverlayBase);
-  if (!image) {
-    return std::nullopt;
-  }
-  const auto description = core.imageCatalog().describe(*image);
+  const auto description = image ? core.imageCatalog().describe(*image) : std::nullopt;
   if (!description) {
-    return std::nullopt;
+    return false;
   }
   const std::uint32_t drawer = (core.mem_r8(kDrawerSelect) & 2u) != 0u ? kSelectedDrawer : kDefaultDrawer;
-  for (const PictureSource &source : kSources) {
-    if (source.overlay == description->contentIdentity && (source.kind != kTablePicture || source.drawer == drawer)) {
-      return source;
-    }
-  }
-  return std::nullopt;
+  return std::any_of(kMapSources.begin(), kMapSources.end(), [&](const MapSource &source) {
+    return source.overlay == description->contentIdentity && source.drawer == drawer;
+  });
 }
 
 // The picture the walker drew this frame: active, running (e+4 1), placed in the draw list (e+1), of the kind.
@@ -113,30 +106,25 @@ PictureBeyondBuffer PaintedRoomProjection::pictureBeyondBuffer(Core &core) const
     beyond.picture = HorizontalMargins{0, 0};
     return beyond;
   }
-  const auto source = activeSource(core);
-  if (!source) {
-    return {};
-  }
-  const auto entity = pictureEntity(core, source->kind);
-  if (!entity) {
-    return {};
-  }
-  PictureBeyondBuffer beyond;
-  if (source->kind == kTablePicture) {
-    const auto map = OverheadRoom::mapColumns(core, *entity);
-    if (!map) {
-      return {};
+  std::optional<Columns> columns;
+  if (overheadOverlay(core)) {
+    if (const auto entity = pictureEntity(core, kTablePicture)) {
+      if (const auto map = OverheadRoom::mapColumns(core, *entity)) {
+        columns = Columns{map->left, map->right};
+      }
     }
-    // The view stops at the map's own edges too, so near one it reaches further on the other side.
-    beyond.picture = HorizontalMargins{-map->left, map->right - MeshChunk::kGuestWidth};
-    beyond.view = beyond.picture;
-    return beyond;
+  } else if (core.mem_r8(kModelBlocks) == 0u) {
+    if (const auto entity = pictureEntity(core, kListPicture)) {
+      columns = listColumns(core, *entity);
+    }
   }
-  const Columns columns = listColumns(core, *entity);
-  if (columns.left > columns.right) {
+  if (!columns || columns->left > columns->right) {
     return {};
   }
-  beyond.picture = HorizontalMargins{-columns.left, columns.right - MeshChunk::kGuestWidth};
+  // The view stops at the picture's edges, so near one it reaches further on the other side.
+  PictureBeyondBuffer beyond;
+  beyond.picture = HorizontalMargins{-columns->left, columns->right - MeshChunk::kGuestWidth};
+  beyond.view = beyond.picture;
   return beyond;
 }
 

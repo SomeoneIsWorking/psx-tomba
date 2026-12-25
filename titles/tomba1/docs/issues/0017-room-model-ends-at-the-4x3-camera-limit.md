@@ -54,5 +54,9 @@ Survey notes:
 - The warp to 17/0 faults (`guest task 0 exited with fault at 0x01E00080`, ambiguous code-image identity).
 - Areas 2, 5 and 8 are painted or overhead rooms with no block list, so `AreaModelEnds` does not apply there.
 
+Scan of 2026-12-26 at 16:9: a strip shows past the model at the left end of 10/3 and 10/7, both ends of 14/2 and 18/1, the rooms 4/4 to 4/19,
+and around the tunnel of 9/6. The end block changes nothing in 4/4 to 4/19 and draws a wrong beam at 3/3's left end.
+The fault at 17/0 was a section without content (0011).
+
 Next: for each block-list area (0, 1, 3, 6, 7, 9, 10, 13, 14, 18, 19), hold each end with `camera-limit` at 16:9
 and 21:9. Compare the end turned off and on, and add the ends that look like part of the room to `kRooms`.

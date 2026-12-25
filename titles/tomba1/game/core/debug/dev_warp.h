@@ -33,6 +33,9 @@ public:
   static constexpr bool doorMachine(std::uint16_t machine) {
     return machine == 1u || machine == 2u || (machine >= 4u && machine <= 6u);
   }
+  // False for a section the disc holds only filler for (tomba1-decomp docs/CUT_CONTENT.md, "Unlisted CLUTs"): its
+  // load list is empty, so its area machine would run code nothing loaded, and no exit of the game names it.
+  static bool hasContent(std::uint32_t area, std::uint32_t section);
   // Areas 0..last, from the debug area select's bound.
   static int areaCount(Core &core);
 

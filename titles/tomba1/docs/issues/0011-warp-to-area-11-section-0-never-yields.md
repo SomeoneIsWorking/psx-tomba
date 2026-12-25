@@ -1,6 +1,6 @@
 # 0011: a warp to area 11 section 0 never finishes a gameplay frame
 
-Status: open (2026-11-13). Owner: `titles/tomba1/game/core/debug/debug_menu.cpp:tomba1::DebugMenu` (it offers the
+Status: resolved (2026-12-26). Owner: `titles/tomba1/game/core/debug/debug_menu.cpp:tomba1::DebugMenu` (it offers the
 section), with the arrival itself in `dev_warp.cpp:DevWarp::applyArmed`.
 
 ## Reproduction
@@ -32,12 +32,6 @@ machine-5 sections carry their own module (file `0x0241` in the 0xF0 record of 5
 no path in the game gives 11/0 a machine-5 module: it is a section without content, and the warp offering it is
 the defect.
 
-## Next
-Proper fix: the catalogue offers only sections whose load list has records. The lists are only resident for the
-current area, so the catalogue needs each area's list counts from the disc's area data (the file the area list
-streams from), not from RAM. Find that file and its record layout, then build the counts once when the warp
-places load. Area 16 (its section 0 is also machine 5) and the 10 to 11 fault are still untried with the stepping
-script.
-
-A warp to 15/0 (also machine 5) straight after 14/0 faults too: task 0 at `0x801268F0` (Lightrec execution fault,
-`scratch/t1ws/k4b/run.log`, 2026-11-14), not yet stepped.
+## Fix (2026-12-26)
+The debug warp refuses the thirteen sections whose load list is empty on the disc (11/0, 11/3, 11/4, 15/0, 16/0 to 16/2, 17/0, 17/6 to
+17/10, 18/0; tomba1-decomp `docs/CUT_CONTENT.md`) and areas 20 and up, which the disc does not have, and lists them as empty: `DevWarp::hasContent`. No player path reaches one.

@@ -19,6 +19,7 @@
 #include "object_cull.h"
 #include "options_menu.h"
 #include "overlay_natives.h"
+#include "packet_pool.h"
 #include "platform_hle.h"
 #include "sprite_parts.h"
 #include "sync_native.h"
@@ -74,7 +75,7 @@ void Runtime::registerOverrides(Game &game) {
       install(kDmaCallbackEntry, "dmaCallbackOverride", dmaCallbackOverride) && installMeshDraw(install) &&
       installSpriteParts(install) && installHudAnchor(install) && installLoadingCard(install) &&
       installObjectCull(install) && installEventTitle(install) && installAreaModelBlocks(install) &&
-      TitleContinue::installResident(install) && OptionsMenu::installResident(install);
+      PacketPool::install(install) && TitleContinue::installResident(install) && OptionsMenu::installResident(install);
   if (!installed) {
     lucent::error("tomba1-runtime", "native override registration refused");
     std::abort();
