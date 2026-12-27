@@ -57,16 +57,16 @@ switches full screen.
 | Action | Keyboard and mouse | Controller (Xbox names) |
 |---|---|---|
 | Move | W A S D or arrow keys | Left stick, d-pad |
-| Jump, throw | Space or K | A |
-| Use weapon | Left mouse button or L (Tomba!: F too) | B or right trigger |
-| Talk, read | E (Tomba! 2: F too, Tomba!: J too) | Tomba! 2: B, Tomba!: X |
-| Dash | Left Shift or right mouse button (Tomba! 2: J too) | X or left trigger |
+| Jump, throw | Space | A |
+| Use weapon | Left mouse button or J (Tomba!: F too) | B or right trigger |
+| Talk, read | E (Tomba! 2: F too) | Tomba! 2: B, Tomba!: X |
+| Dash | Left Shift or right mouse button | X or left trigger |
 | Change weapon (Tomba! 2) | Mouse wheel, or Q and R | LB, RB |
 | Look up or down (Tomba!) | Hold Left Ctrl or Q, with up or down | Hold LB or RB, with up or down |
 | Items | Tab or I | Y |
 | Map, events, status (Tomba!) | M | View |
 | Suit choices, on the Items page (Tomba! 2) | C | View |
-| Pause | P | Menu |
+| Pause | Esc, P | Menu |
 | Speed up the whole game | Hold the key left of 1 | Not set |
 | Quick save, quick load | F5, F9 | Not set |
 | Choose, go back in menus | Enter or Space, Backspace | A, B |
