@@ -1,7 +1,7 @@
 # Tomba! 2's controls
 
 What the player does, and why each action sits where it does on keyboard and mouse, controller and touch screen. The table is
-`game/input/controls.cpp`; every key and button can be changed in the port's menu (Esc, Controls). Tomba! 1 has a page of its own,
+`game/input/controls.cpp`; every key and button can be changed in the port's menu (Options, Controls). Tomba! 1 has a page of its own,
 `titles/tomba1/docs/controls.md`. Sources: the published button list
 ([psxdatacenter, SCUS-94454](https://psxdatacenter.com/games/U/T/SCUS-94454.html)) and the game's own code (`g_PadPressed` and its button
 masks `0x1F800170` to `0x1F800176`; tomba2-decomp `docs/notes/pause-and-options-menus.md`, `field-subscreen.md`, `dialog-box.md`).
@@ -37,16 +37,17 @@ that the key that goes on is the same everywhere.
 | action | keys | why there |
 |---|---|---|
 | Move | W A S D, arrows | |
-| Jump, throw | Space, K | the thumb is free of everything else |
+| Jump, throw | Space | the thumb is free of everything else |
 | Talk, Read, Use | E, F | beside D; E is what prompts show |
-| Use Weapon | left button, L | the other hand has nothing else to hold |
-| Dash, Speed Up Scenes | Left Shift, right button, J | held with the little finger, with Space and a direction |
+| Use Weapon | left button, J | the other hand has nothing else to hold |
+| Dash, Speed Up Scenes | Left Shift, right button | held with the little finger, with Space and a direction |
 | Next, Previous Weapon | wheel down, wheel up; R, Q | on a list page the same turn the page |
 | Items and Events | Tab, I | |
-| Suit Choices (Items) | C, Right Shift | the Items page names the key |
+| Suit Choices (Items) | C | the Items page names the key |
 | Confirm | Enter | Space does too |
 | Back | Backspace | E and the left button do too |
-| Pause | P | Esc opens the port's menu, and the game waits behind it |
+| Pause | Esc, P | Esc also closes the pause menu, and goes back one step on its pages |
+| Skip a movie or a card | Esc, Enter, Space | A, B or Start on a controller too; the corner names Enter while one begins |
 | Speed up the whole game | the key left of 1 | Tab, its place in other games, is Items here |
 | Quick save, quick load | F5, F9 | as in PC games |
 

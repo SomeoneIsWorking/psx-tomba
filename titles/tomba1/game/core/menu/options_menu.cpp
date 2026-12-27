@@ -199,6 +199,10 @@ bool OptionsMenu::onTitle(Core &core) {
          core.mem_r16(record + kState) == kTitleScreen && core.mem_r16(record + kSubState) == kMenu;
 }
 
+bool OptionsMenu::pauseOpen(Core &core) {
+  return core.mem_r16(kPauseOpen) == 1u;
+}
+
 void OptionsMenu::titleInput(Core &core) {
   if (!onTitle(core)) {
     return;
@@ -220,7 +224,7 @@ void OptionsMenu::titleInput(Core &core) {
 void OptionsMenu::pauseStep(Core *host) {
   Core &core = *host;
   const std::uint32_t caller = core.r[kRa];
-  const bool wasOpen = core.mem_r16(kPauseOpen) == 1u;
+  const bool wasOpen = pauseOpen(core);
   const std::uint8_t page = core.mem_r8(kPage);
   const std::uint8_t row = core.mem_r8(kRow);
   const bool menu = wasOpen && page == kStartMenu;
@@ -243,7 +247,7 @@ void OptionsMenu::pauseStep(Core *host) {
   }
   psx::cpu::callOriginalResumingToReturn(core, "OptionsMenu::pauseStep", kPauseStep, caller);
   // Back from a question the guest selects the row it belongs to, by its own number.
-  if (wasOpen && core.mem_r16(kPauseOpen) == 1u && core.mem_r8(kPage) == kStartMenu) {
+  if (wasOpen && pauseOpen(core) && core.mem_r8(kPage) == kStartMenu) {
     core.mem_w8(kRow, menu ? row : shownRow(core.mem_r8(kRow)));
   }
 }

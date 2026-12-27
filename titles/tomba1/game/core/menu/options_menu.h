@@ -15,6 +15,8 @@ public:
   static void titleInput(Core &core);
   // The title's menu waits for a choice.
   static bool onTitle(Core &core);
+  // The pause menu or the list Select opens is up.
+  static bool pauseOpen(Core &core);
 
 private:
   static void open(Core &core);

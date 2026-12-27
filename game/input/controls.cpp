@@ -19,19 +19,18 @@ constexpr const char *kNextWeapon = "t2_next_weapon";
 // dashes, Triangle opens the Items pages. A prompt shows the first action of its button, so the keys that read well in
 // a line of text come first. The ids carry the title because one settings file holds both games' keys.
 constexpr std::array kLayout{
-    KeyBinding{"t2_jump", "Jump", kButtonCross, {SDL_SCANCODE_SPACE, SDL_SCANCODE_K}, {kPadSouth}},
+    KeyBinding{"t2_jump", "Jump", kButtonCross, {SDL_SCANCODE_SPACE}, {kPadSouth}},
     KeyBinding{"t2_talk", "Talk, Read, Use", kButtonCircle, {SDL_SCANCODE_E, SDL_SCANCODE_F}, {kPadEast}},
-    KeyBinding{"t2_weapon", "Use Weapon", kButtonCircle, {kMouseLeft, SDL_SCANCODE_L}, {kPadRightTrigger}},
+    KeyBinding{"t2_weapon", "Use Weapon", kButtonCircle, {kMouseLeft, SDL_SCANCODE_J}, {kPadRightTrigger}},
     KeyBinding{"t2_dash",
                "Dash, Speed Up Scenes",
                kButtonSquare,
-               {SDL_SCANCODE_LSHIFT, kMouseRight, SDL_SCANCODE_J},
+               {SDL_SCANCODE_LSHIFT, kMouseRight},
                {kPadWest, kPadLeftTrigger}},
     KeyBinding{kNextWeapon, "Next Weapon", kButtonR1, {kWheelDown, SDL_SCANCODE_R}, {kPadRightShoulder}},
     KeyBinding{"t2_previous_weapon", "Previous Weapon", kButtonL1, {kWheelUp, SDL_SCANCODE_Q}, {kPadLeftShoulder}},
     KeyBinding{"t2_items", "Items and Events", kButtonTriangle, {SDL_SCANCODE_TAB, SDL_SCANCODE_I}, {kPadNorth}},
-    KeyBinding{
-        kSuitChoicesAction, "Suit Choices (Items)", kButtonSelect, {SDL_SCANCODE_C, SDL_SCANCODE_RSHIFT}, {kPadBack}},
+    KeyBinding{kSuitChoicesAction, "Suit Choices (Items)", kButtonSelect, {SDL_SCANCODE_C}, {kPadBack}},
     KeyBinding{"t2_confirm", "Confirm", kButtonCross, {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER}, {}},
     KeyBinding{"t2_back", "Back", kButtonCircle, {SDL_SCANCODE_BACKSPACE}, {}},
     KeyBinding{"t2_pause", "Pause", kButtonStart, {SDL_SCANCODE_P}, {kPadStart}},

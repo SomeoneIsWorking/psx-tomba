@@ -17,6 +17,8 @@ class ScreenSkip {
 public:
   // Once per frame, before the scheduled tasks run.
   void beforeTasks(Core &core);
+  // One of the screens before the intro movie is up.
+  static bool bootScreenUp(Core &core);
 
 private:
   void bootScreens(Core &core, bool pressed);

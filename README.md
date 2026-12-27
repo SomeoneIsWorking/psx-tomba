@@ -50,7 +50,7 @@ raw data track, the `.bin` file; a `.chd` file has a different one.
 
    It needs a graphics card with Vulkan support.
 
-Play with keyboard and mouse, a controller or a touch screen. Esc, or Options in the game, opens the port's own
+Play with keyboard and mouse, a controller or a touch screen. Esc pauses, and Options there opens the port's own
 menu, with the picture settings, the options above and, under Controls, every key and button, which you can change. F11
 switches full screen.
 

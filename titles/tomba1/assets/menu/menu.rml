@@ -43,6 +43,12 @@
 			<pane id="gameplay" title="Gameplay">
 				<select-button adjust="title:message_speed" help="How fast people talk."><key>Message speed</key><value></value></select-button>
 				<div id="title_settings"></div>
+				<select-button open="speed" help="Runs the game faster while you press a key."><key>Game speed</key></select-button>
+			</pane>
+
+			<pane id="speed" title="Game speed">
+				<select-button adjust="title:speed_up" help="How fast the game runs when it is sped up."><key>Speed-up</key><value></value></select-button>
+				<select-button adjust="title:speed_up_switch" help="Hold the key, or press it for on and again for off. The key is in Controls."><key>Speed-up key</key><value></value></select-button>
 			</pane>
 
 			<pane id="sound" title="Sound">
@@ -51,8 +57,6 @@
 
 			<pane id="controls" title="Controls">
 				<div id="key_bindings"></div>
-				<select-button adjust="title:speed_up" help="How fast the game runs while the Speed Up key is down."><key>Speed up</key><value></value></select-button>
-				<select-button adjust="title:speed_up_switch" help="Hold the key, or press it to turn the speed on and off."><key>Speed up key</key><value></value></select-button>
 				<select-button toggle="touch_controls" help="Shows buttons on a touch screen."><key>Touch controls</key><value></value></select-button>
 			</pane>
 

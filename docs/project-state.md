@@ -66,6 +66,7 @@ and 2D layout.
 | S036 | Tomba! 2 abilities chosen per action from the suits found (plan 0063, default As worn) | partial: the menu and the Items tab are shown; the jump and stomp choices are shown in play (0169); a talk under Speak is not seen yet | — | — |
 | S037 | Quick save and quick load, in both games | verified: in play, from another area, over the pause menu and from the title (plan 0180) | — | — |
 | S038 | Tomba! 1's own settings menu (`titles/tomba1/assets/menu/`) | verified: from the title, the pause menu and Esc (plan 0173) | — | — |
+| S039 | One way into the menus: Esc pauses, closes the pause menu and goes back a page in both games; movies and boot cards are skipped with Esc, Enter or Space; the port's menu opens from OPTIONS, with Game speed under Gameplay | verified: seen in play in both (psxport plan 0310, 2026-12-26) | — | G001 |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
 

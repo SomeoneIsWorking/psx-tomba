@@ -48,11 +48,17 @@ void ScreenSkip::beforeTasks(Core &core) {
   respawnHold(core, (pressed & psx::input::kButtonStart) != 0u);
 }
 
+bool ScreenSkip::bootScreenUp(Core &core) {
+  const std::uint32_t task = taskRecordAddress(0);
+  const std::uint32_t entry = core.mem_r32(task + kTaskRecordEntry);
+  return entry == kSceaCardTask || (entry == kTitleTask && core.mem_r16(task + kState) == kTitleBoot);
+}
+
 void ScreenSkip::bootScreens(Core &core, bool pressed) {
   const std::uint32_t task = taskRecordAddress(0);
   const std::uint32_t entry = core.mem_r32(task + kTaskRecordEntry);
   const std::uint16_t state = core.mem_r16(task + kState);
-  const bool boot = entry == kSceaCardTask || (entry == kTitleTask && state == kTitleBoot);
+  const bool boot = bootScreenUp(core);
   // A press on a screen's load is kept for the screen it loads.
   pending_ = boot && (pending_ || pressed);
   if (!pending_) {

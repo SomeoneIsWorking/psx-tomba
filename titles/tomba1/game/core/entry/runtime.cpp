@@ -21,6 +21,7 @@
 #include "overlay_natives.h"
 #include "packet_pool.h"
 #include "platform_hle.h"
+#include "screen_skip.h"
 #include "sprite_parts.h"
 #include "sync_native.h"
 #include "title_continue.h"
@@ -116,6 +117,19 @@ void Runtime::stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &lan
 
 psx::state::NativeStatePort *Runtime::nativeState(Core &core) const {
   return &context(core).titleState;
+}
+
+psx::input::EscapeStep Runtime::escapeStep(Core &core) const {
+  using psx::input::EscapeStep;
+  if (!TitleState::inField(core)) {
+    return {};
+  }
+  return OptionsMenu::pauseOpen(core) ? EscapeStep::back(psx::input::kButtonCircle)
+                                      : EscapeStep::pause(psx::input::kButtonStart);
+}
+
+bool Runtime::skippable(Core &core) const {
+  return ScreenSkip::bootScreenUp(core);
 }
 
 bool Runtime::quickSaveReady(Core &core) const {

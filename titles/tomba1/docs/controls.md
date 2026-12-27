@@ -1,7 +1,7 @@
 # Tomba! 1's controls
 
 What the player does, and why each action sits where it does on keyboard and mouse, controller and touch screen. The table is
-`game/core/input/controls.cpp`; every key and button can be changed in the port's menu (Esc, Controls). Sources: the published button list
+`game/core/input/controls.cpp`; every key and button can be changed in the port's menu (Options, Controls). Sources: the published button list
 ([psxdatacenter, SCUS-94236](https://psxdatacenter.com/games/U/T/SCUS-94236.html)) and the decomp (`BUTTON_MASK_A` to `BUTTON_MASK_D`
 and the player steps that test them).
 
@@ -35,15 +35,16 @@ Menus choose with Cross and go back with Circle.
 | action | keys | why there |
 |---|---|---|
 | Move | W A S D, arrows | |
-| Jump, throw | Space, K | the thumb is free of everything else |
-| Use Weapon | left button, F, L | the other hand has nothing else to hold |
-| Talk, Read, Swim Stroke | E, J | beside D |
+| Jump, throw | Space | the thumb is free of everything else |
+| Use Weapon | left button, F, J | the other hand has nothing else to hold |
+| Talk, Read, Swim Stroke | E | beside D |
 | Dash | Left Shift, right button | held with the little finger, with Space and a direction |
 | Look | Left Ctrl, Q | held, with W or S |
 | Items | Tab, I | |
 | Map, Events, Status | M | the map is what a player looks for in it |
 | Confirm, Back | Enter, Backspace | Space and the weapon's keys do the same |
-| Pause | P | Esc opens the port's menu, and the game waits behind it |
+| Pause | Esc, P | Esc also closes the pause menu, and goes back one step on its pages |
+| Skip a movie or a card | Esc, Enter, Space | A, B or Start on a controller too; the corner names Enter while one begins |
 | Speed up the whole game | the key left of 1 | Tab, its place in other games, is Items here |
 | Quick save, quick load | F5, F9 | as in PC games |
 

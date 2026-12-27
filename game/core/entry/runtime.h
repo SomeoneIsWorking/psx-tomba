@@ -38,6 +38,8 @@ public:
   psx::input::KeyLayout keyLayout() const override;
   psx::input::TouchLayout touchLayout() const override;
   std::uint32_t touchButtonsShown(Core &core) const override;
+  psx::input::EscapeStep escapeStep(Core &core) const override;
+  bool skippable(Core &core) const override;
   // The pad decoder FUN_800524B4 takes ID 0x73 (type 7) and reads the left stick at buffer +6 and +7.
   bool analogPad() const override {
     return true;

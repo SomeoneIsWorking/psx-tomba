@@ -19,6 +19,7 @@
 #include "platform_hle.h"
 #include "player/suit_abilities.h"
 #include "render/guest_ordering_table.h"
+#include "render/replay_clock.h"
 #include "resident_natives.h"
 #include "sched/scheduler.h"
 #include "sched/task_slot_layout.h"
@@ -46,7 +47,8 @@ constexpr std::uint32_t kCdDataSync = 0x8008B4B8u;
 constexpr std::uint32_t kCdInitHandshake = 0x8008B2D8u; // waits on a controller-reset IRQ
 constexpr std::uint32_t kDecDctInSync = 0x8009CAECu;
 constexpr std::uint32_t kDecDctOutSync = 0x8009CB80u;
-constexpr int kDisplayLines = 224; // the letterbox bars sit flush to row 223; GP1(07) asks for as many from the first area on
+constexpr int kDisplayLines =
+    224; // the letterbox bars sit flush to row 223; GP1(07) asks for as many from the first area on
 
 constexpr psx::game::Crt0Image kCrt0{.entry = 0x800896E0u};
 
@@ -250,6 +252,20 @@ psx::game::TitleAudio *Runtime::audio(Core &core) const {
 
 std::uint32_t Runtime::touchButtonsShown(Core &core) const {
   return tomba::touchButtonsShown(inv(&core));
+}
+
+// The pause menu and every page over the field close or go back with Circle.
+psx::input::EscapeStep Runtime::escapeStep(Core &core) const {
+  using psx::input::EscapeStep;
+  if (!sessionOf(&core).bootCards.finished() || DevWarp::phase(core) != DevWarp::Phase::Running) {
+    return {};
+  }
+  return core.mem_r8(render::kPageGate) != 0u ? EscapeStep::back(psx::input::kButtonCircle)
+                                              : EscapeStep::pause(psx::input::kButtonStart);
+}
+
+bool Runtime::skippable(Core &core) const {
+  return !sessionOf(&core).bootCards.finished();
 }
 
 bool Runtime::quickSaveReady(Core &core) const {
