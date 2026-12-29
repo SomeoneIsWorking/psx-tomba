@@ -26,6 +26,7 @@
 #include "render/better_fire.h"
 #include "render/bridge_rope.h"
 #include "render/crop_layers.h"
+#include "render/clipped_ground.h"
 #include "render/far_ground.h"
 #include "render/fence_slab.h"
 #include "render/ladder_model.h"
@@ -70,6 +71,7 @@ public:
   std::unique_ptr<Render> render;
   render::GroundClipTally groundClip;
   render::FarGround farGround;                      // the ground past the ordering table's depth, for SceneryWalk
+  render::ClippedGround clippedGround;              // the ground polygons the console drops beside the eye
   render::ShoreWater shoreWater;                    // the shore water records the ground emitter draws, for OpenSea
   render::ReplayClock skyClock{render::kFrameTick}; // the frame tick OpenSea's clouds drift by
   render::SkyClouds skyClouds;                      // OpenSea's clouds, their forms built from the backdrop's sprites

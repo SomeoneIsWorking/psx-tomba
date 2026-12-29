@@ -35,6 +35,7 @@
 // only once it passes every gate; a rejected record leaves the pool as it found it.
 #include "overlay_ground_gt3gt4.h"
 
+#include "clipped_ground.h"
 #include "clipped_water.h"
 #include "fence_slab.h"
 #include "ladder_model.h"
@@ -133,6 +134,9 @@ uint32_t OverlayGroundGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
     const bool cut = !emitted.bucket && !emitted.sliver && extras && shore != nullptr &&
                      tomba::render::ClippedWater::isShoreSurface(memory, rec) &&
                      tomba::render::ClippedWater::drawDropped(memory, call, rec, false);
+    if (emitted.errored && extras && !cut) {
+      tomba::render::ClippedGround::drawErrored(memory, call, rec, false);
+    }
     if (shore != nullptr && (emitted.bucket || emitted.sliver || cut)) {
       shore->note(memory, rec, false);
     }
@@ -198,6 +202,9 @@ uint32_t OverlayGroundGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
     const bool cut = !emitted.bucket && !emitted.sliver && extras && shore != nullptr &&
                      tomba::render::ClippedWater::isShoreSurface(memory, rec) &&
                      tomba::render::ClippedWater::drawDropped(memory, call, rec, true);
+    if (emitted.errored && extras && !cut) {
+      tomba::render::ClippedGround::drawErrored(memory, call, rec, true);
+    }
     if (shore != nullptr && (emitted.bucket || emitted.sliver || cut)) {
       shore->note(memory, rec, true);
     }
@@ -224,7 +231,7 @@ OverlayGroundGt3Gt4::gt3Record(const psx::present::EmitMemory &memory, const Rec
   gte.writeData(5, vz2);    // VZ2(lo)|uv2hi(hi)
   gte.execute(0x4A280030u); // RTPT
   if (static_cast<int32_t>(gte.readControl(31)) < 0) {
-    return {}; // GTE FLAG error
+    return {.errored = true};
   }
 
   gte.execute(0x4B400006u); // NCLIP
@@ -295,7 +302,7 @@ OverlayGroundGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const Rec
   gte.writeData(5, vz23);   // VZ2
   gte.execute(0x4A280030u); // RTPT (verts 0..2)
   if (static_cast<int32_t>(gte.readControl(31)) < 0) {
-    return {};
+    return {.errored = true};
   }
 
   gte.execute(0x4B400006u); // NCLIP
@@ -310,7 +317,7 @@ OverlayGroundGt3Gt4::gt4Record(const psx::present::EmitMemory &memory, const Rec
   gte.writeData(1, vz23 >> 16);               // VZ3
   gte.execute(0x4A180001u);                   // RTPS (4th point)
   if (static_cast<int32_t>(gte.readControl(31)) < 0) {
-    return {};
+    return {.errored = true};
   }
   screen[3] = gte.projected(2);
 

@@ -1,6 +1,7 @@
 // game/render/scenery_walk.cpp — SceneryWalk. See scenery_walk.h.
 #include "scenery_walk.h"
 
+#include "clipped_ground.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
 #include "entry/session.h"
@@ -40,6 +41,8 @@ struct Pair {
   std::uint32_t countMask = 0xFFu;
   // The view depth the pair draws ground to with the draw distance past Far (FarGround).
   std::int32_t reach = FarGround::kWholeReach;
+  // The records hold the colours drawn, so ClippedGround can draw the ones a GTE error drops.
+  bool plain = false;
 };
 
 using Cell = FarGround::Cell;
@@ -137,7 +140,7 @@ Pair beginA04(Core *c) {
     return {.gt3 = 0x801175FCu, .gt4 = 0x801178A0u, .reach = FarGround::kTableReach}; // the guest's own bodies
   }
   farColour(c, 0x800u, 0x800u, 0x800u);
-  return {.gt3 = 0x8013F418u, .gt4 = 0x8013F6E4u};
+  return {.gt3 = 0x8013F418u, .gt4 = 0x8013F6E4u, .plain = true};
 }
 
 void endA04(Core *c) {
@@ -174,7 +177,7 @@ Pair beginA05(Core *c) {
     return {.gt3 = 0x8013544Cu, .gt4 = 0x8013590Cu, .countMask = 0xFFFFu};
   }
   farColour(c, 0x800u, 0x800u, 0x800u);
-  return a05Fogged(c) ? Pair{.gt3 = 0x8013AC90u, .gt4 = 0x8013AF0Cu} : kA05Plain;
+  return a05Fogged(c) ? Pair{.gt3 = 0x8013AC90u, .gt4 = 0x8013AF0Cu, .plain = true} : kA05Plain;
 }
 
 void endA05(Core *c) {
@@ -194,7 +197,8 @@ template <Pair Lit, Pair Plain> Pair litOrPlain(Core *c) {
 
 Pair beginA06(Core *c) {
   hideFrom(c, c->mem_r8(0x800BF918u));
-  return litOrPlain<Pair{0x8013C0D8u, 0x8013C5B4u, 0xFFFFu}, Pair{0x8013BA44u, 0x8013BD40u}>(c);
+  return litOrPlain<Pair{0x8013C0D8u, 0x8013C5B4u, 0xFFFFu},
+                    Pair{.gt3 = 0x8013BA44u, .gt4 = 0x8013BD40u, .plain = true}>(c);
 }
 
 void endA08(Core *c) {
@@ -299,7 +303,7 @@ Pair beginA0K(Core *c) {
 }
 
 constexpr std::array kWalks{
-    Walk{.image = "SOP", .entry = 0x80109FE0u, .pair = {0x801099B4u, 0x80109C80u}},
+    Walk{.image = "SOP", .entry = 0x80109FE0u, .pair = {.gt3 = 0x801099B4u, .gt4 = 0x80109C80u, .plain = true}},
     Walk{.image = "A00", .entry = OverlayGroundGt3Gt4::kEntityLoop, .pair = {0x8013FB88u, 0x8013FE58u}},
     Walk{.image = "A01", .entry = 0x80132358u, .begin = beginA01, .end = endA01},
     Walk{.image = "A02", .entry = 0x80124CB8u, .pair = {0x801246A4u, 0x8012496Cu}},
@@ -315,15 +319,15 @@ constexpr std::array kWalks{
          .begin = litOrPlain<Pair{0x80129BACu, 0x8012A06Cu, 0xFFFFu}, Pair{0x80140FBCu, 0x801411D8u}>,
          .end = endA08},
     Walk{.image = "A0A", .entry = 0x8011024Cu, .pair = {0x8010F97Cu, 0x8010FD74u}, .end = endA0A},
-    Walk{.image = "A0B", .entry = 0x80113050u, .pair = {0x80112A24u, 0x80112CF0u}},
-    Walk{.image = "A0C", .entry = 0x80113DB4u, .pair = {0x80113788u, 0x80113A54u}},
+    Walk{.image = "A0B", .entry = 0x80113050u, .pair = {.gt3 = 0x80112A24u, .gt4 = 0x80112CF0u, .plain = true}},
+    Walk{.image = "A0C", .entry = 0x80113DB4u, .pair = {.gt3 = 0x80113788u, .gt4 = 0x80113A54u, .plain = true}},
     Walk{.image = "A0D", .entry = 0x80113628u, .pair = {0x80112DE4u, 0x801131B0u}, .end = endA0D},
     Walk{.image = "A0E", .entry = 0x80114320u, .begin = beginA0E, .end = endA0E},
     Walk{.image = "A0F", .entry = 0x80115364u, .begin = beginA0F, .end = endA0F},
-    Walk{.image = "A0G", .entry = 0x8010C2A4u, .pair = {0x8010BC40u, 0x8010BF28u}},
-    Walk{.image = "A0H", .entry = 0x8010B5BCu, .pair = {0x8010AF58u, 0x8010B240u}},
-    Walk{.image = "A0I", .entry = 0x8010BA40u, .pair = {0x8010B3DCu, 0x8010B6C4u}},
-    Walk{.image = "A0J", .entry = 0x8010AA20u, .pair = {0x8010A3ACu, 0x8010A69Cu}},
+    Walk{.image = "A0G", .entry = 0x8010C2A4u, .pair = {.gt3 = 0x8010BC40u, .gt4 = 0x8010BF28u, .plain = true}},
+    Walk{.image = "A0H", .entry = 0x8010B5BCu, .pair = {.gt3 = 0x8010AF58u, .gt4 = 0x8010B240u, .plain = true}},
+    Walk{.image = "A0I", .entry = 0x8010BA40u, .pair = {.gt3 = 0x8010B3DCu, .gt4 = 0x8010B6C4u, .plain = true}},
+    Walk{.image = "A0J", .entry = 0x8010AA20u, .pair = {.gt3 = 0x8010A3ACu, .gt4 = 0x8010A69Cu, .plain = true}},
     Walk{.image = "A0K", .entry = 0x80115F1Cu, .begin = beginA0K},
     Walk{.image = "A0L", .entry = 0x8010B0B8u, .pair = {0x8010AA4Cu, 0x8010AD40u}},
 };
@@ -385,7 +389,10 @@ template <std::size_t I> void draw(Core *c) {
                     .framed = held.empty() || held[n].framed};
     const FarGround::Depths depths = FarGround::depthsOf(*c, cell, far);
     if (depths.sorted) {
+      ClippedGround &clipped = sessionOf(c).clippedGround;
+      clipped.walk(pair.plain);
       emit(cell, ot);
+      clipped.walk(false);
     }
     if (depths.past) {
       past.push_back(cell);

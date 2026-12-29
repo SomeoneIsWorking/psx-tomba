@@ -9,6 +9,7 @@
 // the pool unlinked, as in the guest.
 #pragma once
 
+#include "clipped_ground.h"
 #include "core.h"
 #include "emit_memory.h"
 #include "gte_registers.h"
@@ -256,6 +257,8 @@ std::uint32_t emitModelList(const psx::present::EmitMemory &memory,
     if constexpr (std::is_same_v<std::invoke_result_t<Emit &, const ModelPacket &>, bool>) {
       if (emit(model)) {
         packet += shape.packetBytes;
+      } else {
+        ClippedGround::drawDropped(memory, call, record, shape.list == ModelList::Gt4);
       }
     } else {
       packet = emit(model);

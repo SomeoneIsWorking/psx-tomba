@@ -102,10 +102,11 @@ public:
 
 private:
   // A record's packet at `pool`: the bucket it links into, none when a gate drops it. `sliver`: only the whole-pixel
-  // winding dropped it, its places facing the camera.
+  // winding dropped it, its places facing the camera. `errored`: a corner has no projection.
   struct Emitted {
     std::optional<std::uint32_t> bucket;
     bool sliver = false;
+    bool errored = false;
   };
   // One record of a list: where it is, the packet it writes and the gates the list's call reads once.
   struct RecordCall {

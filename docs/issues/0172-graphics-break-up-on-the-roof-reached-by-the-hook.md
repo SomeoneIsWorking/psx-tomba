@@ -43,3 +43,6 @@ held; again from a jump at x 15808): rope, swing, climb and the top drew cleanly
 
 Not covered: Windows and its graphics backends, and any other roof. The next step needs the player's version, graphics
 card, settings and a picture from the place.
+
+2026-12-29: two defects found elsewhere could look like this one, and are mended: large near ground pieces dropping out beside the camera (0193), and
+in crowded views a world piece taken for text, so letters and pieces changed picture (0191). Not shown to be the cause here.
