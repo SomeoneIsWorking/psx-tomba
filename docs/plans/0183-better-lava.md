@@ -10,6 +10,8 @@ created: 2026-12-25
 User idea, 2026-12-25, with a picture of the Pipe Area: the red clouds under the pipes look like a blurred cloud picture rather than lava; an
 option could redraw them, as was done for the water (0075) and the fire (0077).
 
+Asked for again on 2026-12-29. It joins the Reimagined preset (psxport plan 0311) and follows the mine's defects (0195).
+
 ## What it is
 
 It is lava. A01's `LavaFloor` (`game/render/lava_floor.cpp`, guest FUN_801311FC) draws 59 swaying points as 44 four-sided cells, all with
