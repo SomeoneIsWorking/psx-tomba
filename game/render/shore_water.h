@@ -45,12 +45,25 @@ public:
   // strength() at the aimed lattice's corner (i, k), computed once per corner.
   [[nodiscard]] double latticeStrength(std::size_t i, std::size_t k);
 
+  // A drawn seabed record's corners, round the polygon. It covers the continued surface over it when it sorts nearer.
+  struct Seabed {
+    std::uint64_t generation;
+    std::array<std::array<double, 3>, 4> corners; // x, y, z
+    std::size_t count;
+  };
+  [[nodiscard]] const std::unordered_map<std::uint32_t, Seabed> &seabeds() const {
+    return seabeds_;
+  }
+
 private:
+  void noteSeabed(const psx::present::EmitMemory &memory, std::uint32_t record, bool quad);
+
   struct Drawn {
     std::uint64_t generation;
     std::vector<Triangle> triangles;
   };
   std::unordered_map<std::uint32_t, Drawn> records_;
+  std::unordered_map<std::uint32_t, Seabed> seabeds_;
   std::uint32_t ot_ = 0;
   std::uint64_t generation_ = 0;
   // Bumped whenever records_ gains or loses a record, which is all strength() reads.

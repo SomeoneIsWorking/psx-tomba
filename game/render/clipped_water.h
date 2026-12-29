@@ -32,8 +32,21 @@ public:
   // nearest, the nearest; none past the farthest, where the backdrop already lies. Writes the GTE's SZ and OTZ.
   static std::optional<std::uint32_t> groundBucket(Core &core, const ClipPolygon &quad);
 
+  // A ground record placed in view space, its corners round the polygon, and its texel range {u0, v0, u1, v1}.
+  struct Placed {
+    ViewClip::Projection projection;
+    ClipPolygon polygon;
+    std::array<std::uint8_t, 4> texels;
+  };
+  // Leaves the GTE as it found it.
+  static Placed place(const psx::present::EmitMemory &memory, std::uint32_t record, bool quad);
+  // The part of `placed` in the draw window; empty when it faces away.
+  static ClipPolygon shown(Core &core, const Placed &placed);
+
   // Whether the ground record at `record` is the shore's caustic surface.
   static bool isShoreSurface(const psx::present::EmitMemory &memory, std::uint32_t record);
+  // Whether it is the opaque seabed under that surface.
+  static bool isShoreSeabed(const psx::present::EmitMemory &memory, std::uint32_t record);
   // The part in view of a shore surface record the ground emitter dropped though it faces the eye, as when the eye
   // swims among its corners, so the record's own water reaches the eye (issue 0087). False when none of it shows.
   static bool

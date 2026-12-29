@@ -19,6 +19,7 @@ namespace tomba::render {
 namespace {
 
 constexpr ClippedWater::Texture kShoreSurface{.clut = 0x3AFF, .texPage = 0x002F};
+constexpr ClippedWater::Texture kShoreSeabed{.clut = 0x3A7F, .texPage = 0x000E};
 constexpr std::uint32_t kBlendedGt3 = 0x36u;
 
 std::uint32_t byte(double value) {
@@ -34,6 +35,11 @@ double area(const ViewClip::Projection &projection, const ClipPolygon &polygon) 
     sum += (a.x * b.y) - (b.x * a.y);
   }
   return sum;
+}
+
+bool hasTexture(const psx::present::EmitMemory &memory, std::uint32_t record, const ClippedWater::Texture &texture) {
+  return memory.mem_r16(record + OverlayGroundGt3Gt4::kClutAt) == texture.clut &&
+         memory.mem_r16(record + OverlayGroundGt3Gt4::kPageAt) == texture.texPage;
 }
 
 } // namespace
@@ -81,14 +87,14 @@ std::optional<std::uint32_t> ClippedWater::groundBucket(Core &core, const ClipPo
 }
 
 bool ClippedWater::isShoreSurface(const psx::present::EmitMemory &memory, std::uint32_t record) {
-  return memory.mem_r16(record + OverlayGroundGt3Gt4::kClutAt) == kShoreSurface.clut &&
-         memory.mem_r16(record + OverlayGroundGt3Gt4::kPageAt) == kShoreSurface.texPage;
+  return hasTexture(memory, record, kShoreSurface);
 }
 
-bool ClippedWater::drawDropped(const psx::present::EmitMemory &memory,
-                               const ListCall &call,
-                               std::uint32_t record,
-                               bool quad) {
+bool ClippedWater::isShoreSeabed(const psx::present::EmitMemory &memory, std::uint32_t record) {
+  return hasTexture(memory, record, kShoreSeabed);
+}
+
+ClippedWater::Placed ClippedWater::place(const psx::present::EmitMemory &memory, std::uint32_t record, bool quad) {
   Core &core = memory.core();
   const OverlayGroundGt3Gt4::Record read = OverlayGroundGt3Gt4::record(memory, record, quad);
   // Packet order runs in a Z; round the quad it is 0, 1, 3, 2.
@@ -111,25 +117,43 @@ bool ClippedWater::drawDropped(const psx::present::EmitMemory &memory,
     texels = {std::min(texels[0], u), std::min(texels[1], v), std::max(texels[2], u), std::max(texels[3], v)};
   }
   const ViewClip::Projection projection = ViewClip::Projection::read(core.gte());
-  const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core);
   const GteRawState gte = core.gte().saveRaw();
   // Placed by the GTE, whose rounding the neighbouring records share: placed exactly, a seam opens between them.
   const ClipPolygon polygon = ViewClip::place(core.gte(), std::span(corners).first(count));
-  const std::optional<std::uint32_t> bucket = groundBucket(core, polygon);
   core.gte().restoreRaw(gte);
-  const ClipPolygon shown = ViewClip::visible(
-      projection, polygon, {.left = static_cast<double>(window.left), .right = static_cast<double>(window.right)});
-  if (!bucket || shown.size() < 3 || area(projection, shown) <= 0.0) {
+  return {.projection = projection, .polygon = polygon, .texels = texels};
+}
+
+ClipPolygon ClippedWater::shown(Core &core, const Placed &placed) {
+  const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core);
+  const ClipPolygon part =
+      ViewClip::visible(placed.projection,
+                        placed.polygon,
+                        {.left = static_cast<double>(window.left), .right = static_cast<double>(window.right)});
+  return part.size() < 3 || area(placed.projection, part) <= 0.0 ? ClipPolygon() : part;
+}
+
+bool ClippedWater::drawDropped(const psx::present::EmitMemory &memory,
+                               const ListCall &call,
+                               std::uint32_t record,
+                               bool quad) {
+  Core &core = memory.core();
+  const Placed placed = place(memory, record, quad);
+  const GteRawState gte = core.gte().saveRaw();
+  const std::optional<std::uint32_t> bucket = groundBucket(core, placed.polygon);
+  core.gte().restoreRaw(gte);
+  const ClipPolygon part = shown(core, placed);
+  if (!bucket || part.empty()) {
     return false;
   }
   const OrderingTable table(memory, call.ot);
-  for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
-    const auto packet = triangle(projection, {&shown[0], &shown[n], &shown[n + 1]}, kShoreSurface, kBlendedGt3);
+  for (std::size_t n = 1; n + 1 < part.size(); ++n) {
+    const auto packet = triangle(placed.projection, {&part[0], &part[n], &part[n + 1]}, kShoreSurface, kBlendedGt3);
     if (ModSettings::betterWater()) {
       sessionOf(&core).waterSurface.shadeHosted(
           memory,
           {.ot = table.base(), .node = table.slot(*bucket), .after = true, .site = OverlayGroundGt3Gt4::kEntityLoop},
-          WaterSurface::level(polygon[0].y, texels),
+          WaterSurface::level(placed.polygon[0].y, placed.texels),
           packet.view());
     } else {
       core.hostPackets.insertAfter(core,

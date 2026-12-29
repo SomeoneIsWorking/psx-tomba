@@ -47,6 +47,9 @@ void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t reco
     if (dropped > 0) {
       ++revision_;
     }
+    std::erase_if(seabeds_, [this](const auto &entry) {
+      return entry.second.generation + 1 < generation_;
+    });
   }
   const auto found = records_.find(record);
   if (found != records_.end()) {
@@ -54,6 +57,7 @@ void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t reco
     return;
   }
   if (!ClippedWater::isShoreSurface(memory, record)) {
+    noteSeabed(memory, record, quad);
     return;
   }
   const OverlayGroundGt3Gt4::Record read = OverlayGroundGt3Gt4::record(memory, record, quad);
@@ -63,6 +67,26 @@ void ShoreWater::note(const psx::present::EmitMemory &memory, std::uint32_t reco
   }
   records_.emplace(record, std::move(drawn));
   ++revision_;
+}
+
+void ShoreWater::noteSeabed(const psx::present::EmitMemory &memory, std::uint32_t record, bool quad) {
+  if (const auto found = seabeds_.find(record); found != seabeds_.end()) {
+    found->second.generation = generation_;
+    return;
+  }
+  if (!ClippedWater::isShoreSeabed(memory, record)) {
+    return;
+  }
+  const OverlayGroundGt3Gt4::Record read = OverlayGroundGt3Gt4::record(memory, record, quad);
+  // Packet order runs in a Z; round the quad it is 0, 1, 3, 2.
+  constexpr std::array<std::size_t, 4> kRound{0, 1, 3, 2};
+  Seabed seabed{.generation = generation_, .corners = {}, .count = static_cast<std::size_t>(read.corners)};
+  for (std::size_t n = 0; n < seabed.count; ++n) {
+    const OverlayGroundGt3Gt4::RecordCorner &corner = read.corner.at(quad ? kRound.at(n) : n);
+    seabed.corners.at(n) = {
+        static_cast<double>(corner.x), static_cast<double>(corner.y), static_cast<double>(corner.z)};
+  }
+  seabeds_.emplace(record, seabed);
 }
 
 void ShoreWater::aim(const Lattice &lattice) {

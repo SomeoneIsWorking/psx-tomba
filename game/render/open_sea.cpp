@@ -286,6 +286,7 @@ public:
                                                                static_cast<std::uint8_t>(kSurface.u1),
                                                                static_cast<std::uint8_t>(kSurface.v1)}))
                           : std::nullopt;
+    placeSeabeds();
     for (const Tile &tile : tiles) {
       textured(tile, kSurface, kSurfaceShade, tile.caustic, 0x36u, Slot::ByDepth, surface);
     }
@@ -300,6 +301,56 @@ private:
   struct ScreenPoint {
     double x, y;
   };
+
+  // A shore seabed record on screen and the bucket it sorts to.
+  struct Seabed {
+    double left, top, right, bottom;
+    std::uint32_t bucket;
+  };
+
+  // The seabed records the ground draws in this view.
+  void placeSeabeds() {
+    seabeds_.clear();
+    for (const auto &[record, seabed] : shore_.seabeds()) {
+      ClipPolygon polygon;
+      for (std::size_t n = 0; n < seabed.count; ++n) {
+        const auto [x, y, z] = seabed.corners.at(n);
+        polygon.push({x, y, z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0});
+      }
+      ViewClip::placeExact(pose_, polygon.points());
+      const std::optional<std::uint32_t> bucket = ClippedWater::groundBucket(core_, polygon);
+      const ClipPolygon shown = ViewClip::visible(projection_, polygon, columns_);
+      if (bucket && shown.size() >= 3) {
+        seabeds_.push_back(onScreen(shown, *bucket));
+      }
+    }
+  }
+
+  [[nodiscard]] Seabed onScreen(const ClipPolygon &shown, std::uint32_t bucket) const {
+    const ViewClip::Screen first = ViewClip::screen(projection_, shown[0]);
+    Seabed box{.left = first.x, .top = first.y, .right = first.x, .bottom = first.y, .bucket = bucket};
+    for (std::size_t n = 1; n < shown.size(); ++n) {
+      const ViewClip::Screen at = ViewClip::screen(projection_, shown[n]);
+      box.left = std::min(box.left, at.x);
+      box.top = std::min(box.top, at.y);
+      box.right = std::max(box.right, at.x);
+      box.bottom = std::max(box.bottom, at.y);
+    }
+    return box;
+  }
+
+  // `bucket`, or nearer: just in front of every seabed record the surface lies over on screen. A large record's mean
+  // depth can be nearer than a surface tile's, and the opaque seabed then covered the tile (issue 0087).
+  [[nodiscard]] std::uint32_t overSeabed(const ClipPolygon &shown, std::uint32_t bucket) const {
+    const Seabed tile = onScreen(shown, bucket);
+    for (const Seabed &seabed : seabeds_) {
+      if (seabed.left < tile.right && seabed.right > tile.left && seabed.top < tile.bottom &&
+          seabed.bottom > tile.top && seabed.bucket > static_cast<std::uint32_t>(OrderingTable::kNearestBucket)) {
+        bucket = std::min(bucket, seabed.bucket - 1u);
+      }
+    }
+    return bucket;
+  }
 
   static std::array<std::array<double, 2>, 4> corners(double x0, double z0, double size) {
     return {{{x0, z0}, {x0 + size, z0}, {x0 + size, z0 + size}, {x0, z0 + size}}};
@@ -382,9 +433,12 @@ private:
       polygon.push({x, layer.y, z, uv[n][0], uv[n][1], shade, shade, shade, 0.0, 0.0, 0.0});
     }
     ViewClip::placeExact(pose_, polygon.points());
-    const std::optional<std::uint32_t> bucket =
+    std::optional<std::uint32_t> bucket =
         slot == Slot::ByDepth ? ClippedWater::groundBucket(core_, polygon) : std::nullopt;
     const ClipPolygon shown = ViewClip::visible(projection_, polygon, columns_);
+    if (bucket && shown.size() >= 3) {
+      bucket = overSeabed(shown, *bucket);
+    }
     for (std::size_t n = 1; n + 1 < shown.size(); ++n) {
       const std::array<const ClipPoint *, 3> tri{&shown[0], &shown[n], &shown[n + 1]};
       const auto packet =
@@ -452,6 +506,7 @@ private:
   ViewClip::Pose pose_;
   ViewClip::Columns columns_{};
   std::array<double, 3> eye_{};
+  std::vector<Seabed> seabeds_;
   double hazeEnd_ = kHazeEnd; // where the flat sea is all horizon colour this draw
   double deepSea_ = kDeepSea; // where it is all the panorama's sea
 };
