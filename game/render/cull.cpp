@@ -69,6 +69,16 @@ int Cull::farLimit(int retail) {
 namespace {
 constexpr uint32_t kCameraX = 0x1F8000D2u;
 constexpr uint32_t kCameraZ = 0x1F8000DAu;
+
+constexpr uint8_t kColliderClass = 4;
+constexpr uint8_t kPropClass = 5;
+constexpr uint32_t kHandler = 0x1Cu;
+constexpr uint32_t kContact = 0x29u; // set by the collision pass: the object stands on another
+
+uint64_t placeOf(Core *c, uint32_t obj) {
+  return static_cast<uint64_t>(c->mem_r16(obj + 0x2Eu)) | (static_cast<uint64_t>(c->mem_r16(obj + 0x32u)) << 16) |
+         (static_cast<uint64_t>(c->mem_r16(obj + 0x36u)) << 32);
+}
 } // namespace
 
 // Pure (read-only) cull decision — reproduces FUN_8007712c's control flow without committing writes.
@@ -183,10 +193,14 @@ void Cull::performBaseCull() {
     for (std::vector<uint32_t> &queue : mRefused) {
       queue.clear();
     }
+    for (std::vector<Held> &queue : mHeld) {
+      queue.clear();
+    }
     mOutsideView.clear();
     mWidenedTaken = false;
     mInReachTaken = false;
   }
+  const uint8_t contact = c->mem_r8(obj + kContact);
   mSubmit.culled++;
   c->mem_w8(obj + 1, 0); // prologue `sb zero,1(s3)`
   if (R.wrote_state2) {
@@ -199,6 +213,12 @@ void Cull::performBaseCull() {
     c->r[2] = 0;
     return;
   }
+  if (R.queue != 0 && R.pastReach && holds(obj)) {
+    mHeld.at(R.queue - 1).push_back({.obj = obj, .contact = contact});
+    c->r[2] = 0;
+    return;
+  }
+  simulated(obj);
   c->mem_w8(obj + 1, 1);
   c->r[2] = 1;
   mSubmit.kept++;
@@ -212,6 +232,32 @@ void Cull::performBaseCull() {
   } else {
     pushOrKeep(obj, R.queue - 1);
   }
+}
+
+// A prop (class 5) is held once its simulation built a pose; an actor (classes 2 and 9) goes on moving in the
+// distance unless it rests on another object.
+bool Cull::holds(uint32_t obj) {
+  Core *c = core;
+  const uint8_t objClass = c->mem_r8(obj + 0x0C);
+  if (objClass == kColliderClass || (objClass != kPropClass && c->mem_r8(obj + kContact) == 0)) {
+    return false;
+  }
+  const auto found = mPosed.find(obj);
+  if (found == mPosed.end() || found->second.handler != c->mem_r32(obj + kHandler)) {
+    return false;
+  }
+  Posed &posed = found->second;
+  const uint64_t place = placeOf(c, obj);
+  if (posed.held && posed.place != place) {
+    return false; // moved while held: another object took the node
+  }
+  posed.held = true;
+  posed.place = place;
+  return true;
+}
+
+void Cull::simulated(uint32_t obj) {
+  mPosed[obj] = {.handler = core->mem_r32(obj + kHandler), .place = 0, .held = false};
 }
 
 void Cull::pushOrKeep(uint32_t obj, int queue) {
@@ -255,6 +301,14 @@ void Cull::appendInReach() {
     return;
   }
   mInReachTaken = true;
+  // No collision pass sees a held object, so the last answer stands for the tick that simulates it again.
+  for (const std::vector<Held> &queue : mHeld) {
+    for (const Held &held : queue) {
+      if (core->mem_r8(held.obj) != 0) {
+        core->mem_w8(held.obj + kContact, held.contact);
+      }
+    }
+  }
   for (int queue = 0; queue < 3; queue++) {
     for (const uint32_t obj : mInReach.at(queue)) {
       pushOrKeep(obj, queue);
@@ -277,6 +331,12 @@ void Cull::appendWidened(int queue) {
   }
   for (const uint32_t obj : mWidened.at(queue)) {
     append(obj);
+  }
+  for (const Held &held : mHeld.at(queue)) {
+    if (core->mem_r8(held.obj) != 0) { // its handler may have freed it
+      core->mem_w8(held.obj + 1, 1);
+      append(held.obj);
+    }
   }
 }
 

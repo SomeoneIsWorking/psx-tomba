@@ -7,10 +7,13 @@
 // object that simulates must be queued for it: one only the wider cone keeps, within retail's far limit, joins its
 // queue before that pass (appendInReach), as retail would queue it on a wider screen. One only the draw distance
 // keeps joins when the draw takes it (appendWidened): past retail's reach it would meet colliders retail never pairs
-// with it (issue 0093).
+// with it (issue 0093). Such an object has no collision, so one that rests on another, or is a prop that would fall to
+// one, is held past retail's reach: its handler hears it is culled, as in retail, and it is drawn in the pose its last
+// simulated tick built (issue 0137).
 #pragma once
 #include <array>
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
 class Core;
 
@@ -215,6 +218,22 @@ private:
   std::array<std::vector<uint32_t>, 3> mRefused; // kept by the tick's culls for a full queue; cleared with them
   std::array<std::vector<uint32_t>, 3> mPastQueue;
   std::vector<uint32_t> mOutsideView; // cleared with them
+  // The last pose an object's simulation built: whose it is, and where the object stood since it was first held.
+  struct Posed {
+    uint32_t handler;
+    uint64_t place;
+    bool held;
+  };
+  std::unordered_map<uint32_t, Posed> mPosed;
+  // An object drawn past retail's reach without simulating, and the collision pass's last answer for it.
+  struct Held {
+    uint32_t obj;
+    uint8_t contact;
+  };
+  std::array<std::vector<Held>, 3> mHeld; // cleared with the queues above
+  // Whether `obj`, past retail's reach, stands in its last pose instead of simulating.
+  bool holds(uint32_t obj);
+  void simulated(uint32_t obj);
   bool mWidenedTaken = false;
   bool mInReachTaken = false;
 };
