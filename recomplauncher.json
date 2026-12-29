@@ -6,7 +6,7 @@
   "inputs": [
     {
       "id": "tomba2",
-      "label": "Your Tomba! 2: The Evil Swine Return disc (.chd, .cue or .bin)",
+      "label": "Tomba! 2: The Evil Swine Return disc (.chd, .cue or .bin)",
       "help": "An image of the original PlayStation disc of Tomba! 2: The Evil Swine Return, USA (SCUS-94454). For a .cue, keep its .bin beside it.",
       "formats": [
         {
@@ -26,7 +26,7 @@
     },
     {
       "id": "tomba1",
-      "label": "Your Tomba! disc (.chd, .cue or .bin)",
+      "label": "Tomba! disc (.chd, .cue or .bin)",
       "help": "An image of the original PlayStation disc of Tomba!, USA (SCUS-94236). For a .cue, keep its .bin beside it.",
       "formats": [
         {

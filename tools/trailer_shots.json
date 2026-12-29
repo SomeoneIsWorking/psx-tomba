@@ -112,7 +112,7 @@
    "src": "scratch/film/takes/t2_abilities.mov",
    "frame": 330,
    "beats": 6,
-   "caption": "Choose your abilities",
+   "caption": "Choose the abilities",
    "zoom": 1.0,
    "pzoom": 1.0,
    "above": true,
@@ -156,7 +156,7 @@
    "src": "scratch/film/takes/t2_speed.mov",
    "frame": 60,
    "beats": 6,
-   "caption": "Triple speed when you want it",
+   "caption": "Triple speed at any time",
    "zoom": 1.0,
    "pzoom": 1.0
   }
