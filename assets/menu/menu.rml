@@ -9,6 +9,7 @@
 <body>
 	<panel>
 		<h1 id="page_title"></h1>
+		<div id="update_notice"></div>
 		<content>
 			<pane id="root" title="Tomba! 2" class="list">
 				<select-button action="close" help="Back to the game."><key>Resume</key></select-button>
@@ -107,6 +108,12 @@
 
 			<pane id="about_page" title="About">
 				<div id="about"></div>
+				<div id="updates">
+					<div class="section-heading spaced">Updates</div>
+					<select-button action="update" help="Fetches the newest version, or looks for one."><key>Newer version</key><value></value></select-button>
+					<select-button toggle="update_check" help="Asks once a day whether there is a newer version."><key>Look once a day</key><value></value></select-button>
+					<div id="update_details" class="readout"></div>
+				</div>
 			</pane>
 		</content>
 	</panel>

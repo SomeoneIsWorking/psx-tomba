@@ -11,3 +11,4 @@ Terminal=false
 Categories=Game;ActionGame;
 Keywords=Tomba;Pink hair;PlayStation;Platformer;Port;
 StartupNotify=true
+X-Psxport-Updates=true
