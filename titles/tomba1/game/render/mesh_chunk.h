@@ -49,7 +49,10 @@ public:
   static constexpr std::uint32_t kVertexCursor = 0x1F80008Cu;
 
   // The cull for the columns the record canvas shows.
-  static psx::present::ScreenCull cullFor(const Core &core);
+  static psx::present::ScreenCull cullFor(Core &core);
+  // The columns of a picture `guestWidth` wide that this frame draws: the widened canvas, and further on the side a
+  // view stopped at a room's end reaches past it.
+  static psx::present::CullWindow drawnColumns(Core &core, int guestWidth);
 
   // Emits every record and stores the end vertex pointer at kVertexCursor, as the guest does.
   static MeshChunkEnd emit(Core &core, MeshKind kind, const MeshChunkCall &call, const psx::present::ScreenCull &cull);

@@ -1,7 +1,7 @@
 # 0017: at a room's end the model stops where the 4:3 camera stops
 
-Status: open (2026-12-16); resolved for the first field's left end. Fix: `AreaModelEnds`
-(`game/render/area_model_ends.cpp`). Owner: the area model link `0x8002DA2C` and its list `0x800B00F8`.
+Status: resolved (2026-12-26). Owners: `AreaModelEnds`, `FrontWall`, `RoomView`, `MeshChunk::drawnColumns`, `BackdropRing`
+(`titles/tomba1/game/render/`).
 
 ## Observed
 At the first field (warp 0/0, camera at the room's left end) the foliage canopy ends 69 columns and the ground 23
@@ -32,31 +32,20 @@ Against the binary before the change, the 21:9 picture differs only in columns 0
 margin; the 4:3 centre and the right margin are identical. Two 21:9 runs match each other, and two 4:3 runs match
 each other, list only the link's nine blocks and build no end block.
 
-## Left
-Status for the other ends: not surveyed (stopped 2026-12-16). Only area 0 section 0's left end is turned on.
+## The other ends (2026-12-26)
+Every section was looked at once at 16:9, the camera held at each limit. The strips had four causes:
+- A room cut out of a front wall (4/4 to 4/19, 12/x): the wall stops at the 4:3 edge. `FrontWall` carries it on, a rule of Tombi-Decomp's
+  (MIT, `ws_room3d.c`).
+- A model that fills the 4:3 edge from top to bottom and then ends (10/3 and 10/7 left, 3/1 right, 14/2 both, 18/1): `RoomView` stops the
+  view at that end and gives its columns to the other side. The camera and play do not change. 18/1 is too narrow for that and stands
+  between two slim black sides.
+- That moved view reached past the even canvas the mesh and sprite culls kept, so 14/2's far side was cut off. They now keep the frame's own
+  drawn columns (`MeshChunk::drawnColumns`).
+- 9/6: the sky is a ring of eight columns whose hidden ones the canvas shows. `BackdropRing` drew them for area 4 only; areas 1 and 9 have the
+  same ring at `0x8012042C` and `0x8011C4CC`.
+
+Seen after the fix: no strip at either limit in those rooms. In 12/12 the curtain of the next room shows at the right limit; it is part of the model.
 
 To look at an end, `camera-limit left|right|off` (`DevCameraLimit`) holds the camera at the section's limit from
-`SECTION_CAMERA_BOUNDS` `0x8007B680` (minX, maxX, minY, maxY per section), through the follow's own clamp. It holds
-in rooms where the camera follows Tomba (1/1, 1/2). It does not hold during area 0 section 0's opening scene,
-where the event camera runs.
-
-Seen so far with every end turned on for a look, at 21:9 with the camera held at a limit. None of these is
-judged or turned on:
-- 0/0 right end: 34 edges, 561 quads.
-- 1/1 left end: 2 edges, 37 quads. The straw hut reaches the picture's edge, so little is missing.
-- 1/1 right end: 17 edges, 212 quads. The straw wall and fence carry on. Tombi-Decomp instead stands the room's
-  rock with the cave door again past the end. That copy is a placement the room's data does not hold.
-- 1/2 left end: 6 edges, 76 quads. A strip of clear colour still shows at the far left.
-
-Survey notes:
-- Warps to 0/1 and 0/2 arrive in 0/0, and 9/6 arrives in 9/0 (the game's own arrival).
-- Some warps to x/0 land in an arrival scene, and the next warp is refused until it ends.
-- The warp to 17/0 faults (`guest task 0 exited with fault at 0x01E00080`, ambiguous code-image identity).
-- Areas 2, 5 and 8 are painted or overhead rooms with no block list, so `AreaModelEnds` does not apply there.
-
-Scan of 2026-12-26 at 16:9: a strip shows past the model at the left end of 10/3 and 10/7, both ends of 14/2 and 18/1, the rooms 4/4 to 4/19,
-and around the tunnel of 9/6. The end block changes nothing in 4/4 to 4/19 and draws a wrong beam at 3/3's left end.
-The fault at 17/0 was a section without content (0011).
-
-Next: for each block-list area (0, 1, 3, 6, 7, 9, 10, 13, 14, 18, 19), hold each end with `camera-limit` at 16:9
-and 21:9. Compare the end turned off and on, and add the ends that look like part of the room to `kRooms`.
+`SECTION_CAMERA_BOUNDS` `0x8007B680` (minX, maxX, minY, maxY per section). It does not hold during area 0 section 0's opening scene.
+Warps to 0/1 and 0/2 arrive in 0/0, 9/6 in 9/0 and 10/3 in 10/7 (the game's own arrival). Not looked at after the fix: 21:9.

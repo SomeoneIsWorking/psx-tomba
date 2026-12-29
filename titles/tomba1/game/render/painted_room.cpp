@@ -1,6 +1,7 @@
 #include "painted_room.h"
 
 #include "card_pages.h"
+#include "context.h"
 #include "core.h"
 #include "mesh_chunk.h"
 #include "overhead_room.h"
@@ -113,7 +114,12 @@ PictureBeyondBuffer PaintedRoomProjection::pictureBeyondBuffer(Core &core) const
         columns = Columns{map->left, map->right};
       }
     }
-  } else if (core.mem_r8(kModelBlocks) == 0u) {
+  } else if (core.mem_r8(kModelBlocks) != 0u) {
+    PictureBeyondBuffer beyond;
+    beyond.view = context(core).roomView.reach(core);
+    beyond.picture = beyond.view;
+    return beyond;
+  } else {
     if (const auto entity = pictureEntity(core, kListPicture)) {
       columns = listColumns(core, *entity);
     }

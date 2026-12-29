@@ -1,5 +1,6 @@
 // Tomba! 1's widescreen projection: a card page is the buffer's picture alone, and a painted room is one picture wider
-// than the buffer, so its frames hold picture only as far as the picture's own edges.
+// than the buffer, so its frames hold picture only as far as the picture's own edges. A model room's view stops where
+// its model ends (RoomView).
 #pragma once
 
 #include "guest_widescreen_projection.h"

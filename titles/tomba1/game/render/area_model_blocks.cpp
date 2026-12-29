@@ -65,11 +65,12 @@ std::uint32_t blocksFor(std::uint32_t run, int margin) {
 }
 
 void widenList(Core &c) {
-  const psx::present::HorizontalMargins edges = psx::present::frameWindows(c).drawn;
   const std::uint32_t base = c.mem_r32(kModelPointer);
-  if (edges.total() == 0 || base == 0u || c.mem_r8(kListCount) == 0u) {
+  if (psx::present::frameWindows(c).view.total() == 0 || base == 0u || c.mem_r8(kListCount) == 0u) {
     return;
   }
+  context(c).roomView.measure(c, base);
+  const psx::present::HorizontalMargins edges = psx::present::frameWindows(c).drawn;
   const Model room{.base = base, .count = c.mem_r8(base)};
   const std::array<bool, 256> listed = listedBlocks(c, room);
   const std::uint32_t run = longestRun(listed, room.count);

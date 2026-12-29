@@ -9,6 +9,7 @@
 #include "game_runtime.h"
 #include "guest_task_slots.h"
 #include "pad_mode.h"
+#include "room_view.h"
 #include "screen_skip.h"
 #include "title_continue.h"
 #include "title_state.h"
@@ -31,6 +32,7 @@ public:
   TitleContinue titleContinue;
   AreaAutosave areaAutosave;
   AreaModelEnds areaModelEnds;
+  RoomView roomView;
   TitleState titleState{tasks, areaAutosave, titleContinue};
 };
 

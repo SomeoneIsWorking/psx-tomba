@@ -1,6 +1,7 @@
-// Area 4's backdrop ring: eight 2D column entities whose screen x wraps every 512 columns as the camera moves. The
-// guest places a column at x = u or u - 512 from its ring phase u and hides the one whose phase falls in 384..448;
-// the canvas draws that column and the ring's other congruent positions too.
+// The backdrop rings of areas 1, 4 and 9: eight 2D column entities whose screen x wraps every 512 columns as the camera
+// moves. The guest places a column at x = u or u - 512 from its ring phase u and hides the ones off the 4:3 picture
+// (area 4: phase 384..448; areas 1 and 9: x from 352 on); the canvas draws those columns and the ring's other congruent
+// positions too.
 #pragma once
 
 #include "mesh_draw.h"

@@ -4,8 +4,10 @@
 #include "emit_memory.h"
 #include "game.h"
 #include "gte_registers.h"
+#include "guest_widescreen_projection.h"
 #include "packet_pool.h"
 
+#include <algorithm>
 #include <array>
 
 namespace tomba1 {
@@ -202,8 +204,14 @@ bool parkedNegative(Core &core, std::uint32_t value) {
 
 } // namespace
 
-ScreenCull MeshChunk::cullFor(const Core &core) {
-  return {psx::present::recordCanvasColumns(core.game->guestDisplay.plan(), kGuestWidth), kGuestRows};
+psx::present::CullWindow MeshChunk::drawnColumns(Core &core, int guestWidth) {
+  const psx::present::CullWindow canvas = psx::present::recordCanvasColumns(core.game->guestDisplay.plan(), guestWidth);
+  const psx::present::HorizontalMargins drawn = psx::present::frameWindows(core).drawn;
+  return {.left = std::min(canvas.left, -drawn.left), .right = std::max(canvas.right, guestWidth + drawn.right)};
+}
+
+ScreenCull MeshChunk::cullFor(Core &core) {
+  return {drawnColumns(core, kGuestWidth), kGuestRows};
 }
 
 MeshChunkEnd MeshChunk::emit(Core &core, MeshKind kind, const MeshChunkCall &call, const ScreenCull &cull) {

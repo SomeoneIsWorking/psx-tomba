@@ -2,8 +2,11 @@
 
 #include "core.h"
 #include "guest_call.h"
+#include "guest_signed.h"
 #include "overlay_images.h"
 #include "r3000.h"
+
+#include <algorithm>
 
 namespace tomba1 {
 namespace {
@@ -161,10 +164,69 @@ void update(Core *core) {
   }
 }
 
-bool member(Core &core, std::uint32_t entity) {
-  return entity >= kPool && entity < kPool + kPoolSlots * kSlotBytes && (entity - kPool) % kSlotBytes == 0u &&
-         core.mem_r8(entity) != 0u && core.mem_r32(kTypeTable + core.mem_r8(entity + 2u) * 4u) == kColumnUpdate &&
-         core.mem_r8(entity + 4u) == 1u;
+// Areas 1 and 9 keep one shape of ring, at the overlay updates 0x8012042C and 0x8011C4CC: a column with e+3 set stands
+// at x = (home - camera) >> 3, taken modulo 512 below -32 and not placed from 352 on, and at y = (home - camera) >> 4,
+// the difference at most e+0x38.
+constexpr std::uint32_t kPlainUpdateAreaOne = 0x8012042Cu;
+constexpr std::uint32_t kPlainUpdateAreaNine = 0x8011C4CCu;
+constexpr std::int32_t kPlainWrapBelow = -0x100;
+constexpr std::int32_t kPlainHiddenFrom = 0x160;
+
+std::int32_t plainX(Core &core, std::uint32_t entity) {
+  const auto offset = static_cast<std::int16_t>(core.mem_r32(entity + 0x30u) - core.mem_r16(kCameraX));
+  return offset < kPlainWrapBelow ? (offset & 0xFFF) >> 3 : offset >> 3;
+}
+
+std::int32_t plainY(Core &core, std::uint32_t entity) {
+  const std::int32_t offset = static_cast<std::int16_t>(core.mem_r32(entity + 0x34u) - core.mem_r16(kCameraY));
+  return (std::min(offset, s32(core.mem_r32(entity + 0x38u))) & 0xFFF) >> 4;
+}
+
+// How a ring's update places its columns; x is any of the congruent ones.
+struct Ring {
+  std::int32_t (*x)(Core &, std::uint32_t entity);
+  std::int32_t (*y)(Core &, std::uint32_t entity);
+  bool (*placed)(Core &, std::uint32_t entity);
+};
+
+constexpr Ring kAreaFourRing{
+    .x =
+        [](Core &core, std::uint32_t entity) {
+          return static_cast<std::int32_t>(phase(core, entity));
+        },
+    .y =
+        [](Core &core, std::uint32_t entity) {
+          return s32(sext16(ringY(core, entity)));
+        },
+    .placed =
+        [](Core &core, std::uint32_t entity) {
+          return !hidden(phase(core, entity));
+        },
+};
+constexpr Ring kPlainRing{
+    .x = plainX,
+    .y = plainY,
+    .placed =
+        [](Core &core, std::uint32_t entity) {
+          return plainX(core, entity) < kPlainHiddenFrom;
+        },
+};
+
+// The ring the running 2D entity is a column of, or null.
+const Ring *ringOf(Core &core, std::uint32_t entity) {
+  if (entity < kPool || entity >= kPool + kPoolSlots * kSlotBytes || (entity - kPool) % kSlotBytes != 0u ||
+      core.mem_r8(entity) == 0u || core.mem_r8(entity + 4u) != 1u) {
+    return nullptr;
+  }
+  switch (core.mem_r32(kTypeTable + core.mem_r8(entity + 2u) * 4u)) {
+  case kColumnUpdate:
+    return &kAreaFourRing;
+  case kPlainUpdateAreaOne:
+  case kPlainUpdateAreaNine:
+    return core.mem_r8(entity + 3u) == 1u ? &kPlainRing : nullptr;
+  default:
+    return nullptr;
+  }
 }
 
 // Every x congruent to `base` modulo the ring whose parts reach `columns`, except `base` itself when `skipBase`.
@@ -199,7 +261,8 @@ void BackdropRing::drawBeyondPicture(Core &core,
                                      std::uint32_t entity,
                                      const psx::present::CullWindow &columns,
                                      const Draw &draw) {
-  if (!member(core, entity)) {
+  const Ring *ring = ringOf(core, entity);
+  if (ring == nullptr) {
     return;
   }
   // Positions are taken relative to where the guest placed this column, so the camera may move after the update.
@@ -211,22 +274,22 @@ void BackdropRing::drawBeyondPicture(Core &core,
   std::uint32_t first = 0u;
   for (std::uint32_t slot = 0; slot < kPoolSlots && first == 0u; ++slot) {
     const std::uint32_t candidate = kPool + slot * kSlotBytes;
-    if (member(core, candidate) && !hidden(phase(core, candidate))) {
+    if (ringOf(core, candidate) == ring && ring->placed(core, candidate)) {
       first = candidate;
     }
   }
   if (first != entity) {
     return;
   }
-  const auto ownPhase = static_cast<std::int32_t>(phase(core, entity));
-  const std::int32_t ownY = static_cast<std::int16_t>(ringY(core, entity));
+  const std::int32_t ownX = ring->x(core, entity);
+  const std::int32_t ownY = ring->y(core, entity);
   for (std::uint32_t slot = 0; slot < kPoolSlots; ++slot) {
     const std::uint32_t column = kPool + slot * kSlotBytes;
-    if (!member(core, column) || !hidden(phase(core, column))) {
+    if (ringOf(core, column) != ring || ring->placed(core, column)) {
       continue;
     }
-    const std::int32_t x = guestX + static_cast<std::int32_t>(phase(core, column)) - ownPhase;
-    const std::int32_t y = guestY + static_cast<std::int16_t>(ringY(core, column)) - ownY;
+    const std::int32_t x = guestX + ring->x(core, column) - ownX;
+    const std::int32_t y = guestY + ring->y(core, column) - ownY;
     ringPositions(x, columns, false, [&](std::int32_t at) {
       draw(column, {static_cast<std::uint16_t>(at), static_cast<std::uint16_t>(y)});
     });

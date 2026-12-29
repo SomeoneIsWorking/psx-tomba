@@ -3,12 +3,12 @@
 #include "area_model_blocks.h"
 #include "core.h"
 #include "dev_warp.h"
+#include "front_wall.h"
 #include "guest_memory_map.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-#include <cstring>
 #include <lucent/log.h>
 #include <optional>
 #include <span>
@@ -37,119 +37,15 @@ constexpr std::uint32_t kMaxQuads = 1400;
 constexpr int kReachPerColumn = 3;
 constexpr int kReachBase = 96;
 
-// A model block: four record groups (flat triangles, flat quads, gouraud triangles, gouraud quads), each a count and
-// its records, then four empty groups.
-constexpr std::uint32_t kGroups = 4;
-constexpr std::uint32_t kTrailingBytes = 16;
-constexpr std::uint32_t kFlatQuadBytes = 40;
-constexpr std::uint32_t kGouraudQuadBytes = 52;
-constexpr std::uint32_t kEndBytes = kGroups * 4u + kMaxQuads * kGouraudQuadBytes + kTrailingBytes;
+constexpr std::uint32_t kEndBytes = kMaxQuads * ModelBlock::kGouraudQuadBytes + ModelBlock::kOverheadBytes;
 // The title data window holds the left end's block, then the right end's.
 constexpr std::uint32_t kWindow = psx::kKseg0Base | psx::kExpansion1PhysicalBase;
-// A record's command byte: a textured polygon, bit 3 a quad, bit 4 gouraud.
-constexpr std::uint8_t kCommandMask = 0xE0u;
-constexpr std::uint8_t kTexturedPolygon = 0x20u;
-constexpr std::uint8_t kQuadBit = 0x08u;
-constexpr std::uint8_t kGouraudBit = 0x10u;
 
-struct Vertex {
-  std::int16_t x, y, z;
-  std::uint8_t u, v;
-};
-
-struct Polygon {
-  std::uint16_t clut = 0, tpage = 0;
-  std::uint8_t command = 0;
-  int corners = 0;
-  bool gouraud = false;
-  std::uint32_t colour[4]{};
-  Vertex v[4]{};
-  int x0 = 0, x1 = 0, y0 = 0, y1 = 0, z0 = 0, z1 = 0;
-  int u0 = 0, u1 = 0, v0 = 0, v1 = 0;
-};
-
-// Quads list their corners in strip order; this walks them round.
-constexpr int kRing3[3] = {0, 1, 2};
-constexpr int kRing4[4] = {0, 1, 3, 2};
+using Vertex = ModelVertex;
+using Polygon = ModelPolygon;
 
 const int *ring(const Polygon &p) {
-  return p.corners == 4 ? kRing4 : kRing3;
-}
-
-// Every polygon of the model, x times `side` so the end is at the least x; nullopt when a record is not the
-// model kind this reads.
-std::optional<std::vector<Polygon>> parse(Core &core, std::uint32_t model, int side) {
-  const std::uint32_t blocks = core.mem_r8(model);
-  std::vector<Polygon> polygons;
-  for (std::uint32_t block = 0; block < blocks; ++block) {
-    std::uint32_t at = AreaModelList::block(core, model, block);
-    for (std::uint32_t group = 0; group < kGroups; ++group) {
-      const std::uint32_t count = core.mem_r32(at);
-      at += 4u;
-      const int corners = (group & 1u) != 0u ? 4 : 3;
-      const bool gouraud = group >= 2u;
-      if (count > 4000u) {
-        return std::nullopt;
-      }
-      for (std::uint32_t record = 0; record < count; ++record) {
-        Polygon q;
-        q.clut = core.mem_r16(at);
-        q.tpage = core.mem_r16(at + 2u);
-        q.colour[0] = core.mem_r32(at + 4u);
-        q.command = static_cast<std::uint8_t>(q.colour[0] >> 24);
-        q.corners = corners;
-        q.gouraud = gouraud;
-        if (((q.command & kQuadBit) != 0) != (corners == 4) || ((q.command & kGouraudBit) != 0) != gouraud ||
-            (q.command & kCommandMask) != kTexturedPolygon) {
-          return std::nullopt;
-        }
-        at += 8u;
-        for (int j = 1; j < corners; ++j) {
-          if (gouraud) {
-            q.colour[j] = core.mem_r32(at);
-            at += 4u;
-          } else {
-            q.colour[j] = q.colour[0];
-          }
-        }
-        q.x0 = q.y0 = q.z0 = q.u0 = q.v0 = 1 << 30;
-        q.x1 = q.y1 = q.z1 = q.u1 = q.v1 = -(1 << 30);
-        for (int j = 0; j < corners; ++j) {
-          Vertex &v = q.v[j];
-          const int x = static_cast<std::int16_t>(core.mem_r16(at));
-          if (x < -16000 || x > 16000) {
-            return std::nullopt;
-          }
-          v.x = static_cast<std::int16_t>(side * x);
-          v.y = static_cast<std::int16_t>(core.mem_r16(at + 2u));
-          v.z = static_cast<std::int16_t>(core.mem_r16(at + 4u));
-          v.u = core.mem_r8(at + 6u);
-          v.v = core.mem_r8(at + 7u);
-          at += 8u;
-          q.x0 = std::min<int>(q.x0, v.x);
-          q.x1 = std::max<int>(q.x1, v.x);
-          q.y0 = std::min<int>(q.y0, v.y);
-          q.y1 = std::max<int>(q.y1, v.y);
-          q.z0 = std::min<int>(q.z0, v.z);
-          q.z1 = std::max<int>(q.z1, v.z);
-          q.u0 = std::min<int>(q.u0, v.u);
-          q.u1 = std::max<int>(q.u1, v.u);
-          q.v0 = std::min<int>(q.v0, v.v);
-          q.v1 = std::max<int>(q.v1, v.v);
-        }
-        polygons.push_back(q);
-      }
-    }
-  }
-  return polygons;
-}
-
-bool samePlace(const Vertex &a, const Vertex &b) {
-  return a.x == b.x && a.y == b.y && a.z == b.z;
-}
-
-bool hasCorner(const Polygon &q, const Vertex &a) {
-  return std::any_of(q.v, q.v + q.corners, [&](const Vertex &v) { return samePlace(v, a); });
+  return p.ring();
 }
 
 // Another polygon uses at least half of this one's texture rectangle: a tile of the room.
@@ -187,7 +83,7 @@ int chainLength(std::span<const Polygon> polygons, const Polygon *p) {
     }
     const Polygon *next = nullptr;
     for (const Polygon &q : polygons) {
-      if (&q != p && q.x1 > p->x1 && hasCorner(q, *inner[0]) && hasCorner(q, *inner[1])) {
+      if (&q != p && q.x1 > p->x1 && q.hasCorner(*inner[0]) && q.hasCorner(*inner[1])) {
         next = &q;
         break;
       }
@@ -277,9 +173,10 @@ std::vector<Candidate> candidates(std::span<const Polygon> polygons) {
         if (&c == &a || &c == &b) {
           continue;
         }
-        const double t = std::clamp(
-            (static_cast<double>(c.y - a.y) * dy + static_cast<double>(c.z - a.z) * dz) / static_cast<double>(length2),
-            0.0, 1.0);
+        const double t = std::clamp((static_cast<double>(c.y - a.y) * dy + static_cast<double>(c.z - a.z) * dz) /
+                                        static_cast<double>(length2),
+                                    0.0,
+                                    1.0);
         if (c.x <= a.x + t * dx + 0.5) {
           outward = false;
         }
@@ -315,7 +212,8 @@ std::vector<Candidate> candidates(std::span<const Polygon> polygons) {
       if (!goesOn) {
         break;
       }
-      found.push_back({static_cast<int>(i), e, ex0, std::max<int>(a.x, b.x), ez0, ez1, groundLike && ez1 > ez0 ? 1 : 0});
+      found.push_back(
+          {static_cast<int>(i), e, ex0, std::max<int>(a.x, b.x), ez0, ez1, groundLike && ez1 > ez0 ? 1 : 0});
     }
   }
   // Where the room ends at each depth: the outermost ground edges (a ledge inside the room has the end's own ground
@@ -366,31 +264,26 @@ std::vector<Candidate> candidates(std::span<const Polygon> polygons) {
   return found;
 }
 
-// One corner of a carried-on quad: the edge corner e moved to x (end space) with texel u.
-void putCorner(std::uint8_t *out, int side, float x, const Vertex &e, float u) {
+// The edge corner `e` moved to x (end space) with texel u.
+Vertex cornerAt(float x, const Vertex &e, float u) {
   Vertex v = e;
-  const int xi = static_cast<int>(std::lround(x));
-  v.x = static_cast<std::int16_t>(side * xi);
+  v.x = static_cast<std::int16_t>(std::lround(x));
   v.u = static_cast<std::uint8_t>(std::clamp(static_cast<int>(u + 0.5f), 0, 255));
-  std::memcpy(out, &v, sizeof v);
-}
-
-void putWord(std::uint8_t *out, std::uint32_t word) {
-  std::memcpy(out, &word, sizeof word);
+  return v;
 }
 
 } // namespace
 
 void AreaModelEnds::build(Core &core, std::uint32_t model, int side, int reach, End &end) {
   end.quads = 0;
-  const std::optional<std::vector<Polygon>> parsed = parse(core, model, side);
+  end.carried = false;
+  const std::optional<std::vector<Polygon>> parsed = ModelPolygon::read(core, model, side);
   if (!parsed || parsed->empty()) {
     lucent::warn("area-ends", "room model 0x{:08X} is not the block kind this carries on", model);
     return;
   }
   const std::vector<Polygon> &polygons = *parsed;
-  std::vector<std::uint8_t> flat;
-  std::vector<std::uint8_t> gouraud;
+  ModelBlock block;
   std::vector<std::pair<Vertex, Vertex>> done;
   int edges = 0;
   for (const Candidate &c : candidates(polygons)) {
@@ -404,7 +297,7 @@ void AreaModelEnds::build(Core &core, std::uint32_t model, int side, int reach, 
     const Vertex &a = p.v[ia];
     const Vertex &b = p.v[ib];
     if (std::any_of(done.begin(), done.end(), [&](const auto &d) {
-          return (samePlace(d.first, a) && samePlace(d.second, b)) || (samePlace(d.first, b) && samePlace(d.second, a));
+          return (d.first.samePlace(a) && d.second.samePlace(b)) || (d.first.samePlace(b) && d.second.samePlace(a));
         })) {
       continue;
     }
@@ -463,24 +356,15 @@ void AreaModelEnds::build(Core &core, std::uint32_t model, int side, int reach, 
         break;
       }
       // The quad on the far side of the edge, facing the same way: strip order b, a, b', a'.
-      std::vector<std::uint8_t> &out = p.gouraud ? gouraud : flat;
-      const std::size_t at = out.size();
-      out.resize(at + (p.gouraud ? kGouraudQuadBytes : kFlatQuadBytes));
-      std::uint8_t *d = out.data() + at;
-      std::memcpy(d, &p.clut, 2);
-      std::memcpy(d + 2, &p.tpage, 2);
-      putWord(d + 4, cb | static_cast<std::uint32_t>(p.command | kQuadBit) << 24);
-      std::uint8_t *corners = d + 8;
-      if (p.gouraud) {
-        putWord(d + 8, ca);
-        putWord(d + 12, cb);
-        putWord(d + 16, ca);
-        corners = d + 20;
-      }
-      putCorner(corners, side, xb, b, ub);
-      putCorner(corners + 8, side, xa, a, ua);
-      putCorner(corners + 16, side, nextX, b, ub2);
-      putCorner(corners + 24, side, nextX, a, ua2);
+      Polygon quad;
+      quad.clut = p.clut;
+      quad.tpage = p.tpage;
+      quad.command = static_cast<std::uint8_t>(p.command | ModelPolygon::kQuadBit);
+      quad.corners = 4;
+      quad.gouraud = p.gouraud;
+      quad.colour = {cb, ca, cb, ca};
+      quad.v = {cornerAt(xb, b, ub), cornerAt(xa, a, ua), cornerAt(nextX, b, ub2), cornerAt(nextX, a, ua2)};
+      block.add(quad, side);
       ++end.quads;
       xa = xb = nextX;
       ua = ua2;
@@ -490,30 +374,57 @@ void AreaModelEnds::build(Core &core, std::uint32_t model, int side, int reach, 
       }
     }
   }
+  store(core, side, block);
+  end.carried = end.quads != 0u;
+  lucent::info("area-ends",
+               "{} end of room model 0x{:08X}: {} polygons read, {} edges carried on {} units, {} quads",
+               side > 0 ? "left" : "right",
+               model,
+               polygons.size(),
+               edges,
+               reach,
+               end.quads);
+}
+
+void AreaModelEnds::store(Core &core, int side, const ModelBlock &block) {
   if (core.titleData().empty()) {
     core.mapTitleData(2u * kEndBytes);
   }
-  std::uint8_t *block = core.titleData().data() + (side > 0 ? 0u : kEndBytes);
-  std::memset(block, 0, kEndBytes);
-  const std::uint32_t flatCount = static_cast<std::uint32_t>(flat.size() / kFlatQuadBytes);
-  const std::uint32_t gouraudCount = static_cast<std::uint32_t>(gouraud.size() / kGouraudQuadBytes);
-  std::uint8_t *d = block + 4; // no flat triangles
-  putWord(d, flatCount);
-  std::memcpy(d + 4, flat.data(), flat.size());
-  d += 4 + flat.size() + 4; // no gouraud triangles
-  putWord(d, gouraudCount);
-  std::memcpy(d + 4, gouraud.data(), gouraud.size());
-  lucent::info("area-ends", "{} end of room model 0x{:08X}: {} polygons read, {} edges carried on {} units, {} quads",
-               side > 0 ? "left" : "right", model, polygons.size(), edges, reach, end.quads);
+  block.write(core.titleData().subspan(side > 0 ? 0u : kEndBytes, kEndBytes));
+}
+
+void AreaModelEnds::buildWall(Core &core, std::uint32_t model, int side, int reach, End &end) {
+  end.quads = 0;
+  end.carried = false;
+  const std::optional<std::vector<Polygon>> polygons = ModelPolygon::read(core, model, side);
+  if (!polygons) {
+    return;
+  }
+  ModelBlock block;
+  end.quads = static_cast<std::uint32_t>(FrontWall::carryOn(*polygons, reach, side, block));
+  end.carried = end.quads != 0u;
+  if (end.carried) {
+    store(core, side, block);
+    lucent::info("area-ends",
+                 "{} end of room model 0x{:08X}: front wall carried on {} units, {} facets",
+                 side > 0 ? "left" : "right",
+                 model,
+                 reach,
+                 end.quads);
+  }
 }
 
 void AreaModelEnds::list(Core &core, std::uint32_t model, const psx::present::HorizontalMargins &margins) {
   const std::uint16_t area = core.mem_r16(DevWarp::kCurrentArea);
   const std::uint16_t section = core.mem_r16(kCurrentSection);
-  const auto room = std::find_if(std::begin(kRooms), std::end(kRooms),
-                                 [&](const Room &r) { return r.area == area && r.section == section; });
+  const auto room = std::find_if(std::begin(kRooms), std::end(kRooms), [&](const Room &r) {
+    return r.area == area && r.section == section;
+  });
   const std::uint32_t blocks = core.mem_r8(model);
-  if (room == std::end(kRooms) || blocks < 2u) {
+  // A model of one block is a room shown whole; its front wall goes on by itself.
+  const bool wall = blocks == 1u;
+  if ((room == std::end(kRooms) && !wall) || blocks == 0u) {
+    ends_ = {};
     return;
   }
   // The model's identity: its address, block offsets and its first block's head.
@@ -526,7 +437,7 @@ void AreaModelEnds::list(Core &core, std::uint32_t model, const psx::present::Ho
   }
   for (int e = 0; e < 2; ++e) {
     const int margin = e == 0 ? margins.left : margins.right;
-    if ((room->ends & (1u << e)) == 0u || margin <= 0) {
+    if (margin <= 0 || (!wall && (room->ends & (1u << e)) == 0u)) {
       continue;
     }
     // While one of the end's four outermost blocks is listed, all four (the link leaves the outermost out: the 4:3
@@ -539,12 +450,16 @@ void AreaModelEnds::list(Core &core, std::uint32_t model, const psx::present::Ho
     if (!near) {
       continue;
     }
-    const int reach = kReachPerColumn * margin + kReachBase;
+    const int reach = wall ? margin + (margin / 4) : kReachPerColumn * margin + kReachBase;
     const std::uint64_t key = (identity ^ static_cast<std::uint64_t>(reach)) * 1099511628211ull;
     End &end = ends_[static_cast<std::size_t>(e)];
     if (end.key != key) {
       end.key = key;
-      build(core, model, e == 0 ? 1 : -1, reach, end);
+      if (wall) {
+        buildWall(core, model, e == 0 ? 1 : -1, reach, end);
+      } else {
+        build(core, model, e == 0 ? 1 : -1, reach, end);
+      }
     }
     for (std::uint32_t j = 0; j < outer; ++j) {
       const std::uint32_t block = AreaModelList::block(core, model, e == 0 ? j : blocks - 1u - j);

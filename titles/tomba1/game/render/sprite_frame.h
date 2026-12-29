@@ -53,8 +53,11 @@ public:
   // part's tpage, all at `at.link`.
   static void draw(Core &core, std::uint32_t entity, const Placement &at, const psx::present::ScreenCull &cull);
 
+  // A copy the guest never draws: the kept parts and their draw mode, nothing when none is kept.
+  static void drawCopy(Core &core, std::uint32_t entity, const Placement &at, const psx::present::ScreenCull &cull);
+
   // The cull the 2D drawers' 0x141/0xF1 literals become: the record canvas's columns, 241 rows.
-  static psx::present::ScreenCull cullFor(const Core &core);
+  static psx::present::ScreenCull cullFor(Core &core);
 };
 
 } // namespace tomba1

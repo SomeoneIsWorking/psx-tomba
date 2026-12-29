@@ -1,5 +1,6 @@
 #include "sprite_parts.h"
 
+#include "backdrop_ring.h"
 #include "core.h"
 #include "emit_memory.h"
 #include "gte_registers.h"
@@ -421,11 +422,16 @@ void drawScreenSprites(Core *core) {
   const std::uint32_t layer = c.mem_r8(entity + 0x0Bu) == kHalfwordLayerKind ? sext16(c.mem_r16(entity + 0x0Eu))
                                                                              : sext8(c.mem_r8(entity + 0x0Fu));
   const std::uint32_t link = c.mem_r32(kOrderingTable) + layer * 4u + kScreenSpriteSlots;
+  const psx::present::ScreenCull cull = SpriteFrame::cullFor(c);
   SpriteFrame::draw(
       c,
       entity,
       {.slot = 0u, .x = c.mem_r16(entity + 0x12u), .y = c.mem_r16(entity + 0x16u), .raise = 0u, .link = link},
-      SpriteFrame::cullFor(c));
+      cull);
+  BackdropRing::drawBeyondPicture(
+      c, entity, {cull.left(), cull.right()}, [&](std::uint32_t column, BackdropRing::Point at) {
+        SpriteFrame::drawCopy(c, column, {.slot = 0u, .x = at.x, .y = at.y, .raise = 0u, .link = link}, cull);
+      });
 }
 
 // The model quad's view: the camera matrix 0x1F8000F8 copied to kQuadView, whose translation becomes the entity's

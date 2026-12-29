@@ -4,6 +4,7 @@
 #include "game.h"
 #include "guest_call.h"
 #include "guest_signed.h"
+#include "mesh_chunk.h"
 #include "packet_pool.h"
 #include "r3000.h"
 
@@ -107,8 +108,15 @@ void SpriteFrame::draw(Core &c, std::uint32_t entity, const Placement &at, const
   linkDrawMode(c, {.link = at.link, .tpage = sext16(c.mem_r16(entity + 0x1Eu)) + sext16(drawn.tpage)});
 }
 
-ScreenCull SpriteFrame::cullFor(const Core &core) {
-  return {psx::present::recordCanvasColumns(core.game->guestDisplay.plan(), kGuestColumns), kGuestRows};
+void SpriteFrame::drawCopy(Core &c, std::uint32_t entity, const Placement &at, const ScreenCull &cull) {
+  const Drawn drawn = drawParts(c, entity, at, cull, Writes::KeptOnly);
+  if (drawn.kept != 0u) {
+    linkDrawMode(c, {.link = at.link, .tpage = sext16(c.mem_r16(entity + 0x1Eu)) + sext16(drawn.tpage)});
+  }
+}
+
+ScreenCull SpriteFrame::cullFor(Core &core) {
+  return {MeshChunk::drawnColumns(core, kGuestColumns), kGuestRows};
 }
 
 } // namespace tomba1
