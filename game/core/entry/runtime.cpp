@@ -20,6 +20,7 @@
 #include "player/suit_abilities.h"
 #include "render/guest_ordering_table.h"
 #include "render/replay_clock.h"
+#include "render/room_sides.h"
 #include "resident_natives.h"
 #include "sched/scheduler.h"
 #include "sched/task_slot_layout.h"
@@ -180,6 +181,12 @@ psx::present::PresentationAspect AspectPolicy::presentationAspect(const Core &co
     return psx::present::PresentationAspect::Standard4x3;
   }
   return psx::present::GuestWidescreenProjection::presentationAspect(core);
+}
+
+psx::present::PictureBeyondBuffer AspectPolicy::pictureBeyondBuffer(Core &core) const {
+  psx::present::PictureBeyondBuffer beyond;
+  beyond.view = render::RoomSides::reach(core);
+  return beyond;
 }
 
 const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjection() const {

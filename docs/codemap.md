@@ -128,6 +128,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | `CameraLattice`, `DustField`, `FogModelEmitter`, `SubdividedGround` | `game/render/camera_lattice.h`, `game/render/dust_field.h`, `game/render/fog_model_emitter.h`, `game/render/subdivided_ground.h` | The camera-trailing point cube A08's rain and A0B/A04's dust and snow draw from; A04's and A05's fogged GT3/GT4 pairs; A03's ground GT4 with its near subdivisions; at widescreen it re-clips GTE-error records through `ViewClip` (`game/render/view_clip.h`), A03's GT3 ones too (`linkErroredTriangle`, 0174), the records whose clipped packets would pass the packet pool's room (`PacketPool::fits`, the 0x8000 bytes A04's snow leaves) counted by `GroundClipTally` |
 | `RopeBridgeDraw` | `game/render/rope_bridge_draw.h` | A00's rope bridge renderer FUN_801341E8: its mesh drawn wherever the object cull keeps the bridge, not only from the sectors retail frames it in |
 | `ClippedWater` | `game/render/clipped_water.h` | Water polygons cut in view space as host packets: what `OpenSea` draws, and the shore surface records the ground emitter drops near a swimming eye (0087) |
+| `RoomSides` | `game/render/room_sides.h` | Where a room built for the 4:3 picture ends beside it: the wide view stops there and shows more of the other side (0194) |
 | `ClippedGround` | `game/render/clipped_ground.h` | The part in view of a ground or model record the emitters drop because a corner lies beside or behind the eye, where the picture is wider than 4:3 (0193); a list that would cover Tomba stays dropped |
 | `OpenSea` | `game/render/open_sea.h` | Plan 0061's sea to the horizon (the shore water continued) and sky with the sun and 3D clouds in place of A00's backdrop grid, under `ModSettings::seaAndSky` |
 | `GemModel` | `game/render/gem_model.h` | Plan 0071's gems as faceted solids lit from their own CLUT, under `ModSettings::solidObjects`: the records (`RecordList_draw` kinds 4-10) and spawned item actors (`Render_billboardCompose2`) |
@@ -150,7 +151,6 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | Tomba! 1 | `titles/tomba1/` | The second title, isolated from `game/`; `titles/tomba1/docs/codemap.md` |
 | build | `CMakeLists.txt`, `cmake/port.cmake`, `titles/tomba1/cmake/` | `tomba2_port` (both titles), `tomba2_game`, `tomba1_runtime`, the tests and policy gate |
 | launcher, provisioning | `bootstrap.py`, `tools/run.py`, `tools/provision.py` | The `external/psxport` fetch (`bootstrap.py`), the zero-argument launch on psxport `tools/port/launcher.py`, evidence images |
-| agent tools | `tools/product_environment.py`, `tools/oracle_compare.py`, `tools/oracle_title.py`, `tools/picture_oracle.py`, `tools/title_prompts.py` | Headless launch environment, oracle comparison, picture checks, title prompts |
 
 ## Where new work goes
 

@@ -1,17 +1,20 @@
 #include "wide_window.h"
 
 #include "core.h"
-#include "game.h"
+#include "guest_widescreen_projection.h"
+
+#include <algorithm>
 
 namespace tomba::wide_window {
 
 psx::present::CullWindow drawWindow(Core *core) {
-  return psx::present::recordCanvasColumns(core->game->guestDisplay.plan(), kGuestWidth);
+  const psx::present::HorizontalMargins drawn = psx::present::frameWindows(*core).drawn;
+  return {.left = -drawn.left, .right = kGuestWidth + drawn.right};
 }
 
 int marginColumns(Core *core) {
-  // Latched by the record present from the configured aspect; the previous present's value.
-  return core->game->guestDisplay.plan().presentationHorizontalMargin;
+  const psx::present::HorizontalMargins drawn = psx::present::frameWindows(*core).drawn;
+  return std::max(drawn.left, drawn.right);
 }
 
 } // namespace tomba::wide_window

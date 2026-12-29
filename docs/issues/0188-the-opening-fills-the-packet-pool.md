@@ -27,3 +27,7 @@ After "Do you smell something burning?" the camera shows the burning house, and 
 makes room before each ground cell.
 
 Shown 2026-12-29: the same new game, no input, plays past that view to the next line of dialogue at 16:9.
+
+Released v0.4.3 has this abort (2026-12-29, its Linux package, 16:9, new game, no input): it ends there with the
+enhancements on (in-betweens, perspective, visual packs, solid objects, sea and sky, better water and fire) and plays past
+it with its default settings.

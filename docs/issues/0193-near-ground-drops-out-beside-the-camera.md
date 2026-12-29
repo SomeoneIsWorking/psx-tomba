@@ -45,5 +45,4 @@ Seen (hidden, 1080p sink, in-betweens on): before the last point was added, the 
 and 46 places at rest showed no wrong piece and no warning. With it, the arrivals at 1/2 and 0/6 are whole, and at 8/13
 Tomba and the room stay in view, as in 4:3.
 
-Left at 8/13: for about 10 frames of the arrival's fade one post beside Tomba still passes over the left third of the
-picture, where 4:3 drops it.
+One post at 8/13 is left: 0196.

@@ -19,10 +19,12 @@ inline constexpr psx::hle::StockLibgpu::Entries kStockLibgpu{.drawSync = 0x80080
                                                              .timeoutFlagWord = 0x800A5AE0u};
 
 // Process-lifetime owner of Tomba! 2's framework-facing behavior.
-// The player's aspect, held at 4:3 while the publisher cards show: they are host pictures with no projection.
+// The player's aspect, held at 4:3 while the publisher cards show: they are host pictures with no projection. The view
+// stops where a room ends (render::RoomSides).
 class AspectPolicy final : public psx::present::GuestWidescreenProjection {
 public:
   psx::present::PresentationAspect presentationAspect(const Core &core) const override;
+  psx::present::PictureBeyondBuffer pictureBeyondBuffer(Core &core) const override;
 };
 
 class Runtime final : public psx::game::GameRuntime {

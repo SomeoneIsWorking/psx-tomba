@@ -146,8 +146,3 @@ Once the recorded sequence ends, input falls through to the host (so `run N` aft
 was still running, at their request, as a long session that covers many bugs. Not yet triaged:
 the bugs it reaches have not been enumerated. Known to pass through the machinery cutscene (#103)
 and the bridge-rope area (#107's centring, which is what revealed the ropes are drawn at all).
-
-Resume it with `./run.sh --resume replays/bugs/long-session-many-bugs.pad`, or headless with
-`PSXPORT_PAD_RESUME=replays/bugs/long-session-many-bugs.pad PSXPORT_NO_FMV=1 PSXPORT_NOPACE=1`.
-NO_FMV matters: without it the boot FMVs play in real time and the watchdog kills the run before
-the fast-forward starts.

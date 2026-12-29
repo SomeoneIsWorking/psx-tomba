@@ -74,7 +74,7 @@ Blocker: Headless `newgame` runs 3000 frames through the intro and the seaside f
 
 ### S002 — Tomba! 2 behaviour compared independently against the original
 
-Gap: The free-roam picture matches the console reference at zero shift (`tools/picture_oracle.py`, 2026-11-12); behaviour past free roam is not compared.
+Gap: The free-roam picture matches the console reference at zero shift (2026-11-12; the tool pressed buttons and was removed 2026-12-30); behaviour past free roam is not compared.
 
 ### S003 — Tomba! 2 game behaviour owned by readable native subsystems
 

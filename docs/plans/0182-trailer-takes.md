@@ -9,7 +9,7 @@ created: 2026-12-25
 
 The Tomba! part of psxport plan 0294: the takes only. Music, cut, captions and upload are psxport's.
 
-`tools/trailer.py` films every take again with one command (its docstring has the use), through psxport's `tools/port/film.py`. A take starts from a
+`tools/trailer.py` filmed every take with one command, by scripted button presses, and was removed on 2026-12-30 (nothing simulates a press); it worked through psxport's `tools/port/film.py`. A take started from a
 moment: a warp from a saved base with the clock and the random seed set, then stepped frames, saved as a state. Two takes that are compared load the
 same moment, get the same input at the same picture, and must end at the same position and clock, else they are filmed again.
 
