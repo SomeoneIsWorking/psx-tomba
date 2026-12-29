@@ -138,7 +138,7 @@ void FarGround::draw(Core &core,
     const Packet &packet = packets_[n];
     core.hostPackets.insertAfter(
         core,
-        table.slot(OrderingTable::kFarthestBucket),
+        table.root(),
         table.slot(static_cast<std::uint32_t>(kBucket)),
         {std::span<const std::uint32_t>(words_).subspan(packet.firstWord, packet.wordCount),
          std::span<const psx::gte::WordPlace>(places_).subspan(packet.firstWord, packet.wordCount)},

@@ -277,8 +277,8 @@ void PlayerModel::flush(Core &core) {
       table = OrderingTable(core, packet->ot);
     }
     core.hostPackets.insertAfter(core,
-                                 table.slot(OrderingTable::kFarthestBucket),
-                                 table.slot(packet->bucket),
+                                 table.root(),
+                                 table.hostSlot(packet->bucket),
                                  {std::span(packet->words), std::span(packet->places)},
                                  packet->site);
   }

@@ -321,6 +321,7 @@ set(GAME_SRC
   game/render/bridge_rope.cpp           # rope-bridge ropes, round and tied (plan 0071)
   game/render/chain_model.cpp           # A01 chains as round links (plan 0071)
   game/render/link_mesh.cpp             # the round iron links of a chain (plan 0071, issue 0148)
+  game/render/area_depth.cpp
   game/render/pulley_model.cpp
   game/render/sand_heap.cpp
   game/render/round_bar.cpp             # round bars for the solid objects (plan 0071)

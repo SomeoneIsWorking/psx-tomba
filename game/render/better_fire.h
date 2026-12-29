@@ -25,13 +25,19 @@ namespace tomba::render {
 // (psx::present::DepthOrder::Tested).
 class BetterFire {
 public:
+  // How much nearer than its anchor a fire's depth is tested: this many of its half widths, and view units.
+  struct Reach {
+    float widths;
+    float nearer;
+  };
   struct Flame {
     std::uint32_t node;
     std::uint32_t records; // this tick's frame
     std::int32_t xScale;   // the scale pair it is stamped with: steady where the guest re-rolls it, blended in-between
     std::int32_t yScale;
     psx::present::FlameShade::Shape shape;
-    float life; // psx::present::FlameShade::life
+    float life;          // psx::present::FlameShade::life
+    bool crawls = false; // the slime's, which passes behind railings
   };
   // The flame `node` draws with `records` at `scales` (u16 width, u16 height) this tick, when it is one; a real draw
   // notes it.
@@ -52,13 +58,15 @@ private:
   };
   using Notes = std::unordered_map<std::uint32_t, Note>;
   [[nodiscard]] const Notes *earlierNotes(std::uint16_t tick) const;
-  // The fire `shade` over the bound of its flame space, after `packet` in the slot of `root`, as `site`'s draw.
+  // The fire `shade` over the bound of its flame space, after `packet` in the slot of `root`, as `site`'s draw; tested
+  // `reach` nearer than its anchor.
   void draw(const psx::present::EmitMemory &memory,
             psx::present::FlameShade shade,
             const GtePlace &anchor,
             std::uint32_t root,
             std::uint32_t packet,
-            std::uint32_t site);
+            std::uint32_t site,
+            const Reach &reach);
 
   Notes noting_;   // the real draw at notingTick_
   Notes previous_; // the real draw before it

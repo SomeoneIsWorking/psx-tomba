@@ -358,7 +358,7 @@ public:
     code_ = head & 0xFF000000u;
     clut_ = memory.mem_r32(draw.packet + 12u) & 0xFFFF0000u;
     page_ = memory.mem_r32(draw.packet + 24u) & 0xFFFF0000u;
-    root_ = OrderingTable(memory, draw.ot).slot(OrderingTable::kFarthestBucket);
+    root_ = OrderingTable(memory, draw.ot).root();
     std::array<std::uint32_t, kGt4Words> words{};
     const std::span<std::uint32_t> body = std::span(words).first(draw.quad ? kGt4Words : kGt3Words);
     for (std::size_t n = 0; n < body.size(); ++n) {
@@ -1205,7 +1205,7 @@ void WaterSurface::shade(const psx::present::EmitMemory &memory,
                          const Draw &draw,
                          const psx::present::SurfacePolygon &plane) {
   Core &core = memory.core();
-  const std::uint32_t root = OrderingTable(memory, draw.ot).slot(OrderingTable::kFarthestBucket);
+  const std::uint32_t root = OrderingTable(memory, draw.ot).root();
   scene(core, draw.ot, root);
   const auto words = psx::gpu::HostEntryWords::surfacePolygon(plane);
   core.hostPackets.insertBefore(core, root, draw.packet, words);
@@ -1225,7 +1225,7 @@ void WaterSurface::shadeHosted(const psx::present::EmitMemory &memory,
                               const psx::present::SurfacePolygon &plane,
                               psx::gpu::PacketView packet) {
   Core &core = memory.core();
-  const std::uint32_t root = OrderingTable(memory, hosted.ot).slot(OrderingTable::kFarthestBucket);
+  const std::uint32_t root = OrderingTable(memory, hosted.ot).root();
   scene(core, hosted.ot, root);
   const auto words = psx::gpu::HostEntryWords::surfacePolygon(plane);
   if (hosted.after) {

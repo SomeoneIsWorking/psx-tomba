@@ -31,6 +31,7 @@ constexpr QuadRtptSubmit::Layout kHostQuad{
 constexpr std::uint32_t kCornerBytes = 4u * 8u;
 constexpr std::uint32_t kSubmitFrameBytes = 16u; // FUN_8003B320 scratches this much below its sp
 constexpr double kEdgeShade = 0.45;
+constexpr double kScreenReach = 1000.0; // RTPS saturates a corner past 1023 pixels and its quad is refused
 
 } // namespace
 
@@ -127,6 +128,15 @@ void RoundBars::hold(const BarArt &art,
                    .bias = bias});
 }
 
+Vec3 RoundBars::cued(const Vec3 &colour, const Vec3 &at) const {
+  if (!cue) {
+    return colour;
+  }
+  const GteFrame frame = GteFrame::read(mGuest.core().gte());
+  const double depth = math::dot(frame.rotation[2], at) + frame.translation[2];
+  return math::lerp(colour, cue->far, cue->share.value_or(std::clamp(depth / Cue::kWhole, 0.0, 1.0)));
+}
+
 void RoundBars::quad(const Face &face) const {
   const BarArt &art = face.art;
   const auto &at = face.at;
@@ -135,27 +145,32 @@ void RoundBars::quad(const Face &face) const {
   for (std::uint32_t i = 0; i < 4u; ++i) {
     corner(i, at[i]);
   }
-  const auto colour = [&](std::uint32_t to, double shade) {
+  const auto store = [&](std::uint32_t to, const Vec3 &colour, const Vec3 &corner) {
+    const Vec3 shown = cued(colour, corner);
     for (std::uint32_t k = 0; k < 3u; ++k) {
-      mMemory.mem_w8(to + k, static_cast<std::uint8_t>(std::clamp(std::lround(tint[k] * shade), 0L, 255L)));
+      mMemory.mem_w8(to + k, static_cast<std::uint8_t>(std::clamp(std::lround(shown.at(k)), 0L, 255L)));
     }
   };
+  const auto colour = [&](std::uint32_t to, double shade, const Vec3 &corner) {
+    store(to, {tint[0] * shade, tint[1] * shade, tint[2] * shade}, corner);
+  };
   // A metal's colour at a corner's light: the bright end only near facing the eye, under the tint as a scale.
-  const auto metal = [&](std::uint32_t to, double shade) {
+  const auto metal = [&](std::uint32_t to, double shade, const Vec3 &corner) {
     const double w = std::pow(std::clamp((shade - kEdgeShade) / (1.0 - kEdgeShade), 0.0, 1.0), 3.0);
+    Vec3 c{};
     for (std::uint32_t k = 0; k < 3u; ++k) {
-      const double c = art.metal->dark[k] + (art.metal->bright[k] - art.metal->dark[k]) * w;
-      mMemory.mem_w8(to + k, static_cast<std::uint8_t>(std::clamp(std::lround(c * tint[k] / kNeutral), 0L, 255L)));
+      c.at(k) = (art.metal->dark[k] + (art.metal->bright[k] - art.metal->dark[k]) * w) * tint[k] / kNeutral;
     }
+    store(to, c, corner);
   };
   if (art.metal) {
     if (mHostSite) {
       for (std::uint32_t i = 0; i < 4u; ++i) {
-        metal(mTemplate + 4u + i * 8u, light[i]);
+        metal(mTemplate + 4u + i * 8u, light[i], at[i]);
       }
       mMemory.mem_w8(mTemplate + 7u, kPlainGouraudQuad);
     } else {
-      metal(mTemplate + 4u, (light[0] + light[1] + light[2] + light[3]) / 4.0);
+      metal(mTemplate + 4u, (light[0] + light[1] + light[2] + light[3]) / 4.0, at[0]);
       mMemory.mem_w8(mTemplate + 7u, kFlatQuad);
     }
     submit(face.bias, false);
@@ -163,14 +178,14 @@ void RoundBars::quad(const Face &face) const {
   }
   if (mHostSite) {
     for (std::uint32_t i = 0; i < 4u; ++i) {
-      colour(mTemplate + 4u + i * 12u, light[i]);
+      colour(mTemplate + 4u + i * 12u, light[i], at[i]);
       mMemory.mem_w16(mTemplate + 0x0Cu + i * 12u, art.texel(st[i][0], st[i][1]));
     }
     mMemory.mem_w8(mTemplate + 7u, kGouraudQuad);
     mMemory.mem_w16(mTemplate + 0x0Eu, art.clut);
     mMemory.mem_w16(mTemplate + 0x1Au, art.page);
   } else {
-    colour(mTemplate + 4u, (light[0] + light[1] + light[2] + light[3]) / 4.0);
+    colour(mTemplate + 4u, (light[0] + light[1] + light[2] + light[3]) / 4.0, at[0]);
     mMemory.mem_w8(mTemplate + 7u, kShadedQuad);
     mMemory.mem_w16(mTemplate + 0x0Cu, art.texel(st[0][0], st[0][1]));
     mMemory.mem_w16(mTemplate + 0x0Eu, art.clut);
@@ -202,10 +217,45 @@ void RoundBars::submit(std::uint32_t at, bool textured) const {
   Core &core = mGuest.core();
   core.hostPackets.insertAfter(
       core,
-      table.slot(OrderingTable::kFarthestBucket),
-      table.slot(projected->bucket),
+      table.root(),
+      table.hostSlot(projected->bucket),
       {std::span<const std::uint32_t>(body).first(words), std::span<const psx::gte::WordPlace>(places).first(words)},
       *mHostSite);
+}
+
+RoundBars::Run RoundBars::projectableRun(const Vec3 &base, const Vec3 &axis, double length, double radius) const {
+  psx::cpu::Gte &gte = mGuest.core().gte();
+  const GteFrame frame = GteFrame::read(gte);
+  const auto toView = [&frame](const Vec3 &v) {
+    return Vec3{math::dot(frame.rotation[0], v), math::dot(frame.rotation[1], v), math::dot(frame.rotation[2], v)};
+  };
+  const Vec3 start = math::add(toView(base), frame.translation);
+  const Vec3 run = toView(axis);
+  const double focal = gte.readControl(psx::gte::kH) & 0xFFFFu;
+  Run out{.from = 0.0, .to = length};
+  // Keeps the run where a plane through the eye, `plane` its inward normal, is `least` or more away.
+  const auto clip = [&](const Vec3 &plane, double least) {
+    const double at = math::dot(plane, start) - least;
+    const double per = math::dot(plane, run);
+    if (std::abs(per) < 1e-9) {
+      out.to = at < 0.0 ? 0.0 : out.to;
+    } else if (per > 0.0) {
+      out.from = std::max(out.from, -at / per);
+    } else {
+      out.to = std::min(out.to, -at / per);
+    }
+  };
+  clip({0.0, 0.0, 1.0}, focal / 2.0 + radius + 1.0);
+  const std::array<double, 2> centre{static_cast<std::int32_t>(gte.readControl(psx::gte::kOfx)) / 65536.0,
+                                     static_cast<std::int32_t>(gte.readControl(psx::gte::kOfy)) / 65536.0};
+  for (std::size_t k = 0; k < centre.size(); ++k) {
+    for (const double side : {-1.0, 1.0}) {
+      Vec3 plane{0.0, 0.0, kScreenReach - side * centre.at(k)};
+      plane.at(k) = -side * focal;
+      clip(plane, radius * math::length(plane));
+    }
+  }
+  return out;
 }
 
 void RoundBars::tube(const BarArt &art,
@@ -229,8 +279,24 @@ void RoundBars::tube(const BarArt &art,
     return RoundSides::edge(j, sides);
   };
   const double step = span.repeat > 0.0 ? span.repeat : length;
-  for (double from = 0.0; from < length; from += step) {
-    const double to = std::min(length, from + step);
+  const Run projects = projectableRun(base, axis, length, radius);
+  for (double piece = 0.0; piece < length; piece += step) {
+    const double pieceEnd = std::min(length, piece + step);
+    const double from = std::max(piece, projects.from);
+    const double to = std::min(pieceEnd, projects.to);
+    if (from >= to) {
+      continue;
+    }
+    const auto along = [&](double at) {
+      return span.t0 + (span.t1 - span.t0) * (at - piece) / (pieceEnd - piece);
+    };
+    const auto lightAt = [&](double at) {
+      return span.light[0] + ((span.light[1] - span.light[0]) * at / length);
+    };
+    const double l0 = lightAt(from);
+    const double l1 = lightAt(to);
+    const double t0 = along(from);
+    const double t1 = along(to);
     const Vec3 near = math::add(base, math::scale(axis, from));
     const Vec3 far = math::add(base, math::scale(axis, to));
     for (int j = 0; j < sides; ++j) {
@@ -246,8 +312,11 @@ void RoundBars::tube(const BarArt &art,
             math::add(near, around(a1)),
             math::add(far, around(a0)),
             math::add(far, around(a1))},
-           {{{s0, span.t0}, {s1, span.t0}, {s0, span.t1}, {s1, span.t1}}},
-           {RoundSides::light(a0), RoundSides::light(a1), RoundSides::light(a0), RoundSides::light(a1)});
+           {{{s0, t0}, {s1, t0}, {s0, t1}, {s1, t1}}},
+           {l0 * RoundSides::light(a0),
+            l0 * RoundSides::light(a1),
+            l1 * RoundSides::light(a0),
+            l1 * RoundSides::light(a1)});
     }
   }
   if (capped) {
@@ -388,8 +457,8 @@ void RoundBars::path(
   }
 }
 
-void RoundBars::face(const BarArt &art, const std::array<Vec3, 4> &at, double light) const {
-  hold(art, at, {{{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}, {1.0, 1.0}}}, {light, light, light, light});
+void RoundBars::face(const BarArt &art, const std::array<Vec3, 4> &at, const std::array<double, 4> &light) const {
+  hold(art, at, {{{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}, {1.0, 1.0}}}, light);
 }
 
 bool RoundBars::flush() const {

@@ -280,8 +280,8 @@ void OpenParts::link(const psx::present::EmitMemory &memory,
   const OrderingTable table(memory, record.ot);
   Core &core = memory.core();
   core.hostPackets.insertAfter(core,
-                               table.slot(OrderingTable::kFarthestBucket),
-                               table.slot(bucket),
+                               table.root(),
+                               table.hostSlot(bucket),
                                {std::span(body).first(record.words), std::span(places).first(record.words)},
                                record.site);
 }

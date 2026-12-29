@@ -65,6 +65,7 @@
 #include "open_sea.h"              // class OpenSea — the seaside sea and sky in the grid emitter's place
 #include "overlay_ground_gt3gt4.h" // class OverlayGroundGt3Gt4 — A00-overlay GROUND/SCENE GT3/GT4 cluster
 #include "overlay_gt3gt4.h"        // class OverlayGt3Gt4 — A00 and A08 model GT3/GT4 packet emitters
+#include "area_depth.h"            // class AreaDepth — the mine's per-pixel depth sites
 #include "pulley_model.h"          // class PulleyModel — the mine's hanging pulleys as solids (A01 0x80132DC0)
 #include "quad_rtpt_submit.h"      // class QuadRtptSubmit — 0x8003xxxx rope/flame quad rotate+RTPT submit
 #include "rain_streaks.h"          // class RainStreaks — A08 rain streaks (0x80116904)
@@ -142,6 +143,7 @@ void register_engine_overrides(Game &game, native::NativeOverrideCatalog &native
   render::ChainModel::markDepth(game.core);
   render::BridgeRope::markDepth(game.core);
   render::PulleyModel::markDepth(game.core);
+  render::AreaDepth::mark(game.core);
   TileGridLayer::registerOverrides(
       natives); // A00-overlay field scroll-wrap + tile-grid sprite emitter (0x8011534C/0x80115598)
   render::BackdropPlane::registerOverrides(natives);    // A0E boss arena waterfall plane (0x80110CA4)

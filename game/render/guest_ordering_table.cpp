@@ -17,6 +17,12 @@ OrderingTable OrderingTable::active(const psx::present::EmitMemory &memory) {
 OrderingTable::OrderingTable(const psx::present::EmitMemory &memory, std::uint32_t base)
     : mMemory(memory), mBase(base) {}
 
+std::uint32_t OrderingTable::root() const {
+  constexpr auto kLast = static_cast<std::uint32_t>(kFarthestBucket) * 4u;
+  const std::uint32_t published = mMemory.core().mem_r32(kBasePointer);
+  return (mBase - published <= kLast ? published : mBase) + kLast;
+}
+
 std::uint32_t OrderingTable::head(std::uint32_t bucket) const {
   return mMemory.mem_r32(slot(bucket));
 }

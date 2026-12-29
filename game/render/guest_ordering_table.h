@@ -36,6 +36,13 @@ public:
   std::uint32_t slot(std::uint32_t bucket) const {
     return mBase + bucket * 4u;
   }
+  // Where the walk of this table starts, as HostPackets names the table. A drawer may be handed the published OT some
+  // buckets in (cmdListDispatch's cmd+0x3F), whose own last slot is past the walk's start.
+  std::uint32_t root() const;
+  // `bucket`'s slot for a host packet: never past root(), where nothing is walked.
+  std::uint32_t hostSlot(std::uint32_t bucket) const {
+    return std::min(slot(bucket), root());
+  }
   std::uint32_t head(std::uint32_t bucket) const;
   void setHead(std::uint32_t bucket, std::uint32_t packet) const;
 

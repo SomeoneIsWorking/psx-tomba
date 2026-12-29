@@ -74,9 +74,12 @@ constexpr float kSpriteFootRise = 0.2f;
 constexpr float kBodyWidth = 1.0f;
 // One spark for each this many native pixels of the fire's width.
 constexpr float kPixelsPerSpark = 5.0f;
-// View units the fire's depth lies nearer than its anchor beyond its own half width, so the wall it burns against
+// A fire burns against walls: its depth lies its whole half width and 200 view units nearer than its anchor, so the wall
 // never hides it.
-constexpr float kNearer = 200.0f;
+constexpr BetterFire::Reach kAgainstWall{.widths = 1.0f, .nearer = 200.0f};
+// The slime crawls in the open and passes close behind railings. Its body is not as deep as its fire is wide: at 0.4 of
+// the half width the body cuts the fire, from 0.8 on the fire burns over the railing (A01's walkway).
+constexpr BetterFire::Reach kCrawling{.widths = 0.6f, .nearer = 0.0f};
 // The colour its ramp's darkest, middle and brightest CLUT entries are taken at, by luminance.
 constexpr std::array<float, 3> kRampAt{0.15f, 0.5f, 0.8f};
 // Each ramp colour's distance from its grey, scaled: a palette's bright entries are near white, which added over a
@@ -281,7 +284,8 @@ std::optional<BetterFire::Flame> BetterFire::flame(const psx::present::EmitMemor
   const std::uint8_t subKind = memory.mem_r8(node + kSubKind);
   const std::int32_t base = rolledBase(subKind);
   const bool rolls = kind->burn == Burn::Rolls;
-  const bool plume = rolls ? subKind == kPillar || memory.mem_r8(node + kTag) == kSlimeTag : kind->burn != Burn::Wobble;
+  const bool slime = rolls && memory.mem_r8(node + kTag) == kSlimeTag;
+  const bool plume = rolls ? subKind == kPillar || slime : kind->burn != Burn::Wobble;
   // A re-rolled height is the base's: the fire flickers by its own noise, smoothly.
   const auto height = static_cast<std::int32_t>(scales >> 16);
   Note now{.update = kind->update,
@@ -293,7 +297,8 @@ std::optional<BetterFire::Flame> BetterFire::flame(const psx::present::EmitMemor
               .xScale = now.xScale,
               .yScale = now.yScale,
               .shape = plume ? FlameShade::kPlume : FlameShade::kFlame,
-              .life = 1.0f};
+              .life = 1.0f,
+              .crawls = slime};
   const Notes *notes = earlierNotes(tick);
   const auto found = notes != nullptr ? notes->find(node) : Notes::const_iterator{};
   if (notes != nullptr && found != notes->end() && found->second.update == now.update) {
@@ -328,7 +333,7 @@ void BetterFire::dress(const psx::present::EmitMemory &memory,
                        std::uint32_t packet,
                        std::uint32_t ot) {
   Core &core = memory.core();
-  const std::uint32_t root = OrderingTable(memory, ot).slot(OrderingTable::kFarthestBucket);
+  const std::uint32_t root = OrderingTable(memory, ot).root();
   Extent quad;
   for (const std::uint32_t corner : PackedRecord::kPacketScreen) {
     quad.add(memory.loadVertex(packet + corner).place());
@@ -351,7 +356,7 @@ void BetterFire::dress(const psx::present::EmitMemory &memory,
                         .shape = flame.shape,
                         .sparks = sparksFor(halfWidth)};
   core.hostPackets.replace(core, root, packet, std::array<std::uint32_t, kGt4Words>{});
-  draw(memory, fire, anchor, root, packet, kFlameDraw);
+  draw(memory, fire, anchor, root, packet, kFlameDraw, flame.crawls ? kCrawling : kAgainstWall);
 }
 
 void BetterFire::draw(const psx::present::EmitMemory &memory,
@@ -359,13 +364,14 @@ void BetterFire::draw(const psx::present::EmitMemory &memory,
                       const GtePlace &anchor,
                       std::uint32_t root,
                       std::uint32_t packet,
-                      std::uint32_t site) {
+                      std::uint32_t site,
+                      const Reach &reach) {
   Core &core = memory.core();
-  // The bound is tested at the fire's front: its anchor's depth less its half width, in view units.
+  // The bound is tested nearer than the fire's anchor by the reach's share of its half width, in view units.
   GtePlace place = anchor;
   const float depth = anchor.z + anchor.nearer;
-  const float front = anchor.focal > 0.0f ? shade.halfWidth * FlameShade::kAcross * depth / anchor.focal : 0.0f;
-  psx::cpu::placeNearer(place, depth, anchor.nearer + kNearer + front);
+  const float halfWidth = anchor.focal > 0.0f ? shade.halfWidth * FlameShade::kAcross * depth / anchor.focal : 0.0f;
+  psx::cpu::placeNearer(place, depth, anchor.nearer + reach.nearer + (reach.widths * halfWidth));
   place.placed = 1u;
   psx::gpu::PacketBuffer<kBoundWords> bound;
   bound.store(0, kBoundCommand);
@@ -391,7 +397,7 @@ void BetterFire::dressSprites(const psx::present::EmitMemory &memory,
     return;
   }
   Core &core = memory.core();
-  const std::uint32_t root = OrderingTable(memory, stamp.ot).slot(OrderingTable::kFarthestBucket);
+  const std::uint32_t root = OrderingTable(memory, stamp.ot).root();
   Extent cells;
   std::optional<std::uint32_t> first;
   std::uint32_t last = 0;
@@ -438,7 +444,7 @@ void BetterFire::dressSprites(const psx::present::EmitMemory &memory,
     fire.life = (static_cast<float>(book->index) + moment.share) / static_cast<float>(book->frames + 1u);
   }
   fire.sparks = sparksFor(fire.halfWidth);
-  draw(memory, fire, anchor, root, last, ScaledSprites::kWriter);
+  draw(memory, fire, anchor, root, last, ScaledSprites::kWriter, kAgainstWall);
 }
 
 } // namespace tomba::render

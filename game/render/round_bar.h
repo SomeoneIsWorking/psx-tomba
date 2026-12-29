@@ -48,6 +48,8 @@ struct BarSpan {
   double t0 = 0.0;
   double t1 = 1.0;
   double repeat = 0.0;
+  // The light along a tube, from its base to its far end.
+  std::array<double, 2> light{1.0, 1.0};
 };
 
 // The GTE's rotation and translation, as the frame of the object they draw.
@@ -97,6 +99,15 @@ public:
   RoundBars(const RoundBars &) = delete;
   RoundBars &operator=(const RoundBars &) = delete;
 
+  // The guest's depth cue: every corner's colour goes toward `far` with its view depth, all the way at kWhole, or by
+  // `share` wherever it stands.
+  struct Cue {
+    static constexpr double kWhole = 4.0 * 4096.0;
+    math::Vec3 far{};
+    std::optional<double> share;
+  };
+  std::optional<Cue> cue;
+
   std::uint32_t bias = 0;                                         // the submit's bucket bias
   std::array<std::uint8_t, 3> tint{kNeutral, kNeutral, kNeutral}; // the colour a fully lit face takes
   int sides = RoundSides::kDefault; // around a whole bar; the half facing the eye is drawn
@@ -124,8 +135,8 @@ public:
             std::span<const math::Vec3> points,
             double radius,
             PathEnd end = PathEnd::Open) const;
-  // One flat quad of `art`, its UVs the corners', evenly lit; held as path()'s sides are.
-  void face(const BarArt &art, const std::array<math::Vec3, 4> &at, double light) const;
+  // One flat quad of `art`, its UVs and light the corners'; held as path()'s sides are.
+  void face(const BarArt &art, const std::array<math::Vec3, 4> &at, const std::array<double, 4> &light) const;
   // The held sides drawn back to front, or none and false when the host packets have no room for them all.
   bool flush() const;
   // Corner `i` of the place's quad, and the quad submitted as the template stands (the place's own in the guest's
@@ -158,6 +169,13 @@ private:
   };
   mutable std::vector<Face> mHeld;
 
+  // The part of a bar the GTE projects, in units along it: a corner nearer than half the projection distance or far off
+  // the screen refuses its whole quad, so a long bar is cut there.
+  struct Run {
+    double from = 0.0;
+    double to = 0.0;
+  };
+  [[nodiscard]] Run projectableRun(const math::Vec3 &base, const math::Vec3 &axis, double length, double radius) const;
   // The filled section of a bar at `end`, seen from past it along `axis`.
   void cap(const BarArt &art, const math::Vec3 &end, const math::Vec3 &axis, double radius) const;
   void hold(const BarArt &art,
@@ -168,6 +186,8 @@ private:
   // host packets, flat at the corners' mean in the guest's pool.
   void quad(const Face &face) const;
   void submit(std::uint32_t at, bool textured) const;
+  // `colour` as the cue leaves it at `at`.
+  [[nodiscard]] math::Vec3 cued(const math::Vec3 &colour, const math::Vec3 &at) const;
   psx::present::ScreenCull mVisible;
   math::Vec3 mEye;
 };

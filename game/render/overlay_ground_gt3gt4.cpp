@@ -393,7 +393,7 @@ void OverlayGroundGt3Gt4::drawSliver(const psx::present::EmitMemory &memory,
   hosted.readPlaces(record.pool + 4u, std::span(places).first(words));
   const tomba::render::OrderingTable table(memory, call.ot);
   core.hostPackets.insertAfter(core,
-                               table.slot(tomba::render::OrderingTable::kFarthestBucket),
+                               table.root(),
                                table.slot(*placed.bucket),
                                {std::span(body).first(words), std::span(places).first(words)},
                                kEntityLoop);

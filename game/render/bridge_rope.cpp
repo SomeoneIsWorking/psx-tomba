@@ -126,7 +126,8 @@ void drawWheel(const RoundBars &bars, const psx::present::EmitMemory &guest, con
       }
       const Vec3 outward = math::cross(math::subtract(at[2], at[0]), math::subtract(at[1], at[0]));
       if (math::dot(outward, math::subtract(eye, at[0])) > 0.0) {
-        bars.face(art, at, static_cast<double>(guest.mem_r8(record)) / RoundBars::kNeutral);
+        const double light = static_cast<double>(guest.mem_r8(record)) / RoundBars::kNeutral;
+        bars.face(art, at, {light, light, light, light});
       }
     }
   };

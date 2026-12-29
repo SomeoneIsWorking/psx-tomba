@@ -11,11 +11,13 @@
 #include "model_packet.h"
 #include "native_dispatch.h"
 #include "round_bar.h"
+#include "trig.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 
 namespace tomba::render {
 
@@ -27,6 +29,14 @@ constexpr std::uint32_t kRecords = 0x10u;    // a model's records, after its cou
 constexpr std::uint32_t kNode = 0x1F80028Cu; // the object being drawn
 constexpr std::uint32_t kParts = 8u;         // its part count
 constexpr std::uint8_t kPartsWithoutCable = 2u;
+
+// How the drawer cues a model (kDraw): toward black by the object's distance from the light while the lamp is lit, else
+// not at all in one state, else toward a deep red by each corner's depth.
+constexpr std::uint32_t kLampLit = 0x800BF873u; // u8
+constexpr std::uint32_t kPlain = 0x800BF816u;   // u8
+constexpr std::uint32_t kPlace = 0x2Eu;         // the object's s16 x, y, z, four bytes apart
+constexpr std::uint32_t kLightAt = 0x1F800160u; // s16 x, y, z
+constexpr Vec3 kFarRed{80.0, 0.0, 0.0};
 
 // What each model starts with: its counts, its first record's CLUT and first corner.
 struct Mark {
@@ -80,6 +90,16 @@ constexpr double kCheek = 42.0; // its distance from the wheel's middle
 constexpr double kCheekHalf = 5.0;
 constexpr double kSideLight = 0.7; // a cheek's cut edge against its face
 
+// The guest records' own shading, top to bottom.
+using Shade = std::array<double, 2>;
+constexpr Shade kCheekOutside{0.93, 0.4};
+constexpr Shade kCheekInside{0.53, 0.13};
+constexpr Shade kCableShade{0.66, 0.0}; // from the pulley up into the dark
+constexpr Shade kStrapArm{0.53, 1.06};  // from its foot to the bend
+constexpr Shade kStrapTop{1.06, 0.66};  // from the bend to its middle
+constexpr Shade kStrapInside{0.2, 0.2};
+constexpr Shade kStrapEdge{0.4, 0.4};
+
 constexpr Vec3 kHub{-4.0, -7.0, 0.0};
 constexpr double kDrumRadius = 46.0;
 constexpr int kDrumSides = 16;
@@ -92,17 +112,16 @@ Vec3 inCheek(const std::array<double, 2> &texel, double z) {
           z};
 }
 
-// A flat face with outward normal `out`, when the eye is on its side, lit as it turns from the eye.
+// A flat face with outward normal `out`, when the eye is on its side; `shade` at its first two corners and its last.
 void faceOut(const RoundBars &bars,
              const Vec3 &eye,
              const BarArt &art,
              const std::array<Vec3, 4> &at,
              const Vec3 &out,
-             double light) {
+             const Shade &shade) {
   const Vec3 middle = math::scale(math::add(math::add(at[0], at[1]), math::add(at[2], at[3])), 0.25);
-  const double facing = math::dot(out, math::normalised(math::subtract(eye, middle)));
-  if (facing > 0.0) {
-    bars.face(art, at, light * RoundSides::light(std::acos(std::min(facing, 1.0))));
+  if (math::dot(out, math::subtract(eye, middle)) > 0.0) {
+    bars.face(art, at, {shade[0], shade[0], shade[1], shade[1]});
   }
 }
 
@@ -123,7 +142,7 @@ void drawWheel(const RoundBars &bars, const psx::present::EmitMemory &memory, st
                inCheek({0.0, kArtHeight}, z),
                inCheek({kArtWidth, kArtHeight}, z)},
               {0.0, 0.0, turn},
-              1.0);
+              turn * side > 0.0 ? kCheekOutside : kCheekInside);
     }
     for (std::size_t i = 0; i < kOutline.size(); ++i) {
       const std::array<double, 2> &from = kOutline.at(i);
@@ -137,8 +156,14 @@ void drawWheel(const RoundBars &bars, const psx::present::EmitMemory &memory, st
                  art.texel(to[0] / kArtWidth, to[1] / kArtHeight),
                  art.texel(from[0] / kArtWidth, from[1] / kArtHeight),
                  art.texel(to[0] / kArtWidth, to[1] / kArtHeight)};
-      faceOut(
-          bars, eye, edge, {a, b, inCheek(from, side + kCheekHalf), inCheek(to, side + kCheekHalf)}, out, kSideLight);
+      const double down = (from[1] + to[1]) / (2.0 * kArtHeight);
+      const double shade = kSideLight * (kCheekOutside[0] + ((kCheekOutside[1] - kCheekOutside[0]) * down));
+      faceOut(bars,
+              eye,
+              edge,
+              {a, b, inCheek(from, side + kCheekHalf), inCheek(to, side + kCheekHalf)},
+              out,
+              {shade, shade});
     }
   }
 }
@@ -176,23 +201,33 @@ void drawStrap(const RoundBars &bars, const Vec3 &eye) {
     return Vec3{x, p[1], p[2]};
   };
   constexpr double kHalf = kStrapHalf;
+  const auto outsideShade = [](std::size_t run) {
+    const bool second = run >= kStrapPath.size() / 2;
+    const Shade &shade = run == 0 || run + 2 == kStrapPath.size() ? kStrapArm : kStrapTop;
+    return second ? Shade{shade[1], shade[0]} : shade;
+  };
   for (std::size_t run = 0; run + 1 < kStrapPath.size(); ++run) {
     const Vec3 &a = outside.at(run);
     const Vec3 &b = outside.at(run + 1);
     const Vec3 &c = inside.at(run);
     const Vec3 &d = inside.at(run + 1);
     const Vec3 out = normal(run);
-    faceOut(bars, eye, kStrapArt, {across(a, -kHalf), across(a, kHalf), across(b, -kHalf), across(b, kHalf)}, out, 1.0);
+    faceOut(bars,
+            eye,
+            kStrapArt,
+            {across(a, -kHalf), across(a, kHalf), across(b, -kHalf), across(b, kHalf)},
+            out,
+            outsideShade(run));
     faceOut(bars,
             eye,
             kStrapArt,
             {across(c, -kHalf), across(c, kHalf), across(d, -kHalf), across(d, kHalf)},
             math::scale(out, -1.0),
-            kSideLight);
+            kStrapInside);
     for (const double side : {-1.0, 1.0}) {
       const double x = side * kHalf;
       faceOut(
-          bars, eye, kStrapArt, {across(a, x), across(c, x), across(b, x), across(d, x)}, {side, 0.0, 0.0}, kSideLight);
+          bars, eye, kStrapArt, {across(a, x), across(c, x), across(b, x), across(d, x)}, {side, 0.0, 0.0}, kStrapEdge);
     }
   }
   for (const std::size_t end : {std::size_t{0}, kStrapPath.size() - 1}) {
@@ -203,8 +238,22 @@ void drawStrap(const RoundBars &bars, const Vec3 &eye) {
             kStrapArt,
             {across(a, -kHalf), across(a, kHalf), across(c, -kHalf), across(c, kHalf)},
             {0.0, 1.0, 0.0},
-            kSideLight);
+            kStrapEdge);
   }
+}
+
+std::optional<RoundBars::Cue> cueOf(Core &core) {
+  if (core.mem_r8(kLampLit) != 0u) {
+    const std::uint32_t at = core.mem_r32(kNode) + kPlace;
+    const auto away = [&](std::uint32_t axis) {
+      return core.mem_r16s(at + (axis * 4u)) - core.mem_r16s(kLightAt + (axis * 2u));
+    };
+    return RoundBars::Cue{.share = std::min(Trig::vecLen(away(0), away(1), away(2)) * 2 / 4096.0, 1.0)};
+  }
+  if (core.mem_r8(kPlain) != 0u) {
+    return std::nullopt;
+  }
+  return RoundBars::Cue{.far = kFarRed};
 }
 
 } // namespace
@@ -224,17 +273,23 @@ bool PulleyModel::draw(Core &core, std::uint32_t model, std::uint32_t ot) {
                  horizontal_cull::forDrawWindow(&core),
                  eye,
                  kSite);
+  bars.cue = cueOf(core);
   constexpr Vec3 kUp{0.0, -1.0, 0.0};
   if (wheel) {
     drawDrum(bars);
     drawWheel(bars, memory, model, eye);
   } else if (cable) {
-    bars.tube(kCableArt, {}, {0.0, 0.0, 0.0}, kUp, kCableLength, kCableRadius);
+    bars.tube(kCableArt, {.light = kCableShade}, {0.0, 0.0, 0.0}, kUp, kCableLength, kCableRadius);
   } else {
     drawStrap(bars, eye);
     const std::uint32_t node = core.mem_r32(kNode);
     if (core.mem_r8(node + kParts) == kPartsWithoutCable) {
-      bars.tube(kCableArt, {.repeat = kCableLength}, {0.0, 0.0, 0.0}, kUp, kAddedCableLength, kCableRadius);
+      bars.tube(kCableArt,
+                {.repeat = kCableLength, .light = kCableShade},
+                {0.0, 0.0, 0.0},
+                kUp,
+                kAddedCableLength,
+                kCableRadius);
     }
   }
   return bars.flush();

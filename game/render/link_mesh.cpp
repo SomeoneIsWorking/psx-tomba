@@ -172,8 +172,8 @@ void LinkMesh::draw(const Link &link) const {
 
   const psx::present::EmitMemory memory(mCore);
   const OrderingTable table(memory, mOt);
-  const std::uint32_t root = table.slot(OrderingTable::kFarthestBucket);
-  const std::uint32_t slot = table.slot(static_cast<std::uint32_t>(bucket));
+  const std::uint32_t root = table.root();
+  const std::uint32_t slot = table.hostSlot(static_cast<std::uint32_t>(bucket));
   for (std::size_t section = 0; section < sections; ++section) {
     const std::size_t next = (section + 1) % sections;
     const Vec3 run = math::scale(math::add(centre.at(section), centre.at(next)), 0.5);
