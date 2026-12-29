@@ -67,6 +67,7 @@ and 2D layout.
 | S037 | Quick save and quick load, in both games | verified: in play, from another area, over the pause menu and from the title (plan 0180) | — | — |
 | S038 | Tomba! 1's own settings menu (`titles/tomba1/assets/menu/`) | verified: from the title, the pause menu and Esc (plan 0173) | — | — |
 | S039 | One way into the menus: Esc pauses, closes the pause menu and goes back a page in both games; movies and boot cards are skipped with Esc, Enter or Space; the port's menu opens from OPTIONS, with Game speed under Gameplay | verified: seen in play in both (psxport plan 0310, 2026-12-26) | — | G001 |
+| S040 | Presets in the options: Vanilla, Modern, Reimagined in Tomba! 2, Vanilla and Modern in Tomba! 1 (psxport plan 0311) | partial: seen in Tomba! 2 at one spot in the village and one in the mine, and in Tomba! 1's menu (2026-12-30); Better lava joins when built; the user has not seen it yet | — | — |
 
 ### S001 — Tomba! 2 reaches representative gameplay as a native/Lightrec product
 
@@ -74,7 +75,7 @@ Blocker: Headless `newgame` runs 3000 frames through the intro and the seaside f
 
 ### S002 — Tomba! 2 behaviour compared independently against the original
 
-Gap: The free-roam picture matches the console reference at zero shift (2026-11-12; the tool pressed buttons and was removed 2026-12-30); behaviour past free roam is not compared.
+Gap: The free-roam picture matches the console reference at zero shift (`tools/picture_oracle.py`, 2026-11-12); behaviour past free roam is not compared.
 
 ### S003 — Tomba! 2 game behaviour owned by readable native subsystems
 

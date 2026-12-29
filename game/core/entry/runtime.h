@@ -73,6 +73,9 @@ public:
   psx::state::NativeStatePort *nativeState(Core &core) const override;
   const psx::game::HostIdentity *hostIdentity() const override;
   std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
+  bool offersPresets() const override {
+    return true;
+  }
   bool offersTitleSettingValue(Core &core, const psx::game::TitleIntSetting &setting, long value) const override;
   const psx::ui::MenuSkin *menuSkin() const override;
   std::optional<psx::present::ArtScene> panelArt(psx::cd::Disc &disc) const override;

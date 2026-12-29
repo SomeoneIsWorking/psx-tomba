@@ -151,6 +151,7 @@ Frame loop: owned. `tomba::FrameDriver` runs one pass of `0x80050B08` (update `0
 | Tomba! 1 | `titles/tomba1/` | The second title, isolated from `game/`; `titles/tomba1/docs/codemap.md` |
 | build | `CMakeLists.txt`, `cmake/port.cmake`, `titles/tomba1/cmake/` | `tomba2_port` (both titles), `tomba2_game`, `tomba1_runtime`, the tests and policy gate |
 | launcher, provisioning | `bootstrap.py`, `tools/run.py`, `tools/provision.py` | The `external/psxport` fetch (`bootstrap.py`), the zero-argument launch on psxport `tools/port/launcher.py`, evidence images |
+| agent tools | `tools/product_environment.py`, `tools/oracle_compare.py`, `tools/oracle_title.py`, `tools/picture_oracle.py`, `tools/title_prompts.py` | Headless launch environment, oracle comparison, picture checks, title prompts |
 
 ## Where new work goes
 

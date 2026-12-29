@@ -32,6 +32,9 @@ public:
   psx::input::KeyLayout keyLayout() const override;
   psx::input::TouchLayout touchLayout() const override;
   std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
+  bool offersPresets() const override {
+    return true;
+  }
   const psx::ui::MenuSkin *menuSkin() const override;
   void stockCdReadLanded(Core &core, const psx::cd::StockReadLanding &landing) override;
   const psx::present::GuestWidescreenProjection *guestWidescreenProjection() const override;

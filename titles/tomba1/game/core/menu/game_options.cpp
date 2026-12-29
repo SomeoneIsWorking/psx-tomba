@@ -29,8 +29,15 @@ const std::array<psx::game::TitleIntSetting, 2> kSettings{{
      .unit = "",
      .var = &cvMessageSpeed,
      .range = kSpeedRange,
-     .labels = kSpeeds},
-    {.id = "speakers", .label = "Speakers", .unit = "", .var = &cvMono, .range = kSpeakerRange, .labels = kSpeakers},
+     .labels = kSpeeds,
+     .preset = psx::game::presetLeftAlone()},
+    {.id = "speakers",
+     .label = "Speakers",
+     .unit = "",
+     .var = &cvMono,
+     .range = kSpeakerRange,
+     .labels = kSpeakers,
+     .preset = psx::game::presetLeftAlone()},
 }};
 
 constexpr std::uint32_t kMessageSpeed = 0x8009C9E4u;
