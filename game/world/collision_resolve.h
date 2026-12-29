@@ -1,7 +1,7 @@
 // game/world/collision_resolve.h — actor-vs-object CYLINDER COLLISION RESOLVE (guest FUN_80023D48).
 //
 // The busiest unowned function in the game before this port: 29,869 substrate dispatches per 6000
-// frames of replays/bugs/seesaw-weight.pad. Full RE — signature, 4-valued return, field map, frame
+// frames of the retired recording seesaw-weight. Full RE — signature, 4-valued return, field map, frame
 // contract — in docs/re/collision-resolve-23d48.md.
 #pragma once
 #include <cstdint>

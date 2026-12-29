@@ -5,7 +5,7 @@
 //
 // RE-VERIFIED + WIRED 2026-07-29. It had sat here since the wide-RE pass as an UNWIRED, UNVERIFIED,
 // hand-transliterated draft with nothing calling it, while the guest function it mirrors took 19,767
-// substrate dispatches per 6000 frames of replays/bugs/seesaw-weight.pad. Per claim C020 (a banked
+// substrate dispatches per 6000 frames of the retired recording seesaw-weight. Per claim C020 (a banked
 // draft can be confidently wrong in a way its own banner denies) every line was re-diffed against
 // authenticated executable/overlay evidence guest 0x80084250 before wiring: all three vertex input blocks, the
 // pipelined "read the PREVIOUS vertex's IR before writing the next vertex's data" ordering, all five output packings

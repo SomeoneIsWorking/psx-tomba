@@ -54,7 +54,7 @@ constexpr uint32_t BEH_FN = 0x80145230u;
 // bytes high, on top of the CALLER's live locals, and every field FUN_8003116C reads but this code
 // does not write (+0x10/+0x14/+0x18) came from unrelated data. Found 2026-07-23 by the beh_* A/B
 // (kanban #10): forcing this handler to its guest-visible behavior changed 148 bytes of object state on
-// replays/bugs/bucket-softlock.pad, first at f420.
+// the retired recording bucket-softlock, first at f420.
 constexpr GuestFrameSpill kSpills[] = {
     {16, 32}, // s0
     {17, 36}, // s1

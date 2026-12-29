@@ -19,7 +19,7 @@
 // typed runtime address dispatch with the guest's own a0..a2, so they see the identical interface. The handler pushes
 // the guest's 32-byte frame via GuestFrame so the guest stack bytes match too (CLAUDE.md "MIRROR THE
 // GUEST STACK"). RE: Ghidra decompile of FUN_80117658 off a live RAM dump (scratch/decomp/pickup.c);
-// equivalence proven by A/B 2 MB RAM+scratchpad dump diff on replays/bugs/bucket-softlock.pad.
+// equivalence proven by A/B 2 MB RAM+scratchpad dump diff on the retired recording bucket-softlock.
 
 #include "core.h"
 #include "entry/session.h"

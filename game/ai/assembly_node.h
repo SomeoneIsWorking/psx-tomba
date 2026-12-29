@@ -3,7 +3,7 @@
 //
 // WHAT THE OBJECT IS: the seaside water pumps are instances of this class — a long diagonal beam with
 // a curved arm, a hanging bucket and a counterweight. Established by observation (docs/findings/ai.md):
-// `ents` at pad frame 6424 of replays/bugs/seesaw-weight.pad shows nodes 800FB858 (x=5562) and
+// `ents` at pad frame 6424 of the retired recording seesaw-weight shows nodes 800FB858 (x=5562) and
 // 800FB960 (x=6678), both cmds=12, matching kanban #8's independently-derived pump positions;
 // 800FB960 is the node Tomba's attach pointer targets when he hangs on it. Simpler instances of the
 // same class live elsewhere in the area with cmds=3/7.

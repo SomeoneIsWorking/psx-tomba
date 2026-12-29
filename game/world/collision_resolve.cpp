@@ -545,7 +545,7 @@ void CollisionResolve::landOnObjectTop(Core *c) {
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 // FUN_8001F40C — the actor-vs-BODY CONTACT CLASSIFIER. The third member of this family, and the one
 // the other two are not: it decides HOW a contact should be resolved and hands the answer back, it
-// does not (mostly) resolve it. 4,275 substrate dispatches per replays/bugs/seesaw-weight.pad run.
+// does not (mostly) resolve it. 4,275 substrate dispatches per the retired recording seesaw-weight run.
 //
 // WHAT IT DOES, in game terms. Tomba walks into a solid thing — a crate, a block, an enemy's body.
 // Both are cylinders with a vertical band. This asks three questions in order: are they overlapping

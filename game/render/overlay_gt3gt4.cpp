@@ -103,7 +103,7 @@ static void drawWater(const psx::present::EmitMemory &memory, const tomba::rende
 // begins — so the two calls chain through v0 with no second length computed anywhere.
 //
 // This is the single busiest substrate-dispatch target in the game: a recdep-all histogram over
-// 6000 frames of replays/bugs/seesaw-weight.pad counted 127,275 hits, 4x the runner-up, i.e. ~21
+// 6000 frames of the retired recording seesaw-weight counted 127,275 hits, 4x the runner-up, i.e. ~21
 // per frame (one per submit block the field walker hands over). Both of its leaves have been
 // natively owned since 2026-07-08; this wrapper was the last substrate hop between the walker and
 // them.
