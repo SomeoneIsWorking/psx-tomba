@@ -139,6 +139,21 @@ DebugMenu::DebugMenu() {
       .refusal = fieldRefusal,
   });
   verb({
+      .name = "newgame",
+      .summary = "Take New Game on the title menu; the narration and the scripted opening play",
+      .run =
+          [](const DebugCall &call) {
+            eng(&call.core).demo.startNewGame();
+            call.reply = "ok: new game";
+          },
+      .refusal =
+          [](Core &core) {
+            const bool title = core.mem_r32(sched::taskSlotBase(0) + sched::kTaskEntry) == sched::kStageDemoEntry;
+            return title && eng(&core).demo.menuWaits() ? std::string() : "the title menu is not waiting for a choice";
+          },
+      .inMenu = false,
+  });
+  verb({
       .name = "door",
       .summary = "Warp through the door transition's fade-out and fade-in",
       .params = {DebugParam::integer("area", 0, AreaEntries::kAreaCount - 1), DebugParam::integer("entry", 0, 0xFF)},
@@ -291,7 +306,8 @@ DebugMenu::DebugMenu() {
             } else if (!call.values.has(2)) {
               call.reply = "usage: flag set <index> <value>";
             } else {
-              call.reply = devControl(call.core).flags().armSet(static_cast<int32_t>(call.values.value(1)), call.values.u32(2));
+              call.reply =
+                  devControl(call.core).flags().armSet(static_cast<int32_t>(call.values.value(1)), call.values.u32(2));
             }
           },
   });

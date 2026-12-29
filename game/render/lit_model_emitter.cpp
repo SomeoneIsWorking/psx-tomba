@@ -159,17 +159,40 @@ std::uint32_t LitModelEmitter::emit(
   if (call.count != 0u && quad) {
     memory.mem_w32(sp + kMaskLocal, kColourMask);
   }
-  return emitModelList(memory, call, shape, kOverlayStage, [&](const ModelPacket &packet) {
-    const bool projected =
-        quad ? packet.projectGt4({.firstColourMask = kColourCodeMask, .colourMask = kColourMask, .visible = visible})
-             : packet.projectGt3(kColourMask, visible);
-    return projected &&
-           finish(memory,
-                  shape,
-                  packet,
-                  bits,
-                  {.ot = memory.mem_r32(sp + kOtArgument), .intensity = memory.mem_r32(sp + kIntensityArgument)});
-  });
+  return emitModelList(
+      memory,
+      call,
+      shape,
+      kOverlayStage,
+      [&](const ModelPacket &packet) {
+        const bool projected =
+            quad
+                ? packet.projectGt4({.firstColourMask = kColourCodeMask, .colourMask = kColourMask, .visible = visible})
+                : packet.projectGt3(kColourMask, visible);
+        return projected &&
+               finish(memory,
+                      shape,
+                      packet,
+                      bits,
+                      {.ot = memory.mem_r32(sp + kOtArgument), .intensity = memory.mem_r32(sp + kIntensityArgument)});
+      },
+      [&](const ModelPacket & /*packet*/, ClippedGround::Piece &piece) {
+        if (bits.hideFlag != 0u && ModelPacket::hidden(memory, piece.flags, bits.hideFlag)) {
+          return false;
+        }
+        const std::uint32_t fixed = memory.mem_r32(sp + kIntensityArgument);
+        for (ClipPoint &corner : piece.placed.polygon.points()) {
+          const std::array<std::int16_t, 3> point{static_cast<std::int16_t>(corner.x),
+                                                  static_cast<std::int16_t>(corner.y),
+                                                  static_cast<std::int16_t>(corner.z)};
+          ClippedGround::Piece::toFar(
+              memory.core(), corner, fixed != 0u ? static_cast<std::int32_t>(fixed) : lightIntensity(memory, point));
+        }
+        if (bits.deepen && (piece.flags & kDeepenFlag) != 0u) {
+          piece.bias = kDeepenBias;
+        }
+        return true;
+      });
 }
 
 void LitModelEmitter::gt3(Core &core, const ScreenCull &visible, FlagBits flags) {

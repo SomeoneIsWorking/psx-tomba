@@ -123,7 +123,12 @@ public:
     bool gt4StoresOt;           // the GT4 spills a1 to the caller's argument area at sp + 4
     // A GT3 whose projection has a GTE error is drawn by its part in view (SubdividedGround::linkErroredTriangle).
     bool clipsErrored;
+    // The last three are false or 0 where a variant names none.
+    bool dropsNearest;        // a record sorted by its nearest corner is never linked
+    std::uint32_t nearerFlag; // flag bit moving the record kNearerBuckets nearer once it has a bucket
+    bool phaseHides;          // A04's hides, by the phase byte or 0x1F80009C
   };
+  static constexpr std::int32_t kNearerBuckets = 10;
   static constexpr Variant kResident{kResidentStage,
                                      kColourCodeMask,
                                      kColourCodeMask,
@@ -407,6 +412,66 @@ public:
                                         true,
                                         false};
 
+  // A05 0x8013484C/0x80134B74, its walker's pair past the fogged sectors: A0G's near clamp, depth mode by the low 2
+  // bits, a nearest record never drawn, flag bit 2 ten buckets nearer. Its screen cull kept the 4:3 picture's columns.
+  static constexpr Variant kA05Plain{.stage = kOverlayStage,
+                                     .colourMask = kColourMask,
+                                     .firstGt4ColourMask = kColourCodeMask,
+                                     .gt4CornerThreeFirst = false,
+                                     .gt3FrameBytes = 0x10u,
+                                     .gt4FrameBytes = 0x10u,
+                                     .depth = {ModeCode::LowBits, 3u, Staging::Always, {0, 0x1B7u}, false, 0},
+                                     .hideFlag = 0u,
+                                     .cue = Cue::None,
+                                     .uvScroll = kNoScroll,
+                                     .xHide = kNoXHide,
+                                     .wave = kNoWave,
+                                     .twoSidedFlag = 0u,
+                                     .gt4StoresOt = false,
+                                     .clipsErrored = false,
+                                     .dropsNearest = true,
+                                     .nearerFlag = 4u,
+                                     .phaseHides = false};
+  // A04 0x801175FC/0x801178A0, its walker's pair once the area has thawed: SOP's body with A04's hides. The GT3 takes
+  // mode 3 as the average, the GT4 as the nearest.
+  static constexpr Variant kA04ThawedGt3{
+      .stage = kOverlayStage,
+      .colourMask = kColourMask,
+      .firstGt4ColourMask = kColourCodeMask,
+      .gt4CornerThreeFirst = false,
+      .gt3FrameBytes = 8u,
+      .gt4FrameBytes = 0x10u,
+      .depth = {ModeCode::OneFarTwoNear, 3u, Staging::Registers, kNoNearClamp, false, 0},
+      .hideFlag = 0u,
+      .cue = Cue::None,
+      .uvScroll = kNoScroll,
+      .xHide = kNoXHide,
+      .wave = kNoWave,
+      .twoSidedFlag = 0u,
+      .gt4StoresOt = false,
+      .clipsErrored = false,
+      .dropsNearest = false,
+      .nearerFlag = 0u,
+      .phaseHides = true};
+  static constexpr Variant kA04ThawedGt4{
+      .stage = kOverlayStage,
+      .colourMask = kColourMask,
+      .firstGt4ColourMask = kColourCodeMask,
+      .gt4CornerThreeFirst = false,
+      .gt3FrameBytes = 8u,
+      .gt4FrameBytes = 0x10u,
+      .depth = {ModeCode::ZeroAverage, 3u, Staging::Registers, kNoNearClamp, false, 0},
+      .hideFlag = 0u,
+      .cue = Cue::None,
+      .uvScroll = kNoScroll,
+      .xHide = kNoXHide,
+      .wave = kNoWave,
+      .twoSidedFlag = 0u,
+      .gt4StoresOt = false,
+      .clipsErrored = false,
+      .dropsNearest = false,
+      .nearerFlag = 0u,
+      .phaseHides = true};
   // The guest call: the registers in, the end of the list in v0, and the call saved under the open object.
   static void gt3(Core &core, const psx::present::ScreenCull &visible, const Variant &variant);
   static void gt4(Core &core, const psx::present::ScreenCull &visible, const Variant &variant);

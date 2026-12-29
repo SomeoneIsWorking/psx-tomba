@@ -12,6 +12,9 @@
 #include "water_surface.h"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <numbers>
 #include <optional>
 #include <string_view>
 
@@ -77,6 +80,17 @@ void scrollUv(const psx::present::EmitMemory &memory, const Record &packet, cons
       return;
     }
   }
+}
+
+// A04's hides: flag bit 3 while the phase byte is 15 to 17, else bit 5 while 0x1F80009C is set.
+bool hiddenByPhase(const psx::present::EmitMemory &memory, std::uint32_t flags) {
+  constexpr std::uint32_t kPhaseFlag = 8u;
+  constexpr std::uint32_t kHide = 0x20u;
+  if ((flags & kPhaseFlag) != 0u) {
+    const std::uint32_t phase = memory.mem_r8(0x1F800207u);
+    return phase >= 15u && phase <= 17u;
+  }
+  return ModelPacket::hidden(memory, flags, kHide);
 }
 
 // rsin's 4.12 result to a screen-row offset.
@@ -172,6 +186,9 @@ bool emitRecord(const psx::present::EmitMemory &memory, const Record &packet, co
   if (variant.hideFlag != 0u && ModelPacket::hidden(memory, packet.flags(), variant.hideFlag)) {
     return false;
   }
+  if (variant.phaseHides && hiddenByPhase(memory, packet.flags())) {
+    return false;
+  }
   const ModelDepth mode = depthOf(rule, flags);
   const bool perMode = rule.staging == UnlitModelEmitter::Staging::PerMode;
   const std::uint32_t staged =
@@ -188,9 +205,19 @@ bool emitRecord(const psx::present::EmitMemory &memory, const Record &packet, co
   if (packet.sourceQuad() && rule.gt4DropsSorted && mode != ModelDepth::Average) {
     return false;
   }
-  packet.clampNear(rule.nearClamp);
-  if (packet.bucket(rule.bandBias) < 0) {
+  if (variant.dropsNearest && mode == ModelDepth::Nearest) {
     return false;
+  }
+  packet.clampNear(rule.nearClamp);
+  const std::int32_t bucket = packet.bucket(rule.bandBias);
+  if (bucket < 0) {
+    return false;
+  }
+  if ((packet.flags() & variant.nearerFlag) != 0u) {
+    if (bucket < UnlitModelEmitter::kNearerBuckets) {
+      return false;
+    }
+    packet.setBucket(bucket - UnlitModelEmitter::kNearerBuckets);
   }
   cue(packet, shape, variant.cue, staged);
   packet.storeLastUv();
@@ -206,6 +233,58 @@ bool emitRecord(const psx::present::EmitMemory &memory, const Record &packet, co
               {.record = packet.record(), .quad = packet.sourceQuad(), .packet = packet.packet(), .ot = call.ot},
               kUnlitModel);
     }
+  }
+  return true;
+}
+
+// The part in view of a ground record a GTE error dropped, finished as emitRecord finishes a record it draws. A replay
+// places a wave's rows at the tick's own phase.
+bool finishClipped(const psx::present::EmitMemory &memory,
+                   const ModelPacket &packet,
+                   const UnlitModelEmitter::Variant &variant,
+                   ClippedGround::Piece &piece) {
+  const std::uint32_t flags = piece.flags;
+  if (packet.hiddenByX(variant.xHide) ||
+      (variant.hideFlag != 0u && ModelPacket::hidden(memory, flags, variant.hideFlag)) ||
+      (variant.phaseHides && hiddenByPhase(memory, flags))) {
+    return false;
+  }
+  const ModelDepth mode = depthOf(variant.depth, flags & variant.depth.modeMask);
+  if ((packet.sourceQuad() && variant.depth.gt4DropsSorted && mode != ModelDepth::Average) ||
+      (variant.dropsNearest && mode == ModelDepth::Nearest)) {
+    return false;
+  }
+  for (ClipPoint &corner : piece.placed.polygon.points()) {
+    if (variant.cue == UnlitModelEmitter::Cue::StagedDepth) {
+      ClippedGround::Piece::toFar(memory.core(), corner, ClippedGround::Piece::depth(corner) >> 2);
+    } else if (variant.cue == UnlitModelEmitter::Cue::FocusDistance) {
+      const std::array<std::int16_t, 3> point{static_cast<std::int16_t>(corner.x),
+                                              static_cast<std::int16_t>(corner.y),
+                                              static_cast<std::int16_t>(corner.z)};
+      ClippedGround::Piece::toFar(memory.core(), corner, ModelPacket::focusIntensity(memory, point));
+    }
+  }
+  const UnlitModelEmitter::UvScroll &scroll = variant.uvScroll;
+  for (const UnlitModelEmitter::ScrollBit &bit : scroll.bits) {
+    if ((flags & bit.flag) == 0u) {
+      continue;
+    }
+    piece.scroll(scrollAmount(memory, scroll.read, bit.u), scrollAmount(memory, scroll.read, bit.v));
+    if (bit.bucket != 0) {
+      piece.bucket = static_cast<std::uint32_t>(bit.bucket);
+    }
+    if (scroll.firstOnly) {
+      break;
+    }
+  }
+  if (const UnlitModelEmitter::ScreenWave &rule = variant.wave; (flags & rule.flag) != 0u) {
+    const auto phase = static_cast<std::int32_t>(memory.mem_r32(rule.phase));
+    for (ClipPoint &corner : piece.placed.polygon.points()) {
+      const std::int32_t angle = (phase + (static_cast<std::int32_t>(corner.x) * 4)) & 0xFFF;
+      const double sine = 4096.0 * std::sin(angle * std::numbers::pi / 2048.0);
+      piece.shift(corner, 0, static_cast<std::int32_t>(std::floor(sine)) >> kWaveShift);
+    }
+    piece.bias = rule.bucketBias;
   }
   return true;
 }
@@ -239,6 +318,9 @@ constexpr const auto &kA0a = UnlitModelEmitter::kA0a;
 constexpr const auto &kA0f = UnlitModelEmitter::kA0f;
 constexpr const auto &kA0d = UnlitModelEmitter::kA0d;
 constexpr const auto &kA03 = UnlitModelEmitter::kA03;
+constexpr const auto &kA05Plain = UnlitModelEmitter::kA05Plain;
+constexpr const auto &kA04ThawedGt3 = UnlitModelEmitter::kA04ThawedGt3;
+constexpr const auto &kA04ThawedGt4 = UnlitModelEmitter::kA04ThawedGt4;
 constexpr const auto &kA0kCue = UnlitModelEmitter::kA0kCue;
 constexpr const auto &kA0kDistance = UnlitModelEmitter::kA0kDistance;
 
@@ -270,6 +352,12 @@ constexpr Copy kCopies[] = {
     {"A0A", 0x8010F97Cu, 0x8010FD74u, &emitAt<0x8010F97Cu, false, kA0a>, &emitAt<0x8010FD74u, true, kA0a>},
     {"A0F", 0x80114A5Cu, 0x80114E70u, &emitAt<0x80114A5Cu, false, kA0f>, &emitAt<0x80114E70u, true, kA0f>},
     {"A0D", 0x80112DE4u, 0x801131B0u, &emitAt<0x80112DE4u, false, kA0d>, &emitAt<0x801131B0u, true, kA0d>},
+    {"A04",
+     0x801175FCu,
+     0x801178A0u,
+     &emitAt<0x801175FCu, false, kA04ThawedGt3>,
+     &emitAt<0x801178A0u, true, kA04ThawedGt4>},
+    {"A05", 0x8013484Cu, 0x80134B74u, &emitAt<0x8013484Cu, false, kA05Plain>, &emitAt<0x80134B74u, true, kA05Plain>},
     {"A03", 0x80110094u, 0u, &emitAt<0x80110094u, false, kA03>, nullptr},
     {"A02", 0x80124DB8u, 0x80125100u, &emitAt<0x80124DB8u, false, kA02>, &emitAt<0x80125100u, true, kA02>},
     {"A0J",
@@ -318,9 +406,17 @@ std::uint32_t UnlitModelEmitter::emit(const psx::present::EmitMemory &memory,
       return errored ? SubdividedGround::linkErroredTriangle(memory, packet, call.ot) : packet.packet();
     });
   }
-  return emitModelList(memory, call, shape, variant.stage, [&](const ModelPacket &packet) {
-    return emitRecord(memory, packet, steps);
-  });
+  return emitModelList(
+      memory,
+      call,
+      shape,
+      variant.stage,
+      [&](const ModelPacket &packet) {
+        return emitRecord(memory, packet, steps);
+      },
+      [&](const ModelPacket &packet, ClippedGround::Piece &piece) {
+        return finishClipped(memory, packet, variant, piece);
+      });
 }
 
 void UnlitModelEmitter::gt3(Core &core, const ScreenCull &visible, const Variant &variant) {

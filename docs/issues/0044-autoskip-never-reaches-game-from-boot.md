@@ -9,6 +9,11 @@ created: 2026-10-28
 
 Status: closed (2026-10-28). Owner: `game/core/debug/auto_drive.cpp` (`AutoDrive::beforeFrame`).
 
+Since 2026-12-29 the driver presses nothing: New Game, the narration's skip and the opening's are called through their
+owners (`Demo::startNewGame`, `Sop::skipNarration`, `Engine::skipOpening`). The opening movie plays unless
+`PSXPORT_NO_FMV` is set. Run 2026-12-29 (hidden, from boot): it reaches the field with no button. What follows describes
+the pressing driver.
+
 ## Observed
 `PSXPORT_AUTO_SKIP=1`, unpaced hidden run, 150 s: the log says `armed: drive into GAME free-roam` and never
 `reached GAME`; at frame 52,357 the picture is still the opening cutscene (`scratch/player-bugs-3/autoskip-review3/`).

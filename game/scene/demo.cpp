@@ -476,6 +476,18 @@ static void demo_frame_s1(Core *c) {
 static void demo_tail_rend(Core *c);
 static void demo_tail_cf2c(Core *c);
 
+bool Demo::menuWaits() const {
+  const std::uint32_t sm = core->mem_r32(SM_PTR);
+  return core->mem_r16(sm + 0x48) == 2 && core->mem_r16(sm + 0x4a) == 1;
+}
+
+void Demo::startNewGame() {
+  const std::uint32_t sm = core->mem_r32(SM_PTR);
+  core->mem_w16(sm + 0x48, 5);
+  core->mem_w8(sm + 0x68, 0);
+  core->mem_w8(0x1f800134u, 0);
+}
+
 static void demo_frame_s2(Core *c) {
   c->r[31] = 0x8010646Cu;
   psx::cpu::callGuestNow(*c, __func__, 0x8010696cu); // title sub-machine (SYNC)
@@ -487,10 +499,8 @@ static void demo_frame_s2(Core *c) {
     c->mem_w16(sm + 0x4c, 0);
   } else if (v0 == 2) {
     switch (c->mem_r8(sm + 0x68)) {
-    case TitleMenu::kNewGame: // -> s5 (start GAME)
-      c->mem_w16(sm + 0x48, 5);
-      c->mem_w8(sm + 0x68, 0);
-      c->mem_w8(0x1f800134u, 0);
+    case TitleMenu::kNewGame:
+      eng(c).demo.startNewGame();
       break;
     case TitleMenu::kContinue: // -> s5 with the save loaded, as s4's accepted load does
       if (const auto file = eng(c).demo.continueFile; file && tomba::scene::ContinueSave::load(*c, *file)) {

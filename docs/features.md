@@ -107,6 +107,6 @@ T1 runs at 60 fps natively; it joins no F-FPS60 hop.
 | 2 | T2 | psxport F-DEBUG.1 | `game/core/debug/dev_control.cpp:DevControl::applyArmed` — applied by the frame driver at a frame boundary |
 | 3 | T2 | psxport F-DEBUG.2 | `game/world/area_entries.h:AreaEntries::regionName`/`placeName` — the Debug tab's area and entry names, from the map screen's tables |
 | 4 | T2 | psxport F-DEBUG.3 | `game/core/debug/debug_menu.cpp:tomba::DebugMenu` — the Position readout and the sound test over `tomba::Audio` track names |
-| 5 | T2 | title | `game/core/debug/auto_drive.cpp:AutoDrive` — `PSXPORT_AUTO_SKIP` into GAME free-roam |
+| 5 | T2 | title | `game/core/debug/auto_drive.cpp:AutoDrive` — `PSXPORT_AUTO_SKIP` into GAME free-roam, no button pressed; the `newgame` verb takes New Game alone |
 | 6 | T1 | psxport F-DEBUG.1 | `titles/tomba1/game/core/debug/debug_menu.cpp:tomba1::DebugMenu` — `warp <area>/<section>` (entry 0), sections from the debug area select's table |
 | 7 | T1 | psxport F-DEBUG.1 | `titles/tomba1/game/core/debug/dev_warp.cpp:tomba1::DevWarp::applyArmed` — applied by `FrameDriver::stepFrame` before the tasks run |

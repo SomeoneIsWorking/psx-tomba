@@ -42,6 +42,8 @@ public:
   inline static constexpr std::uint16_t kNarrationFadeIn = 1;
   inline static constexpr std::uint16_t kNarrationFadeOut = 3;
   void fieldUpdate(); // was ov_sop_field_update (per-frame gameplay body — states 1/2/3)
+  // The narration before its fade-out.
+  bool narrationRuns() const;
   void skipNarration();
 
   // Sync area-DATA load entry points (both mirror each other; both end with 1f80019b=1).

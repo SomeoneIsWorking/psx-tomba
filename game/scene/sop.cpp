@@ -411,13 +411,18 @@ void Sop::fieldUpdate() {
   c->mem_w16(sm + 0x52, (uint16_t)(c->mem_r16(sm + 0x52) + 1));
 }
 
+bool Sop::narrationRuns() const {
+  const uint16_t state = core->mem_r16(core->mem_r32(0x1f800138u) + 0x50);
+  return state >= kNarrationFadeIn && state < kNarrationFadeOut;
+}
+
 // Start leaves the narration (its fade-in, crawl or fade-out) through the fade-out's own last step: state 3 with one
 // step left draws the fade at black and advances to the reset.
 void Sop::skipNarration() {
   const uint32_t sm = core->mem_r32(0x1f800138u);
   core->mem_w16(sm + 0x50, kNarrationFadeOut);
   core->mem_w8(sm + 0x6c, 1);
-  lucent::info("transition", "narration skipped (Start)");
+  lucent::info("transition", "narration skipped");
 }
 
 // SOP FIELD-MODE MACHINE — native ownership of FUN_80109450 (decomp

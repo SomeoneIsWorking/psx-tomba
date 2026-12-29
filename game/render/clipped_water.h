@@ -41,7 +41,7 @@ public:
   // Leaves the GTE as it found it.
   static Placed place(const psx::present::EmitMemory &memory, std::uint32_t record, bool quad);
   // The part of `placed` in the draw window; empty when it faces away.
-  static ClipPolygon shown(Core &core, const Placed &placed);
+  static ClipPolygon shown(Core &core, const Placed &placed, double nearest = ViewClip::kGteNearest);
 
   // Whether the ground record at `record` is the shore's caustic surface.
   static bool isShoreSurface(const psx::present::EmitMemory &memory, std::uint32_t record);

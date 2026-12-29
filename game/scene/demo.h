@@ -50,6 +50,11 @@ public:
   // returns 2, the idle timer returns 1 (attract). Does not write sm[0x48]; the s2 frame owns the transition.
   uint32_t s2SubMachine(); // FUN_8010696C
 
+  // s2 while the title menu waits for a choice.
+  bool menuWaits() const;
+  // The menu's New Game: s2 goes to s5, which starts GAME.
+  void startNewGame();
+
 private:
   void s0Body(); // shared s0 case-0 body (see s0Native/s0Faithful above)
 };

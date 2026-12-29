@@ -202,9 +202,31 @@ std::uint32_t FogModelEmitter::emit(const psx::present::EmitMemory &memory,
                                     const Variant &variant,
                                     bool quad) {
   const ModelShape &shape = quad ? kModelGt4 : kModelGt3;
-  return emitModelList(memory, call, shape, kOverlayStage, [&](const ModelPacket &packet) {
-    return quad ? emitGt4(memory, packet, visible, call, variant) : emitGt3(memory, packet, visible, call, variant);
-  });
+  return emitModelList(
+      memory,
+      call,
+      shape,
+      kOverlayStage,
+      [&](const ModelPacket &packet) {
+        return quad ? emitGt4(memory, packet, visible, call, variant) : emitGt3(memory, packet, visible, call, variant);
+      },
+      [&](const ModelPacket & /*packet*/, ClippedGround::Piece &piece) {
+        if (hidden(memory, piece.flags, variant.hides)) {
+          return false;
+        }
+        if ((piece.flags & kOwnColours) != 0u) {
+          return true;
+        }
+        std::int32_t depths = 0;
+        for (const ClipPoint &corner : piece.placed.polygon.points()) {
+          depths += ClippedGround::Piece::depth(corner);
+        }
+        const std::int32_t otz = depths / (4 * shape.cornerCount);
+        for (ClipPoint &corner : piece.placed.polygon.points()) {
+          ClippedGround::Piece::toFar(memory.core(), corner, fogOf(otz, variant.fogBias));
+        }
+        return true;
+      });
 }
 
 void FogModelEmitter::registerOverrides(native::NativeOverrideCatalog &natives) {

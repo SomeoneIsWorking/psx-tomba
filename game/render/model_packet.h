@@ -242,13 +242,15 @@ std::int32_t emitterTrig(const psx::present::EmitMemory &memory, EmitterTrigCall
 
 // Runs `emit(packet)` for each record of the list in `call`, each the element of its list and index. `emit` returns
 // whether it linked the packet, and the pool advances past it, or the next free packet address itself. Returns the
-// address past the list.
-template <typename Emit>
+// address past the list. `finishGround(packet, piece)` finishes the part in view of a record a GTE error dropped
+// (ClippedGround::drawDropped), for an `emit` that returns a bool.
+template <typename Emit, typename FinishGround = std::nullptr_t>
 std::uint32_t emitModelList(const psx::present::EmitMemory &memory,
                             const ListCall &call,
                             const ModelShape &shape,
                             ModelStage stage,
-                            Emit emit) {
+                            Emit emit,
+                            FinishGround finishGround = nullptr) {
   std::uint32_t record = call.list;
   const PacketPool pool(memory);
   std::uint32_t packet = pool.cursor();
@@ -258,7 +260,11 @@ std::uint32_t emitModelList(const psx::present::EmitMemory &memory,
       if (emit(model)) {
         packet += shape.packetBytes;
       } else {
-        ClippedGround::drawDropped(memory, call, record, shape.list == ModelList::Gt4);
+        static_assert(!std::is_same_v<FinishGround, std::nullptr_t>);
+        ClippedGround::drawDropped(
+            memory, call, record, shape.list == ModelList::Gt4, [&](ClippedGround::Piece &piece) {
+              return finishGround(model, piece);
+            });
       }
     } else {
       packet = emit(model);

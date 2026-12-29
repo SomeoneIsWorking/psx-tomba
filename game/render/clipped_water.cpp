@@ -124,12 +124,13 @@ ClippedWater::Placed ClippedWater::place(const psx::present::EmitMemory &memory,
   return {.projection = projection, .polygon = polygon, .texels = texels};
 }
 
-ClipPolygon ClippedWater::shown(Core &core, const Placed &placed) {
+ClipPolygon ClippedWater::shown(Core &core, const Placed &placed, double nearest) {
   const psx::present::CullWindow window = tomba::wide_window::drawWindow(&core);
   const ClipPolygon part =
       ViewClip::visible(placed.projection,
                         placed.polygon,
-                        {.left = static_cast<double>(window.left), .right = static_cast<double>(window.right)});
+                        {.left = static_cast<double>(window.left), .right = static_cast<double>(window.right)},
+                        nearest);
   return part.size() < 3 || area(placed.projection, part) <= 0.0 ? ClipPolygon() : part;
 }
 
@@ -156,11 +157,8 @@ bool ClippedWater::drawDropped(const psx::present::EmitMemory &memory,
           WaterSurface::level(placed.polygon[0].y, placed.texels),
           packet.view());
     } else {
-      core.hostPackets.insertAfter(core,
-                                   table.slot(OrderingTable::kFarthestBucket),
-                                   table.slot(*bucket),
-                                   packet.view(),
-                                   OverlayGroundGt3Gt4::kEntityLoop);
+      core.hostPackets.insertAfter(
+          core, table.root(), table.slot(*bucket), packet.view(), OverlayGroundGt3Gt4::kEntityLoop);
     }
   }
   return true;

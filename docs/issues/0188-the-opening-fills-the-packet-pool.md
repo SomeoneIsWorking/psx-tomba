@@ -6,7 +6,7 @@ symptom: the program closes during the opening, about 20 seconds after the fishi
 state_items: []
 tags: [crash, render]
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # 0188 — a new game ended the program in the opening's view over the village
@@ -20,3 +20,10 @@ the draw distance grew. Both v0.4.0's build and the unreleased v0.4.1's do it.
 the draw order (psxport `HostPackets::takeOver`) and the pool starts over.
 
 Shown 2026-12-25: the opening plays to its first dialogue in 16:9.
+
+## Again, later in the opening (2026-12-29)
+After "Do you smell something burning?" the camera shows the burning house, and the same abort came from the ground:
+`SceneryWalk` drew one long view on top of what the last object left in the pool, with no `makeRoom` between. It now
+makes room before each ground cell.
+
+Shown 2026-12-29: the same new game, no input, plays past that view to the next line of dialogue at 16:9.

@@ -208,13 +208,8 @@ void Engine::fieldRun() {
     break;
   case 9:
     eng(c).fieldFrame();
-    sm = c->mem_r32(0x1f800138u);
-    if (c->mem_r8(0x800bf89cu) == 2 && PadEdges::startPressed(*c)) {
-      c->mem_w16(sm + 0x4e, (uint16_t)(c->mem_r16(sm + 0x4e) + 1));
-      c->mem_w8(0x800bf809u, 1);
-      // Case 10's fade-out runs only its last step: the Start that skips the opening skips its fade too.
-      c->mem_w8(sm + 0x6e, 1);
-      lucent::info("transition", "opening fade-out skipped (Start)");
+    if (openingRuns() && PadEdges::startPressed(*c)) {
+      skipOpening();
     }
     break;
   case 10: {
@@ -242,6 +237,20 @@ void Engine::fieldRun() {
   }
 }
 
+bool Engine::openingRuns() const {
+  const TaskSm sm(core);
+  return core->mem_r8(0x800bf89cu) == 2 && sm.subMode() == 1 && sm.stage4c() == 2 && sm.s4e() == 9;
+}
+
+void Engine::skipOpening() {
+  const std::uint32_t sm = core->mem_r32(0x1f800138u);
+  core->mem_w16(sm + 0x4e, 10);
+  core->mem_w8(0x800bf809u, 1);
+  // Case 10's fade-out runs only its last step: skipping the opening skips its fade too.
+  core->mem_w8(sm + 0x6e, 1);
+  lucent::info("transition", "opening skipped with its fade-out");
+}
+
 void Engine::fieldFrameX() {
   Core *c = core;
   c->mem_w16(0x1f80017cu,
@@ -256,7 +265,7 @@ void Engine::fieldFrameX() {
     eng(c).sceneRenderListBuilder();
     eng(c).objectTable.dispatch();
     eng(c).modePerFrameDispatch(); // 25588/4fe84/26c88/22a80 NATIVE
-    eng(c).cameraFrame();      // 0x8006ec44
+    eng(c).cameraFrame();          // 0x8006ec44
   }
   if (c->mem_r8(0x1f800136u) < 2) {
     rend(c)->frameX(); // 0x8003fa44 — NATIVE render orchestrator twin

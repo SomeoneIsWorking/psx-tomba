@@ -24,3 +24,6 @@ Fixed: where the picture is wider than 4:3, the part of such a triangle in view 
 
 What stays, as in retail: the dark hole under the cart is the track's own blackening of anything nearer than 0x514
 units.
+
+Looked at again 2026-12-29 at 16:9 and 4:3, from 0'01"20 to 0'03"70: the walls reach both edges at 16:9 where 4:3 shows
+black strips. A dark triangle at the lower right stays for a moment at 0'01"53, as in 4:3.

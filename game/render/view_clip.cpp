@@ -24,14 +24,15 @@ class Bounds {
 public:
   static constexpr std::size_t kPlanes = 5;
 
-  Bounds(const ViewClip::Projection &projection, ViewClip::Columns columns)
-      : h_(projection.h), ofx_(projection.ofx), ofy_(projection.ofy), columns_(columns) {}
+  Bounds(const ViewClip::Projection &projection, ViewClip::Columns columns, double nearest)
+      : h_(projection.h), ofx_(projection.ofx), ofy_(projection.ofy), nearest_(projection.h * nearest),
+        columns_(columns) {}
 
   [[nodiscard]] double at(std::size_t plane, const ClipPoint &p) const {
     constexpr double kRows = horizontal_cull::kGuestFrameHeight;
     switch (plane) {
     case 0:
-      return p.viewZ - h_ / 2.0;
+      return p.viewZ - nearest_;
     case 1:
       return h_ * p.viewX + (ofx_ - columns_.left) * p.viewZ;
     case 2:
@@ -59,6 +60,7 @@ private:
   double h_;
   double ofx_;
   double ofy_;
+  double nearest_;
   ViewClip::Columns columns_;
 };
 
@@ -192,11 +194,12 @@ ViewClip::Screen ViewClip::screen(const Projection &projection, const ClipPoint 
 }
 
 bool ViewClip::outside(const Projection &projection, std::span<const ClipPoint> points, Columns columns) {
-  return Bounds(projection, columns).outside(points);
+  return Bounds(projection, columns, kGteNearest).outside(points);
 }
 
-ClipPolygon ViewClip::visible(const Projection &projection, const ClipPolygon &polygon, Columns columns) {
-  const Bounds bounds(projection, columns);
+ClipPolygon
+ViewClip::visible(const Projection &projection, const ClipPolygon &polygon, Columns columns, double nearest) {
+  const Bounds bounds(projection, columns, nearest);
   if (bounds.outside(polygon.points())) {
     return {};
   }

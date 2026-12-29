@@ -269,6 +269,9 @@ public:
   // fieldFrameX.
   void fieldRun();
   void fieldRunX();
+  // The scripted opening of a new game: whether fieldRun is in it, and Start's way out of it.
+  bool openingRuns() const;
+  void skipOpening();
 
   // submitPage810c: the sm[task+0x6b]==1 page-1 (pause-menu dim) fade branch of
   // the master submit dispatcher at guest 0x8010810C. Owns just the dim-fade

@@ -32,8 +32,7 @@ The user, 2026-12-24: how many ground cells can be listed at once is the port's 
      their packets go to host lists, are sorted deepest first and are drawn in bucket 0x7FE before what the guest linked
      there. So far ground lies behind every nearer piece, and over only what the guest puts in the last bucket, 0x7FF.
    - Capped at the table's depth, as data in `SceneryWalk`'s pairs (`reach`): the mine cart ride (A03), whose walls
-     fade to black by about 11600 units while its GT3 records do not fade, so far ones would hang in the dark; A04's
-     thawed pair (0x801175FC) and A05's plain pair (0x8013484C), still guest code that drops the depth itself.
+     fade to black by about 11600 units while its GT3 records do not fade, so far ones would hang in the dark.
 
 Reading the corners as s32 everywhere, as the port did before, lost the floor of the volcano arena: issue 0176.
 

@@ -105,8 +105,13 @@ public:
   static Screen screen(const Projection &projection, const ClipPoint &point);
   // Whether all of `points` lie outside one bound of what `visible` keeps, so it keeps nothing of a polygon among them.
   static bool outside(const Projection &projection, std::span<const ClipPoint> points, Columns columns);
-  // What of `polygon` lies past the nearest exact depth H / 2 and inside `columns` and the guest's rows.
-  static ClipPolygon visible(const Projection &projection, const ClipPolygon &polygon, Columns columns);
+  // The nearest depth a cut keeps, as a share of H: the GTE's own limit, and that of host packets, whose places are
+  // floats.
+  static constexpr double kGteNearest = 1.0 / 2.0;
+  static constexpr double kHostNearest = 1.0 / 32.0;
+  // What of `polygon` lies past H * `nearest` and inside `columns` and the guest's rows.
+  static ClipPolygon
+  visible(const Projection &projection, const ClipPolygon &polygon, Columns columns, double nearest = kGteNearest);
 };
 
 } // namespace tomba::render

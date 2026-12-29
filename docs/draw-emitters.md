@@ -38,13 +38,12 @@ The native GT3/GT4 model emitters and where guest code reaches them. In-betweens
 | 0x801163E0 / 0x80116708 | A0K | `UnlitModelEmitter` gt3 / gt4 (`kA0kCue`: the flagged copy, each colour cued by the bucket * 2) | drawer 0x80116B14 while 0x800BF871 >= 4 |
 | 0x80114F1C / 0x8011562C | A0K | `UnlitModelEmitter` gt3 / gt4 (`kA0kDistance`: A0G's near clamp on every record's farthest SZ, each colour cued by its vertex's distance from 0x1F800160) | drawer 0x80115F1C |
 | 0x8010BC40 / 0x8010BF28 (A0G), 0x8010B3DC / 0x8010B6C4 (A0I), 0x8010AF58 / 0x8010B240 (A0H), 0x8010A3AC / 0x8010A69C (A0J) | A0G-A0J | `UnlitModelEmitter` gt3 / gt4 (`kSopNear`, `kSopNearWide`, `kSopNearLifted`) | not traced |
+| 0x801175FC / 0x801178A0 | A04 | `UnlitModelEmitter` gt3 / gt4 (`kA04ThawedGt3`, `kA04ThawedGt4`: hides by flag bit 3 while byte 0x1F800207 is 15..17, else by bit 5 while 0x1F80009C is set; the GT3 has no screen cull) | drawer 0x801185F0 while bit 4 of 0x800BFE56 is set, else A04's fogged pair |
+| 0x8013484C / 0x80134B74 | A05 | `UnlitModelEmitter` gt3 / gt4 (`kA05Plain`: near clamp, a record sorted by its nearest corner is never drawn, flag bit 2 = 10 buckets nearer) | scenery walker while 0x800E7EAA >= 12 or bit 0x20 of its record's +0x5E6 is set |
 
 The scenery walkers of every area and SOP are `SceneryWalk` (`game/render/scenery_walk.h`, plan 0175).
 
-Still guest code: A04 0x801175FC/0x801178A0 (its GT3 has no screen cull, only flag hides; the drawer 0x801185F0 calls
-the pair only while bit 4 of the area event mask 0x800BFE56 is set, else A04's fogged pair: over area 4 entries 0-3 of a
-new game the drawer ran 2264 times and neither body ran, `PSXPORT_STORE_OBSERVE`) and A05 0x8013484C/0x80134B74, both
-drawn only in story states no warp reaches. SOP's effect 0x8010BF54 runs through the new game's narration (1156 calls)
+SOP's effect 0x8010BF54 runs through the new game's narration (1156 calls)
 and draws only through `PackedMesh` (0x80027768), which has no screen cull. A01's drawer 0x80132DC0 has no screen test:
 every branch calls a native emitter. Never called, so never
 owned: A04 0x8013D0F8/0x8013D568 (MODE_TABLE sends area 4 to 0x8013DAFC), A07 0x8012DBB4/0x8012DE60 and A0G

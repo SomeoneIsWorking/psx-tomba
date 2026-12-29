@@ -20,6 +20,7 @@
 // blend) into the shared packet-pool bump allocator + OT linked list. Every GTE op and guest write
 // below is required.
 #include "overlay_gt3gt4.h"
+#include "clipped_ground.h"
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
 #include "entry/session.h"
@@ -121,6 +122,22 @@ static void drawWater(const psx::present::EmitMemory &memory, const tomba::rende
 // a plain lie about live code, and the whole point of overrides::coverage() is that unreached-vs-
 // unhooked has to stay distinguishable. Keep the dispatch decision in the one place that counts it.
 namespace {
+
+// The ground record a GTE error just dropped, its texture scrolled as the leaves scroll it (A08's walker).
+void drawClipped(const psx::present::EmitMemory &memory,
+                 const tomba::render::ListCall &call,
+                 uint32_t uvScrollWord,
+                 uint32_t rec,
+                 bool quad) {
+  using tomba::render::ClippedGround;
+  ClippedGround::drawDropped(memory, call, rec, quad, [&](ClippedGround::Piece &piece) {
+    if (uvScrollWord != OverlayGt3Gt4::kNoScroll && (piece.flags & kScrollFlag) != 0) {
+      piece.scroll(memory.mem_r8(uvScrollWord), memory.mem_r8(uvScrollWord + 1u));
+    }
+    return true;
+  });
+}
+
 constexpr uint32_t kFrameSize = 32;
 constexpr uint32_t kSpillS0 = 16; // sp-relative, per the extracted contract
 constexpr uint32_t kSpillS1 = 20;
@@ -338,6 +355,8 @@ uint32_t OverlayGt3Gt4::emitGt3(const psx::present::EmitMemory &memory,
       pool += tomba::render::kModelGt3.packetBytes;
     } else if (emitted.facedAway && !sessionOf(&memory.core()).farGround.drawing()) {
       openParts.holdDropped();
+    } else {
+      drawClipped(memory, call, uvScroll, rec, false);
     }
   }
   packets.setCursor(pool);
@@ -491,6 +510,8 @@ uint32_t OverlayGt3Gt4::emitGt4(const psx::present::EmitMemory &memory,
       pool += tomba::render::kModelGt4.packetBytes;
     } else if (emitted.facedAway && !sessionOf(&memory.core()).farGround.drawing()) {
       dropped = true;
+    } else {
+      drawClipped(memory, call, uvScroll, rec, true);
     }
   }
   if (dropped) {
