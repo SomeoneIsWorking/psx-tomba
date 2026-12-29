@@ -171,6 +171,7 @@ void DustField::drawSnow(Core *c) {
   GuestFrame<0x48, 10> frame(c, kSnowSpills);
   const ListCall call = callOf(*c);
   c->mem_w32(call.sp + kSnowSeedLocal, call.list + CameraLattice::kNodeSeed);
+  PacketPool::makeRoom(*c);
   const psx::present::EmitMemory memory(*c);
   if (!PacketPool(memory).hasRoom()) {
     return;

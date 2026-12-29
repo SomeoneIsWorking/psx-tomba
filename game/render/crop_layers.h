@@ -7,7 +7,8 @@
 // packets are named from the commit that seals the last pass to the next. A replay of the draw section takes the
 // pool bytes the frame's own draw takes after it, so its packets are named apart, from its start to that draw; it
 // also links the pass's update-block packets, which lie below it. The text drawers name each glyph packet they link
-// with its font, kept by the same pass and replay.
+// with its font, kept by the same pass and replay. A pool that fills hands its packets to the host and starts over, so
+// two packets of one table can have one address: the names follow the ones handed over (tookOver).
 #pragma once
 
 #include "crop_ui_layers.h"
@@ -36,6 +37,10 @@ public:
   void glyph(std::uint32_t packet, std::uint8_t font);
   [[nodiscard]] std::optional<std::uint8_t> glyphFont(std::uint32_t packet) const override;
 
+  // The host took over the pool's packets of `begin` up to `end` as HostPackets::takenName(packet, take), and the pool
+  // starts again at `begin`.
+  void tookOver(std::uint32_t begin, std::uint32_t end, std::uint32_t take);
+
   // The packets the pool hands out while one lives are UI; nested scopes name the outermost's.
   class Scope {
   public:
@@ -48,12 +53,11 @@ public:
 
   private:
     Core &core_;
-    std::uint32_t begin_;
   };
 
 private:
   struct Range {
-    std::uint32_t begin = 0; // main-RAM offsets, end exclusive
+    std::uint32_t begin = 0; // packet keys (keyOf), end exclusive
     std::uint32_t end = 0;
   };
 
@@ -62,7 +66,10 @@ private:
   // A pass's or a replay's packets.
   struct Named {
     std::vector<Range> ui;
-    std::vector<std::pair<std::uint32_t, std::uint8_t>> glyphs; // main-RAM offset and font
+    std::vector<std::pair<std::uint32_t, std::uint8_t>> glyphs; // packet key, ascending, and font
+
+    // The names of the packets from `begin` up to `end` moved to the ones they have once taken over.
+    void rename(std::uint32_t begin, std::uint32_t end, std::uint32_t take);
   };
 
   [[nodiscard]] Named &naming() {
@@ -72,7 +79,9 @@ private:
   Named pass_;
   Named replay_;
   bool replaying_ = false;
+  bool replayStartedOver_ = false; // the replay's pool did, so the pass's packets lie under its own
   int depth_ = 0;
+  std::uint32_t scopeBegin_ = 0; // of the outermost Scope alive
 };
 
 void uiDrawScoped(Core *core, psx::cpu::NativeFunction body);

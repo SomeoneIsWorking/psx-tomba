@@ -3,6 +3,7 @@
 
 #include "core.h"
 #include "core/frame/frame_driver.h"
+#include "entry/session.h"
 
 #include <cstdlib>
 #include <lucent/log.h>
@@ -73,8 +74,9 @@ void PacketPool::makeRoom(Core &core) {
     return;
   }
   const OrderingTable table = OrderingTable::active(core);
-  core.hostPackets.takeOver(
+  const std::uint32_t take = core.hostPackets.takeOver(
       core, table.slot(static_cast<std::uint32_t>(OrderingTable::kFarthestBucket)), kBase, cursor);
+  sessionOf(&core).cropLayers.tookOver(kBase, cursor, take);
   pool.setCursor(kBase & 0xFFFFFFu);
 }
 
@@ -84,17 +86,12 @@ std::uint32_t PacketPool::allocate(std::uint32_t bytes) const {
   return packet;
 }
 
-std::uint32_t PacketPool::end() const {
-  const std::uint32_t parity = mMemory.mem_r8(kBufferParityAddress) != 0u ? 1u : 0u;
-  return (kBase + (parity + 1u) * kStride) & 0xFFFFFFu;
-}
-
 bool PacketPool::hasRoom() const {
-  return (cursor() & 0xFFFFFFu) < end() - kReserve;
+  return (cursor() & 0xFFFFFFu) < (kEnd & 0xFFFFFFu) - kReserve;
 }
 
 bool PacketPool::fits(std::uint32_t packet, std::uint32_t bytes) const {
-  return (packet & 0xFFFFFFu) + bytes <= end() - kReserve;
+  return (packet & 0xFFFFFFu) + bytes <= (kEnd & 0xFFFFFFu) - kReserve;
 }
 
 } // namespace tomba::render

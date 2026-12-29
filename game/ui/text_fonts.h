@@ -61,6 +61,7 @@ inline constexpr std::array<std::uint16_t, 4> kButtons{
     psx::input::kButtonCircle, psx::input::kButtonCross, psx::input::kButtonTriangle, psx::input::kButtonSquare};
 
 // ASCII 0x21 to 0x7E: 0x5C is drawn as the yen sign, 0x2A as the reference mark; 0x5F is blank in the 8x16 font.
+// The l is a plain bar as in the bitmaps, which the face has as its I: the face's own l has a foot and reads as an L.
 inline constexpr std::size_t kLetters = 0x7E - 0x20;
 
 struct SymbolCell {
@@ -99,6 +100,7 @@ letterGlyphs(const OutlineGrid &grid) {
     const int cell = static_cast<int>(ascii) - 0x20;
     glyphs[at++] = ascii == U'*'    ? grid.glyph(cell, U'※', OutlineFace::Symbol)
                    : ascii == U'\\' ? grid.glyph(cell, U'¥')
+                   : ascii == U'l'  ? grid.glyph(cell, U'I')
                                     : grid.glyph(cell, ascii);
   }
   for (std::size_t b = 0; b < kButtons.size(); b++) {
