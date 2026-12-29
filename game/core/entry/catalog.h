@@ -16,13 +16,15 @@ namespace tomba {
 // The product's catalog: Tomba! 1 (titles/tomba1) and Tomba! 2 (game/), one picker panel each.
 class Catalog final : public psx::host::TitleCatalog {
 public:
+  Catalog();
+
   std::string_view productName() const override;
   std::filesystem::path provisioningRoot() const override;
   std::span<const psx::host::TitleIdentity> titles() const override;
   psx::game::GameRuntime &runtime(std::size_t index) const override;
 
 private:
-  std::array<psx::host::TitleIdentity, 2> identities_{tomba1::identity(), title::bootStubIdentity()};
+  std::array<psx::host::TitleIdentity, 2> identities_;
   // The host asks for a mutable runtime from a const catalog; each runtime is its title's one.
   mutable tomba1::Runtime tomba1_;
   mutable Runtime tomba2_;

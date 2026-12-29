@@ -353,6 +353,7 @@ psxport_add_menu_skin(tomba2_game NAME tomba2 DIR ${CMAKE_CURRENT_LIST_DIR}/../a
 # Entry is the framework main over tomba::Catalog, which holds Tomba! 1 and Tomba! 2.
 psxport_add_product(tomba2_port CATALOG tomba::createCatalog HEADER entry/catalog.h
   SOURCES $<TARGET_OBJECTS:tomba2_game> LIBRARIES tomba1_runtime)
+psxport_add_first_run_page(tomba2_port DIR assets/first_run)
 
 # The catalog identity: the boot stub and MAIN.EXE facts live in one manifest and reach the code only here.
 file(READ "${CMAKE_SOURCE_DIR}/config/images.json" TOMBA2_IMAGES_JSON)

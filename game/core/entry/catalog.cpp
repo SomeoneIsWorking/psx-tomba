@@ -13,6 +13,12 @@ constexpr std::size_t kTomba2 = 1;
 
 } // namespace
 
+Catalog::Catalog() : identities_{tomba1::identity(), title::bootStubIdentity()} {
+  for (psx::host::TitleIdentity &identity : identities_) {
+    identity.firstRunPage = &psx::host::productFirstRunPage;
+  }
+}
+
 std::string_view Catalog::productName() const {
   return "Tomba!";
 }
