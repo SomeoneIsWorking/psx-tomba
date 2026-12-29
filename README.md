@@ -23,6 +23,7 @@ both games and asks which one to play.
 - **You see farther in Tomba! 2.** Draw distance is twice the original's; the menu also has the original's and four times it.
 - **Options for Tomba! 2, off until you turn them on:** better water and fire, boss fights where you hit the boss,
   downward attacks, and falling into a pit without a game over.
+- **Updates itself.** The menu says when a newer version is out, and installs it when you ask. On Windows and Linux.
 
 ## What you need
 
