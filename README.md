@@ -23,6 +23,7 @@ both games and asks which one to play.
 - **You see farther in Tomba! 2.** Draw distance is twice the original's; the menu also has the original's and four times it.
 - **Options for Tomba! 2, off until you turn them on:** better water and fire, boss fights where you hit the boss,
   downward attacks, and falling into a pit without a game over.
+- **Three ready-made looks for Tomba! 2.** Vanilla, Modern and Reimagined set the picture options in one step.
 - **Updates itself.** The menu says when a newer version is out, and installs it when you ask. On Windows and Linux.
 
 ## What you need
@@ -94,7 +95,7 @@ back to the one before it.
 
 ## Known problems
 
-In v0.4.4, the current release:
+In v0.4.5, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
