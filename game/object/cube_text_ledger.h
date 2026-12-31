@@ -67,6 +67,8 @@
 //                                        spawn.cpp). This is the SAME counter bg_scene_transition_sm
 //                                        waits to reach 0.
 #pragma once
+#include <array>
+#include <cstdint>
 struct Core;
 class Game;
 
@@ -104,6 +106,20 @@ public:
   //   FUN_800727D4(node, value, variant)   (still-unowned init call — invoked, not reimplemented)
   // Returns the node pointer (0 if the allocator returned null).
   static void spawnPopup(Core *c); // a0 = value, a1 = variant; sets v0 (r2)
+
+  // The banners waiting to be shown (LOG_SLOT / LOG_EVENT up to LOG_INDEX), first to last.
+  inline static constexpr std::uint8_t kQueueLength = 6;
+  struct Queue {
+    std::uint8_t count = 0;
+    std::array<std::uint8_t, kQueueLength> slots{};
+    std::array<std::uint8_t, kQueueLength> events{};
+    void add(std::uint8_t slot, std::uint8_t event);
+  };
+  static Queue queue(Core &core);
+  static void setQueue(Core &core, const Queue &queue);
+  // A door does not wait for the banners (plan 0199): as the field is left, those not yet read go back to the front of
+  // the queue, and the next area, whose reset empties it, gets it back and shows them.
+  static void requeueShown(Core &core);
 
   // Wire activateSlot/deactivateSlot/spawnPopup into the override registry (tomba::native::declareOverride),
   // each with a tomba::native::declareOverride setter so the substrate's direct a direct guest-address call calls

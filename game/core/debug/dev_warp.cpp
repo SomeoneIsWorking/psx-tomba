@@ -213,6 +213,9 @@ void DevWarp::applyArmed(Core &core, uint32_t frame) {
   }
   if (transition_) {
     core.mem_w8(kTransitionType, *transition_);
+    if (*transition_ == kDoorTransition && now == Phase::Running) {
+      core.mem_w8(kFadeRequest, kFadeOut);
+    }
     if (*transition_ == kBossClearTransition) {
       core.mem_w16(FieldTransition::kClearedArena, core.mem_r8(FrameCut::kAreaByte));
     }

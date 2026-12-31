@@ -50,6 +50,8 @@ constexpr uint32_t SM_FN = 0x8002655Cu;
 constexpr uint32_t P = 0x80100400u;         // the scene-transition struct (fixed BSS arg a0)
 constexpr uint32_t G_dir = 0x800BF80Fu;     // DAT_800bf80c._3_1_ — direction/abort byte
 constexpr uint32_t G_req = 0x1F800236u;     // DAT_1f800236 — scene-transition request code (scratchpad)
+constexpr uint32_t G_exit = 0x800BF839u;    // the pending area exit, 0 none
+constexpr uint32_t G_room = 0x800BF818u;    // the room swap's phase: 1 a door in, 3 the door out
 constexpr uint32_t G_flag80a = 0x800BF80Au; // scene sub-state flag byte (in the 0x800BF808 control block)
 
 // script-node field offsets used by the opcode leaves below
@@ -121,6 +123,32 @@ void BgSceneTransitionSm::bf816Dispatch(Core *c) {
   }
 }
 
+// A door's fade: out of the area, or in or out of a room. The game holds it until every event banner has gone; here the
+// door goes on, and CubeTextLedger carries the banners into the next area (plan 0199).
+bool BgSceneTransitionSm::doorFade(Core *c) {
+  const uint8_t room = c->mem_r8(G_room);
+  return c->mem_r8(G_exit) != 0 || room == 1 || room == 3;
+}
+
+void BgSceneTransitionSm::beginFadeOut(Core *c) {
+  const uint8_t dir = c->mem_r8(G_dir);
+  if (dir == 2 || dir == 4) {
+    audioStub26470(c); // native — was typed runtime address dispatch(0x80026470)
+    c->mem_w16(P + 8, 0x1f);
+    c->mem_w16(P + 0xa, 8);
+    c->mem_w8(P + 3, dir == 2 ? 0 : 1);
+    c->mem_w8(P + 4, (uint8_t)(c->mem_r8(P + 4) + 1));
+  }
+}
+
+void BgSceneTransitionSm::fieldStep(Core *c) {
+  if (c->mem_r8(P + 4) == 2 && doorFade(c)) {
+    beginFadeOut(c);
+    return;
+  }
+  psx::cpu::callOriginalToReturn(*c, SM_FN, psx::cpu::ExecutionBudget::currentTurn(*c), __func__);
+}
+
 void BgSceneTransitionSm::body(Core *c) {
   uint8_t st = c->mem_r8(P + 4);
   switch (st) {
@@ -175,14 +203,7 @@ void BgSceneTransitionSm::body(Core *c) {
   }
   case 2:
     if (c->mem_r8(0x800BF849u) == 0 && c->mem_r8(0x800ED06Du) == 0) {
-      uint8_t dir = c->mem_r8(G_dir);
-      if (dir == 2 || dir == 4) {
-        audioStub26470(c); // native — was typed runtime address dispatch(0x80026470)
-        c->mem_w16(P + 8, 0x1f);
-        c->mem_w16(P + 0xa, 8);
-        c->mem_w8(P + 3, dir == 2 ? 0 : 1);
-        c->mem_w8(P + 4, (uint8_t)(c->mem_r8(P + 4) + 1));
-      }
+      beginFadeOut(c);
     }
     break;
   case 3: {
@@ -369,6 +390,7 @@ static void eov_opClearSceneFlag80a(Core *c) {
 }
 
 void BgSceneTransitionSm::registerOverrides(native::NativeOverrideCatalog &natives) {
+  natives.declare(SM_FN, "BgSceneTransitionSm::fieldStep", fieldStep);
   natives.declare(0x80042758u, "BgSceneTransitionSm::opSceneEventArmWait", eov_opSceneEventArmWait);
   natives.declare(0x80042884u, "BgSceneTransitionSm::opClearSceneFlag80a", eov_opClearSceneFlag80a);
 }

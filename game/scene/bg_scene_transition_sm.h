@@ -54,6 +54,9 @@ private:
   static void verifyBody(Core *c);                 // bgscenesmverify A/B wrapper
   static void fadeRect(Core *c, uint32_t color);   // guest fade leaf with blend P[3], OT slot 4
   static void audioFadeTarget(Core *c, int32_t v); // FUN_80075CEC
+  static bool doorFade(Core *c);                   // the pending fade is a door's
+  static void beginFadeOut(Core *c);               // case 2's own step
+  static void fieldStep(Core *c);                  // FUN_8002655C in play: the original, but no door waits for banners
   static bool midTransitionGate(Core *c);          // shared 26470/26510/264BC guard
   static void audioStub26470(Core *c);             // FUN_80026470
   static void audioStub26510(Core *c);             // FUN_80026510

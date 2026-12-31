@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 class Core;
 
@@ -21,9 +22,16 @@ public:
   static std::string get(Core &core, int32_t index);
   // Arms a write for the next frame boundary; the returned text answers the client.
   std::string armSet(int32_t index, uint32_t value);
+  // Arms an event's banner (its index in the event list) as begun or cleared; the event itself stays as it is.
+  std::string armBanner(std::uint8_t event, bool cleared);
   void applyArmed(Core &core, uint32_t frame);
 
 private:
+  struct Banner {
+    std::uint8_t event = 0;
+    bool cleared = false;
+  };
+  std::vector<Banner> banners_;
   bool armed_ = false;
   int32_t index_ = 0;
   uint32_t value_ = 0;

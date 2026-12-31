@@ -312,6 +312,18 @@ DebugMenu::DebugMenu() {
           },
   });
 
+  verb({
+      .name = "banner",
+      .summary = "Show the banner of an event by its index, as begun (0) or cleared (1); the event itself is unchanged",
+      .params = {DebugParam::integer("event", 0, 255), DebugParam::integer("cleared", 0, 1)},
+      .run =
+          [](const DebugCall &call) {
+            call.reply = devControl(call.core).flags().armBanner(static_cast<std::uint8_t>(call.values.u32(0)),
+                                                                 call.values.u32(1) != 0);
+          },
+      .refusal = fieldRefusal,
+  });
+
   soundTest();
 
   section("Camera");

@@ -73,6 +73,9 @@ public:
   // (FieldTransition::main), 5 and 6 Tomba's own exits, 7 an area object's exit, 8 a boss arena's clear.
   inline static constexpr uint32_t kTransitionType = 0x1f800236u;
   inline static constexpr uint8_t kDoorTransition = 1;
+  // 0x800BF80F: the fade a door asks for with its request; the field leaves once it is over.
+  inline static constexpr uint32_t kFadeRequest = 0x800bf80fu;
+  inline static constexpr uint8_t kFadeOut = 2;
   inline static constexpr uint8_t kBossClearTransition = 8;
   inline static constexpr uint8_t kLastTransition = 9; // 0 and 9 return to the field at once, which loads the area
   // As arm, through scene-transition `type` (kDoorTransition is the door's fade-out and fade-in); type 8, the arena

@@ -1,6 +1,7 @@
 #include "debug/dev_flags.h"
 
 #include "core.h"
+#include "object/cube_text_ledger.h"
 #include "scene/scene_flags.h"
 
 #include <lucent/log.h>
@@ -18,7 +19,20 @@ std::string DevFlags::armSet(int32_t index, uint32_t value) {
   return lucent::format("ok: flag {} set to {} armed", index_, value_);
 }
 
+std::string DevFlags::armBanner(std::uint8_t event, bool cleared) {
+  banners_.push_back({.event = event, .cleared = cleared});
+  return lucent::format("ok: banner of event {} armed", event);
+}
+
 void DevFlags::applyArmed(Core &core, uint32_t frame) {
+  if (!banners_.empty()) {
+    CubeTextLedger::Queue queue = CubeTextLedger::queue(core);
+    for (const Banner &banner : banners_) {
+      queue.add(banner.event, banner.cleared ? 1 : 0);
+    }
+    CubeTextLedger::setQueue(core, queue);
+    banners_.clear();
+  }
   if (!armed_) {
     return;
   }

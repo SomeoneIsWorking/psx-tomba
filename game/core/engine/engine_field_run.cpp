@@ -21,6 +21,7 @@
 #include "input/pad_edges.h"
 #include "level_load.h"
 #include "math/rng.h" // class Rng
+#include "object/cube_text_ledger.h"
 #include "overrides/native_override_catalog.h"
 #include "placement.h" // ov_placeObjects
 #include "pool.h"      // ov_poolInitRun
@@ -46,11 +47,17 @@ void Engine::fieldRun() {
   uint32_t sm = c->mem_r32(0x1f800138u);
   uint16_t s4e = c->mem_r16(sm + 0x4e);
   switch (s4e) {
-  case 0:
-    eng(c).pool.init();                  // OWNED native (game/world/pool.cpp) — replaces
-                                         // typed runtime address dispatch(0x8007b18c)
-    eng(c).pool.resetControlBlock();     // OWNED native (game/world/pool.cpp) —
-                                         // replaces typed runtime address dispatch(0x800796dc)
+  case 0: {
+    // Arriving through an exit (the pending byte stands until the reset below) keeps the banners it interrupted.
+    CubeTextLedger::Queue banners;
+    if (c->mem_r8(0x800bf839u) != 0) {
+      banners = CubeTextLedger::queue(*c);
+    }
+    eng(c).pool.init();              // OWNED native (game/world/pool.cpp) — replaces
+                                     // typed runtime address dispatch(0x8007b18c)
+    eng(c).pool.resetControlBlock(); // OWNED native (game/world/pool.cpp) —
+                                     // replaces typed runtime address dispatch(0x800796dc)
+    CubeTextLedger::setQueue(*c, banners);
     eng(c).pool.seedAreaObjects();       // OWNED native (game/world/pool.cpp) —
                                          // replaces typed runtime address dispatch(0x800263e8)
     eng(c).placement.placeAreaObjects(); // OWNED native
@@ -82,6 +89,7 @@ void Engine::fieldRun() {
     eng(c).pool.selectStateIndex(c->mem_r8(0x800bf870u)); // OWNED native — replaces the guest call 0x80074f24(area)
     eng(c).areaAutosave.arrived(*c);
     break;
+  }
   case 2:
     eng(c).gStateMutate(
         {.G = 0x800E7E80u, .op = 0xC}); // native — was typed runtime address dispatch 0x80058304(G, 0xC)
@@ -148,6 +156,7 @@ void Engine::fieldRun() {
     eng(c).fieldFrame();
     break;
   case 6: {
+    CubeTextLedger::requeueShown(*c);
     if (c->mem_r16s(0x800e7feeu) != 0) {
       c->mem_w8(0x800bf880u, 1);
       c->mem_w16(0x1f800194u, (uint16_t)c->mem_r16(0x800e7feeu));
