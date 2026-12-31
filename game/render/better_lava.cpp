@@ -3,6 +3,7 @@
 
 #include "clipped_water.h"
 #include "core.h"
+#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "gp0_primitive_decode.h"
 #include "gpu_device.h"
@@ -155,6 +156,7 @@ void BetterLava::draw(const psx::present::EmitMemory &memory,
   shade.tick = static_cast<std::uint32_t>(static_cast<std::uint64_t>(whole));
   shade.share = static_cast<float>(moment.ticks - whole);
   shade.ramp = rampOf(memory);
+  shade.strength = ModSettings::betterLavaStrength();
 
   for (const Cell &cell : cells) {
     for (const std::array<std::size_t, 3> &half : kHalves) {

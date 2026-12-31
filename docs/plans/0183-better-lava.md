@@ -29,6 +29,15 @@ are large and soft. A0A's arena has lava of its own, with its own pictures.
 - The swaying points keep their motion, so the surface still heaves; it moves on in-betweens as the water does.
 - The arena A0A takes the same treatment from its own pictures; which cells are lava there is still to be read.
 
+The user saw the first build on 2026-12-31 and saw no difference: a faithful copy is no improvement. The design since:
+
+- Keep the original's layout, scale, dark reds and scroll, and make it better at normal playing size, without zooming in: known at once as
+  the new one, and still the same lava.
+- Cooler skin with a rough, torn edge lies on brighter melt. Fine glowing creases lead from the skin into the melt. The hottest cores go a
+  little past pure red. No large flat plates, no net of yellow cracks.
+- Two strengths, Soft and Strong, until the user picks one.
+- Red light from the lava on the pipes and rock near it: not tried.
+
 ## Findings, 2026-12-25 (nothing built yet)
 
 Put off on 2026-12-25: broken play comes first.
@@ -53,7 +62,10 @@ Put off on 2026-12-25: broken play comes first.
   were fitted to these numbers.
 - Time is counted in whole ticks and a share, in fixed point in the shader, so it does not coarsen in a long session.
 
-Left: A0A, the cost, the rest of "Done when", README and state rows.
+- The look is psxport's `lava.glsl`. The eight pictures change fully in about a third of a second. With clear edges that flickers, so the
+  shapes change about a third as fast and the surface scrolls at the guest's pace.
+
+Left: the choice of strength, A0A, the cost, the rest of "Done when", README and state rows.
 
 ## Done when
 
