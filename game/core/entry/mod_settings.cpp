@@ -85,7 +85,6 @@ constexpr std::array<long, 3> kDrawDistancePercent{0, ModSettings::kFarPercent, 
 constexpr psx::config::SteppedRange kDrawDistancePlaces{.min = 0, .max = 2, .step = 1};
 const std::array<const char *, 2> kOnOff{"On", "Off"}; // retail's order for Voices
 const std::array<const char *, 3> kSpeeds{"Slow", "Normal", "Fast"};
-const std::array<const char *, 3> kLavaLooks{"Off", "Soft", "Strong"};
 const std::array<const char *, 2> kSpeakers{"Stereo", "Mono"};
 constexpr long kVolumeMax = 9;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
@@ -110,8 +109,8 @@ const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kT
      .label = "Better lava",
      .unit = "",
      .var = &cvBetterLava,
-     .range = {.min = 0, .max = 2, .step = 1},
-     .labels = kLavaLooks,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn,
      .preset = psx::game::presetReimagined(0, 1)},
     {.id = "sea_swim",
      .label = "Open sea swim",
@@ -302,10 +301,6 @@ bool ModSettings::betterFire() {
 
 bool ModSettings::betterLava() {
   return psx::config::enh_int(cvBetterLava) != 0;
-}
-
-float ModSettings::betterLavaStrength() {
-  return psx::config::enh_int(cvBetterLava) > 1 ? 2.0f : 1.0f;
 }
 
 bool ModSettings::seaSwim() {

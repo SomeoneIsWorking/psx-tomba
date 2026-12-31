@@ -65,10 +65,8 @@ public:
   static bool betterWater();
   // PSXPORT_TOMBA2_BETTER_FIRE: the game's flames cross-faded between their frames, with embers (plan 0077).
   static bool betterFire();
-  // PSXPORT_TOMBA2_BETTER_LAVA: A01's lava drawn from noise in its pictures' likeness (plan 0183).
+  // PSXPORT_TOMBA2_BETTER_LAVA: A01's and A0A's lava as rock on melt, drawn from noise (plan 0183).
   static bool betterLava();
-  // 1 soft, 2 strong: two looks to choose from (plan 0183), as psx::present::LavaShade::strength.
-  static float betterLavaStrength();
   // PSXPORT_TOMBA2_SEA_SWIM: Tomba can swim out into that sea (plan 0068); it brings the sea with it.
   static bool seaSwim();
   // PSXPORT_TOMBA2_VECTOR_HUD: the vitality gauge drawn as shapes and lettering at the output's resolution.
