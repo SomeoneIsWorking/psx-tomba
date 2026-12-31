@@ -29,3 +29,6 @@ unlit emitter (`0x8013D1E4`) faithfully draws the offset table as GT4s, whose co
 ## Check
 `w16 800BFE56 40` before `warp 6/7` loads the variant (class 12 = `0x801C9368`) and the arrival draws area 6
 with Tomba and no garbage (`scratch/i0070/b6/sheet.png`, frames +10 to +200).
+
+Since 2026-12 the arrival can also hang: the last garbage command never gets all its data, so the GPU stays busy and `DrawSync(0)` waits for
+ever. A picture tour skips this entry (`--skip` past `6/7`).
