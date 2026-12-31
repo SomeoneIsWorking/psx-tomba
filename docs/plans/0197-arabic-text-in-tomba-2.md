@@ -21,6 +21,7 @@ down.
   for mod support (psxport 0329).
 - Permission, in abodora's own words on the pull request on 2026-12-31: the translation may be used for the port as long as
   proper credit is given. So the terms are settled: a mod with it names abodora, in its own credits and in the README.
+- iOS4all, 2026-12-31: will test the mod with the patched disc on a Steam Deck once mod support is ready.
 
 ## The pull request, read on 2026-12-31
 
