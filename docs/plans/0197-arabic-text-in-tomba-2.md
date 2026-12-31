@@ -11,6 +11,31 @@ A player asks for the game in Arabic (GitHub issue 3, 2026-12-31). The same play
 a fan translation. GitHub closed it on 2026-12-16, in the same second as the force push that rewrote this repository's history; it was not turned
 down.
 
-- The pull request is unread. Reading it, and whether Arabic is added at all, waits for the user's word.
+- Whether Arabic is added at all waits for the user's word.
 - Answered on issue 3 on 2026-12-31: closed by itself, not reviewed yet, the answer comes on the pull request. Nothing was promised.
 - To settle before any work: whose translation it is and under what terms it may be used.
+
+## The pull request, read on 2026-12-31
+
+Read only: not built, not run, and the Arabic disc is not here. GitHub's page shows one commit of 11 lines, because the
+rewrite left the branch no history in common with `main`. The whole change is the comparison `db0fd39b1...450d67ed2`:
+8 commits, 23 files, +888 -18.
+
+It recognises a disc the player has patched with the translation (the SHA-256 of its `MAIN.EXE`), draws that disc's
+right-to-left text, and lets a picture pack give smoother letters. It holds no translated game files, opens no
+connection and starts no program. Other discs keep today's paths, by the `arabic_patch::active()` checks.
+
+To settle before it could go in:
+
+- 8 of its files no longer apply: `identity.cpp`, `runtime.cpp`, `crop_layers.*`, `hud_gauge_emitter.cpp`,
+  `text_label.cpp`, `guest_ui_draws.cpp`, `text_fonts.h`.
+- `scaleSign` writes the sign's packet corners again after projection. A plain store drops a vertex's exact place
+  (psxport `docs/presentation.md`), so an enlarged sign loses its sub-pixel place and depth. Scale before projection.
+- 14 of its 15 port strings name menu rows that have left the game's menu; only "Drop out Charles" is still drawn there.
+  The item tab's own help (`items_tab.cpp`) has no Arabic and would come out in the wrong letters.
+- The translation also changes the overlays SOP, DEMO, CRD, A03, A05 and A08, where the port has 35 overrides keyed by
+  overlay name and address. The pull request turns off one (the narration). Whether the others fit the changed code
+  needs the patched disc.
+- `gActive` is one flag for the process; it belongs to the session.
+- The smooth letters need psxport changes that are not in the pull request.
+- Quick saves between the Arabic and the original disc are not handled in it.
