@@ -35,8 +35,4 @@ MAIN.EXE and the area overlays call it, and the transition's own step (`BgSceneT
 - A quick save made in the corridor and loaded there still shows the banner on arrival. No banner comes back once it has left.
 - Not checked: a door reached in ordinary play right after an event, as opposed to the debug commands.
 
-## The v0.4.6 release, paused on 2026-12-31
-
-Code and README are pushed (0a86986a) and this PC starts that build; nothing is published. The Linux and Windows packages were being built on the
-Ally in the release tree `agents/psx/rel/psx-tomba`. Left: fetch and sign them (the end of the release script), publish with the
-notes for 0.4.6, install on the Ally, commit the waiting "Shipped with" lines of psxport plans 0337 and 0339, clean up.
+Released in v0.4.6 on 2026-12-31.
