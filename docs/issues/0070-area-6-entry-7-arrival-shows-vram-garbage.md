@@ -32,3 +32,5 @@ with Tomba and no garbage (`scratch/i0070/b6/sheet.png`, frames +10 to +200).
 
 Since 2026-12 the arrival can also hang: the last garbage command never gets all its data, so the GPU stays busy and `DrawSync(0)` waits for
 ever. A picture tour skips this entry (`--skip` past `6/7`).
+Entry 6 needs the same bit: without it a green and a cyan block cover the picture, with it the room is right (2026-12-31). Which door leads there
+was not traced.
