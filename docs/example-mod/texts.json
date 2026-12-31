@@ -1,0 +1,14 @@
+{
+  "port": {
+    "Continue": "Continuer",
+    "NewGame": "Nouveau",
+    "LoadGame": "Charger",
+    "Drop out Charles": "Renvoyer Charles"
+  },
+  "game": {
+    "MAIN.EXE": {
+      "Load data": "Récupérer",
+      "Quit game": "Arrêter"
+    }
+  }
+}

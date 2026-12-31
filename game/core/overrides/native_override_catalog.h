@@ -33,8 +33,14 @@ public:
                       psx::cpu::NativeFunction function,
                       psx::cpu::NativeReturn returns = psx::cpu::NativeReturn::Value);
 
-  // Installs resident declarations only where the supplied image still owns the address. Idempotent.
-  void bindResident(Core &core, psx::cpu::ImageIdentity resident, GuestAddressRange residentText) const;
+  // Installs resident declarations only where the supplied image still owns the address. Idempotent. A declaration
+  // whose guest function a mod changes is left out here and in every overlay, and the changed guest code runs
+  // (psxport mods::ChangedCode).
+  void bindResident(Core &core, psx::cpu::ImageIdentity resident, GuestAddressRange residentText);
+
+  // Whether a mod changes the resident function at `address`: a native that calls its native directly calls the guest's
+  // instead.
+  [[nodiscard]] bool leftToGuest(std::uint32_t address) const;
 
   // Activates the bytes already loaded in `text`, retires the previous image held in `active`, and
   // binds the declarations naming this image. The content identity is derived from the loaded bytes.
@@ -77,6 +83,7 @@ private:
                    GuestAddressRange overlayText) const;
 
   std::vector<Declaration> declarations_;
+  std::vector<std::uint32_t> leftToGuest_; // resident addresses
 };
 
 // The disc's 22 field-code files are named A00..A0L in area-index order.

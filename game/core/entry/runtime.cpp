@@ -131,7 +131,7 @@ void Runtime::bindLoadedResident(Core &core) {
 
 std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {
   // The frame loop first asks for the lettering after the logos, half a second before a title whose movie is skipped.
-  game.outlineText.prepare(text_fonts::kFonts);
+  game.outlineText.prepare(game.playerMods.fonts(text_fonts::kFonts));
   return std::make_unique<Session>(game.core);
 }
 

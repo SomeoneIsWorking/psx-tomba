@@ -30,6 +30,9 @@
 #include "render.h"
 #include "render/crop_layers.h"
 #include "ui/text_fonts.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <stdint.h>
 
 namespace tomba {
@@ -52,6 +55,32 @@ constexpr int16_t kGlyphY[4] = {-7, -7, 9, 9};
 constexpr int16_t kGlyphZ = -1;
 // One glyph's POLY_FT4 packet.
 constexpr uint32_t kGlyphBytes = 40u;
+
+// A glyph's own matrix (cmd + 0x18, 4.12) scaled while it is loaded, so an enlarged letter is projected as such and
+// keeps its exact places; the letters stay where the label puts them.
+class ScaledMatrix {
+public:
+  ScaledMatrix(Core *c, uint32_t matrix, double scale) : c_(c), matrix_(matrix), scaled_(scale != 1.0) {
+    for (uint32_t i = 0; scaled_ && i < was_.size(); i++) {
+      was_.at(i) = c->mem_r16(matrix + i * 2u);
+      const double value = std::clamp(static_cast<int16_t>(was_.at(i)) * scale, -32768.0, 32767.0);
+      c->mem_w16(matrix + i * 2u, static_cast<uint16_t>(static_cast<int16_t>(std::lround(value))));
+    }
+  }
+  ~ScaledMatrix() {
+    for (uint32_t i = 0; scaled_ && i < was_.size(); i++) {
+      c_->mem_w16(matrix_ + i * 2u, was_.at(i));
+    }
+  }
+  ScaledMatrix(const ScaledMatrix &) = delete;
+  ScaledMatrix &operator=(const ScaledMatrix &) = delete;
+
+private:
+  Core *c_;
+  uint32_t matrix_;
+  bool scaled_;
+  std::array<uint16_t, 9> was_{};
+};
 
 void textLabelBody(Core *c) {
   GuestFrame<120, 7> frame(c, kSpills_80039F4C);
@@ -100,7 +129,9 @@ void textLabelBody(Core *c) {
     return;
   }
   c->r[21] = tomba::render::PacketPool::kCursorPage; // gen's live pool-base register (callees spill it)
-  c->r[19] = node;                                   // cmd cursor (node + i*4; cmd read at +0xC0)
+  const double scale =
+      c->game->playerMods.value(c->mem_r8(node + 3u) == 2u ? "clear_sign_scale" : "sign_scale", 1.0, 0.5, 2.0);
+  c->r[19] = node; // cmd cursor (node + i*4; cmd read at +0xC0)
   for (;;) {
     const uint32_t ch = c->mem_r8(c->r[18]);
     if (ch == 0u) {
@@ -115,6 +146,7 @@ void textLabelBody(Core *c) {
       const uint32_t cmd = c->mem_r32(c->r[19] + 192u);
       c->r[16] = pool.allocate(kGlyphBytes);
       c->r[4] = cmd + 24u;
+      const ScaledMatrix scaled(c, cmd + 24u, scale);
       tomba::guest::dispatchJalToReturn(
           *c, {.target = 0x80084660u, .returnAddress = 0x8003A080u}); // SetRotMatrix(cmd+0x18)
       c->r[4] = c->mem_r32(c->r[19] + 192u) + 24u;

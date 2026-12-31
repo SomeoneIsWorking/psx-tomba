@@ -153,17 +153,18 @@ bool ItemsTab::hint(Core &core, const HintWriter &writer) const {
     at.x += width(text) + HintWriter::kGlyph;
     return placed;
   };
-  writer.text(place(kLends), HintWriter::kColour, kLends);
+  const std::string_view lends = core.game->playerMods.text(kLends);
+  writer.text(place(lends), HintWriter::kColour, lends);
   for (std::size_t i = 0; i < effects.count; ++i) {
     const SuitPower &part = *effects.parts[i];
-    const std::string_view label = part.label;
+    const std::string_view label = core.game->playerMods.text(part.label);
     const HintWriter::Place placed = place(label);
     writer.text(placed, part.on() ? kOnColour : kOffColour, label);
     if (editing_ && i == part_) {
       writer.text({.x = placed.x - HintWriter::kGlyph, .y = placed.y}, kMarkColour, kMark);
     }
   }
-  const std::string prompt = editing_ ? std::string(kChoose) : openPrompt(core);
+  const std::string prompt = editing_ ? std::string(core.game->playerMods.text(kChoose)) : openPrompt(core);
   writer.text(place(prompt), HintWriter::kColour, prompt);
   return true;
 }

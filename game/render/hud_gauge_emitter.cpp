@@ -149,6 +149,11 @@ void emitSegmentLayout(Core *c, uint32_t raConst, uint32_t descAddr, const HudGa
   }
 }
 
+// How far left of the first line an event's second one starts; a mod with other letters may need more.
+int32_t secondLineShift(Core *c) {
+  return static_cast<int32_t>(c->game->playerMods.value("event_line_shift", -8.0, -64.0, 64.0));
+}
+
 } // namespace
 
 void HudGaugeEmitter::emitFrame(Core *c) {
@@ -255,7 +260,7 @@ void HudGaugeEmitter::emitItem(Core *c) {
     c->r[18] = kDrawAreaOtTag;
     emitSegmentLayout(c, kRaItemSeg1, (uint32_t)rec + kSegPrimaryOff, item, 0);
     if (kind == 1) {
-      emitSegmentLayout(c, kRaItemSeg2, (uint32_t)rec + kSegSecondaryOff, item, -8);
+      emitSegmentLayout(c, kRaItemSeg2, (uint32_t)rec + kSegSecondaryOff, item, secondLineShift(c));
     }
 
     const uint16_t itemX = c->mem_r16(sp + kWord0Off);

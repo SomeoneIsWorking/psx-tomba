@@ -99,6 +99,14 @@ T1 runs at 60 fps natively; it joins no F-FPS60 hop.
 | 2 | T2 | psxport F-SAVE.2 | `game/core/entry/title_state.cpp:tomba::TitleState` — deferred area music, scheduler slots and overlay rebinding in the machine save state |
 | 3 | T2 | title | `game/scene/card_load_machine.cpp:stepCardLoadMachine` — the memory-card LOAD/SAVE pages |
 
+## F-MODS
+
+| hop | title | joins | owner |
+|---|---|---|---|
+| 1 | T2 | psxport F-MODS.1 | `game/core/entry/runtime.h:Runtime::takesDiscMods` |
+| 2 | T2 | psxport F-MODS.3 | `game/core/overrides/native_override_catalog.cpp:NativeOverrideCatalog::bindResident` — leaves out the natives of functions a mod changes, in MAIN and in each overlay |
+| 3 | T2 | psxport F-MODS.4 | `game/ui/font.cpp:Font::drawString` — hands a text to the guest's own drawer where a mod changed that; `game/ui/game_menus.cpp`, `items_tab.cpp` the port's words; `game/render/text_label.cpp` `sign_scale`, `clear_sign_scale`; `game/render/hud_gauge_emitter.cpp` `event_line_shift` |
+
 ## F-DEBUG
 
 | hop | title | joins | owner |

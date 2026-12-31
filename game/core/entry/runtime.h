@@ -63,6 +63,9 @@ public:
   const psx::present::GuestWidescreenProjection *guestWidescreenProjection() const override;
   const psx::present::CropUiLayers *cropUiLayers(Core &core) const override;
   // The text fonts (ui/text_fonts.h), named by the text drawers' glyph packets.
+  bool takesDiscMods() const override {
+    return true;
+  }
   std::span<const psx::present::OutlineFont> outlineFonts(Core &core) const override;
   const psx::present::OutlineGlyphs *outlineGlyphs(Core &core) const override;
   const psx::mods::ModelSlots *modelSlots(Core &core) const override;

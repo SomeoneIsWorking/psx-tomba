@@ -1,7 +1,7 @@
 ---
 id: "0197"
 title: Arabic text in Tomba! 2
-status: planned
+status: in-progress
 created: 2026-12-31
 ---
 
@@ -22,6 +22,11 @@ down.
 - Permission, in abodora's own words on the pull request on 2026-12-31: the translation may be used for the port as long as
   proper credit is given. So the terms are settled: a mod with it names abodora, in its own credits and in the README.
 - iOS4all, 2026-12-31: will test the mod with the patched disc on a Steam Deck once mod support is ready.
+
+- Decided by the user on 2026-12-31: mod support is the next big piece and this is its first real mod. It works with any player's disc and
+  brings its voices; its authors make it with the port's `--make-mod` from the original and their changed disc. The port recognises
+  no patched disc. Step 1 of psxport 0329 has what it needs: the disc's own right-to-left letters (`letters.json`, `"font": "disc"`),
+  the port's texts by name, natives left out where the guest function is changed, sign sizes before projection.
 
 ## The pull request, read on 2026-12-31
 

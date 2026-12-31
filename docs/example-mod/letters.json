@@ -1,0 +1,5 @@
+{
+  "font": "letters.ttf",
+  "words": "letters.ttf",
+  "cells": { "`": "é", "~": "ê" }
+}

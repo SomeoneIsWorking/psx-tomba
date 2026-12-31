@@ -39,6 +39,8 @@ namespace tomba {
 
 namespace {
 constexpr uint32_t kGlyphEmit = 0x80078CA8u;
+constexpr uint32_t kDrawTextSmall = 0x80079324u;
+constexpr uint32_t kMeasureLineWidth = 0x80073750u;
 
 // Font-bank engine-state bytes (own leaves FUN_800963a0/FUN_80096370).
 constexpr uint32_t kFontBankAddr = 0x80105CECu;
@@ -208,6 +210,9 @@ void Font::init() {
 //   if (sawNewline) return -(max(prefix, suffix));
 //   else             return prefix;
 int32_t Font::measureLineWidth(Core *c, uint32_t strAddr) {
+  if (sessionOf(c).nativeOverrides.leftToGuest(kMeasureLineWidth)) {
+    return static_cast<int32_t>(psx::cpu::callGuestNowResult(*c, __func__, kMeasureLineWidth, strAddr));
+  }
   int32_t prefix = 0, suffix = 0;
   bool sawNewline = false;
   uint32_t p = strAddr;
@@ -243,6 +248,23 @@ constexpr GuestFrameSpill kDrawTextSpills[] = {{31, 24}};
 
 constexpr uint32_t kScrGlyphAdvance = 0x1F800180u; // per-call horizontal-advance scratch (role
                                                    // unconfirmed; glyphEmit reads it back)
+
+// Where a mod changes the drawer at `address`, draws through the guest's own; false where it does not.
+bool drawnByGuest(Core *c, uint32_t address, const Font::TextBoxArgs &args) {
+  if (!sessionOf(c).nativeOverrides.leftToGuest(address)) {
+    return false;
+  }
+  GuestFrame<32, 1> frame(c, kDrawTextSpills);
+  c->mem_w32(c->r[29] + 16u, args.color);
+  psx::cpu::callGuestNow(*c,
+                         "Font::drawnByGuest",
+                         address,
+                         static_cast<uint32_t>(args.x),
+                         static_cast<uint32_t>(args.y),
+                         static_cast<uint32_t>(args.w),
+                         args.str);
+  return true;
+}
 } // namespace
 
 // FUN_80079374 — WIDE-RE TIER DRAFT (2026-07-09), UNWIRED/UNVERIFIED. See header doc for the
@@ -251,6 +273,9 @@ constexpr uint32_t kScrGlyphAdvance = 0x1F800180u; // per-call horizontal-advanc
 // ITS caller's frame, i.e. THIS frame after the sp-=32 descent) — single exit point, safe for
 // GuestFrame RAII per the tail-jump gotcha in docs/faithful-execution.md.
 void Font::drawText(Core *c, const TextBoxArgs &args) {
+  if (drawnByGuest(c, kDrawText, args)) {
+    return;
+  }
   auto [x, y, w, str, color] = args;
   GuestFrame<32, 1> frame(c, kDrawTextSpills);
 
@@ -282,6 +307,9 @@ void Font::drawText(Core *c, const TextBoxArgs &args) {
 // (0x80079364 vs 0x800793B4). Byte-faithful to guest 0x80079324; mirrors the guest frame (sp-=32,
 // ra spilled at sp+24) exactly as drawText does — single exit point, safe for GuestFrame RAII.
 void Font::drawTextSmall(Core *c, const TextBoxArgs &args) {
+  if (drawnByGuest(c, kDrawTextSmall, args)) {
+    return;
+  }
   auto [x, y, w, str, color] = args;
   GuestFrame<32, 1> frame(c, kDrawTextSpills);
 

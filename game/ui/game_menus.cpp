@@ -83,7 +83,7 @@ struct RowText {
 
   std::size_t length(Core &core) const {
     if (retail == 0u) {
-      return port.size();
+      return core.game->playerMods.text(port).size();
     }
     std::size_t n = 0;
     for (const std::uint32_t text = core.mem_r32(retail); core.mem_r8(text + static_cast<std::uint32_t>(n)) != 0u;) {
@@ -101,7 +101,7 @@ struct RowText {
       return;
     }
     args.str = sp + kTextAt;
-    Font::drawString(&core, args, port.substr(0, kMaxText), Font::Size::Large);
+    Font::drawString(&core, args, core.game->playerMods.text(port).substr(0, kMaxText), Font::Size::Large);
   }
 };
 

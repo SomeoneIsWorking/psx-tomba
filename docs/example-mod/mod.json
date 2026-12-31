@@ -1,0 +1,9 @@
+{
+  "name": "Example: a little French",
+  "version": "1.0",
+  "authors": ["the Tomba! 2 port"],
+  "about": "New menu texts, letters with accents and a drawn title picture, to look at and copy from.",
+  "credits": "Letters: Itim by Cadson Demak, under the SIL Open Font License.",
+  "game": "SCUS_944.54",
+  "values": { "sign_scale": 1.15 }
+}

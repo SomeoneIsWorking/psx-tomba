@@ -18,6 +18,7 @@
 				<select-button open="world" help="Water, fire, shadows and draw distance."><key>World</key></select-button>
 				<select-button open="gameplay" help="Bosses, attacks and suit abilities."><key>Gameplay</key></select-button>
 				<select-button open="controls" help="Keys, controller buttons, co-op and touch controls."><key>Controls</key></select-button>
+				<select-button toggle="player_mods" help="New text, pictures, voices and more, made by other players."><key>Mods</key></select-button>
 				<select-button open="saves" help="Quick saves, and backups of the automatic saves."><key>Saves</key></select-button>
 				<select-button open="more" help="Another game, and about this build."><key>More</key></select-button>
 				<select-button action="quit" help="Closes the game. Anything since the last save is lost."><key>Quit</key></select-button>

@@ -2,6 +2,7 @@
 
 #include "cd/engine_cd_loader.h"
 #include "core.h"
+#include "entry/identity.h"
 #include "game.h"
 
 #include <algorithm>
@@ -12,6 +13,12 @@
 #include <vector>
 
 namespace tomba::native {
+namespace {
+
+// A PS-X EXE file's header, before the bytes it loads.
+constexpr std::uint32_t kExecutableHeaderBytes = 0x800u;
+
+} // namespace
 
 void NativeOverrideCatalog::declare(std::uint32_t address,
                                     std::string_view name,
@@ -69,9 +76,10 @@ void NativeOverrideCatalog::declareOverlay(std::string_view imageName,
   entries.push_back({std::string(imageName), address, std::string(name), function, returns});
 }
 
-void NativeOverrideCatalog::bindResident(Core &core,
-                                         psx::cpu::ImageIdentity resident,
-                                         GuestAddressRange residentText) const {
+void NativeOverrideCatalog::bindResident(Core &core, psx::cpu::ImageIdentity resident, GuestAddressRange residentText) {
+  const psx::mods::ChangedCode changed = core.game->playerMods.changedCode(
+      title::mainExecutableIdentity().discExecutablePath, kExecutableHeaderBytes, residentText.begin);
+  leftToGuest_.clear();
   std::size_t installed = 0;
   std::size_t retained = 0;
   std::size_t inactive = 0;
@@ -94,6 +102,11 @@ void NativeOverrideCatalog::bindResident(Core &core,
     const auto identity = core.imageCatalog().resolve(entry.address);
     if (!entry.imageName.empty() || !identity || *identity != resident) {
       ++inactive;
+      continue;
+    }
+    if (changed.function(entry.address)) {
+      lucent::info("tomba-native", "'{}' at 0x{:08X} is changed by a mod; the guest's runs", entry.name, entry.address);
+      leftToGuest_.push_back(entry.address);
       continue;
     }
     const psx::cpu::NativeKey key{*identity, entry.address};
@@ -128,12 +141,18 @@ void NativeOverrideCatalog::bindResident(Core &core,
                   unreachable);
     std::abort();
   }
-  lucent::info("tomba-native",
-               "bound resident image generation: declarations={} installed={} retained={} inactive={}",
-               declarations_.size(),
-               installed,
-               retained,
-               inactive);
+  lucent::info(
+      "tomba-native",
+      "bound resident image generation: declarations={} installed={} retained={} inactive={} changed by mods={}",
+      declarations_.size(),
+      installed,
+      retained,
+      inactive,
+      leftToGuest_.size());
+}
+
+bool NativeOverrideCatalog::leftToGuest(std::uint32_t address) const {
+  return std::ranges::find(leftToGuest_, address) != leftToGuest_.end();
 }
 
 void NativeOverrideCatalog::bindOverlay(Core &core,
@@ -144,6 +163,9 @@ void NativeOverrideCatalog::bindOverlay(Core &core,
   std::size_t retained = 0;
   std::size_t inactive = 0;
   std::size_t declaredForImage = 0;
+  std::size_t changedByMods = 0;
+  const psx::mods::ChangedCode changed =
+      core.game->playerMods.changedCode("BIN/" + std::string(imageName) + ".BIN", 0u, overlayText.begin);
   for (const Declaration &entry : declarations_) {
     if (entry.imageName != imageName) {
       ++inactive;
@@ -153,6 +175,15 @@ void NativeOverrideCatalog::bindOverlay(Core &core,
     const auto identity = core.imageCatalog().resolve(entry.address);
     if (!overlayText.containsPhysical(entry.address) || !identity || *identity != overlay) {
       ++inactive;
+      continue;
+    }
+    if (changed.function(entry.address)) {
+      lucent::info("tomba-native",
+                   "'{}' at 0x{:08X} of {} is changed by a mod; the guest's runs",
+                   entry.name,
+                   entry.address,
+                   imageName);
+      ++changedByMods;
       continue;
     }
     const psx::cpu::NativeKey key{*identity, entry.address};
@@ -178,21 +209,22 @@ void NativeOverrideCatalog::bindOverlay(Core &core,
   // declared count is what makes "installed=39 declared=39" a verdict rather than a coincidence.
   lucent::info("tomba-native",
                "bound overlay '{}' generation: declarations={} declared_for_image={} installed={} "
-               "retained={} inactive={}",
+               "retained={} inactive={} changed by mods={}",
                imageName,
                declarations_.size(),
                declaredForImage,
                installed,
                retained,
-               inactive);
-  if (installed + retained < declaredForImage) {
+               inactive,
+               changedByMods);
+  if (installed + retained + changedByMods < declaredForImage) {
     lucent::error("tomba-native",
                   "OVERLAY '{}' published {} declaration(s) but installed {}: {} of them name this image "
                   "and could not bind, so their native behaviour is absent while the guest body runs",
                   imageName,
                   declaredForImage,
                   installed + retained,
-                  declaredForImage - installed - retained);
+                  declaredForImage - installed - retained - changedByMods);
   }
 }
 
