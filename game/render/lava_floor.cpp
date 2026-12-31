@@ -3,6 +3,7 @@
 
 #include "core.h"
 #include "core/overrides/native_override_catalog.h"
+#include "entry/mod_settings.h"
 #include "entry/session.h"
 #include "gte_registers.h"
 #include "guest_abi.h"
@@ -16,7 +17,7 @@
 namespace tomba::render {
 namespace {
 
-constexpr std::uint32_t kEntry = 0x801311FCu;
+constexpr std::uint32_t kEntry = LavaFloor::kEntry;
 constexpr GuestFrameSpill kSpills[] = {{31, 0x4C},
                                        {30, 0x48},
                                        {23, 0x44},
@@ -31,19 +32,19 @@ constexpr std::uint32_t kFrameBytes = 0x50u;
 constexpr std::uint32_t kWindowLocal = 0x10u; // RECT {s16 x, y, w, h} for the texture window
 constexpr std::uint32_t kUvLocal = 0x18u;     // uv0|clut, uv1|tpage, uv2
 
-constexpr std::uint32_t kRow = 0x80138ABCu;      // u16, the texture's v, one step a call over 64 rows
-constexpr std::uint32_t kColumn = 0x801388ECu;   // s16 u and s16 v of the texture window
-constexpr std::uint32_t kHomes = 0x801388F4u;    // per vertex {s16 x, s16 z}
-constexpr std::uint32_t kAngles = 0x80139014u;   // per vertex s16
+constexpr std::uint32_t kRow = 0x80138ABCu;    // u16, the texture's v, one step a call over 64 rows
+constexpr std::uint32_t kColumn = 0x801388ECu; // s16 u and s16 v of the texture window
+constexpr std::uint32_t kHomes = LavaFloor::kHomes;
+constexpr std::uint32_t kAngles = LavaFloor::kAngles;
 constexpr std::uint32_t kVertices = 0x80139094u; // per vertex {s16 x, y, z, pad}
-constexpr std::uint32_t kCells = 0x801389E0u;    // per cell {u8 v0, v1, v2, v3, shade}
-constexpr std::uint32_t kVertexCount = 0x3Bu;
-constexpr std::uint32_t kCellCount = 0x2Cu;
-constexpr std::uint32_t kCellBytes = 5u;
-constexpr std::int32_t kFloorY = -2000;
-constexpr std::int32_t kSwayStep = 0x10;
+constexpr std::uint32_t kCells = LavaFloor::kCells;
+constexpr std::uint32_t kVertexCount = LavaFloor::kVertexCount;
+constexpr std::uint32_t kCellCount = LavaFloor::kCellCount;
+constexpr std::uint32_t kCellBytes = LavaFloor::kCellBytes;
+constexpr std::int32_t kFloorY = LavaFloor::kFloorY;
+constexpr std::int32_t kSwayStep = LavaFloor::kSwayStep;
 
-constexpr std::uint32_t kClut = 0x30730000u;
+constexpr std::uint32_t kClut = static_cast<std::uint32_t>(LavaFloor::kClutWord) << 16u;
 constexpr std::uint32_t kTpage = 0x000C0000u;
 constexpr std::uint32_t kTileExtent = 0x3Fu;
 constexpr std::uint32_t kWindowSize = 0x40u;
@@ -116,6 +117,11 @@ void LavaFloor::draw(Core *c) {
   packet += kTextureWindowBytes;
   pool.setCursor(packet);
 
+  // The walk draws this packet, the last of the group, after the cells: the host floor follows it.
+  const bool better = ModSettings::betterLava() && !memory.hosted();
+  if (better) {
+    sessionOf(c).betterLava.draw(memory, ot, packet - kTextureWindowBytes, BetterLava::angles(memory));
+  }
   swayVertices(c);
 
   const psx::present::ScreenCull visible = horizontal_cull::forDrawWindow(c);
@@ -153,6 +159,9 @@ void LavaFloor::draw(Core *c) {
     c->mem_w32(packet + kColour[1], (shade & 4u) != 0 ? kShaded : 0u);
     c->mem_w32(packet + kColour[0], kGt4 | ((shade & 8u) != 0 ? kShaded : 0u));
     ot.link({.packet = packet, .words = kCellWords, .bucket = OrderingTable::kFarthestBucket});
+    if (better) {
+      c->hostPackets.replace(*c, ot.root(), packet, std::array<std::uint32_t, kCellWords>{});
+    }
     packet += kQuadBytes;
   }
 

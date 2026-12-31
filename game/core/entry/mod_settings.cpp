@@ -23,6 +23,7 @@ psx::config::Var<long> cvSunShadows("PSXPORT_TOMBA2_SUN_SHADOWS", 0, psx::config
 psx::config::Var<long> cvSolidObjects("PSXPORT_TOMBA2_SOLID_OBJECTS", 0, psx::config::kSaved);
 psx::config::Var<long> cvBetterWater("PSXPORT_TOMBA2_BETTER_WATER", 0, psx::config::kSaved);
 psx::config::Var<long> cvBetterFire("PSXPORT_TOMBA2_BETTER_FIRE", 0, psx::config::kSaved);
+psx::config::Var<long> cvBetterLava("PSXPORT_TOMBA2_BETTER_LAVA", 0, psx::config::kSaved);
 psx::config::Var<long> cvSeaSwim("PSXPORT_TOMBA2_SEA_SWIM", 0, psx::config::kSaved);
 psx::config::Var<long> cvCharlesCoop("PSXPORT_TOMBA2_CHARLES_COOP", 0, psx::config::kSaved);
 psx::config::Var<long> cvBossFights("PSXPORT_TOMBA2_BOSS_FIGHTS", 0, psx::config::kSaved);
@@ -42,10 +43,10 @@ psx::config::Var<long> cvMono("PSXPORT_TOMBA2_MONO", 0, psx::config::kSaved);
 psx::config::Var<long> cvMusicVolume("PSXPORT_TOMBA2_MUSIC_VOLUME", 7, psx::config::kSaved);
 psx::config::Var<long> cvEffectsVolume("PSXPORT_TOMBA2_EFFECTS_VOLUME", 9, psx::config::kSaved);
 const psx::config::Registration kRegistration{
-    cvDrawDistance, cvPitVoidOut, cvSeaAndSky,   cvVectorHud,    cvSunShadows,    cvSolidObjects, cvSeaSwim,
-    cvBetterWater,  cvBetterFire, cvCharlesCoop, cvBossFights,   cvBossHitPoints, cvDownAttacks,  cvQuickSandPit,
-    cvJump,         cvStomp,      cvSwim,        cvCold,         cvSnow,          cvSpeak,        cvMessageSpeed,
-    cvVoicesOff,    cvMono,       cvMusicVolume, cvEffectsVolume};
+    cvDrawDistance, cvPitVoidOut, cvSeaAndSky,  cvVectorHud,   cvSunShadows,   cvSolidObjects,  cvSeaSwim,
+    cvBetterWater,  cvBetterFire, cvBetterLava, cvCharlesCoop, cvBossFights,   cvBossHitPoints, cvDownAttacks,
+    cvQuickSandPit, cvJump,       cvStomp,      cvSwim,        cvCold,         cvSnow,          cvSpeak,
+    cvMessageSpeed, cvVoicesOff,  cvMono,       cvMusicVolume, cvEffectsVolume};
 
 // In SuitAction order.
 const std::array<psx::config::Var<long> *, 6> kSuitActions{&cvJump, &cvStomp, &cvSwim, &cvCold, &cvSnow, &cvSpeak};
@@ -88,7 +89,7 @@ const std::array<const char *, 2> kSpeakers{"Stereo", "Mono"};
 constexpr long kVolumeMax = 9;
 constexpr psx::config::SteppedRange kBossHitPointsRange{.min = 1, .max = ModSettings::kBossHitPointsMax, .step = 1};
 // The last five are the game's own options, in GameOption's order.
-constexpr std::size_t kFirstGameOption = 20;
+constexpr std::size_t kFirstGameOption = 21;
 const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kTitleIntSettings{{
     {.id = "better_water",
      .label = "Better water",
@@ -101,6 +102,13 @@ const std::array<psx::game::TitleIntSetting, kFirstGameOption + kGameOptions> kT
      .label = "Better fire",
      .unit = "",
      .var = &cvBetterFire,
+     .range = {.min = 0, .max = 1, .step = 1},
+     .labels = kOffOn,
+     .preset = psx::game::presetReimagined(0, 1)},
+    {.id = "better_lava",
+     .label = "Better lava",
+     .unit = "",
+     .var = &cvBetterLava,
      .range = {.min = 0, .max = 1, .step = 1},
      .labels = kOffOn,
      .preset = psx::game::presetReimagined(0, 1)},
@@ -289,6 +297,10 @@ bool ModSettings::betterWater() {
 
 bool ModSettings::betterFire() {
   return psx::config::enh_int(cvBetterFire) != 0;
+}
+
+bool ModSettings::betterLava() {
+  return psx::config::enh_int(cvBetterLava) != 0;
 }
 
 bool ModSettings::seaSwim() {

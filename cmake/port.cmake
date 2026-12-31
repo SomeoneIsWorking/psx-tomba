@@ -327,6 +327,7 @@ set(GAME_SRC
   game/render/sand_heap.cpp
   game/render/round_bar.cpp             # round bars for the solid objects (plan 0071)
   game/render/water_surface.cpp         # water surface records drawn finer, swelling (plan 0075)
+  game/render/better_lava.cpp           # A01's lava floor from noise (plan 0183)
   game/render/better_fire.cpp           # flames cross-faded, with embers (plan 0077)
   game/render/player_model.cpp          # Tomba from a visual pack's meshes (psxport plan 0204)
   game/render/host_record.cpp           # a host-projected triangle through a list emitter's steps

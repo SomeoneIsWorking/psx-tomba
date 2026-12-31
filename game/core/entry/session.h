@@ -24,6 +24,7 @@
 #include "math/trig.h"
 #include "render.h"
 #include "render/better_fire.h"
+#include "render/better_lava.h"
 #include "render/bridge_rope.h"
 #include "render/crop_layers.h"
 #include "render/clipped_ground.h"
@@ -80,6 +81,7 @@ public:
   render::BridgeRope bridgeRope;     // A00's bridge ropes round, each to its pulley, likewise
   render::WaterSurface waterSurface; // its water surface records, under ModSettings::betterWater
   render::BetterFire betterFire;     // its flames, under ModSettings::betterFire
+  render::BetterLava betterLava;     // A01's lava floor, under ModSettings::betterLava
   render::PlayerModel playerModel;   // Tomba from a visual pack's meshes (psxport plan 0204)
   BossFight bossFight;               // an Evil Pig's hit points and stun, under ModSettings::bossFights
   EngineCd cd;
