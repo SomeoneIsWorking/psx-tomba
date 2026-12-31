@@ -11,7 +11,10 @@ A player asks for the game in Arabic (GitHub issue 3, 2026-12-31). The same play
 a fan translation. GitHub closed it on 2026-12-16, in the same second as the force push that rewrote this repository's history; it was not turned
 down.
 
-- Whether Arabic is added at all waits for the user's word.
+- Decided by the user on 2026-12-31: preferably a mod made by its authors, so the port does not carry the translation's licence. It waits for mod
+  support (psxport plan 0329). The 8 commits are not reworked onto a branch until the author has answered.
+- Answered on the pull request on 2026-12-31 with the points below, asking for abodora's terms, whether a mod suits them, and whether they
+  can test with the patched disc.
 - Answered on issue 3 on 2026-12-31: closed by itself, not reviewed yet, the answer comes on the pull request. Nothing was promised.
 - To settle before any work: whose translation it is and under what terms it may be used.
 
