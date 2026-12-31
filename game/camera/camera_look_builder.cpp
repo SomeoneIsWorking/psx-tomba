@@ -6,6 +6,7 @@
 #include "camera/camera_guest_math.h"
 #include "camera/cutscene_camera.h"
 #include "entry/session.h"
+#include "game.h"
 #include "guest_call.h"
 #include "trig.h"
 
@@ -31,6 +32,13 @@ int32_t table1Entry(Core &core, const Table1EntryArgs &args) {
 void LookAngleBuilder::yawDistAccumulate(int32_t dx, int32_t dz) {
   int32_t yaw = (int16_t)trigOf(c).ratan2(-dz, dx);
   int32_t dist = (int16_t)guestmath::call(*c, guestmath::kIsqrt, dx * dx + dz * dz);
+  // The eye closes 1/32 of the way a tick, so its last units take seconds, each a whole-unit hop of the view: what
+  // stands near the camera trembles. With Steady 3D it rests there (issue 0200).
+  constexpr int32_t kRest = 24;
+  if (dist <= kRest && c->game->mods.steady3d != 0) {
+    camW8(0x66, camR8(0x66) | 1);
+    return;
+  }
   int32_t rc2 = trigOf(c).rcos(yaw);
   w32(kCamScratch + 0x00, r32(kCamScratch + 0x00) + ((rc2 * dist) >> 1));
   int32_t rs2 = trigOf(c).rsin(yaw);

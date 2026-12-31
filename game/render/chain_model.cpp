@@ -81,7 +81,7 @@ bool ChainModel::draw(Core &core, const ListCall &call) {
 }
 
 void ChainModel::markDepth(Core &core) {
-  core.depthTest.mark(kSite, psx::present::DepthOrder::Polygon);
+  core.depthTest.mark(kSite, psx::present::DepthOrder::Solid);
 }
 
 } // namespace tomba::render

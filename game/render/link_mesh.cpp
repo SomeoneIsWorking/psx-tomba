@@ -27,8 +27,8 @@ struct Cut {
   int sides = 0;
 };
 constexpr std::array kCuts{Cut{.wire = 1.5, .arcs = 4, .sides = 6},
-                           Cut{.wire = 0.6, .arcs = 3, .sides = 4},
-                           Cut{.wire = 0.0, .arcs = 2, .sides = 4}};
+                           Cut{.wire = 0.8, .arcs = 3, .sides = 4},
+                           Cut{.wire = 0.0, .arcs = 2, .sides = 3}};
 constexpr std::size_t kMaxSections = 10; // the finest cut: 2 * (4 + 1)
 constexpr std::size_t kMaxSides = 6;
 
