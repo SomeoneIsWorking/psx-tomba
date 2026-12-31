@@ -34,3 +34,4 @@ Since 2026-12 the arrival can also hang: the last garbage command never gets all
 ever. A picture tour skips this entry (`--skip` past `6/7`).
 Entry 6 needs the same bit: without it a green and a cyan block cover the picture, with it the room is right (2026-12-31). Which door leads there
 was not traced.
+Area 1 entry 28 likewise needs bit 1 of the word (black round Tomba without it).
