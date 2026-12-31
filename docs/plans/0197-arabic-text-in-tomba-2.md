@@ -17,6 +17,9 @@ down.
   can test with the patched disc.
 - Answered on issue 3 on 2026-12-31: closed by itself, not reviewed yet, the answer comes on the pull request. Nothing was promised.
 - To settle before any work: whose translation it is and under what terms it may be used.
+- The author's answer, 2026-12-31: abodora welcomes any use of the translation (as iOS4all reports it; no written licence), and yes to
+  a mod. Whether they can test was not answered directly. They go on with their own version of the port meanwhile. So this waits only
+  for mod support (psxport 0329).
 
 ## The pull request, read on 2026-12-31
 
