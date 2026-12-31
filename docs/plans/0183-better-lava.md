@@ -70,3 +70,9 @@ Left: the choice of strength, A0A, the cost, the rest of "Done when", README and
 ## Done when
 
 Seen in A01 from the pipes and in A0A, at 4:3 and 16:9, moving and in the pause menu, with the option on and off, and its cost measured.
+
+## Seen in the game, 2026-12-31
+
+Soft and Strong built (psxport `lava-shade` 93db1717) and filmed in A01 at entries 12, 3 and 5 from one saved moment each, 16:9 at 60 pictures a second.
+Both are plainly unlike the original at playing size. Strong's rock no longer streaks and its average red is near the original's. The shapes change
+quickly for molten rock. The look waits for the user's choice; then the arena, the cost and the merge.
