@@ -33,9 +33,9 @@ The user saw the first build on 2026-12-31 and saw no difference: a faithful cop
 
 - Keep the original's layout, scale, dark reds and scroll, and make it better at normal playing size, without zooming in: known at once as
   the new one, and still the same lava.
-- Cooler skin with a rough, torn edge lies on brighter melt. Fine glowing creases lead from the skin into the melt. The hottest cores go a
-  little past pure red. No large flat plates, no net of yellow cracks.
-- Two strengths, Soft and Strong, until the user picks one.
+- Dark rock with a rough, torn edge lies on brighter melt. Fine glowing creases lead from the rock into the melt. The hottest cores go a
+  little past pure red. No net of yellow cracks.
+- Of two strengths shown on 2026-12-31 the user picked the strong one, exactly as filmed; the softer one is gone. One option, on or off.
 - Red light from the lava on the pipes and rock near it: not tried.
 
 ## Findings, 2026-12-25 (nothing built yet)
@@ -65,7 +65,7 @@ Put off on 2026-12-25: broken play comes first.
 - The look is psxport's `lava.glsl`. The eight pictures change fully in about a third of a second. With clear edges that flickers, so the
   shapes change about a third as fast and the surface scrolls at the guest's pace.
 
-Left: the choice of strength, A0A, the cost, the rest of "Done when", README and state rows.
+Left: "Later" below, and A0A's own lava, which stays the original's.
 
 ## Done when
 
@@ -73,6 +73,14 @@ Seen in A01 from the pipes and in A0A, at 4:3 and 16:9, moving and in the pause 
 
 ## Seen in the game, 2026-12-31
 
-Soft and Strong built (psxport `lava-shade` 93db1717) and filmed in A01 at entries 12, 3 and 5 from one saved moment each, 16:9 at 60 pictures a second.
-Both are plainly unlike the original at playing size. Strong's rock no longer streaks and its average red is near the original's. The shapes change
-quickly for molten rock. The look waits for the user's choice; then the arena, the cost and the merge.
+Two strengths filmed in A01 at entries 12, 3 and 5 from one saved moment each, 16:9 at 60 pictures a second. Both are plainly unlike the
+original at playing size. The strong one's rock does not streak and its average red is near the original's.
+
+## Later
+
+The user, 2026-12-31: a slower and calmer lava can come after this. Not built in; the numbers tried on psxport's `lava.glsl` that day:
+
+- Slightly slower, about 0.6 of the pace: a tile's scroll in 110 ticks, not 64 (`lavaNoise`'s pitch); the changes a tick 0.027, 0.033 and
+  0.039 in `lavaHeat`, 0.007 in `lavaCreases`, 0.006 in `lavaRelief`, 0.007 in the swell and 0.0085 in the curl.
+- A little calmer where lava fills the screen: `close = 1 - smoothstep(0.005, 0.012, span * S)`, S the picture's scale, so it is 1 where a
+  native pixel shows a small part of a tile; the melt's heat times `1 - 0.1 * close`, its hottest cores times `1 - 0.25 * close`.
