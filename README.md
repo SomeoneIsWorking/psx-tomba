@@ -16,6 +16,8 @@ both games and asks which one to play.
   Tomba! already runs at 60.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **No waiting for the disc.** The game's own loading waits are cut short.
+- **No waiting at doors in Tomba! 2.** The original holds a door shut until an event's banner and jingle are over. Here the
+  door opens at once, and the banner shows on the other side.
 - **Autosave and Continue.** The game saves as you change areas, in a slot of its own, and the title menu starts with
   Continue. Both games.
 - **Quick save and quick load** at any moment of play, apart from the game's own saves. Both games.
@@ -95,7 +97,7 @@ back to the one before it.
 
 ## Known problems
 
-In v0.4.5, the current release:
+In v0.4.6, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
@@ -105,8 +107,10 @@ In v0.4.5, the current release:
   G-Sync or FreeSync, or set the screen to 120 Hz.
 - On a Mac, only Tomba! 2 has been played, briefly, on an Apple silicon model. Tomba! is untried there.
 
-Press B in the game to save a report of what went wrong, or [open an
-issue](https://github.com/SomeoneIsWorking/psx-tomba/issues).
+Something wrong? Press B in the game, or choose Report a problem in the menu. Write what is wrong and press Save. Then open the folder it
+shows and attach `bug-report.zip` to a [new issue](https://github.com/SomeoneIsWorking/psx-tomba/issues/new). After a crash, the port
+packs such a report by itself at the next start, in the same `bug-reports` folder. Nothing is sent on its own. The zip holds
+pictures of the game, the buttons pressed since the start and the memory card, and no copy of the game.
 
 ## Thanks
 
@@ -125,6 +129,8 @@ License 1.1 (`assets/menu/*-OFL.txt`). Tomba!'s menu is lettered in
 [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) by Patrick Wagesreiter and
 [Caveat Brush](https://github.com/google/fonts/tree/main/ofl/caveatbrush), copyright Google Inc., both under the same licence
 (`titles/tomba1/assets/menu/*-OFL.txt`).
+
+Button pictures by Kenney (www.kenney.nl). Button Icons and Controls by Zacksly (CC BY 3.0, https://zacksly.itch.io), made into a font.
 
 ## Legal
 
