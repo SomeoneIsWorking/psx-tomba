@@ -275,8 +275,7 @@ Scheduler::Stanza Scheduler::runDemoStanza(const StanzaTask &task, const R3000 &
 }
 
 // SOP area-load: fresh only; every leaf is a synchronous CD read, so it ends in one call.
-Scheduler::Stanza
-Scheduler::runSopAreaLoadStanza(const StanzaTask &task, const R3000 &loop) {
+Scheduler::Stanza Scheduler::runSopAreaLoadStanza(const StanzaTask &task, const R3000 &loop) {
   const auto [slot, base, state] = task;
   if (!fresh(slot, state) || core_.mem_r32(base + kTaskEntry) != kSopAreaLoadEntry) {
     return Stanza::NotMine;
@@ -333,14 +332,8 @@ Scheduler::Stanza Scheduler::runGameStanza(const StanzaTask &task, const R3000 &
 
 void Scheduler::stepSlot(int slot, const R3000 &loop) {
   const std::uint32_t base = taskSlotBase(slot);
-  // Slot 2 is the XA voice task; while the native clip player owns it, its state mirrors the clip.
-  if (slot == 2 && cd_.holdsVoiceSlot()) {
-    if (cd_.clipStreaming()) {
-      core_.mem_w16(base + kTaskState, static_cast<std::uint16_t>(TaskState::Runnable));
-    } else {
-      core_.mem_w16(base + kTaskState, static_cast<std::uint16_t>(TaskState::Ended));
-      cd_.releaseVoiceSlot();
-    }
+  // Slot 2 is the XA voice task, which the native clip player runs.
+  if (slot == 2 && cd_.stepVoiceTask()) {
     taskStarted_[2] = false;
     return;
   }

@@ -270,10 +270,14 @@ void MusicCoord::tick() {
     if (c->game->xa.isLooping()) {
       sessionOf(c).cd.stopClip(); // dialog up: silence ingame music (kept pending)
     }
-  } else if (sessionOf(c).cd.deferredMusic().pending && !c->game->xa.isActive()) {
+  } else if (sessionOf(c).cd.deferredMusic().pending && !sessionOf(c).cd.holdsVoiceSlot() && !c->game->xa.isActive()) {
     EngineCd &cd = sessionOf(c).cd;
     const EngineCd::DeferredMusic &music = cd.deferredMusic();
-    cd.playClip({.channel = music.channel, .start = music.start, .end = music.end, .loop = true});
+    cd.playClip({.channel = music.channel,
+                 .start = music.start,
+                 .end = music.end,
+                 .loop = true,
+                 .kind = EngineCd::Kind::AreaMusic});
   }
 }
 

@@ -95,6 +95,7 @@ bool TitleState::loadVersion(psx::platform::BlobReader &in, std::uint32_t fileVe
 
 void TitleState::restored(Core &core) {
   cards_.resume(stagedCards_);
+  cd_.adoptRestored();
   scheduler_.adoptSlotStates(stagedSlots_);
   // Overlay natives are bound to images, which the restore re-activated under new identities.
   Session &session = sessionOf(&core);

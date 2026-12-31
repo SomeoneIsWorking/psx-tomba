@@ -37,6 +37,11 @@ constexpr std::uint32_t kCdToSpuMix = 0x8001CF00u;
 // Slot 2's state word: the cutscene's clip wait.
 constexpr std::uint32_t kVoiceTaskState = sched::taskSlotBase(2) + sched::kTaskState;
 
+constexpr std::uint32_t kClipMarks = 0x800BE0E4u; // u8: the playing clip's EngineCd::Kind and the two below
+constexpr std::uint8_t kEndAsked = 0x10;          // FUN_8001CF78
+constexpr std::uint8_t kNotYetHeard = 0x80;       // the clip is being found or held back
+constexpr std::uint32_t kHoldClips = 0x1F800233u; // u8, 1 while the scene script holds a clip back
+
 // FUN_800898A0's success path installs these CD event callbacks.
 constexpr std::array<std::uint32_t, 4> kCdCallbackSlots{0x800ABFBCu, 0x800ABFC0u, 0x800ABF24u, 0x800ABF28u};
 constexpr std::array<std::uint32_t, 4> kCdCallbacks{0x8009996Cu, 0x80089994u, 0x800899BCu, 0u};
@@ -125,15 +130,20 @@ void voicePlay(Core *c) {
   const std::uint32_t start = c->r[A1];
   const std::uint32_t end = c->r[A2];
   const bool loop = (c->r[A3] & 1u) != 0;
+  constexpr std::array<EngineCd::Kind, 4> kKinds{
+      EngineCd::Kind::Voice, EngineCd::Kind::AreaMusic, EngineCd::Kind::SceneMusic, EngineCd::Kind::SceneMusic};
+  const EngineCd::Kind kind = kKinds[(c->r[A3] >> 1) & 3u];
   lucent::debug("voice_play", "chan={} [{}..{}] loop={} ra={:08X}", channel, start, end, loop, c->r[31]);
   Engine &engine = eng(c);
   if (loop) {
-    cdOf(c).deferredMusic() = {.pending = true, .channel = channel, .start = start, .end = end};
     if (engine.musicCoord.dialogToneActive()) {
+      cdOf(c).stepVoiceTask(); // a voice asked to end ends before the music it makes way for is remembered
+      cdOf(c).deferredMusic() = {.pending = true, .channel = channel, .start = start, .end = end};
       return;
     }
+    cdOf(c).deferredMusic() = {.pending = true, .channel = channel, .start = start, .end = end};
   }
-  cdOf(c).playClip({.channel = channel, .start = start, .end = end, .loop = loop});
+  cdOf(c).playClip({.channel = channel, .start = start, .end = end, .loop = loop, .kind = kind});
 }
 
 // FUN_8001CF2C: stops the clip. Outside a dialog it also forgets deferred music, so a menu exit does
@@ -160,26 +170,79 @@ void EngineCd::declareOverrides(native::NativeOverrideCatalog &natives) {
   natives.declare(kVoiceStop, "EngineCd::voiceStop", voiceStop);
 }
 
+bool EngineCd::heldBack() const {
+  return core_.mem_r8(kHoldClips) == 1;
+}
+
+bool EngineCd::endAsked() const {
+  return (core_.mem_r8(kClipMarks) & kEndAsked) != 0;
+}
+
 void EngineCd::playClip(const Clip &clip) {
   psx::audio::XaStream *xa = &core_.game->xa;
   const bool streaming =
-      holdsVoiceSlot_ && xa->isActive() != 0 && clip.channel == clip_.channel && clip.start == clip_.start;
-  if (!streaming) {
-    xa->play(clip.channel, clip.start, clip.end, clip.loop ? 1 : 0);
-    clip_ = clip;
-  }
+      holdsVoiceSlot_ && xa->isActive() && clip.channel == clip_.channel && clip.start == clip_.start;
+  clip_ = clip;
   holdsVoiceSlot_ = true;
   core_.mem_w16(kVoiceTaskState, static_cast<std::uint16_t>(sched::TaskState::Runnable));
+  if (heldBack()) {
+    xa->stop();
+    waiting_ = true;
+    core_.mem_w8(kClipMarks, static_cast<std::uint8_t>(clip.kind) | kNotYetHeard);
+    toSpuMix(false);
+    return;
+  }
+  if (streaming) {
+    waiting_ = false;
+    core_.mem_w8(kClipMarks, static_cast<std::uint8_t>(clip.kind));
+    toSpuMix(true);
+    return;
+  }
+  begin(clip);
+}
+
+void EngineCd::begin(const Clip &clip) {
+  waiting_ = false;
+  core_.game->xa.play(clip.channel, clip.start, clip.end, clip.loop);
+  core_.mem_w8(kClipMarks, static_cast<std::uint8_t>(clip.kind));
   toSpuMix(true);
 }
 
 void EngineCd::stopClip() {
   core_.game->xa.stop();
   holdsVoiceSlot_ = false;
+  waiting_ = false;
+  core_.mem_w8(kClipMarks, 0);
 }
 
-bool EngineCd::clipStreaming() const {
-  return holdsVoiceSlot_ && core_.game->xa.isActive() != 0;
+bool EngineCd::stepVoiceTask() {
+  if (!holdsVoiceSlot_) {
+    return false;
+  }
+  if (endAsked()) {
+    if (clip_.loop) {
+      deferredMusic_.pending = false; // a scene that ends the area music asks for it again itself
+    }
+    stopClip();
+    core_.mem_w16(kVoiceTaskState, static_cast<std::uint16_t>(sched::TaskState::Ended));
+    return true;
+  }
+  if (waiting_ && !heldBack()) {
+    begin(clip_);
+  }
+  if (waiting_ || core_.game->xa.isActive()) {
+    core_.mem_w16(kVoiceTaskState, static_cast<std::uint16_t>(sched::TaskState::Runnable));
+    return true;
+  }
+  stopClip();
+  core_.mem_w16(kVoiceTaskState, static_cast<std::uint16_t>(sched::TaskState::Ended));
+  return true;
+}
+
+void EngineCd::adoptRestored() {
+  waiting_ = false;
+  holdsVoiceSlot_ = holdsVoiceSlot_ && core_.game->xa.isActive();
+  core_.mem_w8(kClipMarks, holdsVoiceSlot_ ? static_cast<std::uint8_t>(clip_.kind) : 0);
 }
 
 void EngineCd::toSpuMix(bool on) {
