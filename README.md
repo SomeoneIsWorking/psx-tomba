@@ -27,6 +27,7 @@ both games and asks which one to play.
   downward attacks, and falling into a pit without a game over.
 - **Three ready-made looks for Tomba! 2.** Vanilla, Modern and Reimagined set the picture options in one step.
 - **Updates itself.** The menu says when a newer version is out, and installs it when you ask. On Windows and Linux.
+- **Steady 3D.** Textures stay straight and edges still; one switch in the menu brings the console's look back.
 
 ## What you need
 
@@ -97,7 +98,7 @@ back to the one before it.
 
 ## Known problems
 
-In v0.4.6, the current release:
+In v0.5.0, the current release:
 
 - Nobody has confirmed a full playthrough of this version yet, so something later in the game may still break.
 - In Tomba! 2, a faint seam can show where the shore water meets the open sea.
