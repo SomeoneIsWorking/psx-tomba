@@ -33,8 +33,28 @@ The user's reports from the Ally (2026-12-02) and the PC show presents alternati
 - Clouds: each cloud's shape is worked out once, not in every pixel of sky (psxport `SkyPuffLobes`).
 - Tried and dropped: drawing the depth-tested polygons in layers took the town from 1447 to 821 draws, but no time off.
 
+## The mine: the picture rate fell in some spots (2027-01-01)
+
+Cause, from the code and measured times, not yet confirmed on the user's device: psxport skipped the picture between two game frames when the graphics chip had not finished the one before, and asked too early. In a spot
+with many draws the processor hands that picture over late, so a chip with time to spare counted as behind (`RenderState::dropsInBetween`,
+psxport 0349). The game kept its speed and the picture rate fell towards 30: a stutter, not a slowdown. Only a shown window skips, so no hidden run saw it.
+Worst: sector 19 (the slope, x 11900 z 13200) and sector 16 (x 14144, z 11000 to 11700, where the report of 2026-12-31 was made); hardly any in
+sectors 8 and 17. With a processor half as fast as the PC's and a chip that needs 8 to 10 ms a picture, 52 to 91% of the in-between pictures
+were skipped in sector 19 and 20 to 65% in sector 16; now none. The times are measured on the PC, the slower device is modelled.
+
+The PC itself keeps up everywhere in the mine with today's build. The pad recording of the report: 9,865 pictures, 5 gaps over 20 ms besides 3 that were
+the script's own screenshots. The bot was in sectors 1 to 25 of 26: 24,444 pictures
+more than 3 s after a load, 3 gaps besides the fades of the warps. The report itself was made before the read-back fix (psxport 0348).
+
+Traps of the measurement, each of which made a first run say the opposite:
+- A binary built on the Ally and run here finds no pinned SDL and takes the system's, which draws through snapshots. `SDL_GPU device up` must say "read
+  in-pass"; otherwise give `LD_LIBRARY_PATH` the pinned library.
+- Without the pinned SDL's timestamps `gputime` waits for every submit and builds on the game's thread, so the run is not paced as the player's.
+- `Film` starts on a blank card, and a pad recording is refused with another card: set `PSXPORT_CARD` to a copy of the report's.
+
 ## Left
 
+- The mine on the Ally in a shown window, with `in-betweens dropped` read from the log's `[playcheck] late:` line.
 - Not measured: the phone, and Tomba! 1 and Spyro beside it.
 - In paced runs on the Ally single presents still came late: some in the mine, one or two in the town and in 0/0. Their cause is not known.
 - The sky is still the town's dearest draw.
