@@ -13,4 +13,26 @@ How it is worked: the user's play logs and in-game reports (PC, Ally, phone; v0.
 at a time: a small test program shows it, that is made faster, then the next. The weakest device the user plays on comes first, and both the
 average cost and single late pictures count. Tomba! 1 and Spyro on the same machine show what Tomba! 2 alone pays for.
 
-Known so far: 0105 (cost of the port), 0200 (the mine: chains and the picture memory read-back, fixed in v0.5.0).
+## Found and made faster (2027-01-01)
+
+The user's reports from the Ally (2026-12-02) and the PC show presents alternating between short and long; the PC's came from the read-back
+(psxport 0348). On the Ally the graphics chip is the limit, not the processor. At 1080p with the user's settings, record draw a present:
+
+| place | before | after |
+|---|---|---|
+| trolley entrance (1/3), lava | 8.5 ms | 3.2 ms |
+| town, start | 7.4 ms | 5.7 ms |
+| town, further right | 7.3 ms | 5.3 ms |
+| mine, lava | 5.3 ms | 4.1 ms |
+
+- Lava: its noise comes from a texture (psxport plan 0346).
+- Clouds: each cloud's shape is worked out once, not in every pixel of sky (psxport `SkyPuffLobes`).
+- Tried and dropped: drawing the depth-tested polygons in layers took the town from 1447 to 821 draws, but no time off.
+
+## Left
+
+- Not measured: the phone, and Tomba! 1 and Spyro beside it.
+- In paced runs on the Ally single presents still came late: some in the mine, one or two in the town and in 0/0. Their cause is not known.
+- The sky is still the town's dearest draw.
+
+Known before: 0105 (cost of the port), 0200 (the mine: chains and the picture memory read-back, fixed in v0.5.0).
