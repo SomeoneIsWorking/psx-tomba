@@ -55,7 +55,10 @@ Traps of the measurement, each of which made a first run say the opposite:
 
 ## Left
 
-- The mine in a shown window, as the user plays it, and on battery: which device it was and its log after a session (`[playcheck] presents:` and `late:`).
+- The mine as the user plays it: on the PC (the user, 2027-01-01), in a shown window. The log kept from the PC (2027-01-01 02:03) holds 54 s at Tomba's
+  home, at full speed, and no present lines, since those were written only at a clean end. The log now has a `[playcheck] second to logic N:`
+  line for each second with late or missing pictures, and the area and Tomba's place once a second (`[tomba-frame] frame N: … area= tomba=`).
+  Next: read `~/.local/state/psxport/tomba2/last-run.log` after a session in the mine.
 - Not measured: the phone, and Tomba! 1 and Spyro beside it.
 - In paced runs on the Ally single presents still came late: some in the mine, one or two in the town and in 0/0. Their cause is not known.
 - The sky is still the town's dearest draw.

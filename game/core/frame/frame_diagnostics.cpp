@@ -1,10 +1,12 @@
 #include "frame/frame_diagnostics.h"
 
 #include "audio/libsnd_globals.h" // kSeqTickFn / the tick descriptor's slots
+#include "camera/camera_state.h"
 #include "core.h"
 #include "engine/engine.h"
 #include "entry/session.h"
 #include "sched/task_slot_layout.h"
+#include "world/area_entries.h"
 
 #include <lucent/log.h>
 
@@ -182,15 +184,23 @@ void FrameDiagnostics::afterFrame(Core &core, uint32_t frame) {
                 core.mem_r16(kTaskBase + kTaskSlotStride),
                 core.mem_r16(kTaskBase + 2u * kTaskSlotStride));
   if (frame < 10 || (frame % 30u) == 0) {
+    // A position word is 16.16.
+    const auto whole = [&core](uint32_t word) {
+      return core.mem_r16s(word + 2u);
+    };
     lucent::info("tomba-frame",
-                 "  frame {}: t0[st={} e=0x{:08X} s48={}] t1[st={}] t2[st={}] f135={}",
+                 "  frame {}: t0[st={} e=0x{:08X} s48={}] t1[st={}] t2[st={}] f135={} area={} tomba=({}, {}, {})",
                  frame,
                  core.mem_r16(kTaskBase),
                  stageEntry,
                  state48,
                  core.mem_r16(kTaskBase + kTaskSlotStride),
                  core.mem_r16(kTaskBase + 2u * kTaskSlotStride),
-                 core.mem_r8(0x1f800135u));
+                 core.mem_r8(0x1f800135u),
+                 core.mem_r8(tomba::AreaEntries::kCurrentArea),
+                 whole(camera::kMasterX),
+                 whole(camera::kMasterY),
+                 whole(camera::kMasterZ));
   }
 
   // The frame-rate decision and the guest's own answer to it, so a reader sees the cadence rather
