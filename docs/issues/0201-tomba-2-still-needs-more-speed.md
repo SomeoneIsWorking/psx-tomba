@@ -57,8 +57,8 @@ Traps of the measurement, each of which made a first run say the opposite:
 
 ## Left
 
-- A bug report holds no performance figures, only the times on its clip of the last second. The log has them: `[playcheck] second to logic N:` for
-  each second with late or missing pictures, and the area and Tomba's place once a second (`[tomba-frame] frame N: … area= tomba=`).
+- A bug report now carries every picture of its last two minutes with the area and Tomba's place (`performance.jsonl`, psxport 0350). The reports so far
+  hold only the times on their one-second clip. The log has the same a second at a time (`[playcheck] second to logic N:`).
 - Not measured: the phone, and Tomba! 1 and Spyro beside it.
 - In paced runs on the Ally single presents still came late: some in the mine, one or two in the town and in 0/0. Their cause is not known.
 - The sky is still the town's dearest draw.
