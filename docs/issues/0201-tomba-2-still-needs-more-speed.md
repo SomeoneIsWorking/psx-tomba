@@ -33,14 +33,15 @@ The user's reports from the Ally (2026-12-02) and the PC show presents alternati
 - Clouds: each cloud's shape is worked out once, not in every pixel of sky (psxport `SkyPuffLobes`).
 - Tried and dropped: drawing the depth-tested polygons in layers took the town from 1447 to 821 draws, but no time off.
 
-## The mine: the picture rate fell in some spots (2027-01-01)
+## The mine: looked for, not found on the PC or the Ally (2027-01-01)
 
-Cause, from the code and measured times, not yet confirmed on the user's device: psxport skipped the picture between two game frames when the graphics chip had not finished the one before, and asked too early. In a spot
-with many draws the processor hands that picture over late, so a chip with time to spare counted as behind (`RenderState::dropsInBetween`,
-psxport 0349). The game kept its speed and the picture rate fell towards 30: a stutter, not a slowdown. Only a shown window skips, so no hidden run saw it.
-Worst: sector 19 (the slope, x 11900 z 13200) and sector 16 (x 14144, z 11000 to 11700, where the report of 2026-12-31 was made); hardly any in
-sectors 8 and 17. With a processor half as fast as the PC's and a chip that needs 8 to 10 ms a picture, 52 to 91% of the in-between pictures
-were skipped in sector 19 and 20 to 65% in sector 16; now none. The times are measured on the PC, the slower device is modelled.
+The drops the user sees in the mine are not explained. Hidden, paced runs of today's build show none on the PC or on the Ally.
+
+- Ally (charging, `balanced`, 1920x1080), nine of the dearest spots, walked right and left: 2,464 pictures, one gap over 20 ms (25.6 ms, sector 19).
+- One fault was found in the code and fixed, psxport 0349: a shown window skipped the picture between two game frames too readily
+  (`RenderState::dropsInBetween`). It hits a slower device than the Ally: there the old rule would have skipped 1 of 1,232. With a processor half
+  as fast as the PC's and a chip that needs 8 to 10 ms a picture it would skip 52 to 91% in sector 19 (the slope, x 11900 z 13200) and 20 to 65%
+  in sector 16 (x 14144), and hardly any in sectors 8 and 17.
 
 The PC itself keeps up everywhere in the mine with today's build. The pad recording of the report: 9,865 pictures, 5 gaps over 20 ms besides 3 that were
 the script's own screenshots. The bot was in sectors 1 to 25 of 26: 24,444 pictures
@@ -54,7 +55,7 @@ Traps of the measurement, each of which made a first run say the opposite:
 
 ## Left
 
-- The mine on the Ally in a shown window, with `in-betweens dropped` read from the log's `[playcheck] late:` line.
+- The mine in a shown window, as the user plays it, and on battery: which device it was and its log after a session (`[playcheck] presents:` and `late:`).
 - Not measured: the phone, and Tomba! 1 and Spyro beside it.
 - In paced runs on the Ally single presents still came late: some in the mine, one or two in the town and in 0/0. Their cause is not known.
 - The sky is still the town's dearest draw.
