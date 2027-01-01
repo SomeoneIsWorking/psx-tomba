@@ -33,9 +33,11 @@ The user's reports from the Ally (2026-12-02) and the PC show presents alternati
 - Clouds: each cloud's shape is worked out once, not in every pixel of sky (psxport `SkyPuffLobes`).
 - Tried and dropped: drawing the depth-tested polygons in layers took the town from 1447 to 821 draws, but no time off.
 
-## The mine: looked for, not found on the PC or the Ally (2027-01-01)
+## The mine: closed (2027-01-01)
 
-The drops the user sees in the mine are not explained. Hidden, paced runs of today's build show none on the PC or on the Ally.
+The user's drops were on the PC, and the only evidence of them is the report of 2026-12-31 (b408908e+psxport-57877f14). Its clip shows presents 8 and 25 ms
+apart in turn: the read-back of psxport 0348, fixed in d8a3dbc0 after the report. Hidden, paced runs of today's build show no drops on the PC
+or on the Ally. The user closed it on that; it has not been measured in a shown window. A new report reopens it.
 
 - Ally (charging, `balanced`, 1920x1080), nine of the dearest spots, walked right and left: 2,464 pictures, one gap over 20 ms (25.6 ms, sector 19).
 - One fault was found in the code and fixed, psxport 0349: a shown window skipped the picture between two game frames too readily
@@ -55,10 +57,8 @@ Traps of the measurement, each of which made a first run say the opposite:
 
 ## Left
 
-- The mine as the user plays it: on the PC (the user, 2027-01-01), in a shown window. The log kept from the PC (2027-01-01 02:03) holds 54 s at Tomba's
-  home, at full speed, and no present lines, since those were written only at a clean end. The log now has a `[playcheck] second to logic N:`
-  line for each second with late or missing pictures, and the area and Tomba's place once a second (`[tomba-frame] frame N: … area= tomba=`).
-  Next: read `~/.local/state/psxport/tomba2/last-run.log` after a session in the mine.
+- A bug report holds no performance figures, only the times on its clip of the last second. The log has them: `[playcheck] second to logic N:` for
+  each second with late or missing pictures, and the area and Tomba's place once a second (`[tomba-frame] frame N: … area= tomba=`).
 - Not measured: the phone, and Tomba! 1 and Spyro beside it.
 - In paced runs on the Ally single presents still came late: some in the mine, one or two in the town and in 0/0. Their cause is not known.
 - The sky is still the town's dearest draw.
